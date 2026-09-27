@@ -2,7 +2,7 @@
 \node[ext] (trg) at (0,0) {Trigger: schedule or\\new-trials threshold};
 \node[node] (col) at (3.8,0) {data-collector};
 \node[node] (pro) at (7.6,0) {data-processor\\DVC snapshot};
-\node[node] (tr) at (11.4,0) {model-training\\candidates + W\&B};
+\node[node] (tr) at (11.4,0) {model-training\\candidates + Experiments};
 \node[node] (ev) at (11.4,-1.9) {model-evaluation\\regret / knee error};
 \node[node,diamond,aspect=2.4,fill=boxorange,inner sep=1pt,font=\scriptsize] (q) at (7.6,-1.9) {beats incumbent?};
 \node[store] (dep) at (3.8,-1.2) {Registry, then\\surrogate-service rollout};

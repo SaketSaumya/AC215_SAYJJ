@@ -2,7 +2,7 @@
 \node[ext] (src) at (0,0) {HPO-B\\Alibaba traces};
 \node[node] (proc) at (3.8,0) {data-processor\\clean, split, DVC};
 \node[store] (gcs) at (7.6,0) {GCS\\parquet + DVC};
-\node[node] (train) at (11.4,0) {model-training\\Vertex AI + W\&B};
+\node[node] (train) at (11.4,0) {model-training\\Vertex AI + Experiments};
 \node[node] (eval) at (11.4,-1.8) {evaluate on\\meta-validation};
 \node[store] (reg) at (7.6,-1.8) {Model Registry\\gated promotion};
 \node[node] (sur) at (3.8,-1.8) {surrogate-service};

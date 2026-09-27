@@ -15,7 +15,7 @@
 \section*{Background and Motivation}
 Experimentation is the core loop of ML application work, and every experiment costs compute and time. A typical team, including every team in this course, must choose a good model configuration and then show that the deployed API meets a latency target under load, on a fixed cloud budget. Today these are separate chores: experiment trackers such as ClearML, Aim and W\&B log results, Optuna searches inside a search space the user must define by hand, and load-testing tools such as k6 and Locust run whatever load levels the user picks.
 
-Recent research lets language models drive hyperparameter search (AgentHPO, MLCopilot, LLAMBO) and configuration sampling (LLM4Perf), and reinforcement learning has been used to find breaking points. These methods either put the LLM in charge of numeric decisions or need many runs per system. We propose a cleaner split: models trained across many prior experiments propose the next configuration or load level, while a language model reads the user's documentation to specify the experiment, explains each decision from measured data, and is checked against that data. \todo{Add team members' backgrounds and the readings each has done.}
+Recent research lets language models drive hyperparameter search (AgentHPO, MLCopilot, LLAMBO) and configuration sampling (LLM4Perf), and reinforcement learning has been used to find breaking points. These methods either put the LLM in charge of numeric decisions or need many runs per system. We propose a cleaner split: models trained across many prior experiments propose the next configuration or load level, while a language model reads the user's documentation to specify the experiment, explains each decision from measured data, and is checked against that data. As a team, our preparation for this project spans the AC215 course tutorials on RAG, agentic LLM workflows and Vertex AI training, together with the hyperparameter-optimization and load-testing literature surveyed above (HPO-B, AgentHPO, MLCopilot, LLAMBO, LLM4Perf), which directly motivates the division of labor between the trained surrogate and the LLM.
 
 \section*{Problem Statement}
 ML application teams on small cloud budgets need to choose model configurations and verify serving capacity with as few experiments as possible. We build and deploy \atlas{}, an agentic platform whose trained models propose the next configuration or load level, with an LLM that grounds specifications in the user's documents and whose explanations are verified against logged measurements. We evaluate it against classical and LLM-only baselines.
@@ -31,11 +31,11 @@ ML application teams on small cloud budgets need to choose model configurations 
 \section*{Scope and Preliminary Design}
 \textbf{Objectives.} (1) An ML surrogate that beats random search and Optuna TPE at small trial budgets on held-out tasks. (2) A curve model that locates SLO-limited capacity with fewer load-test runs than fixed ramps, bisection and untrained regression. (3) Citation-verified LLM specifications and explanations. (4) A deployed multi-user web app with a dashboard. (5) Automated, gated retraining.
 
-\textbf{Boundaries.} ML configuration experiments and HTTP service load experiments only; no execution of user code; load only against sandbox targets or verified, user-owned endpoints with hard caps.
+\textbf{Boundaries.} ML configuration experiments and HTTP service load experiments only; ML trials execute the user's own uploaded or git-fetched training code inside a resource- and time-capped sandbox, not a coding agent that writes or edits it; load only against sandbox targets or verified, user-owned endpoints with hard caps.
 
 \textbf{Models we will understand and explain.} Gradient-boosted trees, deep ensembles, Gaussian-process surrogates and acquisition functions, neural-process-style curve completion, queueing-shaped latency curves, embedding-based retrieval, and schema-constrained function calling.
 
-\textbf{Design.} A React/Next.js UI; a FastAPI service with an orchestrator state machine; ChromaDB RAG; Gemini on Vertex AI; a Postgres trial store; a surrogate service; runner workers; Vertex AI training and Pipelines with W\&B; Pulumi and GitHub Actions to GKE. Models are small and CPU-trainable, and we keep cloud spend low with scale-to-zero services and a short GKE window for the final demo.
+\textbf{Design.} A React/Next.js UI; a FastAPI service with an orchestrator state machine; ChromaDB RAG; Gemini on Vertex AI; a Postgres trial store; a surrogate service; runner workers, including a sandboxed runner that fetches or accepts the user's own training code; Vertex AI training, Pipelines and Experiments; Pulumi and GitHub Actions to GKE. Models are small and CPU-trainable, and we keep cloud spend low with scale-to-zero services and a short GKE window for the final demo.
 
 \begin{figure}[H]\centering\resizebox{0.85\linewidth}{!}{\input{figures/fig_arch}}
 \caption{Preliminary architecture.}\end{figure}
@@ -45,7 +45,7 @@ ML application teams on small cloud budgets need to choose model configurations 
 \textbf{Wireframe.} Systems-experiment view: documents and verified target with SLO (left); advisor chat with citations, latency-versus-load chart and guardrail caps with a kill switch (center).
 \begin{figure}[H]\centering\resizebox{0.7\linewidth}{!}{\input{figures/fig_wire}}\end{figure}
 
-\textbf{Fun factor.} A live race at the showcase where classmates pit the advisor against baselines from their own devices.
+\textbf{Showcase demonstration.} An interactive session where visitors run \atlas{}'s recommendations against baseline methods from their own devices and compare results live.
 
 \textbf{Limitations and risks.} Prior-art overlap; normalized load data in the pretraining trace; benchmark-oracle evaluation on the ML side; two workloads in one semester; the ten-day window between Milestones 4 and 5. Mitigations are decision gates, a shared core between workloads, and a defined cut order (full proposal).
 

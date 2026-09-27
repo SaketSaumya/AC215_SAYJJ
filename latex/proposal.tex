@@ -16,20 +16,20 @@
 \end{center}
 
 \section{Summary and Problem Statement}
-ML application teams working on small cloud budgets must choose good model configurations and show that their serving system meets a latency target. Every experiment costs compute and time. Existing tools either log results or search inside a hand-defined space. \atlas{} is a deployed, multi-user platform in which \emph{trained models propose the next experiment}: the next model configuration, or the next load level to test. A language model (LLM) grounds the experiment specification in the user's own documents, explains each decision from measured data, and is checked against that data.
+ML application teams working on small cloud budgets must choose good model configurations and show that their serving system meets a latency target. Every experiment costs compute and time. Existing tools either log results or search inside a hand-defined space. \atlas{} is a deployed, multi-user platform in which \emph{trained models propose the next experiment}: the next model configuration, or the next load level to test, and then \emph{runs it against the user's own model and service}, not a synthetic proxy. A language model (LLM) grounds the experiment specification in the user's own documents, explains each decision from measured data, and is checked against that data.
 
 \atlas{} supports two workloads, run by one workflow:
 \begin{itemize}
-\item \textbf{ML experiment.} Find a strong model configuration on a dataset in as few trials as possible.
-\item \textbf{Systems experiment.} Find the highest load a service sustains within a latency target (its ``knee'') and explain the bottleneck, in as few load-test runs as possible.
+\item \textbf{ML experiment.} Given the user's own training/eval code (uploaded directly or fetched from a git repository) and dataset, find a strong model configuration in as few trials as possible.
+\item \textbf{Systems experiment.} Find the highest load the user's own deployed service sustains within a latency target (its ``knee'') and explain the bottleneck, in as few load-test runs as possible.
 \end{itemize}
-A user creates a workspace, uploads documents (papers, READMEs, OpenAPI specs) and starts an experiment. The platform then loops through \textsc{Specify $\rightarrow$ Validate $\rightarrow$ Suggest $\rightarrow$ Run $\rightarrow$ Update $\rightarrow$ Explain $\rightarrow$ Decide}, and a dashboard tracks and compares runs against baselines.
+A user creates a workspace, uploads documents (papers, READMEs, OpenAPI specs), and provides their own model: a small training/eval script uploaded directly, or a git repository URL that the platform clones and builds. The platform then loops through \textsc{Specify $\rightarrow$ Validate $\rightarrow$ Suggest $\rightarrow$ Run $\rightarrow$ Update $\rightarrow$ Explain $\rightarrow$ Decide}, running each trial as the user's own code inside a resource- and time-capped sandbox, and a dashboard tracks and compares runs against baselines.
 
-\textbf{Out of scope:} a coding agent, executing user-supplied code, and load-testing services the user does not own.
+\textbf{Out of scope:} a coding agent that writes or edits the user's code, sandbox isolation hardened against an adversarial, arbitrary internet-facing tenant (the platform is scoped to authenticated workspace members and defends against runaway or buggy jobs, not a malicious insider), and load-testing services the user does not own.
 
 \section{Problem Motivation}
 \subsection{Target user and unmet need}
-The target user is a student or small-team ML application builder, which is the situation of every AC215 team. They train a model, wrap it in an API, deploy it, and must show it scales, all on a fixed credit budget and deadline.
+The target user is a small ML application team operating under a fixed cloud budget and deadline: they train a model, wrap it in an API, deploy it, and must demonstrate that it scales.
 \begin{itemize}
 \item \emph{ML side:} deciding which configuration to try next when each trial is expensive, without hand-defining a search space.
 \item \emph{Systems side:} finding the load at which latency exceeds the target without running dozens of load tests, and understanding \emph{why} it breaks.
@@ -58,11 +58,12 @@ The gap we address is a specific division of labor, evaluated empirically:
 \item \textbf{One platform, two experiment types,} sharing a meta-learning approach: tasks are datasets on the ML side and microservices on the systems side.
 \item \textbf{Grounding in the user's own documents,} with citation-verified fields, compared against LLM-only baselines on public data.
 \item \textbf{A deployed retrain-and-gate loop} on GCP.
+\item \textbf{Runs the user's own model,} not a benchmark oracle: live ML trials execute the user's fetched or uploaded training code under resource and time caps; HPO-B oracles are used only for offline meta-training and the reproducible benchmark.
 \end{enumerate}
 The novelty is a combination and evaluation contribution rather than a new algorithm. The central research question is: \emph{what should the LLM do versus the trained model, and does the split beat either alone?} If ablations show it does not, the result is still reportable and the system still works.
 
 \subsection{Course concepts and extensions}
-\textbf{From the course:} Docker/Compose, DVC, RAG (chunk, embed, load into ChromaDB), LLM agents with function calling, W\&B, Vertex AI custom training, Pipelines and Model Registry, Cloud Run, FastAPI and React, pre-commit, pytest and GitHub Actions, Pulumi, Kubernetes scaling.
+\textbf{From the course:} Docker/Compose, DVC, RAG (chunk, embed, load into ChromaDB), LLM agents with function calling, Vertex AI custom training, Pipelines, Experiments and Model Registry, Cloud Run, FastAPI and React, pre-commit, pytest and GitHub Actions, Pulumi, Kubernetes scaling.
 \textbf{Beyond the course:} meta-learning for few-shot surrogate modeling, Bayesian-optimization acquisition functions, uncertainty calibration, open-loop load generation (avoiding coordinated omission), queueing-shaped latency curves, and benchmark methodology (regret, average rank, paired tests).
 
 \subsection{Societal and ethical implications}
@@ -72,7 +73,7 @@ The novelty is a combination and evaluation contribution rather than a new algor
 Load generator misused as a denial-of-service tool & Load only against our sandbox targets or endpoints that pass ownership verification (a token served at \texttt{/.well-known/atlas.txt}); hard caps on requests per second, duration and daily load-minutes per workspace; global kill switch; caps enforced in \svc{runner-sys}, never delegated to the LLM \\
 Hallucinated search space or workload spec & Typed schemas; every field cites a retrieved chunk; a verifier rejects unsupported fields; wide default when evidence is missing \\
 Prompt injection via uploaded documents & Retrieved text is data, never instructions; schema-constrained output; no tool call is driven by document text \\
-Arbitrary code execution & Uploaded code is read-only RAG context; trials run only from fixed templates or oracles in resource-limited containers \\
+Executing user-supplied training code & Runs only inside a resource- and time-capped sandbox container (CPU/mem/pid limits, wall-clock timeout, no elevated privileges); fetched repos are pinned to a commit hash and logged; the sandbox defends against runaway or buggy jobs from authenticated workspace members, not a fully hardened boundary against an adversarial tenant \\
 Over-reliance & Every recommendation shows its rationale and evidence; the user can override \\
 Privacy & Per-workspace isolation; documented deletion; no training on user documents \\
 Benchmark bias & Models are trained on tabular OpenML-derived tasks and Alibaba production microservices; the UI states other domains are out of scope \\
@@ -89,6 +90,8 @@ Cost runaway & Per-workspace budgets, GCP budget alerts, teardown discipline \\
 \textbf{Conceptual challenge.} \emph{Defining a good answer when none is unique.} We fix an operational definition: \emph{SLO-limited capacity is the highest offered load at which p95 latency $\le$ the SLO and the error rate $\le \varepsilon$}, reported alongside the throughput plateau. Explanations are judged by measurable proxies: faithfulness (claims match logged numbers) and correctness on bottlenecks injected by construction.
 
 \textbf{Agentic difficulty.} A stateful loop with dependent tool calls, trial failures and timeouts, and verification of every LLM output against a schema and the trial log. It is an explicit state machine (Section~\ref{sec:arch}), not a free-form multi-agent swarm.
+
+\textbf{Engineering challenge, real-mode execution.} Running arbitrary user-supplied training code reliably: fetching and building heterogeneous repositories, enforcing a fixed metric-reporting contract so the orchestrator can read a trial's result regardless of the user's code, and handling timeouts, crashes and partial output without blocking the loop.
 
 \textbf{Minimum-complexity components claimed:} (1) \emph{large or heterogeneous data}: about 6.35M tabular HPO evaluations, Alibaba microservice traces, and unstructured documents; (2) \emph{scalability}: concurrent multi-user experiments with load generators as autoscaled workers on GKE; (3) \emph{models that are challenging to train}: two meta-learned surrogates (moderate difficulty). We do not claim computationally expensive inference.
 
@@ -110,7 +113,7 @@ Abl.\ A/B & LLM-only numeric proposals; L3 with the LLM proposing numbers & S5 &
 \end{table}
 \textbf{Stop rule:} if L3 does not beat L1/L2 (or S4 does not beat S2/S3) at small budgets on held-out tasks, we stop at the simpler system and report that. A simple solution to a substantive problem is a good outcome.
 
-\subsection{Candidate model families (compared and tracked in W\&B)}
+\subsection{Candidate model families (compared and tracked with Vertex AI Experiments)}
 \begin{itemize}
 \item \textbf{ML surrogate:} pooled gradient-boosted regressor (warm-start ranking); deep-ensemble MLP; deep-kernel GP with few-shot adaptation.
 \item \textbf{Systems curve model:} parametric fit with a learned parameter prior; DeepSets / neural-process curve completion; small Transformer over context points.
@@ -128,18 +131,20 @@ Verifier & Blocks unsupported fields and unfaithful explanations & Hallucination
 Uncertainty gate & Avoids trusting a surrogate out of distribution & Confidently wrong recommendations \\
 Postgres & Concurrent, relational access to trials and job queue & API cannot scale beyond one replica \\
 Runners as separate workers & Isolation, scaling, resource limits & API blocks on long jobs \\
+Sandboxed user-repo execution & Runs the user's actual model, the project's core claim & Falls back to a benchmark-oracle demo only \\
 Retrain-and-gate pipeline & Keeps models current; safe promotion & Static models \\
 \bottomrule
 \end{tabularx}
 \end{table}
-\textbf{Not built:} a multi-agent framework (one deterministic state machine with bounded LLM calls is simpler, testable and cheaper); a custom experiment tracker to rival ClearML or Aim; LLM fine-tuning; arbitrary code execution; third-party load testing. The one service beyond what the course teaches is \textbf{Postgres}, deployed as a container like ChromaDB, because concurrent multi-replica access requires it.
+\textbf{Not built:} a multi-agent framework (one deterministic state machine with bounded LLM calls is simpler, testable and cheaper); a custom experiment tracker to rival ClearML or Aim; LLM fine-tuning; a hardened multi-tenant code sandbox; third-party load testing. The one service beyond what the course teaches is \textbf{Postgres}, deployed as a container like ChromaDB, because concurrent multi-replica access requires it.
 
 \section{Data}
 \subsection{ML workload}
 \begin{itemize}
 \item \textbf{HPO-B v3} \cite{hpob}: meta-datasets from OpenML with 16 search spaces, 101 datasets and about 6.35M evaluations, with predefined meta-train, meta-validation and meta-test splits and five fixed seeds per test task (JSON; MIT-licensed repository). Used for meta-training and the offline benchmark.
-\item \textbf{HPO-B surrogates}: an XGBoost surrogate per (search space, task), used as an oracle so live ``runs'' are instant and reproducible.
-\item \textbf{OpenML} (API): optional ``real mode'' stretch goal.
+\item \textbf{HPO-B surrogates}: an XGBoost surrogate per (search space, task), used as an oracle for offline meta-training, the reproducible benchmark, and as a fallback demo path when a user has not supplied their own code.
+\item \textbf{User-supplied model repos (git URL) or uploaded scripts}: the primary live-trial path. A trial runs the user's own training/eval entrypoint against the user's own dataset inside \svc{runner-ml}'s sandbox, reporting metrics through a fixed contract (Section~\ref{sec:arch}).
+\item \textbf{OpenML} (API): optional stretch goal for pulling additional public datasets into a user's workspace.
 \item \textbf{RAG corpus}: algorithm documentation and papers on hyperparameter tunability, which ground the search-space specification.
 \end{itemize}
 \subsection{Systems workload}
@@ -155,7 +160,8 @@ Retrain-and-gate pipeline & Keeps models current; safe promotion & Static models
 \item \textbf{Alibaba load is normalized and the response-time statistic must be confirmed} against the trace documentation. We learn curve \emph{shape} in relative-load space, normalize by the largest load tested so far in live runs, and treat predicted p95 as approximate until validated on real targets. We also confirm the trace's terms of use before use.
 \item \textbf{Production-to-lab domain shift} (organic traffic versus controlled open-loop tests) is addressed by validating on sample targets with dense-sweep ground truth.
 \item \textbf{Metric scales differ across tasks}, so we use per-task normalization and report normalized regret, average rank and knee error.
-\item \textbf{Live data is tiny.} Live trials mainly exercise the retraining pipeline; the retraining signal in the course project is meta-validation tasks streamed in as ``new'' tasks.
+\item \textbf{Live data is tiny.} Live trials mainly exercise the retraining pipeline; the retraining signal in this deployment is meta-validation tasks streamed in as ``new'' tasks.
+\item \textbf{User repositories are heterogeneous and sometimes broken.} Dependency resolution, missing entrypoints and version conflicts are surfaced as a clear build-failure state, not a silent hang; a fixed reference repo gives users a known-good starting point.
 \end{enumerate}
 
 \section{Architecture}\label{sec:arch}
@@ -166,7 +172,7 @@ The repository mirrors the AC215 tutorials. Every service has its own Dockerfile
 \svc{api-service} & FastAPI routers and the orchestrator state machine \\
 \svc{vector-db} & ChromaDB plus a CLI that chunks, embeds and loads documents \\
 \svc{surrogate-service} & Serves the ML surrogate and the systems curve model \\
-\svc{runner-ml}, \svc{runner-sys} & Trial workers; \svc{runner-sys} runs k6 with guardrails \\
+\svc{runner-ml}, \svc{runner-sys} & Trial workers: \svc{runner-ml} fetches (git clone, pinned commit) or accepts an uploaded script, builds it, and executes it in a resource- and time-capped sandbox, falling back to the HPO-B oracle when no user code is supplied; \svc{runner-sys} runs k6 with guardrails \\
 \svc{sample-targets} & FastAPI targets with knobs and injected bottlenecks \\
 \svc{data-pipeline}, \svc{model-training}, \svc{workflow} & DVC pipelines, Vertex AI custom jobs, Vertex AI Pipelines \\
 \svc{deployment} & Pulumi: image build and push, Kubernetes deployment \\
@@ -193,7 +199,7 @@ Images are built with Pulumi and pushed to Artifact Registry, then deployed to G
 CI uses recorded LLM fixtures so tests need no API key.
 
 \subsection{Data model}
-A \emph{workspace} owns \emph{documents}, \emph{targets} and \emph{experiments}. An experiment is defined by a \emph{space} (the verified spec plus evidence ids) and contains \emph{trials} (config, metrics, status, source). Each trial is chosen via a \emph{recommendation} (mean, standard deviation, gate decision, rationale) produced by a versioned \emph{model} (Registry URI, W\&B run, promotion time).
+A \emph{workspace} owns \emph{documents}, \emph{targets} and \emph{experiments}. An experiment is defined by a \emph{space} (the verified spec plus evidence ids) and contains \emph{trials} (config, metrics, status, source), where \emph{source} records whether a trial's metrics came from the user's own code or the oracle fallback. Each trial is chosen via a \emph{recommendation} (mean, standard deviation, gate decision, rationale) produced by a versioned \emph{model} (Registry URI, Vertex AI Experiments run, promotion time).
 
 \section{Evaluation}
 Success thresholds are fixed at the decision gates in Section~\ref{sec:plan}, not chosen after seeing results.
@@ -203,6 +209,7 @@ Success thresholds are fixed at the decision gates in Section~\ref{sec:plan}, no
 \item \textbf{H1:} L3 has lower normalized regret and better average rank than L0--L2 at 5, 10, 20 and 50 trials on HPO-B meta-test tasks (five fixed seeds, paired test).
 \item \textbf{H2:} L3/L4 beat the LLM-only ablations; we report LLM cost per trial.
 \item \textbf{H3:} on spaces with recoverable parameter semantics, RAG-grounded ranges cover more of each task's top-decile configurations than no-RAG ranges.
+\item \textbf{H-RM:} across a reference set of sample repositories spanning common frameworks (e.g. scikit-learn, XGBoost, a small PyTorch script), \atlas{} fetches or accepts the upload, builds, and completes at least one real trial without manual intervention; build or runtime failures are surfaced with an actionable error rather than a silent hang.
 \end{itemize}
 \textbf{Systems.}
 \begin{itemize}
@@ -212,9 +219,9 @@ Success thresholds are fixed at the decision gates in Section~\ref{sec:plan}, no
 \end{itemize}
 \textbf{Shared.} Fraction of numeric claims traceable to the log (H4); latency of the suggestion endpoints, behavior under manual scale-up and scale-down, and cost per session (H5); CI safety tests (unverified targets rejected, caps enforced, kill switch stops a run).
 
-\textbf{Difficult cases we test and report:} unseen search spaces (out of distribution triggers fallback); tiny budgets (3 trials); noisy latency (warm-up, GC pauses); coordinated omission (avoided with open-loop arrival); non-monotone curves; targets that autoscale during a test; rate limiting (429s counted as failures); missing or contradictory documentation (the LLM must abstain); prompt-injection text in uploads; trial timeouts.
+\textbf{Difficult cases we test and report:} unseen search spaces (out of distribution triggers fallback); tiny budgets (3 trials); noisy latency (warm-up, GC pauses); coordinated omission (avoided with open-loop arrival); non-monotone curves; targets that autoscale during a test; rate limiting (429s counted as failures); missing or contradictory documentation (the LLM must abstain); prompt-injection text in uploads; trial timeouts; unbuildable or resource-abusive user repos (missing dependencies, wrong entrypoint, runaway loops), caught by the build step and by CPU/memory/time caps.
 
-\textbf{Known limitations.} ML ``runs'' use HPO-B surrogate oracles unless real mode ships. The Alibaba prior is a shape prior, so p95 predictions are approximate until validated on real targets. Sample targets are small single-node services, so conclusions about large distributed systems are out of scope. Some HPO-B space names may be unrecoverable. Live retraining data is small; the pipeline mechanics, not continual improvement, are the deliverable.
+\textbf{Known limitations.} ML trials execute the user's own supplied code by default; HPO-B surrogate oracles are used only for offline meta-training, the benchmark, and as a demo fallback when no user code is supplied. The Alibaba prior is a shape prior, so p95 predictions are approximate until validated on real targets. Sample targets are small single-node services, so conclusions about large distributed systems are out of scope. Some HPO-B space names may be unrecoverable. Live retraining data is small; the pipeline mechanics, not continual improvement, are the deliverable. User-repo sandbox execution is CPU-only and time-capped, so GPU training jobs are out of scope for the current budget.
 
 \section{Milestones, Team and Decision Gates}\label{sec:plan}
 \subsection{Deliverables by milestone}
@@ -222,8 +229,8 @@ Success thresholds are fixed at the decision gates in Section~\ref{sec:plan}, no
 \begin{tabularx}{\linewidth}{@{}p{2.1cm}X@{}}
 \toprule \textbf{Milestone} & \textbf{Planned deliverable} \\ \midrule
 MS1, 09/29 & Statement of Work (separate document) \\
-MS2, 10/20 & Containerized data pipelines for HPO-B and Alibaba with DVC on GCS; ChromaDB retrieval flow on both corpora; baseline surrogate for each workload; sample targets and k6 prototype; API skeleton with Postgres; Figma mock-up; \texttt{docker compose up} end to end \\
-MS3, 11/12 & Vertex AI custom training jobs for candidate surrogates with W\&B tracking; a Vertex AI Pipeline (collect, process, train, evaluate); API and surrogate service on Cloud Run with logging and tests; guardrails and verifier v1; first regret and knee-error curves \\
+MS2, 10/20 & Containerized data pipelines for HPO-B and Alibaba with DVC on GCS; ChromaDB retrieval flow on both corpora; baseline surrogate for each workload; sample targets and k6 prototype; \svc{runner-ml} prototype that fetches a git repo or accepts an uploaded script and runs it in a sandbox (real mode); API skeleton with Postgres; Figma mock-up; \texttt{docker compose up} end to end \\
+MS3, 11/12 & Vertex AI custom training jobs for candidate surrogates with Vertex AI Experiments tracking; a Vertex AI Pipeline (collect, process, train, evaluate); API and surrogate service on Cloud Run with logging and tests; guardrails and verifier v1; first regret and knee-error curves \\
 MS4, 12/01 & Full UI (chat with citations, ML run view, systems run view, compare tab) with loading, error and empty states; full CI with unit, integration and system tests, at least 50\% coverage; architecture documentation \\
 MS5, 12/11 & GKE deployment via Pulumi with CD on merge and a manual scaling demo; gated retraining for both models; at least 70\% coverage; video, blog post, public URL and QR code for the 12/10 showcase \\
 \bottomrule
@@ -247,21 +254,21 @@ Frontend and DevOps & \todo{name} & \svc{frontend-react}; Figma; pre-commit; Git
 
 \subsection{Decision gates}
 \begin{itemize}
-\item \textbf{G1 (about 10/13):} the pooled regressor beats random search at $\le$20 trials on at least half of the meta-validation tasks, and the k6 open-loop runner runs S0 and S1 end to end on a sample target. If not, fix the pipeline before building on it.
+\item \textbf{G1 (about 10/13):} the pooled regressor beats random search at $\le$20 trials on at least half of the meta-validation tasks; the k6 open-loop runner runs S0 and S1 end to end on a sample target; and \svc{runner-ml} completes an end-to-end real-mode trial (fetch, build, run, report) on a reference repository. If not, fix the pipeline before building on it.
 \item \textbf{G2-ml (about 11/05):} the best meta-learned surrogate beats TPE and GP-BO at $\le$20 trials on average rank. If not, keep the simpler system and reposition on the specification and verification design.
 \item \textbf{G2-sys (about 11/05):} the pretrained curve model beats S2/S3 at $\le$6 runs on real sample-target load tests. If not, drop the pretraining claim and ship S2/S3.
-\item \textbf{G3 (about 11/20):} go/no-go on stretch features: ML real mode, a combined accuracy-versus-latency view, URL ingestion.
+\item \textbf{G3 (about 11/20):} go/no-go on stretch features: a combined accuracy-versus-latency view, URL ingestion, and Hugging Face Hub as a second model-fetch source.
 \end{itemize}
 
 \subsection{Staff evaluability}
-Every major component runs without private systems: a public deployment, a one-command local run, sample targets and HPO-B oracles that need no GPU, and recorded LLM fixtures for tests. Staff can supply their own Vertex credentials or use the hosted instance.
+Every major component runs without private systems: a public deployment, a one-command local run, sample targets and HPO-B oracles that need no GPU, a reference repository staff can point \svc{runner-ml} at to exercise real mode without supplying their own model, and recorded LLM fixtures for tests. Staff can supply their own Vertex credentials or use the hosted instance.
 
 \section{Risks, Cut Order and Budget}
-\textbf{Main risks.} (1) \emph{Scope:} two workloads in one semester, mitigated by a shared core (orchestrator, RAG, agent, surrogate service, UI) that differs only in runner and model, and by the gates above. (2) \emph{Alibaba data validity:} normalized load and an unconfirmed response-time statistic; validated on sample targets. (3) \emph{Prior-art overlap:} addressed by the empirical comparison to LLM-only baselines. (4) \emph{Compute and quota:} all models are small and CPU-trainable, so no GPU request is needed. (5) \emph{LLM quota and cost:} recorded fixtures for CI and capped evaluation volume. (6) \emph{Milestone 4 to 5 crunch:} CI and Pulumi start early. (7) \emph{Misuse of the load generator:} guardrails tested in CI. (8) \emph{GKE cost if left running:} used only for the final demo window, then torn down.
+\textbf{Main risks.} (1) \emph{Scope:} two workloads in one semester, mitigated by a shared core (orchestrator, RAG, agent, surrogate service, UI) that differs only in runner and model, and by the gates above. (2) \emph{Alibaba data validity:} normalized load and an unconfirmed response-time statistic; validated on sample targets. (3) \emph{Prior-art overlap:} addressed by the empirical comparison to LLM-only baselines. (4) \emph{Compute and quota:} all models are small and CPU-trainable, and user-repo sandbox execution is capped to CPU-only jobs, so no GPU request is needed. (5) \emph{LLM quota and cost:} recorded fixtures for CI and capped evaluation volume. (6) \emph{Milestone 4 to 5 crunch:} CI and Pulumi start early. (7) \emph{Misuse of the load generator:} guardrails tested in CI. (8) \emph{GKE cost if left running:} used only for the final demo window, then torn down. (9) \emph{Runaway or malicious user code:} CPU-only sandbox with hard wall-clock, memory and process-count limits and no elevated privileges; a fixed reference repo gives users a known-good starting point.
 
-\textbf{Cut order if time runs short:} combined accuracy-versus-latency view; ML real mode; URL ingestion; configuration-knob transfer datasets; breadth of ablation B; number of HPO-B spaces; the deep-kernel GP and Transformer candidates (keeping the simple ones). We do not cut the baseline ladders, the verifier, the guardrails, the gated retrain pipeline, or sample-target validation.
+\textbf{Cut order if time runs short:} combined accuracy-versus-latency view; Hugging Face Hub as a second fetch source; URL ingestion; configuration-knob transfer datasets; breadth of ablation B; number of HPO-B spaces; the deep-kernel GP and Transformer candidates (keeping the simple ones). We do not cut the baseline ladders, the verifier, the guardrails, the gated retrain pipeline, sample-target validation, or real-mode execution of the user's own model.
 
-\textbf{Budget.} We keep resource use deliberately small: small CPU-trainable models, Cloud Run with scale-to-zero, Postgres as a container, and GKE only for the final demo window. The figures below are planning estimates to be rechecked in the GCP pricing calculator; budget alerts are set at \$75 and \$150.
+\textbf{Budget.} We keep resource use deliberately small: small CPU-trainable models, Cloud Run with scale-to-zero, Postgres as a container, and GKE only for the final demo window. The figures below are planning estimates to be rechecked in the GCP pricing calculator; budget alerts are set at \$75 and \$175.
 \begin{table}[H]\centering\small
 \begin{tabular}{@{}lr@{}}
 \toprule \textbf{Item} & \textbf{Estimate} \\ \midrule
@@ -270,9 +277,10 @@ Cloud Run services (scale to zero) & \$5--15 \\
 Postgres (container) & \$0--15 \\
 Gemini and embeddings (development and evaluation) & \$15--40 \\
 Load-test compute (sweeps on sample targets) & \$5--10 \\
+User-repo sandbox execution (CPU-only runner pool) & \$5--15 \\
 GKE for the final demo (about 5--7 days, then torn down) & \$25--50 \\
 Storage, registry, logging & \$5 \\ \midrule
-\textbf{Planning range} & \textbf{about \$65--160; target $\le$ \$120} \\
+\textbf{Planning range} & \textbf{about \$70--175; target $\le$ \$130} \\
 \bottomrule
 \end{tabular}
 \end{table}

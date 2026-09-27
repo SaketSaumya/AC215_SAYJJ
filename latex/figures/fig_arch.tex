@@ -1,0 +1,23 @@
+\begin{tikzpicture}[node/.append style={minimum width=30mm}]
+\node[ext] (user) at (0,0) {User\\(ML app builder)};
+\node[node] (fe) at (3.8,0) {\svc{frontend-react}\\Next.js};
+\node[node] (api) at (7.6,0) {\svc{api-service}\\FastAPI + orchestrator};
+\node[ext] (gem) at (11.6,0) {Vertex AI\\Gemini + embeddings};
+\node[store] (vdb) at (3.8,-2) {\svc{vector-db}\\ChromaDB};
+\node[node] (sur) at (7.6,-2) {\svc{surrogate-service}\\ML + systems models};
+\node[store] (pg) at (11.6,-2) {Postgres\\trials, docs, job queue};
+\node[ext] (gcs) at (3.8,-4) {GCS + Model Registry\\data, trained models};
+\node[node] (rml) at (8.2,-4) {\svc{runner-ml}\\benchmark oracle};
+\node[node] (rsys) at (11.9,-4) {\svc{runner-sys}\\k6 + guardrails};
+\node[plain] (tgt) at (11.9,-5.9) {\svc{sample-targets}\\sandbox namespace};
+\draw[->] (user)--(fe);
+\draw[->] (fe)--(api);
+\draw[->] (api)--(gem);
+\draw[->] (api)--(vdb);
+\draw[->] (api)--(sur);
+\draw[->] (api)--(pg);
+\draw[->] (gcs)--node[lbl]{load at start}(sur);
+\draw[->] (rml)--node[lbl]{claim jobs}(pg);
+\draw[->] (rsys)--(pg);
+\draw[->] (rsys)--node[lbl]{open-loop load}(tgt);
+\end{tikzpicture}

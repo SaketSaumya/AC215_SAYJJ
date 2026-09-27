@@ -1,0 +1,226 @@
+<!doctype html><html><head><meta charset="utf-8"><title>NextRun diagrams</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>:root{color-scheme:light dark}body{font-family:system-ui,sans-serif;max-width:1200px;margin:24px auto;padding:0 16px;background:#fff;color:#111}h1{font-size:22px}h2{font-size:17px;margin-top:40px;border-bottom:1px solid #ddd;padding-bottom:6px}.note{color:#555;font-size:14px}.err{color:#b00;white-space:pre-wrap}pre.mermaid{background:#fff;overflow:auto}</style></head><body>
+<h1>Agentic Experimentation Platform (NextRun) - architecture diagrams</h1><p class="note">Rendered from agentic_experimentation_platform_v2_proposal.md (needs internet for the Mermaid library). The same diagrams render natively on GitHub.</p>
+<h2>1. 6.2 Logical architecture and course-stack mapping</h2><pre class="mermaid">flowchart LR
+    U([User: ML app builder]) --&gt;|HTTPS| ING[Nginx Ingress]
+    ING --&gt;|&quot;/&quot;| FE[&quot;frontend-react&lt;br/&gt;Next.js :3000&quot;]
+    ING --&gt;|&quot;/api-service&quot;| API
+    FE --&gt;|REST + streaming| API
+
+    subgraph CORE[&quot;Core services - same layout as the AC215 cheese-app&quot;]
+        API[&quot;api-service&lt;br/&gt;FastAPI :9000&lt;br/&gt;routers + orchestrator&quot;]
+        SUR[&quot;surrogate-service&lt;br/&gt;ml-surrogate + sys-curve&quot;]
+        VDB[(&quot;vector-db&lt;br/&gt;ChromaDB :8000&quot;)]
+        PG[(&quot;postgres&lt;br/&gt;experiments, trials, docs&quot;)]
+    end
+
+    API --&gt; SUR
+    API --&gt; VDB
+    API --&gt; PG
+
+    subgraph WORK[&quot;Workers&quot;]
+        RML[&quot;runner-ml&quot;]
+        RSYS[&quot;runner-sys&lt;br/&gt;k6 + guardrails&quot;]
+    end
+    RML --&gt;|claim jobs| PG
+    RSYS --&gt;|claim jobs| PG
+
+    RSYS --&gt;|open-loop load| ST[&quot;sample-targets&lt;br/&gt;sandbox namespace&quot;]
+    RSYS -.-&gt;|verified targets only| EXT[(&quot;User&#x27;s own HTTPS service&quot;)]
+
+    subgraph GCP[&quot;GCP managed services&quot;]
+        GEM[&quot;Vertex AI&lt;br/&gt;Gemini + gemini-embedding-001&quot;]
+        GCS[(&quot;GCS&lt;br/&gt;data, artifacts, models&quot;)]
+        REG[&quot;Vertex AI&lt;br/&gt;Model Registry&quot;]
+        LOG[&quot;Cloud Logging&lt;br/&gt;+ Monitoring&quot;]
+    end
+    API --&gt;|function calling + RAG| GEM
+    SUR --&gt;|load model at start| GCS
+    REG --&gt; GCS
+    API --&gt; LOG</pre>
+<h2>2. 6.3 Agent / orchestrator state machine</h2><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; SPECIFY
+    SPECIFY --&gt; VALIDATE: LLM proposes typed space or workload spec with citations
+    VALIDATE --&gt; SPECIFY: verifier rejects, retry once
+    VALIDATE --&gt; SUGGEST: verified, or wide default if evidence is missing
+    SUGGEST --&gt; RUN: surrogate proposes next config or load level
+    SUGGEST --&gt; RUN: uncertainty high, fall back to TPE or bisection
+    RUN --&gt; RUN: timeout or failure, retry once then record as failed
+    RUN --&gt; UPDATE: trial result written to postgres
+    UPDATE --&gt; EXPLAIN
+    EXPLAIN --&gt; DECIDE: rationale checked against the trial log
+    DECIDE --&gt; SUGGEST: budget left and not converged
+    DECIDE --&gt; REPORT: budget spent or converged
+    REPORT --&gt; [*]</pre>
+<h2>3. 6.4 Deployment topology on GKE (course `deploy_k8s` pattern)</h2><pre class="mermaid">graph LR
+    B[Browser] --&gt;|&quot;nginx-ip.sslip.io&quot;| LB[LoadBalancer Service]
+    LB --&gt; I[Nginx Ingress Controller]
+    I --&gt;|&quot;/ path&quot;| F[&quot;frontend Service :3000&quot;]
+    I --&gt;|&quot;/api-service path&quot;| A[&quot;api-service :9000 (HPA)&quot;]
+    A --&gt; S[&quot;surrogate-service ClusterIP&quot;]
+    A --&gt; V[&quot;vector-db Service :8000&quot;]
+    A --&gt; P[(&quot;postgres StatefulSet&quot;)]
+    V -.-&gt;|one-time load| J[&quot;vector-db-loader Job&quot;]
+    W1[&quot;runner-ml Deployment&quot;] --&gt; P
+    W2[&quot;runner-sys Deployment (HPA)&quot;] --&gt; P
+    W2 --&gt;|open-loop load| T[&quot;sample-targets Service&lt;br/&gt;separate namespace&quot;]</pre>
+<h2>4. 6.5 Data flow (MS4 diagram: ingestion → preprocessing → model/inference → API → frontend)</h2><pre class="mermaid">flowchart LR
+    subgraph OFFLINE[&quot;Offline: ingestion to trained model&quot;]
+        A1[&quot;HPO-B JSON&lt;br/&gt;+ surrogates&quot;] --&gt; P1[&quot;data-processor&lt;br/&gt;clean, split, DVC snapshot&quot;]
+        A2[&quot;Alibaba MSRTMCR&lt;br/&gt;subset by day and hour&quot;] --&gt; P1
+        P1 --&gt; G[(&quot;GCS: parquet + DVC&quot;)]
+        G --&gt; T1[&quot;model-training&lt;br/&gt;Vertex AI custom jobs + W&amp;B&quot;]
+        T1 --&gt; E1[&quot;evaluate on meta-validation&lt;br/&gt;gate vs incumbent&quot;]
+        E1 --&gt; R1[&quot;Vertex AI Model Registry&quot;]
+    end
+    subgraph ONLINE[&quot;Online: inference to interface&quot;]
+        D1[&quot;User docs, code, links&quot;] --&gt; V1[&quot;chunk, embed, load&lt;br/&gt;ChromaDB&quot;]
+        R1 --&gt; S1[&quot;surrogate-service&quot;]
+        V1 --&gt; API1[&quot;api-service&lt;br/&gt;orchestrator&quot;]
+        S1 --&gt; API1
+        API1 --&gt; RN[&quot;runners&lt;br/&gt;ml or sys&quot;]
+        RN --&gt; DB1[(&quot;postgres trials&quot;)]
+        DB1 --&gt; API1
+        API1 --&gt; UI[&quot;frontend-react&lt;br/&gt;chat, run view, compare&quot;]
+    end</pre>
+<h2>5. 6.6 Sequence: ML experiment</h2><pre class="mermaid">sequenceDiagram
+    actor U as User
+    participant FE as frontend-react
+    participant API as api-service
+    participant VDB as vector-db
+    participant LLM as Gemini on Vertex AI
+    participant SUR as surrogate-service
+    participant RUN as runner-ml
+    participant DB as postgres
+
+    U-&gt;&gt;FE: Upload docs, pick task and trial budget
+    FE-&gt;&gt;API: POST documents and experiments
+    API-&gt;&gt;VDB: chunk, embed, load
+    API-&gt;&gt;LLM: SPECIFY with retrieved chunks (function calling)
+    LLM--&gt;&gt;API: typed search space with chunk citations
+    API-&gt;&gt;API: verify schema and citations, retry once on reject
+    loop until budget spent or converged
+        API-&gt;&gt;SUR: suggest(space, history)
+        SUR--&gt;&gt;API: candidates with mean, std, gate decision
+        API-&gt;&gt;DB: enqueue trial
+        RUN-&gt;&gt;DB: claim trial
+        RUN--&gt;&gt;DB: write metrics or failure
+        API-&gt;&gt;DB: read result and update history
+        API-&gt;&gt;LLM: EXPLAIN using trial-log tools
+        LLM--&gt;&gt;API: rationale text
+        API-&gt;&gt;API: verify every number appears in the trial log
+        API--&gt;&gt;FE: stream trial, rationale, best-so-far
+    end
+    API--&gt;&gt;FE: final report with comparison vs random search and TPE</pre>
+<h2>6. 6.7 Sequence: systems experiment (with safety checks)</h2><pre class="mermaid">sequenceDiagram
+    actor U as User
+    participant FE as frontend-react
+    participant API as api-service
+    participant LLM as Gemini on Vertex AI
+    participant SUR as surrogate-service
+    participant RUN as runner-sys (k6)
+    participant T as Target service
+
+    U-&gt;&gt;FE: Register target, upload OpenAPI or README, set SLO
+    FE-&gt;&gt;API: POST targets and documents
+    API-&gt;&gt;T: GET /.well-known/nextrun.txt (ownership check)
+    T--&gt;&gt;API: token matches, otherwise request rejected and no load is sent
+    API-&gt;&gt;LLM: SPECIFY workload from docs (endpoint mix, payload, SLO)
+    LLM--&gt;&gt;API: workload spec with citations
+    API-&gt;&gt;API: verify spec and apply caps (max rps, duration, daily minutes)
+    loop until budget spent or knee located
+        API-&gt;&gt;SUR: next load level given observed points
+        SUR--&gt;&gt;API: proposed rps with predicted curve and uncertainty
+        API-&gt;&gt;RUN: run open-loop step at proposed rps
+        RUN-&gt;&gt;T: constant-arrival-rate load
+        T--&gt;&gt;RUN: responses
+        RUN--&gt;&gt;API: p50, p95, p99, errors, throughput, CPU, memory
+    end
+    API-&gt;&gt;LLM: EXPLAIN bottleneck from measured metrics (tools return facts)
+    LLM--&gt;&gt;API: report with metric citations
+    API--&gt;&gt;FE: capacity estimate, curve, bottleneck analysis</pre>
+<h2>7. 6.8 Training and retraining pipeline (course `ml-workflow` pattern, with a gate)</h2><pre class="mermaid">flowchart LR
+    TRG{{&quot;Trigger: schedule, new-trials threshold, or push to main&quot;}} --&gt; C[&quot;data-collector&quot;]
+    C --&gt; PR[&quot;data-processor&lt;br/&gt;DVC snapshot ID&quot;]
+    PR --&gt; TR[&quot;model-training&lt;br/&gt;candidates + W&amp;B&quot;]
+    TR --&gt; EV[&quot;model-evaluation&lt;br/&gt;meta-val regret or knee error&quot;]
+    EV --&gt; Q{&quot;beats incumbent by threshold?&quot;}
+    Q --&gt;|yes| DP[&quot;model-deploy&lt;br/&gt;Registry then surrogate-service rollout&quot;]
+    Q --&gt;|no| KP[&quot;keep incumbent and log the rejection&quot;]</pre>
+<h2>8. 6.9 CI/CD (course `cheese-app-ci-cd` pattern extended to deployment)</h2><pre class="mermaid">flowchart LR
+    PC[&quot;pre-commit&lt;br/&gt;black, flake8, yaml&quot;] --&gt; PR[&quot;Pull request&quot;]
+    PR --&gt; B[&quot;build&lt;br/&gt;Buildx, tag github.sha&quot;]
+    B --&gt; L[&quot;lint-and-format&quot;]
+    B --&gt; U[&quot;unit-tests&quot;]
+    B --&gt; I[&quot;integration-tests&lt;br/&gt;FastAPI TestClient, recorded LLM fixtures&quot;]
+    B --&gt; S[&quot;system-tests&lt;br/&gt;docker compose up, real HTTP&quot;]
+    L --&gt; SUM[&quot;test-summary&lt;br/&gt;coverage gate: 50 percent MS4, 70 percent MS5&quot;]
+    U --&gt; SUM
+    I --&gt; SUM
+    S --&gt; SUM
+    SUM --&gt; M{&quot;merge to main&quot;}
+    M --&gt;|yes| IMG[&quot;Pulumi deploy_images&lt;br/&gt;push to Artifact Registry&quot;]
+    IMG --&gt; K8S[&quot;Pulumi deploy_k8s&lt;br/&gt;GKE rollout&quot;]
+    K8S --&gt; SM[&quot;smoke test&lt;br/&gt;health, docs, one sample experiment&quot;]</pre>
+<h2>9. 6.10 Data model</h2><pre class="mermaid">erDiagram
+    WORKSPACE ||--o{ DOCUMENT : has
+    WORKSPACE ||--o{ EXPERIMENT : owns
+    WORKSPACE ||--o{ TARGET : registers
+    EXPERIMENT ||--o{ TRIAL : contains
+    EXPERIMENT ||--o| SPACE : defined_by
+    TRIAL ||--o| RECOMMENDATION : chosen_via
+    MODEL_VERSION ||--o{ RECOMMENDATION : produced
+
+    WORKSPACE {
+        uuid id PK
+        string token_hash
+    }
+    DOCUMENT {
+        uuid id PK
+        string kind &quot;pdf md code url&quot;
+        string uri
+        string status
+    }
+    TARGET {
+        uuid id PK
+        string base_url
+        timestamp verified_at
+        json caps
+    }
+    EXPERIMENT {
+        uuid id PK
+        string kind &quot;ML or SYS&quot;
+        string goal
+        int budget
+        string status
+    }
+    SPACE {
+        uuid id PK
+        json spec
+        json evidence_ids
+        string verifier_result
+    }
+    TRIAL {
+        uuid id PK
+        int idx
+        json config
+        json metrics
+        string source &quot;surrogate fallback user&quot;
+        string status
+    }
+    RECOMMENDATION {
+        uuid id PK
+        float mean
+        float std
+        string gate_decision
+        text rationale
+    }
+    MODEL_VERSION {
+        uuid id PK
+        string kind &quot;ml or sys&quot;
+        string gcs_uri
+        string wandb_run
+        timestamp promoted_at
+    }</pre>
+<script>mermaid.initialize({startOnLoad:true,securityLevel:"loose"});</script></body></html>

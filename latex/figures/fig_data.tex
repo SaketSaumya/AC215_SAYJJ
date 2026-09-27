@@ -1,0 +1,23 @@
+\begin{tikzpicture}[node/.append style={minimum width=28mm}]
+\node[ext] (src) at (0,0) {HPO-B\\Alibaba traces};
+\node[node] (proc) at (3.8,0) {data-processor\\clean, split, DVC};
+\node[store] (gcs) at (7.6,0) {GCS\\parquet + DVC};
+\node[node] (train) at (11.4,0) {model-training\\Vertex AI + W\&B};
+\node[node] (eval) at (11.4,-1.8) {evaluate on\\meta-validation};
+\node[store] (reg) at (7.6,-1.8) {Model Registry\\gated promotion};
+\node[node] (sur) at (3.8,-1.8) {surrogate-service};
+\node[ext] (docs) at (0,-4.6) {User docs};
+\node[node] (vdb) at (3.8,-4.6) {chunk, embed\\ChromaDB};
+\node[node] (api) at (7.6,-4.6) {api-service\\orchestrator};
+\node[node] (run) at (11.4,-4.6) {runners};
+\node[node] (ui) at (7.6,-6.4) {frontend-react\\chat, runs, compare};
+\draw[->] (src)--(proc); \draw[->] (proc)--(gcs); \draw[->] (gcs)--(train);
+\draw[->] (train)--(eval); \draw[->] (eval)--(reg); \draw[->] (reg)--(sur);
+\draw[->] (docs)--(vdb); \draw[->] (vdb)--(api); \draw[->] (api)--(run);
+\draw[->] (sur)--(api);
+\draw[->] (api)--(ui);
+\begin{scope}[on background layer]
+\node[grp,fit=(src)(proc)(gcs)(train)(eval)(reg)(sur),label={[font=\scriptsize,gray]above:Offline: ingestion to trained model}] {};
+\node[grp,fit=(docs)(vdb)(api)(run)(ui),label={[font=\scriptsize,gray]right:Online}] {};
+\end{scope}
+\end{tikzpicture}

@@ -1,0 +1,62 @@
+\documentclass[10.5pt]{article}
+\input{preamble}
+\input{meta}
+\geometry{margin=0.85in}
+\hypersetup{pdftitle={\projtitle: Statement of Work},pdfauthor={Team SAYJJ}}
+\setlength{\parskip}{0.3em}
+\begin{document}
+\begin{center}
+{\Large\bfseries\color{atlasblue}\projtitle}\\[1mm]
+{\normalsize Milestone 1: Statement of Work}\\[2mm]
+\teamblock\\[1mm]
+{\small AC215, Harvard University, Fall 2026}
+\end{center}
+
+\section*{Background and Motivation}
+Experimentation is the core loop of ML application work, and every experiment costs compute and time. A typical team, including every team in this course, must choose a good model configuration and then show that the deployed API meets a latency target under load, on a fixed cloud budget. Today these are separate chores: experiment trackers such as ClearML, Aim and W\&B log results, Optuna searches inside a search space the user must define by hand, and load-testing tools such as k6 and Locust run whatever load levels the user picks.
+
+Recent research lets language models drive hyperparameter search (AgentHPO, MLCopilot, LLAMBO) and configuration sampling (LLM4Perf), and reinforcement learning has been used to find breaking points. These methods either put the LLM in charge of numeric decisions or need many runs per system. We propose a cleaner split: models trained across many prior experiments propose the next configuration or load level, while a language model reads the user's documentation to specify the experiment, explains each decision from measured data, and is checked against that data. \todo{Add team members' backgrounds and the readings each has done.}
+
+\section*{Problem Statement}
+ML application teams on small cloud budgets need to choose model configurations and verify serving capacity with as few experiments as possible. We build and deploy \atlas{}, an agentic platform whose trained models propose the next configuration or load level, with an LLM that grounds specifications in the user's documents and whose explanations are verified against logged measurements. We evaluate it against classical and LLM-only baselines.
+
+\section*{Data Sources}
+\begin{itemize}
+\item \textbf{HPO-B v3:} 16 search spaces, 101 datasets and about 6.35M hyperparameter evaluations from OpenML, with meta-train/validation/test splits and fixed seeds (JSON, MIT-licensed repository). It suits the ML workload because it is cross-task configuration-to-performance data. \emph{Challenges and plan:} unnamed columns (recover names from the paper and OpenML metadata); differing metric scales (per-task normalization); sparse evaluations (benchmark protocol and the provided surrogates).
+\item \textbf{Alibaba cluster-trace-microservices v2022:} runtime metrics for about 20K production microservices; the call-rate and response-time table gives (normalized load, response time) at 60-second resolution. It serves as pretraining data for latency-versus-load curves. \emph{Challenges and plan:} load values are normalized and the response-time statistic must be confirmed (learn curve shape in relative-load space and validate on controlled load tests of our own services); large volume (use 2--6 hours, versioned with DVC on GCS).
+\item \textbf{Documents:} public algorithm and web-framework documentation plus user uploads, for RAG grounding.
+\item \textbf{Ground truth for validation:} small containerized target services with injected, known bottlenecks, measured by dense load sweeps.
+\end{itemize}
+
+\section*{Scope and Preliminary Design}
+\textbf{Objectives.} (1) An ML surrogate that beats random search and Optuna TPE at small trial budgets on held-out tasks. (2) A curve model that locates SLO-limited capacity with fewer load-test runs than fixed ramps, bisection and untrained regression. (3) Citation-verified LLM specifications and explanations. (4) A deployed multi-user web app with a dashboard. (5) Automated, gated retraining.
+
+\textbf{Boundaries.} ML configuration experiments and HTTP service load experiments only; no execution of user code; load only against sandbox targets or verified, user-owned endpoints with hard caps.
+
+\textbf{Models we will understand and explain.} Gradient-boosted trees, deep ensembles, Gaussian-process surrogates and acquisition functions, neural-process-style curve completion, queueing-shaped latency curves, embedding-based retrieval, and schema-constrained function calling.
+
+\textbf{Design.} A React/Next.js UI; a FastAPI service with an orchestrator state machine; ChromaDB RAG; Gemini on Vertex AI; a Postgres trial store; a surrogate service; runner workers; Vertex AI training and Pipelines with W\&B; Pulumi and GitHub Actions to GKE. Models are small and CPU-trainable, and we keep cloud spend low with scale-to-zero services and a short GKE window for the final demo.
+
+\begin{figure}[H]\centering\resizebox{0.85\linewidth}{!}{\input{figures/fig_arch}}
+\caption{Preliminary architecture.}\end{figure}
+
+\textbf{Complexity components.} Large and heterogeneous data; scalability (concurrent experiments, autoscaled load-generator workers); models that are challenging to train (two meta-learned surrogates).
+
+\textbf{Wireframe.} Systems-experiment view: documents and verified target with SLO (left); advisor chat with citations, latency-versus-load chart and guardrail caps with a kill switch (center).
+\begin{figure}[H]\centering\resizebox{0.7\linewidth}{!}{\input{figures/fig_wire}}\end{figure}
+
+\textbf{Fun factor.} A live race at the showcase where classmates pit the advisor against baselines from their own devices.
+
+\textbf{Limitations and risks.} Prior-art overlap; normalized load data in the pretraining trace; benchmark-oracle evaluation on the ML side; two workloads in one semester; the ten-day window between Milestones 4 and 5. Mitigations are decision gates, a shared core between workloads, and a defined cut order (full proposal).
+
+\section*{Milestones (tentative)}
+\begin{tabular}{@{}p{4.2cm}p{12cm}@{}}
+09/29 & Statement of Work \\
+Oct wk 1--3 $\rightarrow$ 10/20 & MS2: data pipelines, RAG, baselines, sample targets, containerized app skeleton \\
+Oct 21 -- Nov 11 $\rightarrow$ 11/12 & MS3: Vertex AI training, API on Cloud Run, guardrails, first evaluation \\
+Nov 13--30 $\rightarrow$ 12/01 & MS4: full UI, CI, tests, documentation \\
+Dec 2--10 $\rightarrow$ 12/11 & MS5: GKE, gated retraining, video and blog; showcase 12/10 \\
+\end{tabular}
+
+\smallskip\noindent\textbf{References.} See the full proposal: HPO-B (Arango et al., 2021); AgentHPO; MLCopilot; LLAMBO; LLM4Perf (ICSE 2026); Alibaba cluster-trace-microservices v2022; AC215 course tutorials.
+\end{document}

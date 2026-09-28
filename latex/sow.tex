@@ -22,14 +22,15 @@ ML application teams on small cloud budgets need to choose model configurations 
 
 \section*{Data Sources}
 \begin{itemize}
-\item \textbf{HPO-B v3:} 16 search spaces, 101 datasets and about 6.35M hyperparameter evaluations from OpenML, with meta-train/validation/test splits and fixed seeds (JSON, MIT-licensed repository). It suits the ML workload because it is cross-task configuration-to-performance data. \emph{Challenges and plan:} unnamed columns (recover names from the paper and OpenML metadata); differing metric scales (per-task normalization); sparse evaluations (benchmark protocol and the provided surrogates).
+\item \textbf{HPO-B v3:} 16 search spaces, 101 datasets and about 6.35M hyperparameter evaluations from OpenML, with meta-train/validation/test splits and fixed seeds (JSON, MIT-licensed repository). Used for offline meta-training and the benchmark, not for live user trials. \emph{Challenges and plan:} unnamed columns (recover names from the paper and OpenML metadata); differing metric scales (per-task normalization); sparse evaluations (benchmark protocol and the provided surrogates).
+\item \textbf{User-supplied model repos (git URL) or uploaded scripts:} the primary live-trial path on the ML side; a trial runs the user's own training/eval code against their own dataset in a sandboxed runner.
 \item \textbf{Alibaba cluster-trace-microservices v2022:} runtime metrics for about 20K production microservices; the call-rate and response-time table gives (normalized load, response time) at 60-second resolution. It serves as pretraining data for latency-versus-load curves. \emph{Challenges and plan:} load values are normalized and the response-time statistic must be confirmed (learn curve shape in relative-load space and validate on controlled load tests of our own services); large volume (use 2--6 hours, versioned with DVC on GCS).
 \item \textbf{Documents:} public algorithm and web-framework documentation plus user uploads, for RAG grounding.
 \item \textbf{Ground truth for validation:} small containerized target services with injected, known bottlenecks, measured by dense load sweeps.
 \end{itemize}
 
 \section*{Scope and Preliminary Design}
-\textbf{Objectives.} (1) An ML surrogate that beats random search and Optuna TPE at small trial budgets on held-out tasks. (2) A curve model that locates SLO-limited capacity with fewer load-test runs than fixed ramps, bisection and untrained regression. (3) Citation-verified LLM specifications and explanations. (4) A deployed multi-user web app with a dashboard. (5) Automated, gated retraining.
+\textbf{Objectives.} (1) A platform that runs the user's own uploaded or git-fetched training code, with an ML surrogate that proposes configurations beating random search and Optuna TPE at small trial budgets on held-out tasks. (2) A curve model that locates SLO-limited capacity on the user's own deployed service with fewer load-test runs than fixed ramps, bisection and untrained regression. (3) Citation-verified LLM specifications and explanations. (4) A deployed multi-user web app with a dashboard. (5) Automated, gated retraining.
 
 \textbf{Boundaries.} ML configuration experiments and HTTP service load experiments only; ML trials execute the user's own uploaded or git-fetched training code inside a resource- and time-capped sandbox, not a coding agent that writes or edits it; load only against sandbox targets or verified, user-owned endpoints with hard caps.
 
@@ -47,7 +48,7 @@ ML application teams on small cloud budgets need to choose model configurations 
 
 \textbf{Showcase demonstration.} An interactive session where visitors run \atlas{}'s recommendations against baseline methods from their own devices and compare results live.
 
-\textbf{Limitations and risks.} Prior-art overlap; normalized load data in the pretraining trace; benchmark-oracle evaluation on the ML side; two workloads in one semester; the ten-day window between Milestones 4 and 5. Mitigations are decision gates, a shared core between workloads, and a defined cut order (full proposal).
+\textbf{Limitations and risks.} Prior-art overlap; normalized load data in the pretraining trace; the HPO-B oracle is a fallback only for offline meta-training and when no user model is supplied; two workloads in one semester; the ten-day window between Milestones 4 and 5. Mitigations are decision gates, a shared core between workloads, and a defined cut order (full proposal).
 
 \section*{Milestones (tentative)}
 \begin{tabular}{@{}p{4.2cm}p{12cm}@{}}

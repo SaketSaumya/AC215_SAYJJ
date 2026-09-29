@@ -1,21 +1,23 @@
-\begin{tikzpicture}[node/.append style={minimum width=24mm}]
-\node[node] (spec) at (0,0) {SPECIFY\\(LLM)};
-\node[node] (val) at (3.6,0) {VALIDATE\\(verifier)};
-\node[node] (sug) at (7.2,0) {SUGGEST\\(surrogate)};
-\node[node] (run) at (10.8,0) {RUN\\(runner)};
-\node[node] (upd) at (10.8,-2.2) {UPDATE\\(trial log)};
-\node[node] (exp) at (7.2,-2.2) {EXPLAIN\\(LLM)};
-\node[node] (dec) at (3.6,-2.2) {DECIDE};
-\node[ext] (rep) at (0,-2.2) {REPORT};
-\draw[->] (spec)--(val);
-\draw[->] (val)--(sug);
-\draw[->] (sug)--(run);
-\draw[->] (run)--(upd);
-\draw[->] (upd)--(exp);
-\draw[->] (exp)--node[lbl,below=1.5mm]{claims verified}(dec);
-\draw[->] (dec)--(rep);
-\draw[->] (val.north west) .. controls +(-0.3,0.9) and +(0.3,0.9) .. node[lbl,above]{rejected: retry once} (spec.north east);
-\draw[->] (dec.north east) -- node[lbl,sloped,above]{budget left} (sug.south west);
-\draw[->] (run.north east) .. controls +(0.5,0.9) and +(-0.5,0.9) .. node[lbl,above]{failure: retry once} (run.north west);
-\node[font=\scriptsize,gray,align=center] at (7.2,1.1) {low confidence: fall back\\to TPE or bisection};
+\begin{tikzpicture}[node/.append style={minimum width=25mm}]
+\node[node] (in) at (0,0) {INTAKE\\(LLM + RAG)};
+\node[node] (pr) at (3.6,0) {PROVISION\\(sandbox)};
+\node[node] (ba) at (7.2,0) {BASELINE\\(capacity search)};
+\node[node] (di) at (10.8,0) {DIAGNOSE\\(classifier)};
+\node[plain] (pb) at (14.6,0) {PROBE\\(discriminating run)};
+\node[node] (re) at (10.8,-2.4) {RECOMMEND\\(candidates + ranker)};
+\node[node] (ve) at (7.2,-2.4) {VERIFY\\(parallel A/B)};
+\node[node] (gu) at (3.6,-2.4) {GUARD\\(perf tests)};
+\node[ext] (rp) at (0,-2.4) {REPORT\\(LLM, ledger-checked)};
+\draw[->] (in)--(pr);
+\draw[->] (pr)--(ba);
+\draw[->] (ba)--(di);
+\draw[->] ([yshift=1.5mm]di.east)--node[lbl,above=0.5mm]{uncertain}([yshift=1.5mm]pb.west);
+\draw[->] ([yshift=-1.5mm]pb.west)--node[lbl,below=0.5mm]{update}([yshift=-1.5mm]di.east);
+\draw[->] (di)--(re);
+\draw[->] (re)--(ve);
+\draw[->] (ve)--node[lbl,above=0.5mm]{verified}(gu);
+\draw[->] (gu)--(rp);
+\draw[->] (ve.south east) .. controls +(0.6,-1.0) and +(-0.6,-1.0) .. node[lbl,below]{not significant: next candidate} (re.south west);
+\draw[->,dashed] (pr.south) -- ++(0,-0.75) -| node[lbl,pos=0.25]{build or idle-SLO failure} (rp.north);
+\node[font=\scriptsize,gray,align=center] at (7.2,1.15) {LLM: specification, retrieval and explanation only. Models and statistical tests choose every load level and setting.};
 \end{tikzpicture}

@@ -16,212 +16,234 @@
 \end{center}
 
 \section{Summary and Problem Statement}
-ML application teams working on small cloud budgets must choose good model configurations and show that their serving system meets a latency target. Every experiment costs compute and time. Existing tools either log results or search inside a hand-defined space. \atlas{} is a deployed, multi-user platform in which \emph{trained models propose the next experiment}: the next model configuration, or the next load level to test, and then \emph{runs it against the user's own model and service}, not a synthetic proxy. A language model (LLM) grounds the experiment specification in the user's own documents, explains each decision from measured data, and is checked against that data.
+Teams that ship ML- and LLM-backed web services must know how much traffic their service sustains within its latency target, why it fails beyond that point, and which configuration change fixes it. Production telemetry rarely reveals these limits, load-testing tools leave every decision to the user, and general-purpose assistants such as ChatGPT and Claude answer with advice they never measure. \atlas{} is a deployed, multi-user platform that answers all three questions with controlled experiments on a sandboxed copy of the user's own service, and keeps the answer true over time.
 
-\atlas{} supports two workloads, run by one workflow:
+\atlas{} is built around three capabilities that existing products do not combine:
 \begin{itemize}
-\item \textbf{ML experiment.} Given the user's own training/eval code (uploaded directly or fetched from a git repository) and dataset, find a strong model configuration in as few trials as possible.
-\item \textbf{Systems experiment.} Find the highest load the user's own deployed service sustains within a latency target (its ``knee'') and explain the bottleneck, in as few load-test runs as possible.
+\item \textbf{Verified recommendations.} A classifier trained on thousands of labeled experiments diagnoses the bottleneck, a learned ranker proposes configuration changes, and each change is deployed and re-measured in parallel sandboxes. A recommendation reaches the user only if a repeated before/after experiment shows a statistically significant capacity gain.
+\item \textbf{Tests that keep it fixed.} Each verified operating point becomes a suite of per-endpoint performance tests, component-level stress tests with thresholds derived from measured variance, and a GitHub Actions workflow that fails a pull request on regression.
+\item \textbf{Stress tests for LLM-backed services without LLM spend.} A mock LLM endpoint, calibrated on production request sizes, lets teams load-test services that call Gemini or OpenAI-compatible APIs without consuming quota, and ask how capacity changes if the model becomes slower or rate-limited.
 \end{itemize}
-A user creates a workspace, uploads documents (papers, READMEs, OpenAPI specs), and provides their own model: a small training/eval script uploaded directly, or a git repository URL that the platform clones and builds. The platform then loops through \textsc{Specify $\rightarrow$ Validate $\rightarrow$ Suggest $\rightarrow$ Run $\rightarrow$ Update $\rightarrow$ Explain $\rightarrow$ Decide}, running each trial as the user's own code inside a resource- and time-capped sandbox, and a dashboard tracks and compares runs against baselines.
+A user connects a git repository (or container image), states a latency SLO, and starts an experiment. The platform then runs an explicit workflow, \textsc{Intake $\rightarrow$ Provision $\rightarrow$ Baseline $\rightarrow$ Diagnose (with probes) $\rightarrow$ Recommend $\rightarrow$ Verify $\rightarrow$ Guard $\rightarrow$ Report}. A language model grounded by retrieval over performance documentation, the user's code and past verified cases writes the workload specification and the explanation, and every number it cites is checked against measured data.
 
-\textbf{Out of scope:} a coding agent that writes or edits the user's code, sandbox isolation hardened against an adversarial, arbitrary internet-facing tenant (the platform is scoped to authenticated workspace members and defends against runaway or buggy jobs, not a malicious insider), and load-testing services the user does not own.
+\textbf{Out of scope:} a coding agent that edits the user's code (\atlas{} recommends configuration changes and code-level hints), load-testing services the user does not own, GPU-backed services, large microservice meshes, and sandbox isolation hardened against an adversarial tenant (the platform serves authenticated workspace members and contains runaway or buggy workloads).
 
 \section{Problem Motivation}
 \subsection{Target user and unmet need}
-The target user is a small ML application team operating under a fixed cloud budget and deadline: they train a model, wrap it in an API, deploy it, and must demonstrate that it scales.
-\begin{itemize}
-\item \emph{ML side:} deciding which configuration to try next when each trial is expensive, without hand-defining a search space.
-\item \emph{Systems side:} finding the load at which latency exceeds the target without running dozens of load tests, and understanding \emph{why} it breaks.
-\end{itemize}
-Without such support, teams waste credits on predictably poor trials, define search spaces that are too narrow or too wide, and ship services with an unknown capacity limit that fails in front of users.
+The target user is a small team deploying an ML- or LLM-backed API (model inference, vector search, calls to an LLM provider) on a managed platform such as Cloud Run or GKE, under a fixed budget and deadline. Before launch the team needs four answers: the \emph{capacity} of the service within its SLO, the \emph{cause} of failure beyond it, the \emph{fix}, and a \emph{guard} that detects when a later change undoes the fix.
+
+Production telemetry does not provide them. In our analysis of 5,538 production microservices from the Alibaba 2022 trace \cite{alibaba}, latency was essentially uncorrelated with per-service load (median Spearman $\rho = 0.03$; only 16\% showed a clear rise), because autoscaling keeps services away from their limits until the limits are reached. Capacity limits and their causes have to be found with controlled experiments, which is slow, expensive and easy to get wrong: the common closed-loop style of load test under-reports latency exactly when the service saturates (coordinated omission \cite{wrk2}), and a load generator running on a laptop saturates before the service does.
 
 \subsection{Closest existing solutions and the gap}
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{3.1cm}X X@{}}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}X X@{}}
 \toprule
 \textbf{Solution} & \textbf{What it does} & \textbf{Gap relative to \atlas} \\ \midrule
-ClearML, Aim, W\&B & Track and visualize experiments; classical sweeps & Fixed search space; no systems workload; no document grounding \\
-Optuna (TPE) & Numeric hyperparameter optimization (HPO) & Context-blind; needs a predefined space; ML only \\
-LLAMBO \cite{llambo}, AgentHPO \cite{agenthpo} & LLM-driven or LLM-enhanced HPO & LLM makes numeric choices; no trained meta-surrogate; ML only \\
-MLCopilot \cite{mlcopilot} & Retrieves past experiments so an LLM recommends settings & Retrieves other people's experiments, not the user's documentation \\
-Meta-learned HPO surrogates \cite{dre,malibo} & Cross-task transfer without an LLM & Needs a predefined space; no language interface \\
-k6, Locust, JMeter & Generate load, report latency & The user picks every load level; no model of the latency curve \\
-RL-based adaptive load testing \cite{rl1,rl2} & Learn a policy that finds a breaking point & Trained per system with many runs; no pretrained prior; no language layer \\
-LLM4Perf \cite{llm4perf} & LLM samples configuration options for performance modeling & Closest systems prior art; samples configuration options rather than load levels; no deployed platform \\
+k6, Locust, JMeter, Gatling \cite{k6} & Generate load and report latency & The user chooses every load level; no diagnosis, recommendation or verification \\
+Observability suites (Cloud Monitoring, Datadog) & Show where time is spent in production & Passive; do not find capacity or test a fix \\
+Right-sizing recommenders (Kubernetes VPA \cite{vpa}) & Adjust CPU and memory from utilization history & Resources only; no SLO-driven capacity, no server or application knobs, no verification \\
+OtterTune \cite{ottertune}, CherryPick \cite{cherrypick} & ML or Bayesian optimization of database or cloud configurations & One system type; no diagnosis, explanation or regression guard \\
+Seer \cite{seer}, Sage \cite{sage} & ML root-cause localization from microservice traces & Production-only, per-application training; no recommended or verified fix \\
+RCACopilot \cite{rcacopilot}, LLM4Perf \cite{llm4perf} & LLMs for incident root cause and performance modeling & No closed-loop experimentation; conclusions not verified by measurement \\
+ChatGPT, Claude, Gemini & Tuning advice from code and configuration & No measurements; advice is unverified and often generic \\
+LLM coding agents & Can write and run load tests through tools & No enforced measurement method, guardrails, learned priors, statistical verification or history \\
 \bottomrule
 \end{tabularx}
 \end{table}
-The gap we address is a specific division of labor, evaluated empirically:
+No existing product or research system closes the loop \emph{measure $\rightarrow$ diagnose $\rightarrow$ recommend $\rightarrow$ verify $\rightarrow$ guard} on an arbitrary user service. Our contributions are:
 \begin{enumerate}
-\item \textbf{Division of labor.} Existing LLM approaches let the LLM choose numbers, and existing meta-learned models have no language interface. In \atlas{} the \emph{trained surrogate proposes the numbers} and the \emph{LLM specifies, explains and is verified}, with an uncertainty-gated fallback to a classical method.
-\item \textbf{One platform, two experiment types,} sharing a meta-learning approach: tasks are datasets on the ML side and microservices on the systems side.
-\item \textbf{Grounding in the user's own documents,} with citation-verified fields, compared against LLM-only baselines on public data.
-\item \textbf{A deployed retrain-and-gate loop} on GCP.
-\item \textbf{Runs the user's own model,} not a benchmark oracle: live ML trials execute the user's fetched or uploaded training code under resource and time caps; HPO-B oracles are used only for offline meta-training and the reproducible benchmark.
+\item \textbf{A closed-loop, verified performance advisor} that runs on the user's own service in a sandbox and presents only experimentally verified recommendations.
+\item \textbf{A clear division of labor.} Models trained on a labeled corpus of controlled experiments make every numeric decision (diagnosis, probe choice, candidate ranking) and statistical tests decide acceptance; the LLM specifies, retrieves and explains, and is checked against a facts ledger.
+\item \textbf{Performance tests as a product output}, turning each verified result into a CI regression gate, evaluated by performance mutation testing.
+\item \textbf{A labeled bottleneck corpus and benchmark} generated on GKE, with held-out services and real applications.
+\item \textbf{A head-to-head evaluation} against ChatGPT, Claude and a tool-using LLM agent under equal load-test budgets.
 \end{enumerate}
-The novelty is a combination and evaluation contribution rather than a new algorithm. The central research question is: \emph{what should the LLM do versus the trained model, and does the split beat either alone?} If ablations show it does not, the result is still reportable and the system still works.
+The central research question is: \emph{can a closed-loop system that runs discriminating experiments and verifies its recommendations outperform general-purpose LLM assistants, with and without tool access, at diagnosing and fixing service bottlenecks per unit of load-test budget?} The result is reportable either way, and the verification and guard capabilities hold regardless.
 
 \subsection{Course concepts and extensions}
-\textbf{From the course:} Docker/Compose, DVC, RAG (chunk, embed, load into ChromaDB), LLM agents with function calling, Vertex AI custom training, Pipelines, Experiments and Model Registry, Cloud Run, FastAPI and React, pre-commit, pytest and GitHub Actions, Pulumi, Kubernetes scaling.
-\textbf{Beyond the course:} meta-learning for few-shot surrogate modeling, Bayesian-optimization acquisition functions, uncertainty calibration, open-loop load generation (avoiding coordinated omission), queueing-shaped latency curves, and benchmark methodology (regret, average rank, paired tests).
+\textbf{From the course:} Docker and Compose, DVC, RAG (chunking strategies, embeddings, ChromaDB), LLM agents with function calling, Gemini on Vertex AI, Vertex AI custom training, Pipelines, Experiments and Model Registry, Cloud Run, FastAPI and React, pre-commit, pytest, GitHub Actions, Pulumi, and Kubernetes deployment and scaling. Gemini supervised fine-tuning is evaluated as an optional ablation.
+\textbf{Beyond the course:} open-loop load generation and coordinated omission, queueing behavior near saturation, OpenTelemetry tracing \cite{otel}, active diagnosis by expected information gain, learning to rank, statistical verification with interleaved A/B runs and bootstrap intervals, performance mutation testing, sandboxed execution (GKE Sandbox) and dependency virtualization.
 
 \subsection{Societal and ethical implications}
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{4.0cm}X@{}}
 \toprule \textbf{Risk} & \textbf{Mitigation (each testable in CI)} \\ \midrule
-Load generator misused as a denial-of-service tool & Load only against our sandbox targets or endpoints that pass ownership verification (a token served at \texttt{/.well-known/atlas.txt}); hard caps on requests per second, duration and daily load-minutes per workspace; global kill switch; caps enforced in \svc{runner-sys}, never delegated to the LLM \\
-Hallucinated search space or workload spec & Typed schemas; every field cites a retrieved chunk; a verifier rejects unsupported fields; wide default when evidence is missing \\
-Prompt injection via uploaded documents & Retrieved text is data, never instructions; schema-constrained output; no tool call is driven by document text \\
-Executing user-supplied training code & Runs only inside a resource- and time-capped sandbox container (CPU/mem/pid limits, wall-clock timeout, no elevated privileges); fetched repos are pinned to a commit hash and logged; the sandbox defends against runaway or buggy jobs from authenticated workspace members, not a fully hardened boundary against an adversarial tenant \\
-Over-reliance & Every recommendation shows its rationale and evidence; the user can override \\
-Privacy & Per-workspace isolation; documented deletion; no training on user documents \\
-Benchmark bias & Models are trained on tabular OpenML-derived tasks and Alibaba production microservices; the UI states other domains are out of scope \\
-Cost runaway & Per-workspace budgets, GCP budget alerts, teardown discipline \\
+Load generator misused as a denial-of-service tool & Load targets only \atlas{} sandboxes by default; external endpoints require an ownership token served at \texttt{/.well-known/atlas.txt}; hard caps on requests per second, duration and daily load-minutes, and a global kill switch, enforced in \svc{load-runner} and never delegated to the LLM \\
+Executing user code & Isolated GKE namespaces on a GKE Sandbox (gVisor) node pool; egress allowlists; resource quotas and time limits; images built by Cloud Build from pinned commits. Scope: contains runaway or buggy workloads from authenticated users \\
+User secrets & Stored in Secret Manager, injected only into that workspace's sandbox, never logged or passed to the LLM \\
+Harmful or unverified advice & Recommendations are shown only after statistical verification; unverified code-level hints are labeled as such \\
+Hallucinated explanations & Every number cites a ledger fact; a verifier rejects mismatches; the LLM abstains when evidence is missing \\
+Prompt injection via repositories or documents & Retrieved text is data, never instructions; schema-constrained outputs; LLM tools cannot start load or deployments; knob manifests require user approval \\
+Over-reliance & Evidence, confidence intervals and cost are shown; \atlas{} never modifies production \\
+Privacy & Per-workspace isolation and documented deletion; no training on user code; user runs enter the training corpus only by opt-in \\
+Benchmark bias & The zoo is Python- and FastAPI-centric; the UI states supported stacks and results are reported per stack \\
+Cost runaway & Per-workspace budgets, Spot nodes, automatic sandbox teardown, GCP budget alerts \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Technical Requirements}
-\textbf{Central challenge, ML workload.} \emph{Few-shot transfer with calibrated uncertainty.} After 0--20 trials on a new task, predict which configurations are good using a surrogate meta-trained on other tasks, and know when not to trust it.
+\textbf{Central challenge 1: diagnosis that generalizes.} From a handful of load steps, identify which of eight bottleneck classes limits an unseen service (CPU saturation, worker or concurrency limits, event-loop blocking, connection-pool exhaustion, slow dependency, rate-limited dependency, memory pressure, scale-out lag), despite measurement noise, autoscaling and missing instrumentation, using models trained on synthetic services.
 
-\textbf{Central challenge, systems workload.} \emph{Few-shot curve completion from noisy, mismatched data.} After 2--6 load-test runs on a new service, predict the latency-versus-load curve and the load at which p95 latency crosses the target, using a prior learned from production microservice traces. The pretraining data is noisy (organic traffic, normalized load), so validity must be shown on controlled load tests.
+\textbf{Central challenge 2: recommendation under an experiment budget.} Every candidate change costs load-minutes to test. \atlas{} must rank candidates so that the best one is found with few verification runs, and accept a change only when the improvement is real rather than noise.
 
-\textbf{Conceptual challenge.} \emph{Defining a good answer when none is unique.} We fix an operational definition: \emph{SLO-limited capacity is the highest offered load at which p95 latency $\le$ the SLO and the error rate $\le \varepsilon$}, reported alongside the throughput plateau. Explanations are judged by measurable proxies: faithfulness (claims match logged numbers) and correctness on bottlenecks injected by construction.
+\textbf{Conceptual challenge: precise definitions.} \emph{SLO-limited capacity} is the highest offered load at which p95 latency $\le$ the SLO and the error rate $\le \varepsilon$, measured with open-loop arrivals after warm-up. A recommendation is \emph{verified} when, over at least three interleaved baseline and candidate runs, the bootstrap 95\% confidence interval of the capacity ratio lies above 1.05 and no endpoint regresses.
 
-\textbf{Agentic difficulty.} A stateful loop with dependent tool calls, trial failures and timeouts, and verification of every LLM output against a schema and the trial log. It is an explicit state machine (Section~\ref{sec:arch}), not a free-form multi-agent swarm.
+\textbf{Measurement challenge.} Open-loop scheduling to avoid coordinated omission, warm-up and steady-state detection, load-generator saturation checks (generators scale out when their own CPU or schedule lag exceeds limits), and interleaving to cancel drift on shared infrastructure.
 
-\textbf{Engineering challenge, real-mode execution.} Running arbitrary user-supplied training code reliably: fetching and building heterogeneous repositories, enforcing a fixed metric-reporting contract so the orchestrator can read a trial's result regardless of the user's code, and handling timeouts, crashes and partial output without blocking the loop.
+\textbf{Workflow design.} The task decomposes naturally into stages with different decision makers (Section~\ref{sec:arch}): statistical procedures choose load levels, learned models choose diagnoses, probes and candidates, statistical tests accept or reject, and the LLM handles specification and explanation. Information moves through a typed workflow state and an append-only \emph{facts ledger}: each fact records a measured value, its confidence interval, the runs it came from and the configuration hash it applies to. Context is engineered per step: raw telemetry never reaches the LLM, only computed features and ledger facts; each LLM call receives a context pack scoped to its task; facts measured under a superseded configuration are marked stale and excluded; and conflicting advice is resolved by preferring verified cases over version-matched documentation over generic documentation. Failures are handled per state (build failure, SLO violated at idle load, saturated generator, noisy measurement, exhausted budget), each with a defined recovery or report. A free-form agent with the same tools is one of our baselines.
 
-\textbf{Minimum-complexity components claimed:} (1) \emph{large or heterogeneous data}: about 6.35M tabular HPO evaluations, Alibaba microservice traces, and unstructured documents; (2) \emph{scalability}: concurrent multi-user experiments with load generators as autoscaled workers on GKE; (3) \emph{models that are challenging to train}: two meta-learned surrogates (moderate difficulty). We do not claim computationally expensive inference.
+\textbf{Minimum-complexity components claimed:} (1) \emph{large, heterogeneous data}: about 5,000 load steps of per-second metrics and sampled traces (tens of GB), public traffic traces (46,412 functions over 14 days; 1.8 GB of LLM requests), documents and code; (2) \emph{scalability}: parallel sandbox experiments and autoscaled load generators on GKE serving concurrent users; (3) \emph{models that are challenging to train}: a time-series classifier that must generalize across services and a learning-to-rank recommender, embedded in a multi-step agent workflow. We do not claim computationally expensive inference.
 
 \section{Simplest Appropriate Design}
 \subsection{Baseline ladders}
-Each step must earn its place by measured gain over the step below.
+Each step must earn its place by measured gain over the step below, at an equal load-minute budget.
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{@{}l X l X@{}}
 \toprule
-\multicolumn{2}{c}{\textbf{ML workload}} & \multicolumn{2}{c}{\textbf{Systems workload}} \\ \midrule
-L0 & Random search & S0 & Fixed ramp (e.g. 10 evenly spaced load levels) \\
-L1 & Optuna TPE & S1 & Bisection on load until the SLO crossing is bracketed \\
-L2 & GP Bayesian optimization, no meta-learning & S2 & GP or isotonic regression with active sampling \\
-L3 & \textbf{Meta-learned surrogate} (ours) & S3 & Parametric queueing-shaped curve fit \\
-L4 & L3 + LLM specification, explanation, verification (ours) & S4 & \textbf{Pretrained curve model} (ours) \\
-Abl.\ A/B & LLM-only numeric proposals; L3 with the LLM proposing numbers & S5 & S4 + LLM specification, bottleneck explanation, verification (ours) \\
+\multicolumn{2}{c}{\textbf{Diagnosis}} & \multicolumn{2}{c}{\textbf{Recommendation}} \\ \midrule
+D0 & Threshold rules (CPU, errors, latency growth) & R0 & No change \\
+D1 & Classifier on baseline telemetry (ours) & R1 & Heuristics (e.g., workers from core count) \\
+D2 & D1 + discriminating probes (ours) & R2 & Black-box search over knobs (TPE) \\
+D3 & LLM only (ChatGPT, Claude, Gemini) & R3 & \textbf{Diagnosis-guided candidates + learned ranker + verification} (ours) \\
+D4 & LLM + our RAG & R4 & LLM only: ChatGPT, Claude, Gemini recommend a configuration \\
+ & & R5 & Tool-using LLM agent with the same load budget and guardrails \\
+ & & R6 & LLM-proposed candidates + our verifier (hybrid ablation) \\
 \bottomrule
 \end{tabularx}
 \end{table}
-\textbf{Stop rule:} if L3 does not beat L1/L2 (or S4 does not beat S2/S3) at small budgets on held-out tasks, we stop at the simpler system and report that. A simple solution to a substantive problem is a good outcome.
+For the guard, T0 (generic thresholds, e.g.\ p95 below the SLO at a fixed low load) is compared with T1 (\atlas{} thresholds derived from the verified operating point and measured variance).
+\textbf{Stop rule:} if R3 does not beat R2 on verified gain per load-minute, we ship R2 with verification and the guard, and report that. A simple solution to a substantive problem is a good outcome.
 
-\subsection{Candidate model families (compared and tracked with Vertex AI Experiments)}
+\subsection{Candidate model families (tracked in Vertex AI Experiments)}
 \begin{itemize}
-\item \textbf{ML surrogate:} pooled gradient-boosted regressor (warm-start ranking); deep-ensemble MLP; deep-kernel GP with few-shot adaptation.
-\item \textbf{Systems curve model:} parametric fit with a learned parameter prior; DeepSets / neural-process curve completion; small Transformer over context points.
+\item \textbf{Bottleneck classifier:} gradient-boosted trees on engineered fingerprint features (handles missing instrumentation natively); 1D-CNN or small Transformer over multivariate metric time series.
+\item \textbf{Probe planner:} per-class response models for each probe (e.g., doubling workers, doubling CPU, enlarging a pool, replacing a dependency with a fast mock), learned from the zoo; the next probe maximizes expected information gain per load-minute.
+\item \textbf{Recommendation ranker:} LambdaMART over candidate changes grouped by case; deep ensemble regressor of the log capacity ratio, providing uncertainty.
 \end{itemize}
-Winners are selected on meta-validation tasks, not test tasks. All candidates are small and trainable on CPU, so no GPU quota is required.
+Models are selected on held-out \emph{services}, not held-out runs. All candidates are small and CPU-trainable, so no GPU quota is required.
 
 \subsection{Justification of components, and what we deliberately do not build}
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{4.1cm}X X@{}}
+\begin{tabularx}{\linewidth}{@{}p{3.9cm}X X@{}}
 \toprule \textbf{Component} & \textbf{Problem it solves} & \textbf{If removed} \\ \midrule
-RAG over uploaded docs (ChromaDB) & Search space and workload spec come from evidence & Wide default space; user writes the spec \\
-Trained surrogates & Cross-task prior; fewer runs & Falls back to TPE / bisection \\
-Gemini, three bounded roles & Docs to typed spec; explanation; intent parsing & User writes the spec; no rationale \\
-Verifier & Blocks unsupported fields and unfaithful explanations & Hallucinations reach the user \\
-Uncertainty gate & Avoids trusting a surrogate out of distribution & Confidently wrong recommendations \\
-Postgres & Concurrent, relational access to trials and job queue & API cannot scale beyond one replica \\
-Runners as separate workers & Isolation, scaling, resource limits & API blocks on long jobs \\
-Sandboxed user-repo execution & Runs the user's actual model, the project's core claim & Falls back to a benchmark-oracle demo only \\
-Retrain-and-gate pipeline & Keeps models current; safe promotion & Static models \\
+Sandbox manager & Safe, controllable experiments on the user's code, including knob changes & External load tests only; no fixes can be tested \\
+Load runners on GKE & Accurate open-loop load at scale; parallel experiments & Client-side saturation; slow, serial tests \\
+Bottleneck classifier & Fast, calibrated diagnosis from telemetry & Threshold rules \\
+Probe planner & Resolves ambiguous diagnoses with little load & Misdiagnosis on ambiguous cases \\
+Recommendation ranker & Tests the most promising changes first & Black-box search; more load-minutes \\
+Statistical verifier & Only real improvements reach the user & Noisy or harmful recommendations \\
+RAG over docs, code, cases (ChromaDB) & Grounds workload specs, knob manifests and code-level hints & Generic advice; user writes the specification \\
+Facts ledger and claim verifier & Faithful explanations; scoped, current context & Hallucinated or stale numbers \\
+Performance-test generator & Regressions caught in CI & Fixes silently regress \\
+LLM mock & Stress tests of LLM-backed services without quota; what-if analysis & Real LLM spend limits load tests \\
+Postgres & Concurrent relational state and job queue & API cannot scale beyond one replica \\
+Retrain-and-gate pipeline & Models improve with new data; safe promotion & Static models \\
 \bottomrule
 \end{tabularx}
 \end{table}
-\textbf{Not built:} a multi-agent framework (one deterministic state machine with bounded LLM calls is simpler, testable and cheaper); a custom experiment tracker to rival ClearML or Aim; LLM fine-tuning; a hardened multi-tenant code sandbox; third-party load testing. The one service beyond what the course teaches is \textbf{Postgres}, deployed as a container like ChromaDB, because concurrent multi-replica access requires it.
+\textbf{Not built:} a coding agent that edits user code; a custom load generator (k6 is used); a custom observability backend (Managed Prometheus and Cloud Trace are used); a multi-agent framework (one explicit workflow with bounded LLM calls is simpler, testable and cheaper); support for GPU services. The one service beyond what the course teaches is \textbf{Postgres}, deployed as a container like ChromaDB, because concurrent multi-replica access requires it.
 
 \section{Data}
-\subsection{ML workload}
+\subsection{Bottleneck zoo (generated; primary training data)}
 \begin{itemize}
-\item \textbf{HPO-B v3} \cite{hpob}: meta-datasets from OpenML with 16 search spaces, 101 datasets and about 6.35M evaluations, with predefined meta-train, meta-validation and meta-test splits and five fixed seeds per test task (JSON; MIT-licensed repository). Used for meta-training and the offline benchmark.
-\item \textbf{HPO-B surrogates}: an XGBoost surrogate per (search space, task), used as an oracle for offline meta-training, the reproducible benchmark, and as a fallback demo path when a user has not supplied their own code.
-\item \textbf{User-supplied model repos (git URL) or uploaded scripts}: the primary live-trial path. A trial runs the user's own training/eval entrypoint against the user's own dataset inside \svc{runner-ml}'s sandbox, reporting metrics through a fixed contract (Section~\ref{sec:arch}).
-\item \textbf{OpenML} (API): optional stretch goal for pulling additional public datasets into a user's workspace.
-\item \textbf{RAG corpus}: algorithm documentation and papers on hyperparameter tunability, which ground the search-space specification.
+\item \textbf{Services.} Six to eight containerized FastAPI services representative of ML applications: CPU-bound model inference, RAG (vector search plus an LLM call), database-backed CRUD, cache-backed reads, file or payload processing, and a composite service. Each exposes knobs as environment variables and supports injectable bottlenecks from the eight classes at several severities, singly and in pairs. Unlike general microservice benchmarks such as DeathStarBench \cite{dsb}, every run carries a ground-truth bottleneck label.
+\item \textbf{Knobs.} Platform (CPU and memory limits, replicas, autoscaling target), server (worker processes, threads, concurrency limit) and application (connection-pool size, batch size, cache size, model thread count).
+\item \textbf{Protocol.} For each configuration, an open-loop capacity search (exponential ramp, then bisection to a 10\% bracket), 60-second steps after warm-up, arrival shapes drawn from the Azure traces, and repeated steps near capacity. Sweeps run in parallel sandboxes on Spot node pools.
+\item \textbf{Records.} Per load step: offered and achieved rate, latency percentiles, errors by type; per second: container CPU, throttling, memory, restarts, runtime metrics; sampled OpenTelemetry spans (handler, database, HTTP client, LLM call). Labels by construction: bottleneck class and severity, measured capacity, and the capacity change of each neighboring configuration.
+\item \textbf{Scale.} About 1,000 configurations and 5,000 load steps (about 80 load-hours, a few wall-clock hours in parallel), tens of GB including traces, versioned with DVC on GCS. Splits are by service family, so test services are never seen in training.
 \end{itemize}
-\subsection{Systems workload}
+
+\subsection{Public traffic traces (verified by sampling)}
 \begin{itemize}
-\item \textbf{Alibaba cluster-trace-microservices v2022} \cite{alibaba}: 13 days of runtime metrics for about 20K microservices. The MSRTMCR table gives, per microservice at 60-second granularity, call rates (max-min normalized to 0--1) and response times in milliseconds. Each microservice is a \emph{task}; its (normalized load, response time) pairs form the curve. We use 2--6 hours of data, versioned with DVC on GCS.
-\item \textbf{Sample targets} (written by us): three or four small containerized FastAPI services with tunable knobs and \emph{injected bottlenecks} (CPU-bound, pool-limited, downstream-latency-bound). They provide ground truth by construction on real load tests and serve as demo targets.
-\item \textbf{RAG corpus}: FastAPI/uvicorn/gunicorn tuning documentation, OpenAPI specs of the sample targets, and user uploads.
-\item \textbf{Optional:} DeepPerf and Jamshidi configuration-to-performance datasets for transfer of service knobs.
+\item \textbf{Azure Functions trace 2019} \cite{azfn} (CC-BY 4.0): per-minute invocation counts for 46,412 functions over 14 days (15,933 HTTP-triggered), plus execution-time percentiles. Among HTTP functions averaging at least one request per minute, the median peak-to-mean ratio is 5.1 and the busiest hour carries 6.6$\times$ the traffic of the quietest. Normalized series form a library of realistic arrival shapes for the zoo and for user experiments.
+\item \textbf{Azure LLM inference trace 2024} \cite{azllm} (CC-BY 4.0): one week of LLM request timestamps with context and generated token counts (conversation 1.1 GB, code 0.7 GB). In a sample, arrivals are burstier than Poisson (inter-arrival coefficient of variation 1.33), context tokens have median 932 and p99 6,557, and generated tokens median 41 and p99 742. The trace supplies payload sizes for LLM-backed endpoints and calibrates the LLM mock.
 \end{itemize}
+
+\subsection{RAG corpora}
+Licensed performance documentation (Cloud Run, GKE, gunicorn and uvicorn, FastAPI, SQLAlchemy and Postgres, Redis, k6), chunked by heading with version metadata; the user's repository, chunked at function and class level with configuration files kept whole; and a case library of verified diagnoses, each stored as a text summary and a numeric fingerprint for similarity search. Retrieved content grounds the workload specification, the knob manifest, code-level hints and citations, and is never used as model training data.
+
+\subsection{Evaluation targets}
+Held-out zoo services (unseen service families, severities and bottleneck pairs) and three to five real applications selected before evaluation, including the AC215 tutorial application \cite{course}. Ground truth for real applications is established by dense sweeps over their key knobs.
+
+\subsection{Evaluated and not adopted}
+The Alibaba microservices trace \cite{alibaba} has no license file and about 3 GB of compressed call-rate data per hour, and our sample shows that production services rarely expose their capacity limits. We use it only as motivating evidence. The HPO-B meta-dataset from an earlier scope is not used.
+
 \subsection{Data challenges and plan}
 \begin{enumerate}
-\item \textbf{HPO-B columns are unnamed numeric vectors.} We recover parameter names and bounds from the paper appendix and OpenML metadata, and keep unrecoverable spaces for meta-training only.
-\item \textbf{Alibaba load is normalized and the response-time statistic must be confirmed} against the trace documentation. We learn curve \emph{shape} in relative-load space, normalize by the largest load tested so far in live runs, and treat predicted p95 as approximate until validated on real targets. We also confirm the trace's terms of use before use.
-\item \textbf{Production-to-lab domain shift} (organic traffic versus controlled open-loop tests) is addressed by validating on sample targets with dense-sweep ground truth.
-\item \textbf{Metric scales differ across tasks}, so we use per-task normalization and report normalized regret, average rank and knee error.
-\item \textbf{Live data is tiny.} Live trials mainly exercise the retraining pipeline; the retraining signal in this deployment is meta-validation tasks streamed in as ``new'' tasks.
-\item \textbf{User repositories are heterogeneous and sometimes broken.} Dependency resolution, missing entrypoints and version conflicts are surfaced as a clear build-failure state, not a silent hang; a fixed reference repo gives users a known-good starting point.
+\item \textbf{Zoo-to-real generalization:} diverse services, arrival shapes and bottleneck pairs; splits by service family; validation on real applications.
+\item \textbf{Measurement noise:} repeated and interleaved runs, confidence intervals, dedicated node pools, generator saturation checks.
+\item \textbf{Missing instrumentation in user services:} features are missing-aware; OpenTelemetry auto-instrumentation is injected for Python services when possible, otherwise metrics-only mode.
+\item \textbf{Trace formats:} mixed timestamp formats in the LLM trace are parsed as ISO 8601; per-minute function counts are expanded to sub-minute arrivals with calibrated Poisson and bursty processes.
+\item \textbf{Live data is small:} retraining uses new zoo sweeps, evaluation runs and opt-in user runs.
 \end{enumerate}
 
 \section{Architecture}\label{sec:arch}
 \subsection{Services and repository layout}
-The repository mirrors the AC215 tutorials. Every service has its own Dockerfile and \texttt{pyproject.toml} managed with \texttt{uv}, and the whole system starts with \texttt{docker compose up}.
-\begin{center}\small\begin{tabular}{@{}p{5.6cm}p{9.4cm}@{}}
+The repository mirrors the AC215 tutorials. Every service has its own Dockerfile and \texttt{pyproject.toml} managed with \texttt{uv}, and the whole system, including two zoo services and a local load runner, starts with \texttt{docker compose up}.
+\begin{center}\small\begin{tabular}{@{}p{5.2cm}p{9.8cm}@{}}
 \svc{frontend-react} & Next.js UI \\
-\svc{api-service} & FastAPI routers and the orchestrator state machine \\
-\svc{vector-db} & ChromaDB plus a CLI that chunks, embeds and loads documents \\
-\svc{surrogate-service} & Serves the ML surrogate and the systems curve model \\
-\svc{runner-ml}, \svc{runner-sys} & Trial workers: \svc{runner-ml} fetches (git clone, pinned commit) or accepts an uploaded script, builds it, and executes it in a resource- and time-capped sandbox, falling back to the HPO-B oracle when no user code is supplied; \svc{runner-sys} runs k6 with guardrails \\
-\svc{sample-targets} & FastAPI targets with knobs and injected bottlenecks \\
+\svc{api-service} & FastAPI routers, orchestrator state machine, facts ledger, claim verifier, perf-test generator \\
+\svc{vector-db} & ChromaDB plus an ingestion CLI for documentation, code and cases \\
+\svc{model-service} & Bottleneck classifier, probe planner, recommendation ranker \\
+\svc{sandbox-manager} & Cloud Build image builds, per-configuration GKE sandbox deployments, teardown \\
+\svc{load-runner} & k6 open-loop workers, capacity search, guardrails \\
+\svc{telemetry-collector} & Managed Prometheus and Cloud Trace queries to fingerprint features \\
+\svc{llm-mock} & OpenAI- and Gemini-compatible mock with calibrated latency and rate limits \\
+\svc{zoo}, \svc{zoo-generator} & Sample services with injectable bottlenecks; sweep jobs \\
 \svc{data-pipeline}, \svc{model-training}, \svc{workflow} & DVC pipelines, Vertex AI custom jobs, Vertex AI Pipelines \\
-\svc{deployment} & Pulumi: image build and push, Kubernetes deployment \\
+\svc{deployment} & Pulumi: GKE cluster and node pools, Cloud Run, images \\
 \end{tabular}\end{center}
 
 \begin{figure}[H]\centering\resizebox{0.95\linewidth}{!}{\input{figures/fig_arch}}
-\caption{Logical architecture. Arrows show the direction of requests. Runners claim jobs from the Postgres job table; only verified targets and sandbox services receive load.}\label{fig:arch}\end{figure}
+\caption{Logical architecture. Arrows show the direction of requests. Load reaches only sandbox copies or verified endpoints.}\label{fig:arch}\end{figure}
 
-\subsection{Orchestrator state machine}
-The step order is deterministic. The LLM is used in three bounded steps (specification, explanation and intent parsing) and chooses \emph{which retrieval or facts tool to call}, as in the course's agent tutorial, but never picks the numeric value of the next experiment.
+\subsection{Orchestrator workflow}
 \begin{figure}[H]\centering\resizebox{\linewidth}{!}{\input{figures/fig_state}}
-\caption{Orchestrator states. Verifier rejections and runner failures are retried once, then recorded.}\label{fig:state}\end{figure}
+\caption{Orchestrator states. Each state has a defined decision maker, context pack and failure path.}\label{fig:state}\end{figure}
+\begin{itemize}
+\item \textbf{Intake.} The LLM reads the OpenAPI specification, README and code through retrieval tools and proposes a typed workload specification (endpoint mix, payload templates) and a knob manifest; every field cites a file and line, and the user approves.
+\item \textbf{Provision.} The sandbox manager builds the image from a pinned commit, deploys it with its dependencies (database, cache, LLM mock) and runs a smoke test.
+\item \textbf{Baseline.} The load runner finds SLO-limited capacity and records a telemetry fingerprint.
+\item \textbf{Diagnose and probe.} The classifier returns a posterior over bottleneck classes; if the top class is below 0.8, the probe planner runs the probe with the highest expected information gain per load-minute, at most twice.
+\item \textbf{Recommend.} Candidates come from knob neighborhoods conditioned on the diagnosis, from similar verified cases, and from LLM-suggested change types grounded in retrieved documentation; the ranker assigns magnitudes and orders them.
+\item \textbf{Verify.} The top three candidates run in parallel sandboxes against the baseline in interleaved repeats; accepted changes become the new baseline and the loop continues until the budget is exhausted or no candidate is significant.
+\item \textbf{Guard and report.} The perf-test generator emits the regression suite; the LLM writes the report from ledger facts only, and the claim verifier checks every number.
+\end{itemize}
+
+\subsection{Performance tests}
+For each endpoint, \atlas{} emits a k6 scenario at 80\% of verified capacity with thresholds on p95 latency and error rate, plus a short spike scenario; thresholds include a margin from measured run-to-run variance to limit false alarms. It also emits \texttt{budgets.yaml} (per-endpoint budgets with the ledger facts that justify them) and a GitHub Actions workflow that builds the pull request, deploys it to a sandbox, runs the suite and fails on breach. Per-span budgets (database, dependency, LLM call) are a stretch goal. \atlas{} runs its own generated suite in its CI (Figure~\ref{fig:cicd}).
 
 \subsection{Data flow and training pipeline}
 \begin{figure}[H]\centering\resizebox{0.95\linewidth}{!}{\input{figures/fig_data}}
-\caption{Data flow from ingestion to trained model (offline) and from user documents to interface (online).}\label{fig:data}\end{figure}
+\caption{Offline: controlled experiments to trained models. Online: user service to verified report; verified runs feed retraining.}\label{fig:data}\end{figure}
 \begin{figure}[H]\centering\resizebox{\linewidth}{!}{\input{figures/fig_retrain}}
-\caption{Retraining pipeline with a promotion gate: a candidate replaces the incumbent only if it wins on meta-validation.}\label{fig:retrain}\end{figure}
+\caption{Retraining pipeline with a promotion gate: a candidate replaces the incumbent only if it wins on held-out services.}\label{fig:retrain}\end{figure}
 
 \subsection{Deployment and CI/CD}
-Images are built with Pulumi and pushed to Artifact Registry, then deployed to GKE behind an Nginx ingress: the frontend, the API (with a horizontal pod autoscaler), the surrogate service, ChromaDB, Postgres, and the two runner deployments (the systems runner autoscaled), plus a one-time vector-loader job. Sample targets live in a separate namespace. Before the final demo, services run on Cloud Run with scale-to-zero.
+Images are built with Pulumi and pushed to Artifact Registry, then deployed to GKE behind an Nginx ingress: an application namespace (frontend, API with a horizontal pod autoscaler, model service, ChromaDB, Postgres, LLM mock), a sandbox node pool (GKE Sandbox, Spot, autoscaled) and a load node pool (Spot, autoscaled). Before the final milestone, the API and UI run on Cloud Run with scale-to-zero.
 \begin{figure}[H]\centering\resizebox{\linewidth}{!}{\input{figures/fig_cicd}}
-\caption{CI/CD on every pull request, with deployment on merge to main. The coverage gate is 50\% for Milestone 4 and 70\% for Milestone 5.}\label{fig:cicd}\end{figure}
-CI uses recorded LLM fixtures so tests need no API key.
+\caption{CI/CD on every pull request, with deployment on merge to main and \atlas{}'s own generated performance suite as the final stage. The coverage gate is 50\% for Milestone 4 and 70\% for Milestone 5.}\label{fig:cicd}\end{figure}
+Our own test suite covers load scheduling and percentile computation, capacity-search bracketing, guardrails and caps, the statistical acceptance test, the probe planner and the claim verifier with unit tests; zoo services in Compose with integration tests; and a full experiment on a small zoo service with system tests. CI uses recorded LLM fixtures and the LLM mock, so tests need no API key.
 
 \subsection{Data model}
-A \emph{workspace} owns \emph{documents}, \emph{targets} and \emph{experiments}. An experiment is defined by a \emph{space} (the verified spec plus evidence ids) and contains \emph{trials} (config, metrics, status, source), where \emph{source} records whether a trial's metrics came from the user's own code or the oracle fallback. Each trial is chosen via a \emph{recommendation} (mean, standard deviation, gate decision, rationale) produced by a versioned \emph{model} (Registry URI, Vertex AI Experiments run, promotion time).
+A \emph{workspace} owns \emph{services} (repository, commit, image digest, knob manifest) and \emph{experiments} (SLO, workload specification, budget). An experiment contains \emph{runs} (configuration hash, load step, rates, latency percentiles, errors, telemetry references), \emph{diagnoses} (posterior, probes, model version), \emph{recommendations} (candidate, predicted gain and uncertainty, verified gain and interval, status), \emph{facts} (value, interval, source runs, configuration hash, stale flag) and \emph{performance suites} (files, thresholds, justifying facts).
 
 \section{Evaluation}
-Success thresholds are fixed at the decision gates in Section~\ref{sec:plan}, not chosen after seeing results.
-
-\textbf{ML.}
+Success thresholds are fixed at the decision gates in Section~\ref{sec:plan}, before results are seen. The benchmark contains about 40 held-out cases; every method receives the same inputs and a budget of 40 load-minutes per case. LLM baselines receive the repository, configuration and a baseline capacity report; the agent baseline additionally has tools to set knobs and run guarded load tests.
 \begin{itemize}
-\item \textbf{H1:} L3 has lower normalized regret and better average rank than L0--L2 at 5, 10, 20 and 50 trials on HPO-B meta-test tasks (five fixed seeds, paired test).
-\item \textbf{H2:} L3/L4 beat the LLM-only ablations; we report LLM cost per trial.
-\item \textbf{H3:} on spaces with recoverable parameter semantics, RAG-grounded ranges cover more of each task's top-decile configurations than no-RAG ranges.
-\item \textbf{H-RM:} across a reference set of sample repositories spanning common frameworks (e.g. scikit-learn, XGBoost, a small PyTorch script), \atlas{} fetches or accepts the upload, builds, and completes at least one real trial without manual intervention; build or runtime failures are surfaced with an actionable error rather than a silent hang.
+\item \textbf{H1 (capacity):} the capacity search is within $\pm$10\% of dense-sweep ground truth on at least 90\% of cases.
+\item \textbf{H2 (diagnosis):} D2 has higher top-1 accuracy than D0, D1, D3 and D4 on held-out services; probes improve accuracy on ambiguous cases.
+\item \textbf{H3 (recommendation, primary):} R3 achieves a larger verified capacity gain, as a fraction of the oracle gain, than R0--R2 and than ChatGPT, Claude and the tool-using agent (R4, R5), at equal budget (paired Wilcoxon test, bootstrap intervals).
+\item \textbf{H4 (safety):} no recommendation presented by \atlas{} reduces capacity on re-test; we report the harmful-recommendation rate of each baseline.
+\item \textbf{H5 (guard):} T1 suites detect at least 80\% of injected regressions (added latency, smaller pools, blocking calls in async handlers, N+1 queries, disabled caches) with a false-alarm rate below 5\% on unchanged code, and outperform T0.
+\item \textbf{H6 (RAG):} retrieval improves knob-manifest recall and the correctness of code-level hints over no retrieval; we report hit rate at $k$ and compare chunking strategies.
+\item \textbf{H7 (faithfulness):} at least 95\% of numeric claims in reports trace to ledger facts.
+\item \textbf{H8 (platform):} API latency, parallel-experiment throughput under manual and automatic scaling, and cost per experiment.
 \end{itemize}
-\textbf{Systems.}
-\begin{itemize}
-\item \textbf{H-S1:} S4 locates SLO-limited capacity with lower error at fixed run budgets (4, 6, 8) and needs fewer runs to reach $\pm$10\% than S0--S3, on (a) held-out Alibaba services using simulated runs and (b) sample targets with dense-sweep ground truth from real load tests.
-\item \textbf{H-S2:} LLM-proposed workload specs agree with the target owner's reference spec.
-\item \textbf{H-S3:} bottleneck explanations name the injected bottleneck type correctly, and every quoted number matches measured metrics.
-\end{itemize}
-\textbf{Shared.} Fraction of numeric claims traceable to the log (H4); latency of the suggestion endpoints, behavior under manual scale-up and scale-down, and cost per session (H5); CI safety tests (unverified targets rejected, caps enforced, kill switch stops a run).
+\textbf{Difficult cases we test and report:} two simultaneous bottlenecks; services that autoscale during a test; noisy neighbors; rate-limited dependencies (429s counted as errors); services that violate the SLO at idle load; missing instrumentation; saturated load generators; prompt-injection text in repositories; unbuildable repositories; budget exhaustion before a significant gain.
 
-\textbf{Difficult cases we test and report:} unseen search spaces (out of distribution triggers fallback); tiny budgets (3 trials); noisy latency (warm-up, GC pauses); coordinated omission (avoided with open-loop arrival); non-monotone curves; targets that autoscale during a test; rate limiting (429s counted as failures); missing or contradictory documentation (the LLM must abstain); prompt-injection text in uploads; trial timeouts; unbuildable or resource-abusive user repos (missing dependencies, wrong entrypoint, runaway loops), caught by the build step and by CPU/memory/time caps.
-
-\textbf{Known limitations.} ML trials execute the user's own supplied code by default; HPO-B surrogate oracles are used only for offline meta-training, the benchmark, and as a demo fallback when no user code is supplied. The Alibaba prior is a shape prior, so p95 predictions are approximate until validated on real targets. Sample targets are small single-node services, so conclusions about large distributed systems are out of scope. Some HPO-B space names may be unrecoverable. Live retraining data is small; the pipeline mechanics, not continual improvement, are the deliverable. User-repo sandbox execution is CPU-only and time-capped, so GPU training jobs are out of scope for the current budget.
+\textbf{Known limitations.} The zoo is Python- and FastAPI-centric, so conclusions about other stacks are limited. Sandbox results reflect \atlas{}'s node types rather than the user's production environment. Real-application ground truth covers a subset of knobs. Live retraining data is small; the pipeline mechanics are a deliverable, and measurable continual improvement is not claimed.
 
 \section{Milestones, Team and Decision Gates}\label{sec:plan}
 \subsection{Deliverables by milestone}
@@ -229,80 +251,81 @@ Success thresholds are fixed at the decision gates in Section~\ref{sec:plan}, no
 \begin{tabularx}{\linewidth}{@{}p{2.1cm}X@{}}
 \toprule \textbf{Milestone} & \textbf{Planned deliverable} \\ \midrule
 MS1, 09/29 & Statement of Work (separate document) \\
-MS2, 10/20 & Containerized data pipelines for HPO-B and Alibaba with DVC on GCS; ChromaDB retrieval flow on both corpora; baseline surrogate for each workload; sample targets and k6 prototype; \svc{runner-ml} prototype that fetches a git repo or accepts an uploaded script and runs it in a sandbox (real mode); API skeleton with Postgres; Figma mock-up; \texttt{docker compose up} end to end \\
-MS3, 11/12 & Vertex AI custom training jobs for candidate surrogates with Vertex AI Experiments tracking; a Vertex AI Pipeline (collect, process, train, evaluate); API and surrogate service on Cloud Run with logging and tests; guardrails and verifier v1; first regret and knee-error curves \\
-MS4, 12/01 & Full UI (chat with citations, ML run view, systems run view, compare tab) with loading, error and empty states; full CI with unit, integration and system tests, at least 50\% coverage; architecture documentation \\
-MS5, 12/11 & GKE deployment via Pulumi with CD on merge and a manual scaling demo; gated retraining for both models; at least 70\% coverage; video, blog post, public URL and QR code for the 12/10 showcase \\
+MS2, 10/20 & Containerized pipelines: zoo services with at least four bottleneck classes and the zoo generator, telemetry collection and features with DVC on GCS, arrival-shape extraction from the Azure traces; RAG ingestion into ChromaDB with a documented retrieval example; sandbox manager and k6 open-loop runner with capacity search and guardrails; rule-based diagnosis baseline; API skeleton with Postgres; Figma mock-up; \texttt{docker compose up} end to end \\
+MS3, 11/12 & Vertex AI custom training of the classifier and ranker with Vertex AI Experiments; a Vertex AI Pipeline (collect, featurize, train, evaluate, register); API and model service on Cloud Run with Cloud Logging, monitoring, documentation and tests; function-calling agent, facts ledger and verifier; probe planner; first benchmark against rules and TPE \\
+MS4, 12/01 & Full UI (workspace, live experiment, diagnosis and verified recommendation, performance tests, advisor chat with citations) with loading, error and empty states; perf-test generator and GitHub Action; LLM mock; CI with unit, integration and system tests, at least 50\% coverage; design documents \\
+MS5, 12/11 & GKE deployment via Pulumi with application, sandbox and load node pools, CD on merge and a manual scaling demo; automated retraining triggered by new verified runs with a promotion gate; at least 70\% coverage; LLM-baseline comparison; video, blog post, public URL and QR code for the 12/10 showcase \\
 \bottomrule
 \end{tabularx}
 \end{table}
 The window from Milestone 4 (12/01) to Milestone 5 (12/11) is ten days, so CI and Pulumi work start during Milestones 3--4.
 
 \subsection{Team tracks}
-Every pull request is reviewed by a buddy from another track, and each week one member demos another member's component so that everyone can explain every part.
+Every pull request is reviewed by a buddy from another track, and each week one member demonstrates another member's component so that everyone can explain every part.
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{2.6cm}p{1.4cm}>{\raggedright\arraybackslash}Xp{1.6cm}@{}}
-\toprule \textbf{Track} & \textbf{Owner} & \textbf{Responsibilities} & \textbf{Buddy} \\ \midrule
-ML modeling & \todo{name} & HPO-B pipeline; ML surrogate family and training; ML evaluation harness; LLM-only ablations; retrain gate & Systems \\
-Systems modeling and runner & \todo{name} & Alibaba pipeline; curve model; sample targets; \svc{runner-sys} with guardrails; systems evaluation; retrain gate & ML \\
-LLM, RAG, agent & \todo{name} & \svc{vector-db}; chunking comparison; function-calling agent; verifiers; recorded fixtures; LLM evaluation & Backend \\
-Backend and platform & \todo{name} & \svc{api-service}; orchestrator; Postgres and job queue; surrogate service; Cloud Run deployment; logging; API tests & LLM \\
-Frontend and DevOps & \todo{name} & \svc{frontend-react}; Figma; pre-commit; GitHub Actions; Pulumi and GKE; GCP setup and budget alerts; showcase, video, blog & Backend \\
+\begin{tabularx}{\linewidth}{@{}p{3.2cm}>{\raggedright\arraybackslash}Xp{2.0cm}@{}}
+\toprule \textbf{Track} & \textbf{Responsibilities} & \textbf{Buddy} \\ \midrule
+Platform & \svc{sandbox-manager}, \svc{load-runner}, capacity search, guardrails, GKE node pools, \svc{api-service} and Postgres & Agent \\
+Data & Zoo services and bottleneck injection, \svc{zoo-generator}, \svc{telemetry-collector}, features, DVC, traffic traces & Models \\
+Models and evaluation & Classifier, probe planner, ranker, Vertex AI training and Pipelines, retrain gate, benchmark, LLM baselines & Data \\
+Agent and RAG & Orchestrator, facts ledger, \svc{vector-db}, chunking, function-calling tools, claim verifier, reports, perf-test generator, \svc{llm-mock} & Platform \\
+Frontend and DevOps & \svc{frontend-react}, Figma, pre-commit, GitHub Actions, perf-test GitHub Action, Pulumi, GCP setup and budget alerts, showcase, video, blog & Agent \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Decision gates}
 \begin{itemize}
-\item \textbf{G1 (about 10/13):} the pooled regressor beats random search at $\le$20 trials on at least half of the meta-validation tasks; the k6 open-loop runner runs S0 and S1 end to end on a sample target; and \svc{runner-ml} completes an end-to-end real-mode trial (fetch, build, run, report) on a reference repository. If not, fix the pipeline before building on it.
-\item \textbf{G2-ml (about 11/05):} the best meta-learned surrogate beats TPE and GP-BO at $\le$20 trials on average rank. If not, keep the simpler system and reposition on the specification and verification design.
-\item \textbf{G2-sys (about 11/05):} the pretrained curve model beats S2/S3 at $\le$6 runs on real sample-target load tests. If not, drop the pretraining claim and ship S2/S3.
-\item \textbf{G3 (about 11/20):} go/no-go on stretch features: a combined accuracy-versus-latency view, URL ingestion, and Hugging Face Hub as a second model-fetch source.
+\item \textbf{G1 (about 10/13):} the sandbox deploys a zoo service from git; the capacity search brackets capacity within $\pm$10\% on two zoo services with run-to-run variation below 10\%; the zoo generator yields labeled runs for at least four classes; RAG retrieval returns relevant chunks for ten test queries. If not, fix measurement before modeling.
+\item \textbf{G2 (about 11/05):} the classifier beats rule-based diagnosis on held-out services, and diagnosis-guided recommendation reaches at least the verified gain of TPE with fewer load-minutes on at least half of held-out cases. If not, ship rules, TPE, verification and the guard, and reposition the contribution on verification and regression testing.
+\item \textbf{G3 (about 11/20):} go/no-go on stretch features: per-span budgets, what-if LLM sweeps, a Cloud Run sandbox target, a cost-optimal recommendation mode, and the fine-tuned Gemini diagnosis ablation.
 \end{itemize}
 
 \subsection{Staff evaluability}
-Every major component runs without private systems: a public deployment, a one-command local run, sample targets and HPO-B oracles that need no GPU, a reference repository staff can point \svc{runner-ml} at to exercise real mode without supplying their own model, and recorded LLM fixtures for tests. Staff can supply their own Vertex credentials or use the hosted instance.
+Every major component runs without private systems: a public deployment, a one-command local run with two zoo services and a local load runner, the LLM mock, recorded LLM fixtures for tests, and sample repositories for trying the full workflow. Staff can supply their own Vertex credentials or use the hosted instance.
 
 \section{Risks, Cut Order and Budget}
-\textbf{Main risks.} (1) \emph{Scope:} two workloads in one semester, mitigated by a shared core (orchestrator, RAG, agent, surrogate service, UI) that differs only in runner and model, and by the gates above. (2) \emph{Alibaba data validity:} normalized load and an unconfirmed response-time statistic; validated on sample targets. (3) \emph{Prior-art overlap:} addressed by the empirical comparison to LLM-only baselines. (4) \emph{Compute and quota:} all models are small and CPU-trainable, and user-repo sandbox execution is capped to CPU-only jobs, so no GPU request is needed. (5) \emph{LLM quota and cost:} recorded fixtures for CI and capped evaluation volume. (6) \emph{Milestone 4 to 5 crunch:} CI and Pulumi start early. (7) \emph{Misuse of the load generator:} guardrails tested in CI. (8) \emph{GKE cost if left running:} used only for the final demo window, then torn down. (9) \emph{Runaway or malicious user code:} CPU-only sandbox with hard wall-clock, memory and process-count limits and no elevated privileges; a fixed reference repo gives users a known-good starting point.
+\textbf{Main risks.} (1) \emph{Zoo-to-real generalization:} held-out service families and real applications. (2) \emph{Measurement noise:} interleaved repeats, confidence intervals, dedicated node pools. (3) \emph{Outperforming LLM baselines is not guaranteed:} the comparison is reported either way, and verification and the guard provide value independently. (4) \emph{Scope:} decision gates and the cut order below. (5) \emph{Sandbox security:} GKE Sandbox, egress allowlists, quotas and time limits, tested in CI. (6) \emph{Load-test cost:} Spot nodes, per-workspace caps, automatic teardown. (7) \emph{User-service compatibility:} a reference template and documented requirements (Dockerfile, HTTP, knobs as environment variables). (8) \emph{LLM quota and cost:} fixtures, the LLM mock and capped evaluation volume. (9) \emph{Milestone 4 to 5 crunch:} CI and Pulumi start early.
 
-\textbf{Cut order if time runs short:} combined accuracy-versus-latency view; Hugging Face Hub as a second fetch source; URL ingestion; configuration-knob transfer datasets; breadth of ablation B; number of HPO-B spaces; the deep-kernel GP and Transformer candidates (keeping the simple ones). We do not cut the baseline ladders, the verifier, the guardrails, the gated retrain pipeline, sample-target validation, or real-mode execution of the user's own model.
+\textbf{Cut order if time runs short:} cost-optimal mode; Cloud Run sandbox target; fine-tuned Gemini ablation; per-span budgets; what-if LLM sweeps; the Transformer classifier (keeping gradient-boosted trees); number of zoo services (minimum five); LLM mock fidelity (reduced to a latency and rate-limit stub). We do not cut measurement correctness, guardrails, statistical verification, performance-test generation, RAG, the LLM baselines, gated retraining or real-application evaluation.
 
-\textbf{Budget.} We keep resource use deliberately small: small CPU-trainable models, Cloud Run with scale-to-zero, Postgres as a container, and GKE only for the final demo window. The figures below are planning estimates to be rechecked in the GCP pricing calculator; budget alerts are set at \$75 and \$175.
+\textbf{Budget.} Resource use is kept small: CPU-only models, Spot node pools for sandboxes and load generation, Cloud Run with scale-to-zero before the final milestone, and automatic teardown of idle sandboxes. The figures below are planning estimates to be rechecked in the GCP pricing calculator; budget alerts are set at \$100 and \$200.
 \begin{table}[H]\centering\small
-\begin{tabular}{@{}lr@{}}
+\begin{tabularx}{0.9\linewidth}{@{}Xr@{}}
 \toprule \textbf{Item} & \textbf{Estimate} \\ \midrule
-Vertex AI training (two small surrogate families, CPU) & \$10--25 \\
+GKE (Spot sandbox and load pools; development, zoo sweeps, evaluation, demo) & \$50--100 \\
+Vertex AI training (small CPU models) & \$5--15 \\
 Cloud Run services (scale to zero) & \$5--15 \\
-Postgres (container) & \$0--15 \\
 Gemini and embeddings (development and evaluation) & \$15--40 \\
-Load-test compute (sweeps on sample targets) & \$5--10 \\
-User-repo sandbox execution (CPU-only runner pool) & \$5--15 \\
-GKE for the final demo (about 5--7 days, then torn down) & \$25--50 \\
-Storage, registry, logging & \$5 \\ \midrule
-\textbf{Planning range} & \textbf{about \$70--175; target $\le$ \$130} \\
+LLM baselines for evaluation (Claude on Vertex AI Model Garden; GPT via API) & \$15--40 \\
+Cloud Build & \$0--10 \\
+Storage, Artifact Registry, logging, monitoring, tracing & \$5--15 \\ \midrule
+\textbf{Planning range} & \textbf{about \$95--235; target $\le$ \$180} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
-No Vertex endpoint is left deployed idle: models are served from \svc{surrogate-service}, and any endpoint used only to capture evidence is undeployed.
+No Vertex AI endpoint is left deployed idle: models are served from \svc{model-service}, and any endpoint used only to capture evidence is undeployed.
 
 \appendix
 \section{Wireframe}
-\begin{figure}[H]\centering\resizebox{0.9\linewidth}{!}{\input{figures/fig_wire}}
-\caption{Systems experiment view. Left: documents and verified target with its SLO. Center: advisor chat with citations, and latency versus load (observed points, fitted curve, SLO line), with guardrail caps and a kill switch. Full wireframes will be produced in Figma for Milestone 2.}\end{figure}
+\begin{figure}[H]\centering\resizebox{0.95\linewidth}{!}{\input{figures/fig_wire}}
+\caption{Diagnosis view (illustrative values). Left: service, SLO, knob ranges, budget and kill switch. Center: capacity before and after the verified change, the bottleneck posterior and the probe that resolved it. Right: the verified recommendation with its confidence interval and cost, actions to open a pull request or download the performance suite, and an advisor chat whose claims cite ledger facts and documentation. Full wireframes will be produced in Figma for Milestone 2.}\end{figure}
 
 \begin{thebibliography}{99}\small
-\bibitem{hpob} Arango et al., \emph{HPO-B: A Large-Scale Reproducible Benchmark for Black-Box HPO}, 2021. \url{https://arxiv.org/abs/2106.06257}
-\bibitem{agenthpo} \emph{AgentHPO: LLM Agent for Hyper-Parameter Optimization}, 2024. \url{https://arxiv.org/abs/2402.01881}
-\bibitem{mlcopilot} \emph{MLCopilot}, as described in \url{https://arxiv.org/html/2411.10478v2}
-\bibitem{llambo} \emph{LLAMBO}, OptunaHub sampler. \url{https://hub.optuna.org/samplers/llambo/}
-\bibitem{dre} Deep Ranking Ensembles. \url{https://github.com/releaunifreiburg/deeprankingensembles}
-\bibitem{malibo} MALIBO. \url{https://github.com/boschresearch/meta-learning-likelihood-free-bayesian-optimization}
-\bibitem{rl1} Self-adaptive fuzzy RL performance testing. \url{https://arxiv.org/pdf/1908.06900}
-\bibitem{rl2} RL-assisted load test generation. \url{https://arxiv.org/pdf/2007.12094}
+\bibitem{alibaba} S.~Luo et al., \emph{The Power of Prediction: Microservice Auto Scaling via Workload Learning}, SoCC 2022. Trace: \url{https://github.com/alibaba/clusterdata/tree/master/cluster-trace-microservices-v2022}
+\bibitem{wrk2} G.~Tene, \emph{wrk2: a constant-throughput HTTP benchmarking tool} (coordinated omission). \url{https://github.com/giltene/wrk2}
+\bibitem{k6} Grafana k6 documentation. \url{https://grafana.com/docs/k6/latest/}
+\bibitem{vpa} Kubernetes Vertical Pod Autoscaler. \url{https://github.com/kubernetes/autoscaler/tree/master/vertical-pod-autoscaler}
+\bibitem{ottertune} D.~Van Aken et al., \emph{Automatic Database Management System Tuning Through Large-scale Machine Learning}, SIGMOD 2017.
+\bibitem{cherrypick} O.~Alipourfard et al., \emph{CherryPick: Adaptively Unearthing the Best Cloud Configurations for Big Data Analytics}, NSDI 2017.
+\bibitem{seer} Y.~Gan et al., \emph{Seer: Leveraging Big Data to Navigate the Complexity of Performance Debugging in Cloud Microservices}, ASPLOS 2019.
+\bibitem{sage} Y.~Gan et al., \emph{Sage: Practical and Scalable ML-Driven Performance Debugging in Microservices}, ASPLOS 2021.
+\bibitem{dsb} Y.~Gan et al., \emph{An Open-Source Benchmark Suite for Microservices and Their Hardware-Software Implications for Cloud and Edge Systems} (DeathStarBench), ASPLOS 2019. \url{https://github.com/delimitrou/DeathStarBench}
+\bibitem{rcacopilot} Y.~Chen et al., \emph{Automatic Root Cause Analysis via Large Language Models for Cloud Incidents}, EuroSys 2024.
 \bibitem{llm4perf} \emph{LLM4Perf}, ICSE 2026. \url{https://arxiv.org/abs/2512.16070}
-\bibitem{alibaba} Alibaba cluster-trace-microservices v2022. \url{https://github.com/alibaba/clusterdata/tree/master/cluster-trace-microservices-v2022}
-\bibitem{dp} DeepPerf. \url{https://github.com/DeepPerf/DeepPerf}; Jamshidi et al., ASE'17 data. \url{https://github.com/pooyanjamshidi/ase17}
-\bibitem{course} AC215 course pages and tutorial repositories (llm-rag, model-training, ml-workflow, serverless-deployment, cheese-app-v2, cheese-app-v3, cheese-app-ci-cd). \url{https://harvard-iacs.github.io/2026-AC215/}
+\bibitem{azfn} M.~Shahrad et al., \emph{Serverless in the Wild: Characterizing and Optimizing the Serverless Workload at a Large Cloud Provider}, USENIX ATC 2020. Data: \url{https://github.com/Azure/AzurePublicDataset}
+\bibitem{azllm} J.~Stojkovic et al., \emph{DynamoLLM: Designing LLM Inference Clusters for Performance and Energy Efficiency}, HPCA 2025. \url{https://arxiv.org/abs/2408.00741}
+\bibitem{otel} OpenTelemetry. \url{https://opentelemetry.io/}
+\bibitem{course} AC215 course pages and tutorial repositories. \url{https://harvard-iacs.github.io/2026-AC215/}
 \end{thebibliography}
 \end{document}

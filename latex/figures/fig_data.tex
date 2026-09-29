@@ -1,23 +1,25 @@
 \begin{tikzpicture}[node/.append style={minimum width=28mm}]
-\node[ext] (src) at (0,0) {HPO-B\\Alibaba traces};
-\node[node] (proc) at (3.8,0) {data-processor\\clean, split, DVC};
-\node[store] (gcs) at (7.6,0) {GCS\\parquet + DVC};
+\node[ext] (src) at (0,0) {Bottleneck zoo\\+ Azure traffic shapes};
+\node[node] (gen) at (3.8,0) {zoo-generator\\GKE sweeps};
+\node[node] (proc) at (7.6,0) {data-processor\\features, labels, DVC};
 \node[node] (train) at (11.4,0) {model-training\\Vertex AI + Experiments};
-\node[node] (eval) at (11.4,-1.8) {evaluate on\\meta-validation};
+\node[node] (eval) at (11.4,-1.8) {evaluate on\\held-out services};
 \node[store] (reg) at (7.6,-1.8) {Model Registry\\gated promotion};
-\node[node] (sur) at (3.8,-1.8) {surrogate-service};
-\node[ext] (docs) at (0,-4.6) {User docs};
-\node[node] (vdb) at (3.8,-4.6) {chunk, embed\\ChromaDB};
+\node[node] (ms) at (3.8,-1.8) {model-service};
+\node[ext] (repo) at (0,-4.6) {User repo\\+ SLO};
+\node[node] (sbx) at (3.8,-4.6) {sandbox runs\\load + telemetry};
 \node[node] (api) at (7.6,-4.6) {api-service\\orchestrator};
-\node[node] (run) at (11.4,-4.6) {runners};
-\node[node] (ui) at (7.6,-6.4) {frontend-react\\chat, runs, compare};
-\draw[->] (src)--(proc); \draw[->] (proc)--(gcs); \draw[->] (gcs)--(train);
-\draw[->] (train)--(eval); \draw[->] (eval)--(reg); \draw[->] (reg)--(sur);
-\draw[->] (docs)--(vdb); \draw[->] (vdb)--(api); \draw[->] (api)--(run);
-\draw[->] (sur)--(api);
-\draw[->] (api)--(ui);
+\node[node] (ui) at (11.4,-4.6) {frontend-react\\report, tests, chat};
+\node[ext] (docs) at (0,-6.4) {Performance\\docs corpus};
+\node[store] (vdb) at (5.7,-6.4) {ChromaDB\\docs, code, cases};
+\draw[->] (src)--(gen); \draw[->] (gen)--(proc); \draw[->] (proc)--(train);
+\draw[->] (train)--(eval); \draw[->] (eval)--(reg); \draw[->] (reg)--(ms);
+\draw[->] (repo)--(sbx); \draw[->] (sbx)--(api); \draw[->] (api)--(ui);
+\draw[->] (ms)--(api);
+\draw[->] (repo)--(vdb); \draw[->] (docs)--(vdb); \draw[->] (vdb)--(api);
+\draw[->,dashed] (api.south) |- (13.8,-5.5) |- node[lbl,pos=0.25,align=center]{verified runs\\(new labels)} (train.east);
 \begin{scope}[on background layer]
-\node[grp,fit=(src)(proc)(gcs)(train)(eval)(reg)(sur),label={[font=\scriptsize,gray]above:Offline: ingestion to trained model}] {};
-\node[grp,fit=(docs)(vdb)(api)(run)(ui),label={[font=\scriptsize,gray]right:Online}] {};
+\node[grp,fit=(src)(gen)(proc)(train)(eval)(reg)(ms),label={[font=\scriptsize,gray]above:Offline: experiments to trained models}] {};
+\node[grp,fit=(repo)(sbx)(api)(ui)(docs)(vdb),label={[font=\scriptsize,gray]below:Online: user service to verified report}] {};
 \end{scope}
 \end{tikzpicture}

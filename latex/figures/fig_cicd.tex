@@ -8,7 +8,8 @@
 \node[node,diamond,aspect=2,right=of s,fill=boxorange,inner sep=1pt,font=\scriptsize] (m) {merge?};
 \node[node,right=of m] (d) {Pulumi\\images, GKE};
 \node[plain,right=of d] (sm) {smoke\\test};
+\node[ext,right=of sm] (pf) {ATLAS perf\\regression suite};
 \draw[->] (pc)--(b);
 \foreach \x in {l,u,i}{\draw[->] (b)--(\x); \draw[->] (\x)--(s);}
-\draw[->] (s)--(m); \draw[->] (m)--node[lbl,above]{yes}(d); \draw[->] (d)--(sm);
+\draw[->] (s)--(m); \draw[->] (m)--node[lbl,above]{yes}(d); \draw[->] (d)--(sm); \draw[->] (sm)--(pf);
 \end{tikzpicture}

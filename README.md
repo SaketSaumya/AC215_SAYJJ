@@ -3,6 +3,7 @@
 AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate about an HTTP service and the constraints; ATLAS plans, runs and analyzes budget-constrained load-testing experiments to characterize performance, estimate SLO-limited capacity and diagnose bottlenecks. A deterministic Coordinator orchestrates three reasoning agents and a rule-enforced Harness that validates and executes every experiment in isolated sandboxes.
 
 - `docs/architecture.md`: agreed system architecture, request contract, components, rules and Milestone 2 job split.
+- `docs/design/`: detailed design for developers: decisions, code structure, contracts, database, REST API, Coordinator and kill switch, execution, agents and RAG, data flow, user flows, development guide and the low-level design template. Start with `docs/design/README.md`.
 - `docs/datasets.md`: data sources, storage and draft evidence fields.
 - `latex/sow.tex` builds `sow.pdf`, the Milestone 1 Statement of Work as submitted.
 - `latex/proposal.tex` builds `proposal.pdf`, the full project proposal.

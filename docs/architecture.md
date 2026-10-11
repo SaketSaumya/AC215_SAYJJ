@@ -1,6 +1,6 @@
 # ATLAS System Architecture
 
-This is the team's agreed architecture (2026-10-10). Each owner adds a low-level design for their component (responsibility, data schema, workflow, technology stack with justification) during Milestone 2.
+This is the team's agreed architecture (2026-10-10, updated 2026-10-11). The detailed design (contracts, database, API, Coordinator, execution, agents, data flow, user flows and conventions) is in [design/](design/README.md); the reasons for each choice are in [design/decisions.md](design/decisions.md). Each owner adds a low-level design for their component (responsibility, data schema, workflow, technology stack with justification) during Milestone 2, using [design/lld/TEMPLATE.md](design/lld/TEMPLATE.md).
 
 ## 1. Request contract
 
@@ -68,18 +68,18 @@ Design rules:
 
 ### ATLAS Coordinator
 
-A deterministic, stateful workflow orchestrator that manages the lifecycle of each experimentation campaign. It interacts with the reasoning agents and the harness. Language: Python.
+A deterministic, stateful workflow orchestrator that manages the lifecycle of each experimentation campaign, including deploying and tearing down the service under test. It interacts with the reasoning agents and the harness. It keeps all campaign state in PostgreSQL and advances one campaign by one step at a time, so it survives restarts and scales to several replicas; a separate Supervisor process enforces stop requests, the kill switch, deadlines and cleanup ([design/coordinator.md](design/coordinator.md)). Language: Python.
 
 ### Reasoning agents
 
-Stack: Python, Gemini on Vertex AI as the model, the OpenAI Agents SDK (open-source framework, configured for Gemini), Pydantic for structured I/O, native Python tools and MCP clients. Agents ground their reasoning through RAG over ChromaDB.
+Stack: Python, Gemini on Vertex AI as the model, Google's Agent Development Kit (ADK, taught in the course) as the agent framework, Pydantic for structured I/O, native Python tools (MCP optional). Agents ground their reasoning through RAG over ChromaDB ([design/agents.md](design/agents.md)).
 
 | Agent | Input → output | Capabilities |
 |---|---|---|
 | Request Understanding | `CampaignRequest` → `RequestUnderstandingResult` | Turns a possibly incomplete hybrid request into a validated, executable campaign specification: natural-language intent interpretation, structured specification generation, tool-assisted specification resolution. Outcome is `RESOLVED`, `INCOMPLETE` (clarification requested) or `UNSUPPORTED` |
 | Experiment Planning | `PlanningContext` → `PlanningResult` | Designs and adaptively refines experiments from campaign objectives, historical evidence and resource constraints: campaign-level strategy, adaptive experiment selection, proposals refined through planner–critic feedback. Tools: historical retrieval, optimization engine |
 | Result Analysis | `AnalysisContext` → `AnalysisResult` | Interprets measurements and identifies trends, anomalies and potential bottlenecks; evaluates progress toward objectives and flags insufficient evidence; generates evidence-grounded hypotheses and recommendations for subsequent experiments |
-| Provisioning | Source reference → provisioning specification | Derives how to build and run a service from its repository for the Provisioning Worker |
+| Provisioning | Source reference → provisioning specification | Derives how to build and run a service from its git repository for the Provisioning Worker. Needed only for git targets (after Milestone 2); for Docker images the Coordinator builds the provisioning specification directly |
 
 ### ATLAS Harness
 
@@ -91,7 +91,7 @@ A deterministic subsystem that validates, executes, monitors and processes exper
 | Policy Validator | `ExperimentProposal` + `CampaignState` + `PlatformPolicy` → `PolicyDecision` | Enforces RPS, concurrency and duration limits; checks and reserves remaining campaign budget; enforces execution quotas and prevents conflicting experiments; issues execution authorization | Python, PostgreSQL |
 | Experiment Executor | `AuthorizedExperiment` → `ExecutionResult` | Submits authorized experiments to isolated sandboxes on GCP; tracks status, timeouts, retries and cancellations; collects logs and raw measurement artifacts | GKE, k6 |
 | Result Processor | `ExecutionResult` + raw metrics → `ExperimentEvidence` | Metrics aggregation, anomaly detection, result persistence | Prometheus, PostgreSQL, GCS |
-| Provisioning Worker | Provisioning specification → deployed service | Builds and deploys the service into an isolated sandbox and confirms readiness | GKE |
+| Provisioning Worker | Provisioning specification → deployed service | Deploys the service under test into an isolated, resource-limited sandbox, confirms readiness, resets it when needed and tears it down. Needed from Milestone 2 for Docker images; builds images from git repositories later | Docker (MS2), GKE |
 
 ## 3. Campaign workflow
 
@@ -101,7 +101,8 @@ flowchart LR
     RU -- "INCOMPLETE" --> U
     RU -- "RESOLVED" --> RV["Request Validator"]
     RV -- "valid" --> AP["User approves<br/>plan and limits"]
-    AP --> PL["Experiment Planning"]
+    AP --> PW["Provisioning Worker<br/>deploy service under test"]
+    PW -- "ready" --> PL["Experiment Planning"]
     PL -- "proposal" --> PV["Policy Validator"]
     PV -- "rejected" --> PL
     PV -- "authorized" --> EX["Experiment Executor"]
@@ -109,7 +110,8 @@ flowchart LR
     RP -- "evidence" --> AN["Result Analysis"]
     AN --> D{"Objective met or<br/>budget spent?"}
     D -- "no" --> PL
-    D -- "yes" --> R["Report and dashboard"]
+    D -- "yes" --> T["Teardown"]
+    T --> R["Report and dashboard"]
 ```
 
 The kill switch and runtime limits apply at every step. Any change beyond the approved limits requires renewed user approval.
@@ -133,18 +135,18 @@ Example: one million requests at 500 requests per second cannot fit in ten minut
 |---|---|
 | Language | Python (Go optional in the harness) |
 | Model | Gemini on Vertex AI (GCP credits; no other model provider) |
-| Agents | OpenAI Agents SDK (open-source framework, configured for Gemini), Pydantic, MCP clients |
+| Agents | Google ADK, Pydantic (MCP optional) |
 | Retrieval (RAG) | ChromaDB with Vertex AI embeddings |
-| Interface and API | Next.js, FastAPI |
-| Execution | GKE (Jobs, Resource Quotas), k6 |
-| Data | PostgreSQL (campaign state, configurations, aggregated results), Prometheus (time-series metrics), GCS (raw measurements, logs, artifacts) |
-| Delivery | Docker, Docker Compose, GitHub Actions, Pulumi |
+| Interface and API | Reflex (Python, compiles to React), FastAPI |
+| Execution | Docker (Milestone 2), GKE (Jobs, Resource Quotas), k6 |
+| Data | PostgreSQL (campaign state, configurations, aggregated results), Prometheus with cAdvisor (time-series metrics), GCS (raw measurements, logs, artifacts) |
+| Delivery | uv, Docker, Docker Compose, pre-commit (black, flake8), pytest, GitHub Actions, Pulumi |
 
 ## 6. Milestone 2 plan
 
 **Agenda:** finalize architecture; GCP setup and initial git setup; sample service identification; load generator module; API skeleton with frontend skeleton (imported from Figma).
 
-**Scope for MS2:** a basic end-to-end skeleton that works with Docker images. Later work follows the milestone plan; building from git repositories (Provisioning Agent and Worker) comes after the Docker-image skeleton. The harness and RAG cover the current scope; a trained model (for example for recommendations) may be added later.
+**Scope for MS2:** a basic end-to-end skeleton that works with Docker images, which ATLAS deploys itself through the Provisioning Worker. Later work follows the milestone plan; building from git repositories (Provisioning Agent, and the build path of the Worker) comes after the Docker-image skeleton. The harness and RAG cover the current scope; a trained model (for example for recommendations) may be added later.
 
 **Job split:**
 
@@ -152,9 +154,9 @@ Example: one million requests at 500 requests per second cannot fit in ten minut
 |---|---|
 | Lareina (Jiayu Liu) | Experiment Planning Agent, Experiment Executor |
 | Ada (Yuanke Li) | Result Analysis Agent, Result Processor, Policy Validator |
-| Akul Mangal | Provisioning Agent, Provisioning Worker |
+| Akul Mangal | Provisioning Worker (MS2, Docker images), RAG (ingestion, vector store, knowledge-retrieval tool), Provisioning Agent (after MS2, git repositories) |
 | Jiaqing Dai | Request Understanding Agent, Request Validator |
-| Saumya Saket | Initial git setup, data flow and database, Coordinator |
-| Everyone | Basic UI and sample service |
+| Saumya Saket | Initial git setup and CI, shared contracts, data flow and database, API, Coordinator and Supervisor, frontend |
+| Everyone | Sample service, RAG corpus, shared tools |
 
 **Goals:** job split; create branches; low-level design of each part (responsibility, data schema, workflow, technology stack with justification); initial implementation and pull request.

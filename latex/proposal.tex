@@ -52,9 +52,9 @@ Unconstrained LLM agents & Act autonomously with broad tool access & Risk of exc
 \atlas{} combines what these approaches lack: agents that plan and interpret experiments from the service's own context, budget-aware adaptive search with clear stopping criteria, and a rule-enforced harness that validates every plan and measurement independently of the agents.
 
 \subsection{Course concepts and extensions}
-\textbf{From the course:} Docker and Docker Compose, \texttt{uv}-managed Python services, LLM agents with tool and function calling, Gemini on Vertex AI, retrieval-augmented generation (chunking, embeddings, ChromaDB), FastAPI and a React/Next.js frontend, GCS, GitHub Actions with pytest, Pulumi, and Kubernetes deployment and scaling on GKE.
+\textbf{From the course:} Docker and Docker Compose, \texttt{uv}-managed Python services, LLM agents with tool and function calling built with Google's Agent Development Kit (ADK) \cite{adk}, Gemini on Vertex AI, agent harnesses, retrieval-augmented generation (chunking, embeddings, ChromaDB), FastAPI, GCS, GitHub Actions with pytest, Pulumi, and Kubernetes deployment and scaling on GKE.
 
-\textbf{Beyond the course:} the OpenAI Agents SDK \cite{agentssdk} with Pydantic-typed contracts \cite{pydantic} and MCP tool clients \cite{mcp}; planner--critic experiment design; budget-aware adaptive search with stopping criteria; open-loop load generation with k6; Prometheus metrics \cite{prometheus}; Kubernetes Jobs and Resource Quotas for isolated, quota-controlled execution \cite{runtime}.
+\textbf{Beyond the course:} Pydantic-typed contracts between all components \cite{pydantic}; a Postgres-backed, restart-safe campaign state machine with an independent kill-switch supervisor; a Python (Reflex) dashboard; planner--critic experiment design; budget-aware adaptive search with stopping criteria; open-loop load generation with k6; Prometheus metrics \cite{prometheus}; Kubernetes Jobs and Resource Quotas for isolated, quota-controlled execution \cite{runtime}.
 
 \subsection{Societal and ethical implications}
 \begin{table}[H]\centering\smalltable
@@ -168,12 +168,12 @@ Users submit a service and experiment goals through natural language, YAML/JSON 
 Layer & \textbf{Technology} & \textbf{Justification} \\ \midrule
 Language & Python (Go optional in the harness) & Mature AI/ML and scientific-computing ecosystem; strong support for agent frameworks and infrastructure tooling \\
 Model & Gemini on Vertex AI & Function calling and token counting \cite{gemini}; runs on the team's GCP credits, so no other model provider is needed \\
-Agents & OpenAI Agents SDK (open-source framework, configured for Gemini), Pydantic, MCP clients & Typed inputs and outputs for every agent; tool integration through native Python tools and MCP \\
+Agents & Google ADK, Pydantic (MCP optional \cite{mcp}) & Built for Gemini on Vertex AI and taught in the course; typed outputs, planner--critic loops and per-call token budgets through model callbacks \\
 Retrieval (RAG) & ChromaDB, Vertex AI embeddings & Grounds agents in documents, API specifications, runbooks and past results \\
-Interface and API & Next.js, FastAPI & Dashboard and orchestration endpoints \\
-Execution & GKE (Jobs, Resource Quotas), k6 & Isolated, quota-controlled jobs; open-loop HTTP load generation; excess work is queued \cite{runtime,k6} \\
+Interface and API & Reflex (Python, compiles to React), FastAPI & Dashboard and orchestration endpoints; the dashboard uses only the REST API \\
+Execution & Docker (MS2), GKE (Jobs, Resource Quotas), k6 & Isolated, quota-controlled jobs; open-loop HTTP load generation; excess work is queued \cite{runtime,k6} \\
 Data & PostgreSQL, Prometheus, GCS & Campaign state, configurations and aggregated results; time-series metrics; raw measurements, logs and artifacts \\
-Delivery & Docker, Docker Compose, GitHub Actions, Pulumi & Local development, CI, and reproducible deployment \\
+Delivery & uv, Docker, Docker Compose, pre-commit, pytest, GitHub Actions, Pulumi & Course tooling for local development, CI, and reproducible deployment \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -220,7 +220,7 @@ MS5, Dec 11 & Final validation, documentation, demo, video and blog, and showcas
 \bottomrule
 \end{tabularx}
 \end{table}
-\textbf{Build sequence.} The system starts with one Docker-image target and serial execution, then adds agent tools, RAG, adaptive search and parallel execution, followed by deployment and hardening. Building services from git repositories through the Provisioning Agent and Worker follows the Docker-image skeleton.
+\textbf{Build sequence.} The system starts with one Docker-image target and serial execution, then adds agent tools, RAG, adaptive search and parallel execution, followed by deployment and hardening. From the first skeleton, \atlas{} deploys each Docker-image target itself through the Provisioning Worker; building services from git repositories through the Provisioning Agent follows.
 
 \subsection{Team responsibilities}
 \begin{table}[H]\centering\smalltable
@@ -229,10 +229,10 @@ MS5, Dec 11 & Final validation, documentation, demo, video and blog, and showcas
 \textbf{Member} & \textbf{Responsibilities} \\ \midrule
 Jiayu Liu & Experiment Planning Agent; Experiment Executor \\
 Yuanke Li & Result Analysis Agent; Result Processor; Policy Validator \\
-Akul Mangal & Provisioning Agent; Provisioning Worker \\
+Akul Mangal & Provisioning Worker; RAG; Provisioning Agent \\
 Jiaqing Dai & Request Understanding Agent; Request Validator \\
-Saumya Saket & Initial git setup; data flow and database; Coordinator \\
-All members & Basic UI and sample service \\
+Saumya Saket & Initial git setup and CI; contracts; data flow and database; API; Coordinator and Supervisor; frontend \\
+All members & Sample service; RAG corpus; shared tools \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -276,7 +276,7 @@ Storage, Artifact Registry, logging and monitoring & \$5--15 \\ \midrule
 \bibitem{quickpizza} Grafana. \href{https://github.com/grafana/quickpizza}{\emph{QuickPizza}: public demo application, OpenAPI specification, and k6 examples}.
 \bibitem{runtime} Kubernetes: \href{https://kubernetes.io/docs/concepts/policy/resource-quotas/}{\emph{Resource Quotas}} and \href{https://kubernetes.io/docs/concepts/workloads/controllers/job/}{\emph{Jobs}}. Docker: \href{https://docs.docker.com/engine/containers/resource_constraints/}{\emph{Resource constraints}}.
 \bibitem{gemini} Google Cloud. \href{https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/function-calling}{\emph{Function calling}}; \href{https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/get-token-count}{\emph{Count Tokens API}}.
-\bibitem{agentssdk} OpenAI. \href{https://openai.github.io/openai-agents-python/}{\emph{OpenAI Agents SDK}}.
+\bibitem{adk} Google. \href{https://adk.dev/}{\emph{Agent Development Kit (ADK)}}.
 \bibitem{pydantic} \href{https://docs.pydantic.dev/}{\emph{Pydantic documentation}}.
 \bibitem{mcp} \href{https://modelcontextprotocol.io/}{\emph{Model Context Protocol}}.
 \bibitem{prometheus} \href{https://prometheus.io/docs/}{\emph{Prometheus documentation}}.

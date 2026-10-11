@@ -64,11 +64,12 @@ Design rules:
 
 - Agents handle semantic understanding, reasoning and planning. The harness handles deterministic validation and execution.
 - Agents do not communicate directly. The Coordinator orchestrates every agent invocation and information exchange.
-- Agents may invoke authorized, restricted tools for retrieval and computation. Privileged or state-changing operations must go through the Coordinator and the harness.
+- Agents may invoke read-only, side-effect-free tools (SQL, metrics, optimization, RAG, MCP). Agents never call each other or submit experiments. Privileged or state-changing operations go only from the Coordinator to the harness.
+- The Coordinator owns campaign state; the harness owns experiment execution state. Both persist their transitions.
 
 ### ATLAS Coordinator
 
-A deterministic, stateful workflow orchestrator that manages the lifecycle of each experimentation campaign, including deploying and tearing down the service under test. It interacts with the reasoning agents and the harness. It keeps all campaign state in PostgreSQL and advances one campaign by one step at a time, so it survives restarts and scales to several replicas; a separate Supervisor process enforces stop requests, the kill switch, deadlines and cleanup ([design/coordinator.md](design/coordinator.md)). Language: Python.
+A deterministic, stateful workflow orchestrator that owns every transition of each experimentation campaign, including deploying and tearing down the service under test. It invokes the reasoning agents and the harness, runs the deterministic Stop Evaluator after every round (budget, precision, cancellation, failure), and produces the final report. It keeps all campaign state in PostgreSQL and advances one campaign by one step at a time, so it survives restarts and scales to several replicas; a separate Supervisor process enforces stop requests, the kill switch, deadlines and cleanup ([design/coordinator.md](design/coordinator.md)). Language: Python.
 
 ### Reasoning agents
 
@@ -77,8 +78,8 @@ Stack: Python, Gemini on Vertex AI as the model, Google's Agent Development Kit 
 | Agent | Input → output | Capabilities |
 |---|---|---|
 | Request Understanding | `CampaignRequest` → `RequestUnderstandingResult` | Turns a possibly incomplete hybrid request into a validated, executable campaign specification: natural-language intent interpretation, structured specification generation, tool-assisted specification resolution. Outcome is `RESOLVED`, `INCOMPLETE` (clarification requested) or `UNSUPPORTED` |
-| Experiment Planning | `PlanningContext` → `PlanningResult` | Designs and adaptively refines experiments from campaign objectives, historical evidence and resource constraints: campaign-level strategy, adaptive experiment selection, proposals refined through planner–critic feedback. Tools: historical retrieval, optimization engine |
-| Result Analysis | `AnalysisContext` → `AnalysisResult` | Interprets measurements and identifies trends, anomalies and potential bottlenecks; evaluates progress toward objectives and flags insufficient evidence; generates evidence-grounded hypotheses and recommendations for subsequent experiments |
+| Experiment Planning | `PlanningContext` → `PlanningResult` | Designs and adaptively refines experiments from campaign objectives, historical evidence and resource constraints: campaign-level strategy, adaptive experiment selection, each round returns an updated campaign plan and one typed `ExperimentProposal` or `NO_PROPOSAL`; uses the Result Analysis Agent's critic feedback. Tools: evidence queries, optimization, retrieval |
+| Result Analysis | `AnalysisContext` → `AnalysisResult` | Interprets validated evidence and identifies trends, anomalies and potential bottlenecks. Findings cite experiment IDs; hypotheses remain unverified; uncertainties and next-step advice are explicit. Acts as the critic of the planner's strategy (critic feedback) |
 | Provisioning | Source reference → provisioning specification | Derives how to build and run a service from its git repository for the Provisioning Worker. Needed only for git targets (after Milestone 2); for Docker images the Coordinator builds the provisioning specification directly |
 
 ### ATLAS Harness
@@ -87,34 +88,38 @@ A deterministic subsystem that validates, executes, monitors and processes exper
 
 | Component | Input → output | Responsibilities | Technology |
 |---|---|---|---|
-| Request Validator | `CampaignSpec` → `CampaignValidationResult` | Schema validation (required fields, supported objectives, valid configurations); authorization (testing permissions, target accessibility, workload readiness); constraint consistency (conflicting or infeasible constraints) | Python, Pydantic |
-| Policy Validator | `ExperimentProposal` + `CampaignState` + `PlatformPolicy` → `PolicyDecision` | Enforces RPS, concurrency and duration limits; checks and reserves remaining campaign budget; enforces execution quotas and prevents conflicting experiments; issues execution authorization | Python, PostgreSQL |
-| Experiment Executor | `AuthorizedExperiment` → `ExecutionResult` | Submits authorized experiments to isolated sandboxes on GCP; tracks status, timeouts, retries and cancellations; collects logs and raw measurement artifacts | GKE, k6 |
-| Result Processor | `ExecutionResult` + raw metrics → `ExperimentEvidence` | Metrics aggregation, anomaly detection, result persistence | Prometheus, PostgreSQL, GCS |
+| Request Validator | `CampaignSpec` → `CampaignValidationResult` | Schema, scope, authorization and readiness checks: required fields, supported objectives, allowed targets and limits, consistent and feasible constraints. Outcome is `ACCEPTED`, `BLOCKED` (clarify with the user) or `REJECTED` (terminate); only accepted specs enter planning | Python, Pydantic |
+| Policy Validator | `ExperimentProposal` + `CampaignState` + `PlatformPolicy` → `PolicyDecision` | Enforces RPS, concurrency and duration limits; checks and reserves remaining campaign budget; enforces execution quotas and prevents conflicting experiments; issues execution authorization. Outcome is `APPROVED`, `REJECTED` (replan) or `DEFERRED` (wait) | Python, PostgreSQL |
+| Experiment Executor | `AuthorizedExperiment` → `ExecutionResult` | Independently re-verifies target authorization; creates and monitors an idempotently identified k6 job in an isolated sandbox; tracks status, timeouts and cancellations; collects logs and raw measurement artifacts | Docker (MS2), GKE, k6 |
+| Result Processor | `ExecutionResult` + raw metrics → `ExperimentEvidence` | Metrics aggregation, SLO evaluation, measurement validity, persistence. Keeps execution status, measurement validity and SLO result separate | k6 output, PostgreSQL, GCS (Prometheus optional) |
 | Provisioning Worker | Provisioning specification → deployed service | Deploys the service under test into an isolated, resource-limited sandbox, confirms readiness, resets it when needed and tears it down. Needed from Milestone 2 for Docker images; builds images from git repositories later | Docker (MS2), GKE |
 
 ## 3. Campaign workflow
 
+The team's decided end-to-end flow ([design/workflow.md](design/workflow.md); original: [reference/ATLAS_Complete_Workflow.pdf](reference/ATLAS_Complete_Workflow.pdf)), with the user approval gate and provisioning that the team lead confirmed:
+
 ```mermaid
 flowchart LR
-    U["User request<br/>NL + JSON"] --> RU["Request Understanding"]
+    U["1 Campaign Request<br/>NL + JSON"] --> RU["2 Request Understanding"]
     RU -- "INCOMPLETE" --> U
-    RU -- "RESOLVED" --> RV["Request Validator"]
-    RV -- "valid" --> AP["User approves<br/>plan and limits"]
-    AP --> PW["Provisioning Worker<br/>deploy service under test"]
-    PW -- "ready" --> PL["Experiment Planning"]
-    PL -- "proposal" --> PV["Policy Validator"]
-    PV -- "rejected" --> PL
-    PV -- "authorized" --> EX["Experiment Executor"]
-    EX -- "raw results" --> RP["Result Processor"]
-    RP -- "evidence" --> AN["Result Analysis"]
-    AN --> D{"Objective met or<br/>budget spent?"}
-    D -- "no" --> PL
-    D -- "yes" --> T["Teardown"]
-    T --> R["Report and dashboard"]
+    RU -- "RESOLVED" --> RV["3 Request Validator"]
+    RV -- "BLOCKED" --> U
+    RV -- "ACCEPTED" --> AP["User approves<br/>spec and limits"]
+    AP --> PW["Provisioning<br/>deploy service under test"]
+    PW --> PL["4 Experiment Planning"]
+    PL -- "proposal" --> PV["5 Policy Validator"]
+    PV -- "REJECTED: replan" --> PL
+    PV -- "APPROVED" --> EX["6 Experiment Executor"]
+    EX --> RP["7 Result Processor"]
+    RP -- "INVALID: retry / replan" --> PV
+    RP -- "evidence" --> AN["8 Result Analysis"]
+    AN --> SE{"9 Stop Evaluator"}
+    PL -- "NO_PROPOSAL" --> SE
+    SE -- "CONTINUE" --> PL
+    SE -- "STOP" --> R["10 Final Report"]
 ```
 
-The kill switch and runtime limits apply at every step. Any change beyond the approved limits requires renewed user approval.
+The kill switch and runtime limits apply at every step. Changes beyond the approved limits require a new campaign with renewed approval.
 
 ## 4. Human-defined rules (enforced outside the agents)
 
@@ -124,8 +129,8 @@ The kill switch and runtime limits apply at every step. Any change beyond the ap
 | Workload feasibility | Distinguish total requests, rate and concurrency. Reject incompatible rates and deadlines and oversized experiment matrices. Ask for revision rather than silently increasing limits |
 | Shared budgets | Atomically reserve slots, CPU, memory and runtime for targets, generators and dependencies. Apply batch and project ceilings across users; queue work that fits later and reject infeasible requests |
 | Tokens and retries | Check step and call limits; reserve input tokens and capped output before every model call. Count retries and retrieval or summary calls; reconcile usage. Missing budget state blocks new calls and launches. The agent cannot refill allowances |
-| Runtime and cleanup | Enforce request, rate and time caps. An independent controller handles user stop, health aborts and cleanup. Unique trial IDs and bounded retries prevent duplicate or unbounded launches |
-| Measurement validity | Require readiness, warm-up and reset state. Record achieved load and distinguish pass/fail thresholds from emergency stops. Flag incomplete or generator-limited runs as inconclusive |
+| Runtime and cleanup | Enforce request, rate and time caps. An independent controller handles user stop, health aborts and cleanup. Unique execution IDs and bounded retries prevent duplicate or unbounded launches |
+| Measurement validity | Require readiness, warm-up and reset state. Record achieved load and distinguish pass/fail thresholds from emergency stops. Mark incomplete or generator-limited runs as invalid measurements; execution success, measurement validity and SLO result are reported separately |
 
 Example: one million requests at 500 requests per second cannot fit in ten minutes (at most 300,000 before overhead). ATLAS asks for revision instead of silently raising limits.
 

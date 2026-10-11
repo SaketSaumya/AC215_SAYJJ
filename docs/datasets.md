@@ -18,8 +18,8 @@ See [architecture.md](architecture.md) for the components that produce and consu
 flowchart LR
     U["User request<br/>NL + JSON spec"] --> PG[("PostgreSQL")]
     D["Docs, API specs,<br/>runbooks"] --> VS[("ChromaDB<br/>RAG")]
-    EX["Experiment Executor<br/>k6 on GKE"] --> RAW[("GCS<br/>raw results, logs")]
-    SUT["Service under test"] --> PR[("Prometheus<br/>time series")]
+    EX["Experiment Executor<br/>k6 on Docker / GKE"] --> RAW[("GCS<br/>raw metrics, logs, artifacts")]
+    SUT["Service under test"] -.-> PR[("Prometheus (optional)<br/>time series")]
     RAW --> RP["Result Processor"]
     PR --> RP
     RP --> PG
@@ -30,25 +30,26 @@ flowchart LR
 
 | Store | Contents |
 |---|---|
-| PostgreSQL | Campaign requests and specifications, campaign state, experiment proposals, policy decisions, budget reservations, execution records, aggregated evidence, analysis results, audit trail |
-| Prometheus | Time-series performance and resource metrics |
-| GCS | Raw k6 outputs, execution logs, profiling artifacts |
+| PostgreSQL | Evidence store for state, summaries and decisions: campaign requests and specifications, campaign state and plan, experiment proposals, policy decisions, budget reservations, execution records, evidence, analyses, stop evaluations, final reports, audit trail |
+| Prometheus (optional) | Time-series resource metrics of the service under test and the load generator |
+| GCS | Raw metrics, logs and artifacts: k6 scripts and summaries, execution logs |
 | ChromaDB | RAG store: embedded chunks (Vertex AI embeddings) of documentation, API specifications and runbooks for knowledge retrieval |
 
-## 3. Experiment evidence (draft fields)
+## 3. Experiment evidence
 
-These fields are a starting point for the Result Processor's low-level design and will be finalized by its owner.
+The full `ExperimentEvidence` contract is in [design/contracts.md](design/contracts.md#39-step-7-evidence-contractsevidencepy-owner-yuanke); the validity rules are in [design/execution.md](design/execution.md#5-result-processing). The main fields:
 
 | Field | Meaning |
 |---|---|
-| `campaign_id`, `experiment_id`, `trial_id` | Identifiers; trial IDs are unique to prevent duplicate launches |
-| `config` | Workload configuration: endpoints and mix, target rate, concurrency, duration, payloads |
-| `offered_rps`, `achieved_rps` | Requested vs. achieved load; a large gap marks the run as generator-limited |
+| `campaign_id`, `experiment_id`, `execution_id` | Identifiers; execution IDs are unique and make job submission idempotent. Findings cite experiment IDs |
+| `execution_status` | Whether the k6 job ran to completion (`succeeded`, `failed`, `timed_out`, `cancelled`) |
+| `measurement_validity`, `invalid_reasons` | `valid` or `invalid` (for example generator-limited or too few samples). Separate from execution status |
+| `slo_result` | `pass`, `fail` or `not_evaluated`. Separate from validity: a valid measurement can fail the SLO |
+| `offered_rps`, `achieved_rps`, `dropped_iterations` | Requested vs. achieved load; dropped iterations reveal a generator limit |
 | `latency_p50_ms`, `latency_p95_ms`, `latency_p99_ms` | Latency percentiles after warm-up |
 | `error_rate`, `errors_by_type` | Overall error rate and breakdown (5xx, 429, timeouts) |
-| `cpu`, `memory` | Resource usage of the service under test (from Prometheus) |
-| `validity` | `valid`, `inconclusive` (incomplete or generator-limited) or `failed` |
-| `artifacts` | GCS URIs for raw results and logs |
+| `target_cpu_cores_*`, `target_memory_mib_max` | Resource usage of the service under test (optional, from Prometheus) |
+| `artifacts` | GCS references for raw results and logs |
 
 ## 4. Considered and not used
 

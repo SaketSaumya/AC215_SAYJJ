@@ -6,11 +6,13 @@ Status: **draft for team review** (2026-10-11). These documents turn the agreed 
 
 A user describes **what** to investigate about an HTTP service (natural language plus an optional JSON spec) and the limits. ATLAS decides **how**.
 
-1. The **API** stores the request. A **Coordinator** process picks it up and asks the **Request Understanding Agent** to turn it into a `CampaignSpec`, asking the user for clarification if needed.
-2. The **Request Validator** checks the spec against the platform policy. The user reviews and **approves** the spec and its limits.
+The decided flow is in [workflow.md](workflow.md) (from the team's [workflow PDF](../reference/ATLAS_Complete_Workflow.pdf)).
+
+1. The **API** stores the request. The **Coordinator**, which owns every transition, asks the **Request Understanding Agent** to turn it into a `CampaignSpec`, asking the user for clarification if needed.
+2. The **Request Validator** returns `ACCEPTED`, `BLOCKED` (clarify) or `REJECTED` (terminate). The user reviews and **approves** an accepted spec and its limits.
 3. The **Provisioning Worker** deploys the service under test (a Docker image) into an isolated sandbox and waits until it is ready.
-4. The Coordinator then loops. The **Planning Agent** proposes the next load test. The **Policy Validator** authorizes it and reserves budget. The **Experiment Executor** runs k6 against the service. The **Result Processor** turns raw output and Prometheus metrics into `ExperimentEvidence`. The **Analysis Agent** decides whether the objective is met.
-5. The loop ends when the objective is met, the budget is spent or the user stops it. The service is torn down and a report is shown.
+4. The Coordinator then loops. The **Planning Agent** updates the campaign plan and proposes one experiment. The **Policy Validator** approves it and reserves budget atomically. The **Experiment Executor** runs it as a k6 job. The **Result Processor** produces `ExperimentEvidence` (execution status, measurement validity, SLO result). The **Result Analysis Agent** reports findings and hypotheses and critiques the plan.
+5. The deterministic **Stop Evaluator** decides `CONTINUE` or `STOP` (budget, precision, cancellation, failure). On stop, the service is torn down and a **final report** gives evidence, estimate, uncertainty and limits.
 
 A separate **Supervisor** process enforces the kill switch, deadlines and cleanup, independently of the Coordinator.
 
@@ -20,6 +22,7 @@ The backend is a **modular monolith**: one Python codebase and one container ima
 
 | Document | Read it if you… |
 |---|---|
+| [workflow.md](workflow.md) | want the decided end-to-end flow, its branches, failure paths and stop rules (start here) |
 | [decisions.md](decisions.md) | want to know what was chosen, what was rejected, and why (also our justification for TFs) |
 | [code-structure.md](code-structure.md) | are about to write code: repository layout, processes, import rules, stubs, configuration |
 | [contracts.md](contracts.md) | build or call any component: every typed contract and component interface |
@@ -41,7 +44,7 @@ The backend is a **modular monolith**: one Python codebase and one container ima
 | Yuanke Li (Ada) | Result Analysis Agent, Result Processor, Policy Validator | `agents/analysis/`, `harness/result_processor/`, `harness/policy_validator/` |
 | Akul Mangal | Provisioning Worker (MS2, images), Provisioning Agent (after MS2, git), RAG | `harness/provisioning_worker/`, `agents/provisioning/`, `rag/` |
 | Jiaqing Dai | Request Understanding Agent, Request Validator | `agents/request_understanding/`, `harness/request_validator/` |
-| Saumya Saket | Repository and CI, contracts, database, API, Coordinator, Supervisor, frontend | `contracts/`, `db/`, `api/`, `coordinator/`, `src/frontend/` |
+| Saumya Saket | Repository and CI, contracts, database, API, Coordinator (incl. Stop Evaluator and final report), Supervisor, frontend | `contracts/`, `db/`, `api/`, `coordinator/`, `src/frontend/` |
 | Everyone | Sample service and RAG corpus, shared tools | `corpus/`, `tools/` |
 
 ## Glossary
@@ -52,9 +55,11 @@ The backend is a **modular monolith**: one Python codebase and one container ima
 | Spec version | Each resolved `CampaignSpec` is stored as a new version; the user approves one specific version |
 | Target | A service that may be tested: an approved container image plus port and health path |
 | Deployment | One running copy of a target inside a campaign's sandbox |
-| Experiment | One policy-authorized load configuration proposed by the planner |
-| Trial | One execution of an experiment (a repetition or a retry); the unit the executor runs. `trial_id` is unique |
-| Evidence | The processed, validated measurements of one trial |
+| Campaign plan | The planner's strategy, updated every round |
+| Experiment | One approved load configuration proposed by the planner. Findings cite experiment IDs |
+| Execution | One attempt to run an experiment as a k6 job; retries create a new execution. `execution_id` is unique and makes submission idempotent |
+| Evidence | The processed measurements of one execution: execution status, measurement validity and SLO result, kept separate |
+| Stop Evaluator | The Coordinator's deterministic `CONTINUE`/`STOP` decision after each round |
 | Step | One unit of Coordinator work: advance one campaign by one state transition |
 | Lease | A time-limited lock a Coordinator holds on a campaign while it runs a step |
 | Kill switch | User stop (one campaign) or the admin switch (all launches); enforced by the Supervisor |

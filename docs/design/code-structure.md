@@ -13,12 +13,12 @@ flowchart LR
         SV["supervisor<br/>1 replica"]
         PG[("postgres")]
         CH[("chromadb")]
-        PM[("prometheus")]
-        CA["cadvisor"]
+        PM[("prometheus<br/>optional")]
+        CA["cadvisor<br/>optional"]
     end
     subgraph Sandbox["Per-campaign sandbox (created by ATLAS)"]
         SUT["target container<br/>service under test"]
-        K6["k6 container<br/>one per trial"]
+        K6["k6 container<br/>one per execution"]
     end
     VX["Vertex AI<br/>Gemini, embeddings"]
     AS[("Artifact store<br/>local folder / GCS")]
@@ -79,7 +79,7 @@ AC215_SAYJJ/
     │   │   ├── wiring.py         # builds real or stub components from settings
     │   │   ├── contracts/        # shared typed contracts (see contracts.md)
     │   │   ├── api/              # FastAPI app, routers, auth dependency
-    │   │   ├── coordinator/      # step loop, state machine, steps, supervisor
+    │   │   ├── coordinator/      # step loop, state machine, steps, stop evaluator, report, supervisor
     │   │   ├── agents/
     │   │   │   ├── runtime.py    # ADK model config, budget callbacks, fake model
     │   │   │   ├── request_understanding/
@@ -140,6 +140,7 @@ flowchart TB
     tools -. "read-only repositories" .-> db
     harness["harness/*"] --> contracts
     harness --> storage["storage"]
+    harness -- "execution-state repositories" --> db
     coordinator["coordinator"] --> agents
     coordinator --> harness
     coordinator --> db["db"]
@@ -149,7 +150,7 @@ flowchart TB
 
 1. `contracts` imports nothing from `atlas`.
 2. A component imports only `contracts`, shared utilities (`tools`, `storage`, `rag`) and its own folder. It never imports another component; the Coordinator connects them.
-3. Only `coordinator`, `api` and the `ingest` command write to the database. `tools` uses read-only repositories. The Policy Validator receives a `BudgetRepository` as a parameter ([D12](decisions.md#d12-pure-components-the-coordinator-persists)).
+3. Agents never write to the database; the Coordinator persists their outputs. Harness components persist their own execution state through repositories passed to them ([D12](decisions.md#d12-who-persists-what)). `tools` uses read-only views and repositories. Only the `api`, `coordinator`, `supervisor` and `ingest` processes hold write access.
 4. `api` never imports `agents` or `harness`; it only stores intent and reads results.
 5. flake8 cannot enforce these rules, so reviewers check them (CODEOWNERS routes each folder to its owner).
 
@@ -168,7 +169,7 @@ All configuration comes from environment variables, read by `atlas/config.py` (p
 | `GEMINI_MODEL_PLANNING`, `GEMINI_MODEL_ANALYSIS`, … | | per-agent override |
 | `EMBEDDING_MODEL` | `gemini-embedding-001` | rag |
 | `CHROMA_HOST` / `CHROMA_PORT` | `chromadb` / `8000` | rag |
-| `PROMETHEUS_URL` | `http://prometheus:9090` | result processor |
+| `PROMETHEUS_URL` | `http://prometheus:9090` (empty disables resource metrics) | result processor, `query_metrics` |
 | `ARTIFACT_STORE` | `file:///persistent/artifacts` or `gs://atlas-artifacts` | executor, result processor, api |
 | `SANDBOX_BACKEND` | `local_docker` (MS3: `gke`) | provisioning worker, executor |
 | `K6_IMAGE` | `grafana/k6:<pinned version>` | executor |

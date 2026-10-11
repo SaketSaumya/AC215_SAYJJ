@@ -69,13 +69,14 @@ Base path: `/api/v1`. Owner: Saumya Saket.
 | GET | `/campaigns/{id}/specs` | | `200 [SpecVersion]` | any |
 | GET | `/campaigns/{id}/specs/{version}` | | `200 SpecVersion` | any |
 | POST | `/campaigns/{id}/approve` | `{"spec_version": 2}` | `200 CampaignDetail` | `awaiting_approval`, version must be the latest valid one |
-| POST | `/campaigns/{id}/decline` | `{"reason": "..."}` | `200 CampaignDetail` | `awaiting_approval` (first approval: `stopped`; limit change: resumes `planning` with the old limits) |
+| POST | `/campaigns/{id}/decline` | `{"reason": "..."}` | `200 CampaignDetail` (status `stopped`; nothing was deployed) | `awaiting_approval` |
 | POST | `/campaigns/{id}/stop` | `{"reason": "..."}` | `202 CampaignDetail` | any active status; repeating it is harmless |
 | GET | `/campaigns/{id}/events` | `?after=<seq>&limit=` | `200 {items: [CampaignEvent], last_seq}` | any |
 | GET | `/campaigns/{id}/experiments` | | `200 [ExperimentView]` | any |
-| GET | `/campaigns/{id}/trials/{trial_id}` | | `200 TrialView` | any |
-| GET | `/campaigns/{id}/trials/{trial_id}/artifacts/{name}` | | `307` redirect to a signed GCS URL (or a file stream locally) | any |
-| GET | `/campaigns/{id}/report` | | `200 CampaignReport` | final statuses (`409` otherwise) |
+| GET | `/campaigns/{id}/executions/{execution_id}` | | `200 ExecutionView` (ExecutionResult + evidence) | any |
+| GET | `/campaigns/{id}/executions/{execution_id}/artifacts/{name}` | | `307` redirect to a signed GCS URL (or a file stream locally) | any |
+| GET | `/campaigns/{id}/report` | | `200 FinalReport` | final statuses (`409` otherwise) |
+| GET | `/campaigns/{id}/analyses` | | `200 [AnalysisResult with StopDecision]` per round | any |
 
 ```json
 // CreateCampaign: at least one of intent or spec
@@ -89,14 +90,18 @@ Base path: `/api/v1`. Owner: Saumya Saket.
 ```json
 // CampaignDetail
 {
-  "id": "…", "title": "QuickPizza recommendation capacity", "status": "executing", "outcome": null,
+  "id": "…", "title": "QuickPizza recommendation capacity", "status": "executing", "stop_reason": null,
   "iteration": 3, "created_at": "…", "updated_at": "…",
   "spec_version": 2, "approved_spec_version": 2,
+  "validation": {"decision": "accepted", "errors": [], "warnings": []},
   "pending_questions": [],                          // ClarificationQuestion[] when needs_clarification
   "budget": {"experiments": {"limit": 12, "reserved": 1, "committed": 2}, "...": "..."},
   "deployment": {"status": "ready", "resources": {"cpu_cores": 1.0, "memory_mib": 512}},
-  "current_trials": [{"trial_id": "…", "status": "running", "rate_rps": 200, "started_at": "…"}],
-  "latest_analysis": { "objective_status": "not_met", "summary": "…" },
+  "plan": {"strategy": "coarse ramp, then bisection", "phase": "refine"},
+  "current_execution": {"execution_id": "…", "experiment_id": "…", "attempt": 1, "status": "running", "rate_rps": 200, "started_at": "…"},
+  "estimate": {"capacity": {"lower_rps": 300, "upper_rps": 400, "relative_width": 0.33}},
+  "latest_analysis": {"summary": "…", "critic_feedback": {"verdict": "adjust", "comments": ["…"]}},
+  "last_stop_decision": {"decision": "continue", "explanation": "interval 300-400 rps is wider than 10 %"},
   "health": "green",                                // green | amber | red, see user-interaction.md
   "last_event_seq": 4182
 }
@@ -109,18 +114,20 @@ Base path: `/api/v1`. Owner: Saumya Saket.
 ```
 
 ```json
-// ExperimentView: one per experiment, with its trials and evidence
+// ExperimentView: one per experiment, with its policy decisions, executions and evidence
 {"experiment_id": "…", "iteration": 2, "hypothesis": "…", "rationale": "…",
  "load": { "executor": "constant-arrival-rate", "rate_rps": 250, "duration_s": 60 },
- "policy": {"outcome": "authorized", "violations": []},
- "trials": [{"trial_id": "…", "status": "succeeded", "evidence": { "...": "ExperimentEvidence" }}]}
+ "policy": [{"attempt": 1, "outcome": "approved", "violations": []}],
+ "executions": [{"execution_id": "…", "attempt": 1, "status": "succeeded",
+                 "evidence": {"measurement_validity": "valid", "slo_result": "pass", "...": "ExperimentEvidence"}}]}
 ```
 
 ```json
-// CampaignReport
-{"campaign": {"...": "CampaignSummary"}, "spec": {"...": "CampaignSpec"},
- "final_analysis": {"...": "AnalysisResult"}, "experiments": ["ExperimentView", "..."],
- "budget_used": {"...": "..."}, "assumptions": ["..."]}
+// FinalReport (contracts.md 3.11): evidence, estimate, uncertainty, limits
+{"campaign_id": "…", "final_status": "completed", "stop_reason": "precision_reached",
+ "estimate": {"capacity": {"lower_rps": 340, "upper_rps": 360, "point_rps": 350, "relative_width": 0.06}},
+ "uncertainty": ["…"], "limits": ["…"], "findings": ["…"], "hypotheses": ["…"],
+ "evidence": ["EvidenceSummary", "…"], "invalid": ["InvalidSummary", "…"], "budget_used": {"...": "..."}, "assumptions": ["…"]}
 ```
 
 ### Documents (RAG)
@@ -144,6 +151,6 @@ MS2 loads the corpus with the `ingest` command. The upload endpoint is optional 
 ## Polling contract for the UI
 
 1. On page load: `GET /campaigns/{id}`, then `GET /campaigns/{id}/events?after=0`.
-2. Every 2 seconds while the status is active: `GET /campaigns/{id}/events?after=<last_seq>`. When new events arrive, refetch `GET /campaigns/{id}` (and `/experiments` after `evidence.recorded`).
+2. Every 2 seconds while the status is active: `GET /campaigns/{id}/events?after=<last_seq>`. When new events arrive, refetch `GET /campaigns/{id}` (and `/experiments` after `evidence.valid` or `evidence.invalid`).
 3. Stop polling once the status is final; then fetch `/report`.
 4. While in `needs_clarification` or `awaiting_approval`, poll every 5 seconds or wait for user input.

@@ -9,9 +9,9 @@ Screens, user flows and the request sequences behind them. The frontend is a Ref
 | Sign in | Development login (MS2); Google sign-in later | `POST /auth/dev-login`, `GET /me` |
 | New test: Describe | Pick a target, describe the goal in natural language, optionally paste or edit a JSON spec | `GET /targets`, `POST /campaigns` |
 | Clarification | Chat-style questions from the agent, with suggested answers | `GET /campaigns/{id}/messages`, `POST /campaigns/{id}/messages` |
-| Test plan | Review the resolved spec: objective, SLO, workload, limits, budget, the agent's assumptions, validation warnings and estimates. Approve, edit or decline | `GET /campaigns/{id}`, `GET /campaigns/{id}/specs/{v}`, `POST /approve`, `POST /decline` |
-| Live run | Status, health indicator, event timeline, current trial, charts (achieved vs. offered rate, p95 vs. rate, CPU), budget bars, **Stop** button | polling `GET /campaigns/{id}`, `GET /events?after=`, `GET /experiments`; `POST /stop` |
-| Results | Capacity estimate or characterization table, findings with linked evidence, experiment list, artifact downloads | `GET /campaigns/{id}/report`, `GET /trials/{id}/artifacts/{name}` |
+| Test plan | Review the accepted spec: objective, SLO, precision, workload, limits, budget, the agent's assumptions and discoveries, validation warnings and resource estimate. Approve, edit or decline | `GET /campaigns/{id}`, `GET /campaigns/{id}/specs/{v}`, `POST /approve`, `POST /decline` |
+| Live run | Status, health indicator, event timeline, campaign plan, current execution, current estimate and interval, latest analysis and critic feedback, charts (achieved vs. offered rate, p95 vs. rate, CPU if available), budget bars, **Stop** button | polling `GET /campaigns/{id}`, `GET /events?after=`, `GET /experiments`; `POST /stop` |
+| Results | Final report: estimate and uncertainty, limits, findings with linked experiments, unverified hypotheses, valid and invalid experiments, stop reason, artifact downloads | `GET /campaigns/{id}/report`, `GET /executions/{id}/artifacts/{name}` |
 | History | All of the user's campaigns with status, headline result and health; filter by status | `GET /campaigns?status=` |
 
 ## 2. Screen flow
@@ -25,11 +25,11 @@ flowchart LR
     W -- "needs_clarification" --> C["Clarification"]
     C -- "answer" --> W
     W -- "awaiting_approval" --> P["Test plan"]
+    W -- "blocked" --> C
     W -- "rejected" --> RS["Results<br/>(reason)"]
     P -- "edit" --> D
     P -- "approve" --> L["Live run"]
     P -- "decline" --> H
-    L -- "limit change requested" --> P
     L -- "Stop" --> L
     L -- "final status" --> RS
     RS --> H
@@ -45,8 +45,8 @@ The API computes `health` (`green`, `amber`, `red`) so that every screen shows t
 | Health | Shown when |
 |---|---|
 | Green | Running normally; or completed with the objective met |
-| Amber | Waiting for the user (clarification or approval); queued for capacity; the latest evidence is inconclusive; a proposal was sent back for revision; more than 80 % of any budget line used; or finished as `budget_exhausted` or with insufficient evidence |
-| Red | A trial failed or timed out; the target failed readiness; or finished as `failed`, `rejected` or `stopped` |
+| Amber | Waiting for the user (clarification or approval); queued (`DEFERRED`); the latest evidence is `INVALID`; a proposal was rejected and is being replanned; more than 80 % of any budget line used; or finished as `budget_exhausted` |
+| Red | An execution failed or timed out; the target failed readiness; or finished as `failed`, `rejected` or `stopped` |
 
 ## 4. Sequences
 
@@ -124,8 +124,9 @@ sequenceDiagram
     API->>DB: stop_requested_at, event stop.requested
     API-->>FE: 202
     SV->>DB: find stop requests (every 2 s)
-    SV->>SB: cancel k6 trials, remove target and network
-    SV->>DB: trials cancelled, reservations released, status stopped
+    SV->>SB: cancel k6 job, remove target and network
+    SV->>DB: executions cancelled, reservations released, stop_reason cancelled
+    Note over DB: Coordinator writes the partial final report, status stopped
     FE->>API: GET /events (polling)
     API-->>FE: campaign.stopped
     FE->>U: red eyes, partial results
@@ -136,5 +137,7 @@ sequenceDiagram
 1. The Stop button is visible in every active status and asks for confirmation. After a stop is requested, the UI shows "Stopping…" until the `campaign.stopped` event arrives.
 2. Approve always sends the `spec_version` shown on screen. A `409 STALE_SPEC_VERSION` reloads the plan.
 3. Values from the user's JSON are marked "from you" on the Test plan screen; values the agent filled in are marked "assumed" and listed under assumptions.
-4. Partial results (evidence so far) are visible for stopped and failed campaigns.
-5. Users see only their own campaigns; an admin view lists all of them.
+4. Stopped and failed campaigns still get a final report with the evidence gathered so far.
+5. Hypotheses are always labeled "unverified". Findings link to the experiments they cite.
+6. The three evidence outcomes are shown separately: the run executed, the measurement is valid, the SLO passed.
+7. Users see only their own campaigns; an admin view lists all of them.

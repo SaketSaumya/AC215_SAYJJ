@@ -1,13 +1,13 @@
 # Agents, Tools and Retrieval
 
-Conventions shared by all reasoning agents, the shared tool layer and RAG. Framework choice: Google ADK with Gemini on Vertex AI ([D3](decisions.md#d3-google-adk-for-agents), [D4](decisions.md#d4-gemini-on-vertex-ai)). The course reference is `dlops-io/llm-agent-google-adk` (Lecture 6).
+Conventions shared by the three reasoning agents of the [workflow](workflow.md) (steps 2, 4 and 8), the shared tool layer and RAG. Framework choice: Google ADK with Gemini on Vertex AI ([D3](decisions.md#d3-google-adk-for-agents), [D4](decisions.md#d4-gemini-on-vertex-ai)). The course reference is `dlops-io/llm-agent-google-adk` (Lecture 6).
 
 ## 1. Principles
 
 1. **Agents reason; the harness decides.** An agent proposes; deterministic code validates, authorizes and executes. No agent output is trusted without a Pydantic check and a harness check.
 2. **Typed in, typed out.** Each agent receives one input contract and returns one output contract ([contracts.md](contracts.md)).
-3. **No direct agent-to-agent communication.** The Coordinator passes information between agents through contracts.
-4. **Read-only tools.** Agent tools can retrieve and compute, but cannot change state. Every tool is limited to the current campaign.
+3. **No direct agent-to-agent communication.** Agents never call each other and never submit experiments. The Coordinator invokes every agent and passes information between them through contracts. For example, the Analysis Agent's critic feedback reaches the planner through `PlanningContext`.
+4. **Read-only, side-effect-free tools.** SQL, metrics, optimization, RAG and (optionally) MCP. Tools retrieve and compute but cannot change state, and every tool is limited to the current campaign.
 5. **Budgeted.** Every model call reserves tokens first and records its real usage afterwards.
 6. **Context is engineered.** Agents receive compact summaries (for example `EvidenceSummary`, not raw k6 output) and fetch details through tools when needed.
 
@@ -17,12 +17,11 @@ Conventions shared by all reasoning agents, the shared tool layer and RAG. Frame
 agents/planning/
 ├── interface.py        # PlanningAgent Protocol (contracts.md section 4)
 ├── stub.py             # deterministic placeholder
-├── agent.py            # ADK agent definitions
+├── agent.py            # ADK agent definition
 ├── service.py          # implements the interface using atlas.agents.runtime
 ├── tools.py            # which shared tools this agent may use, plus any private ones
 └── prompts/
-    ├── planner.md
-    └── critic.md
+    └── planner.md
 ```
 
 The shared runtime (`atlas/agents/runtime.py`, provided in the scaffolding) handles the ADK plumbing, so owners write only agent definitions, prompts and tools:
@@ -32,7 +31,7 @@ The shared runtime (`atlas/agents/runtime.py`, provided in the scaffolding) hand
 class GeminiPlanningAgent:
     def __init__(self, runtime: AgentRuntime):
         self.runtime = runtime
-        self.agent = build_planner_critic(runtime.model_for("planning"), runtime.callbacks)
+        self.agent = build_planner(runtime.model_for("planning"), runtime.callbacks)
 
     async def plan(self, context: PlanningContext) -> PlanningResult:
         return await self.runtime.run(
@@ -83,27 +82,30 @@ def after_model_callback(callback_context, llm_response) -> LlmResponse | None:
 
 ## 5. Agent designs (starting points for each LLD)
 
-| Agent | ADK structure | Tools | Notes |
-|---|---|---|---|
-| Request Understanding (Jiaqing) | One `LlmAgent` with `output_schema=RequestUnderstandingResult` | `search_knowledge`, `get_target`, `list_targets`, `check_spec_draft` | `check_spec_draft` runs the Request Validator in dry-run mode, so the agent can fix problems before returning (tool-assisted resolution). Never overrides values in `partial_spec` |
-| Experiment Planning (Jiayu) | `LoopAgent(sub_agents=[planner, critic], max_iterations=3)`. The planner writes a draft to state; the critic checks it against the evidence, limits and strategy and calls `exit_loop` when satisfied; a final formatter returns `PlanningResult` | `get_campaign_evidence`, `search_knowledge`, `suggest_next_rate` (search over rates: bisection or another strategy), `estimate_trial_cost` | Must stay within the approved limits; anything beyond needs `REQUEST_LIMIT_CHANGE` |
-| Result Analysis (Yuanke) | One `LlmAgent` with `output_schema=AnalysisResult`, after the deterministic statistics are computed | `get_campaign_evidence`, `search_knowledge` (runbooks), `capacity_bounds`, `compare_trials`, `detect_knee` | Every finding must cite `trial_id`s; the Coordinator rejects findings that cite unknown trials |
-| Provisioning (Akul, after MS2) | One `LlmAgent` with `output_schema=ProvisioningSpec` | `read_repo_file`, `list_repo_files`, `search_knowledge` | Reads the repository; never executes code itself |
+**Planner–critic loop.** In the decided workflow, the critic is the **Result Analysis Agent**, and the loop runs across rounds: the planner proposes, the experiment runs, the Analysis Agent critiques the plan in `AnalysisResult.critic_feedback`, and the Coordinator feeds that critique into the next `PlanningContext`. There is no hidden critic inside the planner, so every critique is stored and visible in the audit trail.
+
+| Agent | Step | ADK structure | Tools | Rules |
+|---|---|---|---|---|
+| Request Understanding (Jiaqing) | 2: interpret, discover, resolve | One `LlmAgent` with `output_schema=RequestUnderstandingResult` | `search_knowledge` (API specs, READMEs), `get_target`, `list_targets`, `check_spec_draft` | Discovery: find endpoints, payloads and ports from retrieved docs and record them in `discovered`. `check_spec_draft` runs the Request Validator in dry-run mode, so problems are fixed before returning. Never override values in `partial_spec` |
+| Experiment Planning (Jiayu) | 4: strategy + next typed proposal | One `LlmAgent` with `output_schema=PlanningResult` | `query_evidence` (SQL), `search_knowledge`, `suggest_next_rate`, `estimate_execution_cost` | Updates the `CampaignPlan` every round, uses the critic feedback and any policy rejection, returns exactly one proposal or `NO_PROPOSAL`, and must stay within the approved limits |
+| Result Analysis (Yuanke) | 8: findings, hypotheses, critic feedback | One `LlmAgent` with `output_schema=AnalysisResult`, after the deterministic `Estimate` is computed | `query_evidence` (SQL), `query_metrics` (Prometheus, optional), `search_knowledge` (runbooks), `compare_experiments`, `detect_knee` | Uses validated evidence only. Every finding and hypothesis cites experiment IDs (the Coordinator rejects unknown IDs). Hypotheses stay `unverified`. Uncertainties and next steps are explicit. `critic_feedback` judges the current plan: keep, adjust or change |
+| Provisioning (Akul, after MS2) | provisioning, git targets | One `LlmAgent` with `output_schema=ProvisioningSpec` | `read_repo_file`, `list_repo_files`, `search_knowledge` | Reads the repository; never executes code itself |
 
 ## 6. Shared tool layer (`atlas/tools/`)
 
-Tools are plain Python functions registered as ADK `FunctionTool`s. They read `campaign_id` from the ADK `ToolContext` state, never from model arguments, so an agent cannot query another campaign.
+Tools are plain Python functions registered as ADK `FunctionTool`s. All of them are read-only and side-effect-free. They read `campaign_id` from the ADK `ToolContext` state, never from model arguments, so an agent cannot query another campaign.
 
-| Tool | Returns | Owner |
-|---|---|---|
-| `search_knowledge(query, doc_types=None, k=5)` | Chunks with `SourceRef`, filtered to the campaign's target plus shared documents | Akul |
-| `get_campaign_evidence(limit=20, validity=None)` | `EvidenceSummary` list for this campaign | Saumya |
-| `get_target(target_id)` / `list_targets()` | Approved targets visible to the campaign owner | Saumya |
-| `check_spec_draft(spec_json)` | `CampaignValidationResult` (dry run, nothing saved) | Jiaqing |
-| `suggest_next_rate(...)`, `estimate_trial_cost(...)` | Optimization helpers | Jiayu |
-| `capacity_bounds(...)`, `compare_trials(...)`, `detect_knee(...)` | Statistics helpers (deterministic) | Yuanke |
-
-MS2 tools are native Python functions. Exposing the tool layer as an MCP server (ADK supports MCP) is optional later work.
+| Category | Tool | Returns | Owner |
+|---|---|---|---|
+| SQL | `query_evidence(sql)` | Rows from campaign-scoped views (`v_evidence`, `v_experiments`, `v_analyses`). Runs in a read-only transaction as a database role that can only `SELECT` from those views, with `atlas.campaign_id` set for the transaction, a 2 s statement timeout and a 200-row limit | Saumya |
+| SQL | `get_evidence_summary(validity="valid")` | `EvidenceSummary` list (a convenience over the views) | Saumya |
+| Metrics | `query_metrics(promql, start, end)` | Prometheus range query, restricted to this campaign's containers (optional; absent when Prometheus is off) | Yuanke |
+| Optimization | `suggest_next_rate(...)`, `estimate_execution_cost(...)` | Search over rates (for example bisection) and the runtime and token cost of a proposal | Jiayu |
+| Statistics | `estimate(...)`, `compare_experiments(...)`, `detect_knee(...)` | Deterministic capacity bounds and characterization, comparisons, knee detection. `estimate` is also what the Stop Evaluator uses | Yuanke |
+| RAG | `search_knowledge(query, doc_types=None, k=5)` | Chunks with `SourceRef`, filtered to the campaign's target plus shared documents | Akul |
+| Targets | `get_target(target_id)` / `list_targets()` | Approved targets visible to the campaign owner | Saumya |
+| Validation | `check_spec_draft(spec_json)` | `CampaignValidationResult` (dry run, nothing saved) | Jiaqing |
+| MCP | (optional) | The same tools exposed through an MCP server, which ADK supports natively. Not needed for MS2 | |
 
 ## 7. Retrieval (RAG)
 

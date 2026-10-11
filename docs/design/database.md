@@ -1,6 +1,6 @@
 # Database
 
-PostgreSQL holds all campaign state, configuration and aggregated results. Prometheus holds time series, GCS (or a local folder) holds raw artifacts, and ChromaDB holds RAG embeddings ([dataflow.md](dataflow.md#5-where-data-lives)). Access is through SQLAlchemy 2.0 models and repositories in `atlas/db/`. The schema is managed with Alembic migrations.
+PostgreSQL is the **evidence store** of the [workflow](workflow.md): campaign state, summaries and decisions. It also holds configuration and users. GCS (or a local folder) holds raw metrics, logs and artifacts, Prometheus (optional) holds target resource time series, and ChromaDB holds RAG embeddings ([dataflow.md](dataflow.md#5-where-data-lives)). Access is through SQLAlchemy 2.0 models and repositories in `atlas/db/`. The schema is managed with Alembic migrations.
 
 Contract objects are stored whole as JSONB, and fields that are filtered, sorted or plotted are also typed columns ([D15](decisions.md#d15-jsonb-plus-promoted-columns)).
 
@@ -18,13 +18,16 @@ erDiagram
     campaigns ||--|{ campaign_specs : "has versions"
     campaigns ||--o{ deployments : runs
     campaigns ||--o{ experiment_proposals : has
+    experiment_proposals ||--o| experiments : "becomes"
     experiment_proposals ||--o{ policy_decisions : "checked by"
-    policy_decisions ||--o| experiments : authorizes
-    experiments ||--|{ trials : "executed as"
-    trials ||--o| evidence : produces
+    experiments ||--o{ executions : "attempted as"
+    policy_decisions ||--o| executions : authorizes
+    executions ||--o| evidence : produces
     campaigns ||--o{ analyses : has
+    campaigns ||--o{ stop_evaluations : has
+    campaigns ||--o| campaign_reports : has
     campaigns ||--o{ budget_reservations : holds
-    trials ||--o{ budget_reservations : uses
+    executions ||--o{ budget_reservations : uses
     campaigns ||--o{ agent_calls : records
     campaigns ||--o{ campaign_events : logs
 
@@ -81,15 +84,17 @@ erDiagram
         uuid target_id FK
         text title
         text status "CampaignStatus"
-        text outcome "final status while TEARING_DOWN"
+        text stop_reason "StopReason"
         text intent
         jsonb partial_spec
         int current_spec_version
         int approved_spec_version
         int iteration
-        text strategy
+        jsonb plan "CampaignPlan"
+        int consecutive_replans
+        int consecutive_failed_experiments
         timestamptz stop_requested_at
-        text stop_reason
+        text stop_request_reason
         text lease_owner
         timestamptz lease_expires_at
         timestamptz next_run_at
@@ -111,10 +116,10 @@ erDiagram
         uuid campaign_id PK
         int version PK
         jsonb spec "CampaignSpec"
-        text source "agent | user | limit_change"
+        text source "agent | user"
         jsonb understanding "RequestUnderstandingResult"
         jsonb validation "CampaignValidationResult"
-        bool valid
+        text validation_decision "accepted | blocked | rejected"
         timestamptz approved_at
         uuid approved_by FK
         timestamptz created_at
@@ -137,44 +142,47 @@ erDiagram
         uuid campaign_id FK
         int iteration
         jsonb proposal "ExperimentProposal"
-        jsonb planning "PlanningResult minus proposal"
-        text status "proposed | authorized | revise | rejected | deferred"
+        jsonb plan "CampaignPlan at this round"
+        text status "proposed | approved | rejected | deferred"
         timestamptz created_at
     }
     policy_decisions {
         uuid id PK
         uuid proposal_id FK
-        text outcome
+        int attempt "unique with proposal_id"
+        text outcome "approved | rejected | deferred"
         jsonb violations
         text policy_version
         timestamptz created_at
     }
     experiments {
-        uuid id PK
+        uuid id PK "experiment_id"
         uuid campaign_id FK
         uuid proposal_id FK
-        uuid decision_id FK
-        int repetitions
-        text status
+        int iteration
+        text status "active | valid | failed | abandoned"
         timestamptz created_at
     }
-    trials {
-        uuid id PK "trial_id"
+    executions {
+        uuid id PK "execution_id, job identity"
         uuid experiment_id FK
         uuid campaign_id FK
-        int repetition
+        uuid decision_id FK
         int attempt
-        text status "TrialStatus"
+        text status "ExecutionStatus"
         jsonb authorized "AuthorizedExperiment"
-        jsonb handle "ExecutionHandle"
         jsonb result "ExecutionResult"
-        timestamptz launched_at
+        timestamptz submitted_at
         timestamptz deadline_at
         timestamptz finished_at
     }
     evidence {
-        uuid trial_id PK
+        uuid execution_id PK
+        uuid experiment_id FK
         uuid campaign_id FK
+        text execution_status
+        text measurement_validity "valid | invalid"
+        text slo_result "pass | fail | not_evaluated"
         float offered_rps
         float achieved_rps
         float latency_p50_ms
@@ -182,9 +190,6 @@ erDiagram
         float latency_p99_ms
         float error_rate
         float target_cpu_cores_max
-        bool generator_limited
-        bool slo_pass
-        text validity
         jsonb body "ExperimentEvidence"
         timestamptz window_start
         timestamptz window_end
@@ -193,15 +198,28 @@ erDiagram
         uuid id PK
         uuid campaign_id FK
         int iteration
-        text objective_status
-        bool is_final
+        text critic_verdict
         jsonb result "AnalysisResult"
+        timestamptz created_at
+    }
+    stop_evaluations {
+        uuid id PK
+        uuid campaign_id FK
+        int iteration
+        text decision "continue | stop"
+        text reason "StopReason"
+        jsonb estimate "Estimate"
+        timestamptz created_at
+    }
+    campaign_reports {
+        uuid campaign_id PK
+        jsonb report "FinalReport"
         timestamptz created_at
     }
     budget_reservations {
         uuid id PK
         uuid campaign_id FK
-        uuid trial_id FK "nullable"
+        uuid execution_id FK "nullable"
         text resource "BudgetResource"
         numeric amount
         text status "reserved | committed | released"
@@ -233,22 +251,24 @@ erDiagram
 
 ## 2. Who writes what
 
-Only the processes below write. Components never touch the database directly ([D12](decisions.md#d12-pure-components-the-coordinator-persists)).
+Following the workflow, the **Coordinator owns campaign state** and the **Harness owns experiment execution state**; both persist their own transitions ([D12](decisions.md#d12-who-persists-what)). Agents never write: the Coordinator saves their outputs. Harness components run inside the `coordinator` and `supervisor` processes and write through repositories that are passed in to them.
 
-| Table | `api` | `coordinator` | `supervisor` | `ingest` |
-|---|---|---|---|---|
-| `users`, `user_sessions` | ✔ sign-in, sign-out | | expire sessions | |
-| `platform_settings` | ✔ admin kill switch | | | |
-| `targets` | ✔ create (admin approves) | | | |
-| `documents` | ✔ upload record | | | ✔ ingestion status |
-| `campaigns` | ✔ create; set `stop_requested_at`; approval moves status | ✔ status, iteration, strategy, lease | ✔ stop and deadline transitions, lease release | |
-| `campaign_messages` | ✔ user answers | ✔ agent questions | | |
-| `campaign_specs` | ✔ `approved_at`, `approved_by` | ✔ new versions, validation | | |
-| `deployments` | | ✔ | ✔ teardown | |
-| `experiment_proposals`, `policy_decisions`, `experiments`, `trials`, `evidence`, `analyses` | | ✔ | ✔ cancel trials | |
-| `budget_reservations` | | ✔ (via Policy Validator) | ✔ release on stop | |
-| `agent_calls` | | ✔ (agent callbacks) | | |
-| `campaign_events` | ✔ | ✔ | ✔ | |
+| Table | `api` | Coordinator (campaign state) | Harness (execution state) | `supervisor` | `ingest` |
+|---|---|---|---|---|---|
+| `users`, `user_sessions` | ✔ sign-in, sign-out | | | expire sessions | |
+| `platform_settings` | ✔ admin kill switch | | | | |
+| `targets` | ✔ create (admin approves) | | | | |
+| `documents` | ✔ upload record | | | | ✔ ingestion status |
+| `campaigns` | ✔ create; set `stop_requested_at`; approve or decline | ✔ status, iteration, plan, counters, lease | | ✔ stop and deadline transitions, lease release | |
+| `campaign_messages` | ✔ user answers | ✔ agent questions | | | |
+| `campaign_specs` | ✔ `approved_at`, `approved_by` | ✔ new versions, validation result | | | |
+| `experiment_proposals`, `experiments`, `analyses`, `stop_evaluations`, `campaign_reports` | | ✔ | | | |
+| `deployments` | | | ✔ Provisioning Worker | ✔ teardown | |
+| `policy_decisions`, `budget_reservations` | | ✔ commit and release usage | ✔ Policy Validator (decision and atomic reservation) | ✔ release on stop | |
+| `executions` | | | ✔ Executor | ✔ cancel, time out | |
+| `evidence` | | | ✔ Result Processor | | |
+| `agent_calls` | | ✔ (agent callbacks) | | | |
+| `campaign_events` | ✔ | ✔ | ✔ | ✔ | |
 
 ## 3. Key rules
 
@@ -256,14 +276,18 @@ Only the processes below write. Components never touch the database directly ([D
 
 **Sessions.** A session token is a random 256-bit value sent to the browser as an `HttpOnly` cookie (and accepted as a bearer token for scripts). Only its SHA-256 hash is stored. Sessions expire after 7 days and can be revoked. A user may have several active sessions (several browsers), and many users can be active at once.
 
-**Budget accounting.** For each campaign and resource: `remaining = limit − Σ(reserved) − Σ(committed)`. The limit comes from the approved spec. Reserving locks the campaign row (`SELECT … FOR UPDATE`) inside the Coordinator's transaction, so two trials cannot both take the last unit. Once a trial finishes, its reservation is committed with the actual amount (for example the real runtime). On stop, open reservations are released.
+**Budget accounting.** For each campaign and resource: `remaining = limit − Σ(reserved) − Σ(committed)`. The limit comes from the approved spec. The Policy Validator reserves in its own transaction while holding a lock on the campaign row (`SELECT … FOR UPDATE`), before anything is submitted, so two executions cannot both take the last unit. Once an execution finishes, its reservation is committed with the actual amount (for example the real runtime). On stop, open reservations are released.
 
 **Optimistic concurrency.** `campaigns.row_version` increases on every update. A step's commit includes `WHERE row_version = :seen`; if another process changed the row, the step is discarded and retried.
 
 **Idempotency.**
-- `trials.id` is unique and used to name containers and Jobs, so a repeated launch finds the existing container instead of starting a second one.
-- `(experiment_id, repetition, attempt)` is unique.
+- `executions.id` (the `execution_id`) is unique and used to name containers and Jobs, so a repeated submission finds the existing job instead of starting a second one.
+- `(experiment_id, attempt)` is unique on `executions`.
+- `(proposal_id, attempt)` is unique on `policy_decisions`, so a repeated policy check returns the existing decision.
+- `evidence.execution_id` is the primary key, so processing the same execution twice does not duplicate it.
 - `campaign_specs (campaign_id, version)` is unique.
+
+**Read-only access for agent tools.** The `query_evidence` tool connects as the role `atlas_agent_ro`. That role can only `SELECT` from the views `v_evidence`, `v_experiments` and `v_analyses`, and each view filters on `current_setting('atlas.campaign_id')`. The tool sets this value in a read-only transaction with a 2-second statement timeout, so an agent sees only its own campaign and cannot change anything.
 
 **Events.** `campaign_events.seq` is a `bigserial`, so the UI can poll with "everything after N". The table is append-only.
 
@@ -274,10 +298,10 @@ Only the processes below write. Components never touch the database directly ([D
 | `campaigns (next_run_at) WHERE status IN (active statuses)` | Coordinator claim query |
 | `campaigns (owner_id, created_at DESC)` | History screen |
 | `campaigns (lease_expires_at) WHERE lease_owner IS NOT NULL` | Supervisor lease sweep |
-| `trials (status, deadline_at) WHERE status IN ('launching','running')` | Polling and deadline enforcement |
+| `executions (status, deadline_at) WHERE status IN ('submitted','running')` | Monitoring and deadline enforcement |
 | `campaign_events (campaign_id, seq)` | UI polling |
 | `budget_reservations (campaign_id, resource, status)` | Budget sums |
-| `evidence (campaign_id)` | Charts and agent context |
+| `evidence (campaign_id, measurement_validity)` | Charts, agent context, estimates |
 | `users (auth_provider, auth_subject)` unique | Sign-in lookup |
 
 ## 5. Migrations and seed data

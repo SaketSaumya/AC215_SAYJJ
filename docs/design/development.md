@@ -67,7 +67,7 @@ Coverage targets from the milestones: at least **50 %** of backend code by MS4 a
 - `black` (line length 120) and `flake8` run on commit through `pre-commit`, as in the course's cheese-app-ci-cd.
 - Type hints on all public functions; Pydantic models for all data that crosses a component boundary.
 - Prompts are markdown files under `prompts/`, not strings in code.
-- Logs: standard `logging`, one line per event, always including `campaign_id` and `trial_id` where relevant.
+- Logs: standard `logging`, one line per event, always including `campaign_id`, `experiment_id` and `execution_id` where relevant.
 - Follow the import rules in [code-structure.md](code-structure.md#4-import-rules).
 
 ## 6. Git workflow

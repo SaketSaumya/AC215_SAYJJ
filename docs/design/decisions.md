@@ -15,10 +15,11 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 | D9 | Reflex (Python) for the frontend (replaces Next.js) | accepted |
 | D10 | One development user in MS2; schema ready for real sign-in and multi-user sessions | accepted |
 | D11 | Status by polling an append-only event table | accepted |
-| D12 | Components are pure; the Coordinator persists their outputs | accepted |
+| D12 | Who persists what: Coordinator owns campaign state, Harness owns execution state, agents are pure | accepted |
 | D13 | RAG on ChromaDB with `gemini-embedding-001`, owned by Akul | accepted |
-| D14 | Prometheus and cAdvisor for target resource metrics; k6 summary for request metrics | accepted |
+| D14 | k6 summary for request metrics; Prometheus and cAdvisor optional for target resource metrics | accepted |
 | D15 | Contracts stored as JSONB, with queryable fields promoted to columns | proposed |
+| D16 | The team's decided campaign workflow, with an approval gate and provisioning added | accepted |
 
 ---
 
@@ -38,7 +39,7 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 ### D3. Google ADK for agents
 
-**Choice.** Each reasoning agent is built with Google's Agent Development Kit (`google-adk`), taught in Lecture 6 (`dlops-io/llm-agent-google-adk`). Pydantic `output_schema` gives typed outputs, `LoopAgent` runs the planner–critic loop, model callbacks enforce token budgets, and MCP tools are supported natively.
+**Choice.** Each reasoning agent is built with Google's Agent Development Kit (`google-adk`), taught in Lecture 6 (`dlops-io/llm-agent-google-adk`). Pydantic `output_schema` gives typed outputs, model callbacks enforce token budgets, and MCP tools are supported natively. Each agent is a single ADK `LlmAgent`; the planner–critic loop runs across rounds through the Coordinator (D16), not inside ADK.
 
 **Rejected.** The OpenAI Agents SDK (in the original team design). It needs an adapter (LiteLLM or an OpenAI-compatible endpoint) to call Gemini, its default tracing sends data to OpenAI and must be disabled, and the course does not teach it with Gemini.
 
@@ -81,7 +82,7 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 ### D8. Local Docker in MS2, GKE from MS3
 
-**Choice.** In MS2, the Provisioning Worker and the Executor use the Docker API: each campaign gets an internal Docker network, a resource-limited target container and one k6 container per trial. In MS3, the same interfaces get a GKE backend: a namespace per campaign with a ResourceQuota and a NetworkPolicy, a Deployment and Service for the target, and a Job for each trial.
+**Choice.** In MS2, the Provisioning Worker and the Executor use the Docker API: each campaign gets an internal Docker network, a resource-limited target container and one k6 container per execution. In MS3, the same interfaces get a GKE backend: a namespace per campaign with a ResourceQuota and a NetworkPolicy, a Deployment and Service for the target, and a Job for each trial.
 
 ### D9. Reflex for the frontend
 
@@ -99,14 +100,19 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 **Choice.** Every state change appends a row to `campaign_events`. The UI polls `GET /campaigns/{id}` and `GET /campaigns/{id}/events?after=<seq>` every 2 seconds. Server-sent events can be added later from the same table without changing the backend design.
 
-### D12. Pure components; the Coordinator persists
+### D12. Who persists what
 
-**Choice.** Agents and harness components take a contract in and return a contract out; they do not write to the database. The Coordinator persists all outputs. There are two exceptions:
+**Choice.** As in the decided workflow:
 
-- The Policy Validator reserves budget through a repository passed in by the Coordinator, inside the Coordinator's transaction, so reservations are atomic.
-- The Executor and Result Processor write raw files to the artifact store.
+- The **Coordinator owns campaign state**: campaigns, spec versions, messages, proposals, experiments, analyses, stop evaluations and reports. It also persists every agent output.
+- The **Harness owns experiment execution state** and persists its own transitions through repositories passed in by the Coordinator:
+  - the Provisioning Worker writes `deployments`;
+  - the Policy Validator writes decisions and atomic budget reservations;
+  - the Executor writes `executions`;
+  - the Result Processor writes `evidence`.
+- **Agents are pure** (contract in, contract out) and never write. Their tools are read-only.
 
-**Why.** Each component can be unit-tested without a database or a model, and only one place controls state transitions.
+**Why.** It keeps state changes in the component responsible for them: a job's status is known first by the Executor, and a reservation must be atomic in the Policy Validator. Agents stay testable without a database. Every harness write is idempotent on its key (`deployment_id`, `(proposal_id, attempt)`, `execution_id`), so a repeated Coordinator step is safe.
 
 ### D13. RAG
 
@@ -114,8 +120,25 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 ### D14. Metrics
 
-**Choice.** Request metrics (rates, latency percentiles, errors) come from k6's end-of-test summary. Target resource metrics (CPU, memory) come from cAdvisor, scraped by Prometheus and queried by the Result Processor for the trial's time window.
+**Choice.** Request metrics come from k6's end-of-test summary: offered and achieved load, latency percentiles and errors. They are always available. Target resource metrics (CPU, memory) come from cAdvisor scraped by Prometheus. They are **optional**, as in the decided workflow: they are enabled in Docker Compose and on GKE, but evidence is still valid without them.
 
 ### D15. JSONB plus promoted columns
 
 **Choice (proposed).** Each contract object is stored whole as JSONB (validated by Pydantic on read and write), so contracts can evolve without a migration. Fields the system filters, sorts or plots (status, iteration, latency percentiles, validity) are also stored as typed columns.
+
+### D16. Decided campaign workflow
+
+**Choice.** The team's end-to-end flow ([workflow.md](workflow.md), [PDF](../reference/ATLAS_Complete_Workflow.pdf)) is the source of truth:
+
+- The Request Validator returns `ACCEPTED`, `BLOCKED` (clarify) or `REJECTED` (terminate).
+- The planner returns one proposal or `NO_PROPOSAL`.
+- The Policy Validator returns `APPROVED`, `REJECTED` (replan) or `DEFERRED` (wait).
+- Evidence separates execution status, measurement validity and SLO result.
+- The Result Analysis Agent acts as the critic of the plan.
+- A deterministic Stop Evaluator decides `CONTINUE` or `STOP` on budget, precision, cancellation and failure.
+- A final report covers evidence, estimate, uncertainty and limits.
+
+Two steps the flow leaves implicit were confirmed by the team lead: a **user approval gate** after `ACCEPTED`, and **provisioning** of the service under test before the first planning round.
+
+**Superseded.** An earlier draft of these documents used a critic inside the planner (an ADK `LoopAgent`), planner-requested limit changes, and a `REVISE` policy outcome. All three are removed. A campaign that needs higher limits ends (`NO_PROPOSAL` or `BUDGET_EXHAUSTED`), its report states the limits, and the user starts a new campaign with new limits, which goes through approval again.
+

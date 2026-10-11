@@ -1,0 +1,29 @@
+\begin{tikzpicture}[node/.append style={minimum width=30mm}]
+\node[node,minimum width=46mm] (co) at (6,0) {\textbf{ATLAS Coordinator}\\deterministic, stateful orchestrator};
+\node[agent] (ru) at (1.6,-1.9) {Request Understanding\\Agent};
+\node[agent] (pl) at (6,-1.9) {Experiment Planning\\Agent (planner--critic)};
+\node[agent] (an) at (10.4,-1.9) {Result Analysis\\Agent};
+\node[node,minimum width=74mm] (tl) at (6,-3.6) {Shared tool layer (restricted, read-only)};
+\node[store] (kr) at (1.6,-5.2) {Knowledge retrieval\\docs, API specs, runbooks};
+\node[store] (ev) at (6,-5.2) {Experiment evidence\\PostgreSQL: metrics, history};
+\node[store] (cp) at (10.4,-5.2) {Computation tools\\optimization, statistics};
+\node[store] (vs) at (1.6,-6.8) {RAG vector store\\ChromaDB};
+\node[harness] (rv) at (15.6,0) {Request Validator};
+\node[harness] (pv) at (15.6,-1.6) {Policy Validator};
+\node[harness] (ex) at (15.6,-3.2) {Experiment Executor\\GKE jobs + k6};
+\node[harness] (rp) at (15.6,-4.8) {Result Processor\\Prometheus, Postgres, GCS};
+\node[ext] (st) at (21.2,-3.2) {Service under test\\isolated sandbox};
+\draw[<->] (co)--(ru); \draw[<->] (co)--(pl); \draw[<->] (co)--(an);
+\draw[->] (ru)--(tl); \draw[->] (pl)--(tl); \draw[->] (an)--(tl);
+\draw[->] (tl)--(kr); \draw[->] (tl)--(ev); \draw[->] (tl)--(cp);
+\draw[->,dashed] (kr)--(vs);
+\draw[->] (rv)--(pv); \draw[->] (pv)--node[lbl,right=1mm]{authorized}(ex); \draw[->] (ex)--(rp);
+\draw[->] (ex)--node[lbl,above=1.5mm]{open-loop load}(st);
+\draw[->] (st)--node[lbl,sloped,below=1mm]{metrics, logs}(rp);
+\draw[->] (rp.south) -- ++(0,-0.75) -| node[lbl,pos=0.25]{ExperimentEvidence} (ev.south);
+\begin{scope}[on background layer]
+\node[grp,fit=(ru)(pl)(an)(tl)(kr)(ev)(cp)(vs),label={[font=\scriptsize\sffamily,color=atlasmuted]below:Agents: semantic understanding, reasoning, planning}] {};
+\node[grp,fit=(rv)(pv)(ex)(rp),label={[font=\scriptsize\sffamily,color=atlasmuted]above:ATLAS Harness: deterministic validation and execution}] (hg) {};
+\end{scope}
+\draw[<->] (co.east)--node[lbl,above=1mm]{privileged operations only}(hg.west|-co.east);
+\end{tikzpicture}

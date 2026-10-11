@@ -1,0 +1,27 @@
+\begin{tikzpicture}[node/.append style={minimum width=26mm}]
+\node[ext] (rq) at (0,0) {User request\\NL intent + JSON spec};
+\node[agent] (ru) at (4.4,0) {Request\\Understanding};
+\node[harness] (rv) at (8.8,0) {Request\\Validator};
+\node[ext] (ap) at (13.2,0) {User approves\\plan and limits};
+\node[agent] (pl) at (0,-2.6) {Experiment\\Planning};
+\node[harness] (pv) at (4.4,-2.6) {Policy\\Validator};
+\node[harness] (ex) at (8.8,-2.6) {Experiment\\Executor};
+\node[harness] (rp) at (13.2,-2.6) {Result\\Processor};
+\node[agent] (an) at (17.6,-2.6) {Result\\Analysis};
+\node[node,diamond,aspect=2.2,inner sep=1pt,font=\scriptsize\sffamily,fill=atlasgold] (dc) at (22,-2.6) {objective met\\or budget spent?};
+\node[node] (rep) at (22,0) {Report and\\dashboard};
+\draw[->] (rq)--(ru);
+\draw[->] (ru)--node[lbl,above=1mm]{RESOLVED}(rv);
+\draw[->] (rv)--node[lbl,above=1mm]{valid}(ap);
+\draw[->] (ru.north) .. controls +(0,0.9) and +(0,0.9) .. node[lbl,above]{INCOMPLETE: clarify} (rq.north);
+\draw[->] (ap.south) |- (0,-1.3) -- (pl.north);
+\draw[->] (pl)--node[lbl,below=1mm]{proposal}(pv);
+\draw[->] (pv)--node[lbl,below=1mm]{authorized}(ex);
+\draw[->] (ex)--node[lbl,below=1mm]{raw results}(rp);
+\draw[->] (rp)--node[lbl,below=1mm]{evidence}(an);
+\draw[->] (an)--(dc);
+\draw[->] (pv.north) .. controls +(0,0.8) and +(0,0.8) .. node[lbl,above]{rejected: revise} (pl.north east);
+\draw[->] (dc.south) -- ++(0,-0.7) -| node[lbl,pos=0.25]{no: next experiment} (pl.south);
+\draw[->] (dc)--node[lbl,right=1mm]{yes}(rep);
+\node[font=\scriptsize\sffamily,color=atlasamber] at (8.8,-4.55) {kill switch and runtime limits apply at any time};
+\end{tikzpicture}

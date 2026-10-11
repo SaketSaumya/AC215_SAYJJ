@@ -1,11 +1,11 @@
-# SAYJJ: ATLAS, Verified Performance Engineering for ML Services
+# SAYJJ: ATLAS, a Guarded Agentic AI Platform for Systems Experimentation
 
-AC215 (Harvard) course project, Team SAYJJ. ATLAS stress-tests a sandboxed copy of a user's service, diagnoses its bottleneck, verifies configuration fixes with controlled experiments, and generates CI performance tests that keep them fixed.
+AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate about an HTTP service and the constraints; ATLAS plans, runs and analyzes budget-constrained load-testing experiments to characterize performance, estimate SLO-limited capacity and diagnose bottlenecks. A deterministic Coordinator orchestrates three reasoning agents and a rule-enforced Harness that validates and executes every experiment in isolated sandboxes.
 
+- `docs/architecture.md`: agreed system architecture, request contract, components, rules and Milestone 2 job split.
+- `docs/datasets.md`: data sources, storage and draft evidence fields.
+- `latex/sow.tex` builds `sow.pdf`, the Milestone 1 Statement of Work as submitted.
 - `latex/proposal.tex` builds `proposal.pdf`, the full project proposal.
-- `latex/sow.tex` builds `sow.pdf`, the Milestone 1 Statement of Work.
-- Team names and emails are in `latex/meta.tex`.
-- Figures are TikZ files in `latex/figures/`.
-- `docs/datasets.md` describes every dataset, its fields and how it feeds training.
+- Shared LaTeX style and team block: `latex/preamble.tex`, `latex/meta.tex`. Figures: `latex/figures/` (TikZ) and `latex/figures/ui/` (Figma screenshots).
 
 Build: `cd latex && latexmk -pdf proposal.tex sow.tex`

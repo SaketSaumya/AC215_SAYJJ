@@ -78,7 +78,8 @@ AC215_SAYJJ/
     │   │   ├── config.py         # Settings (pydantic-settings, env vars)
     │   │   ├── wiring.py         # builds real or stub components from settings
     │   │   ├── contracts/        # shared typed contracts (see contracts.md)
-    │   │   ├── api/              # FastAPI app, routers, auth dependency
+    │   │   ├── api/              # app.py, deps.py (auth, DB session), errors.py: Saumya
+    │   │   │   └── routers/      # one router file per owner (see api.md#ownership)
     │   │   ├── coordinator/      # step loop, state machine, steps, stop evaluator, report, supervisor
     │   │   ├── agents/
     │   │   │   ├── runtime.py    # ADK model config, budget callbacks, fake model
@@ -101,7 +102,12 @@ AC215_SAYJJ/
     │       ├── integration/      # Postgres, Docker
     │       ├── e2e/              # whole stack with stubs
     │       └── fixtures/         # sample requests, k6 summaries, Prometheus responses
-    ├── frontend/                 # Reflex app (own pyproject and Dockerfile)
+    ├── frontend/                 # Reflex app (own pyproject and Dockerfile), shared by everyone
+    │   └── atlas_ui/
+    │       ├── shell/            # layout, navigation, sign-in, health indicator, API client
+    │       ├── pages/            # one module per screen (user-interaction.md)
+    │       └── components/       # panels owned by each member: clarification/, deployment/,
+    │                             # experiments/, analysis/, …
     └── deployment/               # Pulumi (MS4)
 ```
 
@@ -120,6 +126,8 @@ harness/policy_validator/
 ```
 
 Agents add `prompts/` (markdown prompt files) and `agent.py` (ADK agent definitions); see [agents.md](agents.md).
+
+Each owner's slice also includes a router file in `atlas/api/routers/` and panels in `src/frontend/atlas_ui/components/<area>/`. Routers read through repositories and never import agents or harness code. Frontend panels call the API only through the shared client in `atlas_ui/shell/`.
 
 The **stub** ships with the scaffolding, so the whole system runs end to end from day one. An owner replaces it by implementing the interface. `wiring.py` chooses which implementation to use:
 
@@ -152,7 +160,7 @@ flowchart TB
 2. A component imports only `contracts`, shared utilities (`tools`, `storage`, `rag`) and its own folder. It never imports another component; the Coordinator connects them.
 3. Agents never write to the database; the Coordinator persists their outputs. Harness components persist their own execution state through repositories passed to them ([D12](decisions.md#d12-who-persists-what)). `tools` uses read-only views and repositories. Only the `api`, `coordinator`, `supervisor` and `ingest` processes hold write access.
 4. `api` never imports `agents` or `harness`; it only stores intent and reads results.
-5. flake8 cannot enforce these rules, so reviewers check them (CODEOWNERS routes each folder to its owner).
+5. flake8 cannot enforce these rules, so reviewers check them. CODEOWNERS routes each folder, router file and frontend area to its owner.
 
 ## 5. Configuration
 

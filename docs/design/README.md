@@ -38,14 +38,16 @@ The backend is a **modular monolith**: one Python codebase and one container ima
 
 ## Ownership
 
-| Member | Components | Code (under `src/api-service/atlas/`) |
-|---|---|---|
-| Jiayu Liu (Lareina) | Experiment Planning Agent, Experiment Executor | `agents/planning/`, `harness/executor/` |
-| Yuanke Li (Ada) | Result Analysis Agent, Result Processor, Policy Validator | `agents/analysis/`, `harness/result_processor/`, `harness/policy_validator/` |
-| Akul Mangal | Provisioning Worker (MS2, images), Provisioning Agent (after MS2, git), RAG | `harness/provisioning_worker/`, `agents/provisioning/`, `rag/` |
-| Jiaqing Dai | Request Understanding Agent, Request Validator | `agents/request_understanding/`, `harness/request_validator/` |
-| Saumya Saket | Repository and CI, contracts, database, API, Coordinator (incl. Stop Evaluator and final report), Supervisor, frontend | `contracts/`, `db/`, `api/`, `coordinator/`, `src/frontend/` |
-| Everyone | Sample service and RAG corpus, shared tools | `corpus/`, `tools/` |
+**Every member owns the full slice of their components:** the backend code, the REST endpoints ([api.md](api.md#ownership)) and the frontend screens or panels that show them ([user-interaction.md](user-interaction.md#1-screens)), plus their tests and LLD.
+
+| Member | Components | Backend code (under `src/api-service/atlas/`) | API routers |
+|---|---|---|---|
+| Jiayu Liu (Lareina) | Experiment Planning Agent, Experiment Executor | `agents/planning/`, `harness/executor/` | `experiments.py` |
+| Yuanke Li (Ada) | Result Analysis Agent, Result Processor, Policy Validator | `agents/analysis/`, `harness/result_processor/`, `harness/policy_validator/` | `analysis.py`, `policy.py` |
+| Akul Mangal | Provisioning Worker (MS2, images), Provisioning Agent (after MS2, git), RAG | `harness/provisioning_worker/`, `agents/provisioning/`, `rag/` | `targets.py`, `deployments.py`, `documents.py` |
+| Jiaqing Dai | Request Understanding Agent, Request Validator | `agents/request_understanding/`, `harness/request_validator/` | `clarification.py` |
+| Saumya Saket | Repository and CI, contracts, database, Coordinator, Supervisor | `contracts/`, `db/`, `coordinator/`, shared `api/` (app, auth, errors) | `health.py`, `auth.py`, `campaigns.py`, `admin.py` |
+| Everyone | Frontend (Reflex), sample service, RAG corpus, shared tools | `src/frontend/`, `corpus/`, `tools/` | |
 
 ## Glossary
 

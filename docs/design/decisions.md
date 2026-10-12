@@ -88,7 +88,7 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 **Choice.** The dashboard is written in Python with Reflex, which compiles to a React app. It runs in its own container and talks to the backend only through the REST API ([api.md](api.md)).
 
-**Rejected.** Next.js (in the original design, and the course's React tutorial). The frontend owner works in Python, and Reflex keeps the stack in one language while still allowing the custom Figma design. Streamlit was considered: it is faster to start with, but hard to match to the Figma design and awkward for live dashboards.
+**Rejected.** Next.js (in the original design, and the course's React tutorial). Every member builds the screens for their own components, and the whole team works in Python. Reflex keeps the stack in one language, so no one needs to learn a JavaScript framework, while still allowing the custom Figma design. Streamlit was considered: it is faster to start with, but hard to match to the Figma design and awkward for live dashboards.
 
 **Why.** Because the frontend is a pure API client, changing it later does not affect the backend.
 

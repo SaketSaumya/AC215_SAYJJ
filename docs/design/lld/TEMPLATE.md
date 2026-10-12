@@ -26,7 +26,15 @@ Any proposed contract changes (follow the [change process](../contracts.md#5-cha
 
 Tables, columns, artifacts or vector-store collections this component needs. Say whether the Coordinator persists them (the default) or the component writes them itself (needs a reason).
 
-## 4. Workflow
+## 4. API endpoints and UI
+
+| Endpoint | Request | Response | Notes |
+|---|---|---|---|
+| | | | |
+
+Which screens or panels show this component, and what the user can do there ([user-interaction.md](../user-interaction.md)).
+
+## 5. Workflow
 
 A Mermaid sequence or flowchart of the main path, followed by the failure paths:
 
@@ -34,7 +42,7 @@ A Mermaid sequence or flowchart of the main path, followed by the failure paths:
 |---|---|---|
 | | | |
 
-## 5. Technology and justification
+## 6. Technology and justification
 
 | Choice | Why | Alternatives considered |
 |---|---|---|
@@ -42,21 +50,21 @@ A Mermaid sequence or flowchart of the main path, followed by the failure paths:
 
 For agents: model, ADK structure, prompts, tools and their permissions, how outputs are validated.
 
-## 6. Limits and safety
+## 7. Limits and safety
 
 Which human-defined rules ([architecture.md §4](../../architecture.md#4-human-defined-rules-enforced-outside-the-agents)) this component enforces or relies on.
 
-## 7. Testing
+## 8. Testing
 
 | Test | Type | What it proves |
 |---|---|---|
 | | unit / integration / live | |
 
-## 8. Plan
+## 9. Plan
 
 | Milestone | Deliverable |
 |---|---|
 | MS2 (10/20) | |
 | MS3 (11/12) | |
 
-## 9. Open questions
+## 10. Open questions

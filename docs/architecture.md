@@ -161,7 +161,7 @@ Example: one million requests at 500 requests per second cannot fit in ten minut
 | Ada (Yuanke Li) | Result Analysis Agent, Result Processor, Policy Validator |
 | Akul Mangal | Provisioning Worker (MS2, Docker images), RAG (ingestion, vector store, knowledge-retrieval tool), Provisioning Agent (after MS2, git repositories) |
 | Jiaqing Dai | Request Understanding Agent, Request Validator |
-| Saumya Saket | Initial git setup and CI, shared contracts, data flow and database, API, Coordinator and Supervisor, frontend |
-| Everyone | Sample service, RAG corpus, shared tools |
+| Saumya Saket | Initial git setup and CI, shared contracts, data flow and database, Coordinator and Supervisor, shared API setup (app, authentication, conventions) |
+| Everyone | API endpoints and frontend screens for their own components; sample service, RAG corpus, shared tools |
 
 **Goals:** job split; create branches; low-level design of each part (responsibility, data schema, workflow, technology stack with justification); initial implementation and pull request.

@@ -53,7 +53,7 @@ flowchart TB
 | 1 | Campaign Request | API | user input → `CampaignRequest` (intent + partial spec: target, objective, workload, SLO, budget, limits) | |
 | 2 | Request Understanding Agent | Jiaqing | `CampaignRequest` → `RequestUnderstandingResult` | `RESOLVED`, `INCOMPLETE` (clarify), `UNSUPPORTED` (terminate) |
 | 3 | Request Validator | Jiaqing | `CampaignSpec` → `CampaignValidationResult` | `ACCEPTED`, `BLOCKED` (clarify user), `REJECTED` (terminate). Only accepted specs go further |
-| — | User approval | Saumya (UI, API) | accepted spec → approved spec version | approve, or decline (stop) |
+| — | User approval | Saumya | accepted spec → approved spec version | approve, or decline (stop) |
 | — | Provisioning | Akul | `ProvisioningSpec` → `Deployment` | ready, or fail |
 | 4 | Experiment Planning Agent | Jiayu | `PlanningContext` (spec + campaign plan + validated evidence + critic feedback + remaining budget) → `PlanningResult` (updated plan + one `ExperimentProposal` or `NO_PROPOSAL`) | `PROPOSE`, `NO_PROPOSAL` |
 | 5 | Policy Validator | Yuanke | `ExperimentProposal` + `CampaignState` + `PlatformPolicy` → `PolicyDecision`; reserves budget atomically before submission | `APPROVED`, `REJECTED` (replan), `DEFERRED` (wait) |

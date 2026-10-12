@@ -1,18 +1,18 @@
 # User Interaction
 
-Screens, user flows and the request sequences behind them. The frontend is a Reflex app ([D9](decisions.md#d9-reflex-for-the-frontend)) that talks to the backend only through the [REST API](api.md). The screens follow the Figma designs (`latex/figures/ui/`). Owner: Saumya Saket.
+Screens, user flows and the request sequences behind them. The frontend is a Reflex app ([D9](decisions.md#d9-reflex-for-the-frontend)) that talks to the backend only through the [REST API](api.md). The screens follow the Figma designs (`latex/figures/ui/`). The frontend belongs to **everyone**: each member builds the screens or panels for their own components, on top of a shared app shell (layout, navigation, sign-in, API client, health indicator).
 
 ## 1. Screens
 
-| Screen | Purpose | Main API calls |
-|---|---|---|
-| Sign in | Development login (MS2); Google sign-in later | `POST /auth/dev-login`, `GET /me` |
-| New test: Describe | Pick a target, describe the goal in natural language, optionally paste or edit a JSON spec | `GET /targets`, `POST /campaigns` |
-| Clarification | Chat-style questions from the agent, with suggested answers | `GET /campaigns/{id}/messages`, `POST /campaigns/{id}/messages` |
-| Test plan | Review the accepted spec: objective, SLO, precision, workload, limits, budget, the agent's assumptions and discoveries, validation warnings and resource estimate. Approve, edit or decline | `GET /campaigns/{id}`, `GET /campaigns/{id}/specs/{v}`, `POST /approve`, `POST /decline` |
-| Live run | Status, health indicator, event timeline, campaign plan, current execution, current estimate and interval, latest analysis and critic feedback, charts (achieved vs. offered rate, p95 vs. rate, CPU if available), budget bars, **Stop** button | polling `GET /campaigns/{id}`, `GET /events?after=`, `GET /experiments`; `POST /stop` |
-| Results | Final report: estimate and uncertainty, limits, findings with linked experiments, unverified hypotheses, valid and invalid experiments, stop reason, artifact downloads | `GET /campaigns/{id}/report`, `GET /executions/{id}/artifacts/{name}` |
-| History | All of the user's campaigns with status, headline result and health; filter by status | `GET /campaigns?status=` |
+| Screen | Purpose | Main API calls | Built by |
+|---|---|---|---|
+| Sign in | Development login (MS2); Google sign-in later | `POST /auth/dev-login`, `GET /me` | Saumya (app shell) |
+| New test: Describe | Pick a target, describe the goal in natural language, optionally paste or edit a JSON spec | `GET /targets`, `POST /campaigns` | Jiaqing (form), Akul (target picker) |
+| Clarification | Chat-style questions from the agent, with suggested answers | `GET /campaigns/{id}/messages`, `POST /campaigns/{id}/messages` | Jiaqing |
+| Test plan | Review the accepted spec: objective, SLO, precision, workload, limits, budget, the agent's assumptions and discoveries, validation warnings and resource estimate. Approve, edit or decline | `GET /campaigns/{id}`, `GET /campaigns/{id}/specs/{v}`, `POST /approve`, `POST /decline` | Jiaqing |
+| Live run | Status, health indicator, event timeline, campaign plan, current execution, current estimate and interval, latest analysis and critic feedback, charts (achieved vs. offered rate, p95 vs. rate, CPU if available), budget bars, **Stop** button | polling `GET /campaigns/{id}`, `GET /events?after=`, `GET /experiments`; `POST /stop` | Saumya (status, timeline, Stop), Jiayu (plan, current execution, load charts), Yuanke (estimate, analysis, critic feedback), Akul (deployment status) |
+| Results | Final report: estimate and uncertainty, limits, findings with linked experiments, unverified hypotheses, valid and invalid experiments, stop reason, artifact downloads | `GET /campaigns/{id}/report`, `GET /executions/{id}/artifacts/{name}` | Yuanke (estimate, findings, hypotheses), Jiayu (experiments, artifacts), Saumya (report layout) |
+| History | All of the user's campaigns with status, headline result and health; filter by status | `GET /campaigns?status=` | Saumya |
 
 ## 2. Screen flow
 

@@ -98,6 +98,7 @@ Deployment (Pulumi, GKE) is added in MS4.
 
 1. LLD written ([lld/TEMPLATE.md](lld/TEMPLATE.md)) and linked from the component's `README.md`.
 2. The real implementation satisfies the interface; the stub still exists for other developers.
-3. Unit tests for the main paths and at least one failure path.
-4. The end-to-end stub campaign still passes with your component switched to real.
-5. Reviewed and merged through a PR.
+3. Your API endpoints ([api.md](api.md#ownership)) are implemented with tests, and your frontend panels show your component's data.
+4. Unit tests for the main paths and at least one failure path.
+5. The end-to-end stub campaign still passes with your component switched to real.
+6. Reviewed and merged through a PR.

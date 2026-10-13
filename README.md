@@ -1,6 +1,6 @@
 # SAYJJ: ATLAS, a Guarded Agentic AI Platform for Systems Experimentation
 
-AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate about an HTTP service and the constraints; ATLAS plans, runs and analyzes budget-constrained load-testing experiments to characterize performance, estimate SLO-limited capacity and diagnose bottlenecks. A deterministic Coordinator orchestrates three reasoning agents and a rule-enforced Harness that validates and executes every experiment in isolated sandboxes.
+AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate about an HTTP service and the constraints; ATLAS plans, runs and analyzes budget-constrained load-testing experiments to characterize performance, estimate SLO-limited capacity and diagnose bottlenecks. A deterministic Coordinator orchestrates four reasoning agents (request understanding, experiment planning, provisioning, result analysis) and a rule-enforced Harness that validates, deploys and executes every experiment in isolated Kubernetes sandboxes.
 
 - `docs/architecture.md`: agreed system architecture, request contract, components, rules and Milestone 2 job split.
 - `docs/reference/ATLAS_Complete_Workflow.pdf`: the team's decided end-to-end campaign workflow (rendered as Markdown in `docs/design/workflow.md`).

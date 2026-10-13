@@ -5,6 +5,7 @@ How to set up, run, test and contribute. The tooling follows the course tutorial
 ## 1. Prerequisites
 
 - Docker Desktop (or Docker Engine) with Compose
+- `kind` and `kubectl` for the local Kubernetes cluster (`brew install kind kubectl`)
 - `uv` ([install](https://docs.astral.sh/uv/getting-started/installation/)) and Python 3.12
 - `gcloud` CLI, access to the team GCP project, and a service-account key for Vertex AI and GCS
 - `pre-commit` (installed through uv: `uv tool install pre-commit`)
@@ -23,8 +24,12 @@ cd src/api-service && uv sync               # local virtual environment for test
 ## 3. Running the stack
 
 ```bash
-docker compose up --build                   # postgres, chromadb, prometheus, cadvisor, migrate, api, coordinator, supervisor, frontend
-docker compose run --rm api ingest /corpus  # load the RAG corpus (once, and after corpus changes)
+sh kind/setup.sh                            # once: creates the kind cluster "atlas", writes ../secrets/kubeconfig,
+                                            # pre-loads the QuickPizza and k6 images
+docker compose up --build                   # postgres, migrate, api, coordinator, supervisor, frontend (+ prometheus, chromadb via profiles)
+# optional, only with RAG_ENABLED=true:
+docker compose --profile rag up -d chromadb
+docker compose run --rm api ingest /corpus  # load the RAG corpus
 ```
 
 | Service | URL |
@@ -32,7 +37,7 @@ docker compose run --rm api ingest /corpus  # load the RAG corpus (once, and aft
 | Frontend | http://localhost:3000 |
 | API and OpenAPI docs | http://localhost:9000/docs |
 | Prometheus | http://localhost:9090 |
-| ChromaDB | http://localhost:8000 |
+| ChromaDB (optional) | http://localhost:8000 |
 
 All components start as **stubs**, so a campaign runs end to end without Vertex AI. Switch your component to the real implementation in `.env`:
 
@@ -47,7 +52,7 @@ To work inside the backend container, as in the course tutorials: `cd src/api-se
 ```bash
 cd src/api-service
 uv run pytest tests/unit                       # fast; no database, Docker or model
-uv run pytest tests/integration                # needs `docker compose up postgres`, and Docker for sandbox tests
+uv run pytest tests/integration                # needs `docker compose up postgres`, and the kind cluster for provisioning and k6 tests
 uv run pytest tests/e2e                        # needs the full stack (stubs)
 uv run pytest -m live                          # real Vertex AI calls; never in CI
 uv run pytest --cov=atlas --cov-report=term-missing
@@ -57,8 +62,8 @@ uv run pytest --cov=atlas --cov-report=term-missing
 |---|---|---|---|
 | Unit | `tests/unit/<mirrors atlas>/` | Each component against its contract, using fixtures and `FakeLlm` | Each component owner |
 | Contract | `tests/unit/contracts/` | Example JSON for every contract parses; stubs satisfy their Protocols | Saumya |
-| Integration | `tests/integration/` | Repositories and migrations on Postgres; Docker provisioning and k6 against QuickPizza | DB: Saumya; sandbox: Akul and Jiayu |
-| End to end | `tests/e2e/` | A stub campaign reaches `completed`; a stopped campaign reaches `stopped` with no containers left | Saumya |
+| Integration | `tests/integration/` | Repositories and migrations on Postgres; provisioning, readiness, k6 Jobs and cleanup against QuickPizza on kind | DB: Saumya; Kubernetes: Akul and Lareina |
+| End to end | `tests/e2e/` | A stub campaign reaches `FINISHED`; a stopped campaign reaches `CANCELLED` with no Kubernetes objects left | Saumya |
 
 Coverage targets from the milestones: at least **50 %** of backend code by MS4 and **70 %** by MS5. CI fails below the current target.
 
@@ -67,17 +72,17 @@ Coverage targets from the milestones: at least **50 %** of backend code by MS4 a
 - `black` (line length 120) and `flake8` run on commit through `pre-commit`, as in the course's cheese-app-ci-cd.
 - Type hints on all public functions; Pydantic models for all data that crosses a component boundary.
 - Prompts are markdown files under `prompts/`, not strings in code.
-- Logs: standard `logging`, one line per event, always including `campaign_id`, `experiment_id` and `execution_id` where relevant.
+- Logs: standard `logging`, one line per event, always including `campaign_id`, `experiment_id` and `run_id` where relevant.
 - Follow the import rules in [code-structure.md](code-structure.md#4-import-rules).
 
 ## 6. Git workflow
 
 | Rule | Detail |
 |---|---|
-| Branches | `<name>/<topic>`, for example `jiayu/executor-local-docker` |
+| Branches | `<name>/<topic>`, for example `lareina/executor-k6-job` |
 | Base | Branch from `main`; rebase or merge `main` before opening the PR |
 | PR size | One component or one concern per PR; contract changes in their own PR |
-| Reviews | At least one teammate approves; CODEOWNERS adds the owners of the folders you touch. Contract and schema changes need the owners in [contracts.md](contracts.md#5-changing-a-contract) |
+| Reviews | At least one teammate approves; CODEOWNERS adds the owners of the folders you touch. Contract and schema changes need the owners in [contracts.md](contracts.md#14-changing-a-contract) |
 | Merging | Squash-merge after CI passes; the author merges after approval |
 | Never commit | Secrets, `.env`, service-account keys, `.DS_Store`, large data files |
 
@@ -89,7 +94,7 @@ Every PR and every push to `main`:
 
 1. `pre-commit run --all-files` (black, flake8, YAML and JSON checks, private-key detection)
 2. Backend unit and contract tests with coverage
-3. Integration tests against a Postgres service container
+3. Integration tests against a Postgres service container and a kind cluster (created in the CI job)
 4. Docker image builds for `api-service` and `frontend`
 
 Deployment (Pulumi, GKE) is added in MS4.

@@ -6,22 +6,23 @@ ATLAS is a **modular monolith** ([D1](decisions.md#d1-modular-monolith)). There 
 
 ```mermaid
 flowchart LR
-    subgraph Platform["Platform containers (docker compose / GKE)"]
+    subgraph Platform["Platform containers (docker compose locally, GKE in the cloud)"]
         FE["frontend<br/>Reflex"]
         API["api<br/>FastAPI"]
         CO["coordinator<br/>1..N replicas"]
         SV["supervisor<br/>1 replica"]
         PG[("postgres")]
-        CH[("chromadb")]
+        CH[("chromadb<br/>optional")]
         PM[("prometheus<br/>optional")]
-        CA["cadvisor<br/>optional"]
     end
-    subgraph Sandbox["Per-campaign sandbox (created by ATLAS)"]
-        SUT["target container<br/>service under test"]
-        K6["k6 container<br/>one per execution"]
+    subgraph K8S["Kubernetes: kind locally, GKE in the cloud"]
+        subgraph NS["namespace per campaign"]
+            SUT["Deployment + Service<br/>service under test, per run"]
+            K6["k6 Job<br/>per run"]
+        end
     end
     VX["Vertex AI<br/>Gemini, embeddings"]
-    AS[("Artifact store<br/>local folder / GCS")]
+    AS[("GCS<br/>local folder in dev")]
 
     FE -- "REST" --> API
     API --> PG
@@ -29,10 +30,10 @@ flowchart LR
     SV --> PG
     CO --> CH
     CO --> VX
-    CO -- "Docker API / Kubernetes API" --> Sandbox
-    SV -- "cancel, teardown" --> Sandbox
+    CO -- "Kubernetes API" --> NS
+    SV -- "cancel, cleanup" --> NS
     K6 -- "HTTP load" --> SUT
-    CA -- "container metrics" --> PM
+    NS -. "kubelet cAdvisor" .-> PM
     CO -- "PromQL" --> PM
     CO --> AS
 ```
@@ -41,28 +42,30 @@ flowchart LR
 |---|---|---|---|---|
 | `api` | `docker-entrypoint.sh api` | 1..N | Authenticates users; validates and stores requests, messages, approvals and stop requests; serves reads | Run campaign steps or call agents |
 | `coordinator` | `docker-entrypoint.sh coordinator` | 1..N | Claims campaigns and runs one step at a time ([coordinator.md](coordinator.md)) | Act on a campaign it has not leased |
-| `supervisor` | `docker-entrypoint.sh supervisor` | 1 | Stops, deadlines, expired leases, orphan cleanup | Plan or launch anything |
+| `supervisor` | `docker-entrypoint.sh supervisor` | 1 | Stops, deadlines, expired leases and reservations, cleanup of orphaned Kubernetes objects | Plan or launch anything |
 | `migrate` | `docker-entrypoint.sh migrate` | job | Runs Alembic migrations, then exits | |
-| `ingest` | `docker-entrypoint.sh ingest <path>` | job | Loads documents into ChromaDB | |
+| `ingest` | `docker-entrypoint.sh ingest <path>` | job | Loads documents into ChromaDB (only when RAG is enabled) | |
 
 ## 2. Repository layout
 
 ```
 AC215_SAYJJ/
-├── docker-compose.yml            # full local stack
+├── docker-compose.yml            # platform services for local development
+├── kind/                         # local Kubernetes cluster config (kind-config.yaml) and setup script
 ├── .env.example                  # copy to .env; no secrets in git
 ├── .pre-commit-config.yaml
 ├── .github/
 │   ├── workflows/ci.yml          # lint, test, coverage, image build
 │   ├── pull_request_template.md
 │   └── CODEOWNERS
-├── corpus/                       # RAG source documents (markdown, OpenAPI), by target
+├── corpus/                       # RAG source documents (optional), by target
 │   ├── common/                   # k6 docs excerpts, team runbooks
 │   └── quickpizza/
 ├── docs/
 │   ├── architecture.md
 │   ├── datasets.md
-│   └── design/                   # these documents, plus each owner's LLD
+│   ├── design/                   # these documents, plus each owner's LLD in design/lld/
+│   └── reference/                # team workflow PDF
 ├── latex/                        # proposal and SOW
 └── src/
     ├── api-service/              # the ATLAS backend (one uv project, one image)
@@ -80,26 +83,28 @@ AC215_SAYJJ/
     │   │   ├── contracts/        # shared typed contracts (see contracts.md)
     │   │   ├── api/              # app.py, deps.py (auth, DB session), errors.py: Saumya
     │   │   │   └── routers/      # one router file per owner (see api.md#ownership)
-    │   │   ├── coordinator/      # step loop, state machine, steps, stop evaluator, report, supervisor
+    │   │   ├── coordinator/      # step loop, phases, parallel rounds (join), stop evaluator, report, supervisor
     │   │   ├── agents/
     │   │   │   ├── runtime.py    # ADK model config, budget callbacks, fake model
-    │   │   │   ├── request_understanding/
-    │   │   │   ├── planning/
-    │   │   │   ├── analysis/
-    │   │   │   └── provisioning/
-    │   │   ├── tools/            # shared tool layer: knowledge, evidence, computation
-    │   │   ├── rag/              # ChromaDB store, embeddings, ingestion
+    │   │   │   ├── request_understanding/   # Jiaqing (Remi)
+    │   │   │   ├── planning/                # Lareina (Jiayu): planner, critic, reviser
+    │   │   │   ├── provisioning/            # Akul: manifest generation
+    │   │   │   └── analysis/                # Yuanke
+    │   │   ├── tools/            # shared tool layer: knowledge, evidence, computation, infrastructure (read-only)
+    │   │   ├── rag/              # optional: ChromaDB store, embeddings, ingestion
     │   │   ├── harness/
-    │   │   │   ├── request_validator/
-    │   │   │   ├── policy_validator/
-    │   │   │   ├── executor/     # backends: local_docker.py, gke.py; k6/ templates
-    │   │   │   ├── result_processor/
-    │   │   │   └── provisioning_worker/
+    │   │   │   ├── request_validator/       # Jiaqing (Remi): schema, scope, authorization
+    │   │   │   ├── policy_validator/        # Yuanke: decisions, reservations, AuthorizedPlan
+    │   │   │   ├── manifest_validation/     # owner TBD (proposed Yuanke), with Akul's manifest checks
+    │   │   │   ├── provisioning_worker/     # Akul: apply, readiness, cleanup
+    │   │   │   ├── executor/                # Lareina (Jiayu): k6 Jobs; k6/ script templates
+    │   │   │   ├── result_processor/        # Yuanke
+    │   │   │   └── k8s/                     # shared Kubernetes client wrapper, naming, labels
     │   │   ├── db/               # SQLAlchemy models, session, repositories, migrations/
     │   │   └── storage/          # artifact store: local folder or GCS
     │   └── tests/
     │       ├── unit/             # mirrors atlas/; no DB, no network, no model
-    │       ├── integration/      # Postgres, Docker
+    │       ├── integration/      # Postgres; Kubernetes on kind (provisioning, executor)
     │       ├── e2e/              # whole stack with stubs
     │       └── fixtures/         # sample requests, k6 summaries, Prometheus responses
     ├── frontend/                 # Reflex app (own pyproject and Dockerfile), shared by everyone
@@ -176,10 +181,11 @@ All configuration comes from environment variables, read by `atlas/config.py` (p
 | `GEMINI_MODEL` | `gemini-3.1-flash-lite` | agents (default) |
 | `GEMINI_MODEL_PLANNING`, `GEMINI_MODEL_ANALYSIS`, … | | per-agent override |
 | `EMBEDDING_MODEL` | `gemini-embedding-001` | rag |
-| `CHROMA_HOST` / `CHROMA_PORT` | `chromadb` / `8000` | rag |
-| `PROMETHEUS_URL` | `http://prometheus:9090` (empty disables resource metrics) | result processor, `query_metrics` |
+| `RAG_ENABLED` | `false` (default) | tools, rag |
+| `CHROMA_HOST` / `CHROMA_PORT` | `chromadb` / `8000` | rag (when enabled) |
+| `PROMETHEUS_URL` | `http://prometheus:9090` (empty disables resource metrics) | result processor |
 | `ARTIFACT_STORE` | `file:///persistent/artifacts` or `gs://atlas-artifacts` | executor, result processor, api |
-| `SANDBOX_BACKEND` | `local_docker` (MS3: `gke`) | provisioning worker, executor |
+| `KUBECONFIG` / `KUBE_CONTEXT` | `/secrets/kubeconfig` / `kind-atlas` (cloud: the GKE context, or in-cluster) | provisioning worker, executor, supervisor |
 | `K6_IMAGE` | `grafana/k6:<pinned version>` | executor |
 | `ATLAS_REAL_COMPONENTS` | `planning,executor` | wiring |
 | `PLATFORM_POLICY_PATH` | `config/platform_policy.yaml` | policy, request validator |

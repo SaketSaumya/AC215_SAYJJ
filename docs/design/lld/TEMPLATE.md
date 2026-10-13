@@ -7,7 +7,7 @@ Copy this file to `docs/design/lld/<component>.md` (same folder) and fill it in.
 | Owner | |
 | Code | `src/api-service/atlas/...` |
 | Status | draft / in review / accepted |
-| Interface | link to the Protocol in [contracts.md](../contracts.md#4-component-interfaces) |
+| Interface | link to the Protocol in [contracts.md](../contracts.md#13-component-interfaces) |
 
 ## 1. Responsibility
 
@@ -20,7 +20,7 @@ What this component does, in three to five bullet points. What it explicitly doe
 | In | | |
 | Out | | |
 
-Any proposed contract changes (follow the [change process](../contracts.md#5-changing-a-contract)).
+Any proposed contract changes (follow the [change process](../contracts.md#14-changing-a-contract)).
 
 ## 3. Data schema
 

@@ -13,10 +13,10 @@ Base path: `/api/v1`.
 | `health.py`, `auth.py` | `/healthz`, `/readyz`, `/auth/*`, `/me` | Saumya |
 | `campaigns.py` | create, list, detail, events, approve, decline, stop, final report | Saumya |
 | `admin.py` | kill switch, all campaigns | Saumya |
-| `clarification.py` | messages, spec versions, validation results | Jiaqing |
-| `targets.py`, `deployments.py`, `documents.py` | targets, the campaign's deployment, RAG documents | Akul |
-| `experiments.py` | campaign plan, experiments, executions, artifacts | Jiayu |
-| `analysis.py`, `policy.py` | evidence, estimates, analyses and stop decisions, policy decisions, platform policy | Yuanke |
+| `clarification.py` | messages and answers, request draft, spec versions, validation results | Jiaqing (Remi) |
+| `targets.py`, `deployments.py`, `documents.py` | targets, per-round deployments (manifests, status, endpoint), RAG documents (optional) | Akul |
+| `experiments.py` | planning results with critiques, experiments, runs, artifacts | Lareina (Jiayu) |
+| `analysis.py`, `policy.py` | evidence, estimate, analysis feedback, stop decisions, policy decisions, platform policy | Yuanke |
 
 ## Conventions
 
@@ -61,22 +61,23 @@ Base path: `/api/v1`.
 
 | Method | Path | Body | Response | Allowed in status |
 |---|---|---|---|---|
-| POST | `/campaigns` | `CreateCampaign` | `202 CampaignDetail` (status `understanding`) | |
-| GET | `/campaigns` | `?status=&limit=&cursor=` | `200 {items: [CampaignSummary], next_cursor}` | any |
+| POST | `/campaigns` | `CreateCampaign` | `202 CampaignDetail` (status `ACTIVE`, phase `UNDERSTANDING`) | |
+| GET | `/campaigns` | `?status=&phase=&limit=&cursor=` | `200 {items: [CampaignSummary], next_cursor}` | any |
 | GET | `/campaigns/{id}` | | `200 CampaignDetail` | any |
-| POST | `/campaigns/{id}/approve` | `{"spec_version": 2}` | `200 CampaignDetail` | `awaiting_approval`, version must be the latest accepted one |
-| POST | `/campaigns/{id}/decline` | `{"reason": "..."}` | `200 CampaignDetail` (status `stopped`; nothing was deployed) | `awaiting_approval` |
-| POST | `/campaigns/{id}/stop` | `{"reason": "..."}` | `202 CampaignDetail` | any active status; repeating it is harmless |
+| POST | `/campaigns/{id}/approve` | `{"spec_version": 2}` | `200 CampaignDetail` | phase `AWAITING_APPROVAL`; version must be the latest accepted one |
+| POST | `/campaigns/{id}/decline` | `{"reason": "..."}` | `200 CampaignDetail` (status `CANCELLED`; nothing was deployed) | phase `AWAITING_APPROVAL` |
+| POST | `/campaigns/{id}/stop` | `{"reason": "..."}` | `202 CampaignDetail` | status `ACTIVE`; repeating it is harmless |
 | GET | `/campaigns/{id}/events` | `?after=<seq>&limit=` | `200 {items: [CampaignEvent], last_seq}` | any |
-| GET | `/campaigns/{id}/report` | | `200 FinalReport` | final statuses (`409` otherwise) |
+| GET | `/campaigns/{id}/report` | | `200 FinalReport` | status `FINISHED`, `FAILED` or `CANCELLED` (`409` otherwise) |
 
-### Clarification and specification (Jiaqing)
+### Clarification and specification (Jiaqing / Remi)
 
 | Method | Path | Body | Response | Allowed in status |
 |---|---|---|---|---|
 | GET | `/campaigns/{id}/messages` | | `200 [Message with data]` | any |
-| POST | `/campaigns/{id}/messages` | `{"content": "...", "spec_patch": {...}?}` | `202 CampaignDetail` (back to `understanding`) | `needs_clarification` |
-| GET | `/campaigns/{id}/specs` | | `200 [SpecVersion]` (spec, understanding result, validation result) | any |
+| POST | `/campaigns/{id}/messages` | `{"content": "...", "spec": {...}?}` (this round's text and JSON) | `202 CampaignDetail` (back to `UNDERSTANDING`, next round) | phase `NEEDS_INPUT` |
+| GET | `/campaigns/{id}/draft` | | `200 RequestDraft` (round, fields found, missing fields) | any |
+| GET | `/campaigns/{id}/specs` | | `200 [SpecVersion]` (spec, defaults applied, validation result) | any |
 | GET | `/campaigns/{id}/specs/{version}` | | `200 SpecVersion` | any |
 
 ### Targets, deployments and documents (Akul)
@@ -85,28 +86,30 @@ Base path: `/api/v1`.
 |---|---|---|---|
 | GET | `/targets` | | `200 {items: [Target], next_cursor}`: approved targets plus the user's own |
 | GET | `/targets/{id}` | | `200 Target` |
-| POST | `/targets` | `{"name", "target": TargetSpec}` | `201 Target` (`approved = false` unless admin) |
+| POST | `/targets` | `{"name", "type", "link", "service"?}` | `201 Target` (`approved = false` unless admin) |
 | POST | `/targets/{id}/approve` | | `200 Target` (**admin**) |
-| GET | `/campaigns/{id}/deployment` | | `200 Deployment` (status, resources, ready time) |
+| GET | `/campaigns/{id}/deployments` | | `200 [Deployment]` per round: status, resources, endpoint, cleanup time |
+| GET | `/campaigns/{id}/deployments/{deployment_id}/manifests` | | `200` approved YAML bundle and its hash |
 | GET | `/documents` | `?target_id=` | `200 [Document]` |
 | POST | `/documents` | multipart file + `target_id`, `doc_type` | `202 Document` (`status = pending`); optional for MS2, where the `ingest` command loads the corpus |
 
-### Plan, experiments and executions (Jiayu)
+### Planning, experiments and runs (Lareina / Jiayu)
 
 | Method | Path | Response |
 |---|---|---|
-| GET | `/campaigns/{id}/plan` | `200 CampaignPlan` (current) and its history by round |
+| GET | `/campaigns/{id}/planning` | `200 [PlanningResult with critiques]` by iteration |
 | GET | `/campaigns/{id}/experiments` | `200 [ExperimentView]` |
-| GET | `/campaigns/{id}/executions/{execution_id}` | `200 ExecutionView` (ExecutionResult + evidence) |
-| GET | `/campaigns/{id}/executions/{execution_id}/artifacts/{name}` | `307` redirect to a signed GCS URL (or a file stream locally) |
+| GET | `/campaigns/{id}/runs/{run_id}` | `200 ExecutionRecord` (+ evidence) |
+| GET | `/campaigns/{id}/runs/{run_id}/artifacts/{name}` | `307` redirect to a signed GCS URL (or a file stream locally) |
 
 ### Evidence, analysis and policy (Yuanke)
 
 | Method | Path | Response |
 |---|---|---|
-| GET | `/campaigns/{id}/evidence` | `200 [ExperimentEvidence]`, filter `?validity=` |
+| GET | `/campaigns/{id}/evidence` | `200 [ExperimentEvidence]`, filter `?quality=` |
 | GET | `/campaigns/{id}/estimate` | `200 Estimate` (current, deterministic) |
-| GET | `/campaigns/{id}/analyses` | `200 [AnalysisResult with StopDecision]` per round |
+| GET | `/campaigns/{id}/feedback` | `200 [AnalysisResult]` per experiment (findings, hypotheses, recommendations, uncertainties) |
+| GET | `/campaigns/{id}/stop-decisions` | `200 [StopDecision]` per round |
 | GET | `/campaigns/{id}/policy-decisions` | `200 [PolicyDecision]` |
 | GET | `/admin/policy` | `200 PlatformPolicy` (**admin**) |
 
@@ -117,25 +120,27 @@ Base path: `/api/v1`.
 {
   "intent": "How many pizza recommendations per second can QuickPizza handle with p95 under 300 ms?",
   "target_id": "…",
-  "spec": { "objective": {"type": "capacity"}, "constraints": {"execution": {"max_rps": 500}} }
+  "spec": {"objective": {"type": "CAPACITY"}, "constraints": {"execution": {"max_rps": 500}}, "target": {"service": {"cpu_cores": 1.0}}}
 }
 ```
 
 ```json
 // CampaignDetail
 {
-  "id": "…", "title": "QuickPizza recommendation capacity", "status": "executing", "stop_reason": null,
-  "iteration": 3, "created_at": "…", "updated_at": "…",
+  "id": "…", "title": "QuickPizza recommendation capacity",
+  "status": "ACTIVE", "phase": "EXECUTING", "stop_reason": null, "iteration": 3,
   "spec_version": 2, "approved_spec_version": 2,
-  "validation": {"decision": "accepted", "errors": [], "warnings": []},
-  "pending_questions": [],                          // ClarificationQuestion[] when needs_clarification
-  "budget": {"experiments": {"limit": 12, "reserved": 1, "committed": 2}, "...": "..."},
-  "deployment": {"status": "ready", "resources": {"cpu_cores": 1.0, "memory_mib": 512}},
-  "plan": {"strategy": "coarse ramp, then bisection", "phase": "refine"},
-  "current_execution": {"execution_id": "…", "experiment_id": "…", "attempt": 1, "status": "running", "rate_rps": 200, "started_at": "…"},
+  "validation": {"type": "ACCEPTED", "issues": []},
+  "pending_questions": [],                          // when phase is NEEDS_INPUT
+  "remaining_budget": {"experiments": 9, "runtime_seconds": 1320, "llm_tokens": 151000},
+  "current_experiment": {"experiment_id": "…", "status": "RUNNING",
+                         "service": {"cpu_cores": 1.0, "memory_mib": 512, "replicas": 1},
+                         "load": {"executor": "constant-arrival-rate", "rate_rps": 250}},
+  "current_run": {"run_id": "…", "attempt": 1, "status": "RUNNING", "started_at": "…"},
+  "deployment": {"status": "READY", "service_endpoint": "http://svc-1a2b3c4d.atlas-c-3f2a9c1e.svc.cluster.local:3333"},
   "estimate": {"capacity": {"lower_rps": 300, "upper_rps": 400, "relative_width": 0.33}},
-  "latest_analysis": {"summary": "…", "critic_feedback": {"verdict": "adjust", "comments": ["…"]}},
-  "last_stop_decision": {"decision": "continue", "explanation": "interval 300-400 rps is wider than 10 %"},
+  "latest_feedback": {"findings": ["…"], "recommendations": ["…"]},
+  "last_stop_decision": {"decision": "CONTINUE", "explanation": "interval 300-400 rps is wider than 10 %"},
   "health": "green",                                // green | amber | red, see user-interaction.md
   "last_event_seq": 4182
 }
@@ -143,25 +148,28 @@ Base path: `/api/v1`.
 
 ```json
 // CampaignSummary (History screen)
-{"id": "…", "title": "…", "status": "completed", "objective": "capacity", "target_name": "QuickPizza",
- "experiments": 7, "headline": "≈ 340 rps at p95 ≤ 300 ms", "health": "green", "created_at": "…", "finished_at": "…"}
+{"id": "…", "title": "…", "status": "FINISHED", "stop_reason": "OBJECTIVE_REACHED", "objective": "CAPACITY",
+ "target_name": "QuickPizza", "experiments": 7, "headline": "≈ 350 rps at p95 ≤ 300 ms", "health": "green",
+ "created_at": "…", "finished_at": "…"}
 ```
 
 ```json
-// ExperimentView: one per experiment, with its policy decisions, executions and evidence
-{"experiment_id": "…", "iteration": 2, "hypothesis": "…", "rationale": "…",
- "load": { "executor": "constant-arrival-rate", "rate_rps": 250, "duration_s": 60 },
- "policy": [{"attempt": 1, "outcome": "approved", "violations": []}],
- "executions": [{"execution_id": "…", "attempt": 1, "status": "succeeded",
-                 "evidence": {"measurement_validity": "valid", "slo_result": "pass", "...": "ExperimentEvidence"}}]}
+// ExperimentView: one per experiment, with justification, runs, evidence and feedback
+{"experiment_id": "…", "iteration": 2, "status": "FINISHED",
+ "spec": {"service": {"cpu_cores": 1.0, "memory_mib": 512}, "load": {"rate_rps": 250, "duration_seconds": 60}, "hypothesis": "…"},
+ "justification": {"rationale": "…"},
+ "runs": [{"run_id": "…", "attempt": 1, "status": "SUCCEEDED", "policy": "APPROVED",
+           "evidence": {"execution_status": "SUCCEEDED", "quality": {"status": "VALID"},
+                        "slo_results": [{"status": "PASS"}], "...": "ExperimentEvidence"}}],
+ "feedback": {"findings": ["…"], "hypotheses": ["…"], "recommendations": ["…"]}}
 ```
 
 ```json
-// FinalReport (contracts.md 3.11): evidence, estimate, uncertainty, limits
-{"campaign_id": "…", "final_status": "completed", "stop_reason": "precision_reached",
+// FinalReport (contracts.md section 12): evidence, estimate, uncertainty, limits
+{"campaign_id": "…", "status": "FINISHED", "stop_reason": "OBJECTIVE_REACHED",
  "estimate": {"capacity": {"lower_rps": 340, "upper_rps": 360, "point_rps": 350, "relative_width": 0.06}},
  "uncertainty": ["…"], "limits": ["…"], "findings": ["…"], "hypotheses": ["…"],
- "evidence": ["EvidenceSummary", "…"], "invalid": ["InvalidSummary", "…"], "budget_used": {"...": "..."}, "assumptions": ["…"]}
+ "experiments": ["ExperimentView", "…"], "budget_used": {"...": "..."}, "defaults_applied": ["…"]}
 ```
 
 ### Administration (Saumya, admin only)
@@ -175,6 +183,6 @@ Base path: `/api/v1`.
 ## Polling contract for the UI
 
 1. On page load: `GET /campaigns/{id}`, then `GET /campaigns/{id}/events?after=0`.
-2. Every 2 seconds while the status is active: `GET /campaigns/{id}/events?after=<last_seq>`. When new events arrive, refetch `GET /campaigns/{id}` (and `/experiments` after `evidence.valid` or `evidence.invalid`).
-3. Stop polling once the status is final; then fetch `/report`.
-4. While in `needs_clarification` or `awaiting_approval`, poll every 5 seconds or wait for user input.
+2. Every 2 seconds while the status is active: `GET /campaigns/{id}/events?after=<last_seq>`. When new events arrive, refetch `GET /campaigns/{id}` (and `/experiments` after `evidence.recorded`).
+3. Stop polling once the status is no longer `ACTIVE`; then fetch `/report`.
+4. While in phase `NEEDS_INPUT` or `AWAITING_APPROVAL`, poll every 5 seconds or wait for user input.

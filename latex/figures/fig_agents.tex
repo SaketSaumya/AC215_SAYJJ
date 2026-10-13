@@ -1,29 +1,33 @@
 \begin{tikzpicture}[node/.append style={minimum width=30mm}]
-\node[node,minimum width=46mm] (co) at (6,0) {\textbf{ATLAS Coordinator}\\deterministic, stateful orchestrator};
-\node[agent] (ru) at (1.6,-1.9) {Request Understanding\\Agent};
-\node[agent] (pl) at (6,-1.9) {Experiment Planning\\Agent (planner--critic)};
-\node[agent] (an) at (10.4,-1.9) {Result Analysis\\Agent};
-\node[node,minimum width=74mm] (tl) at (6,-3.6) {Shared tool layer (restricted, read-only)};
-\node[store] (kr) at (1.6,-5.2) {Knowledge retrieval\\docs, API specs, runbooks};
-\node[store] (ev) at (6,-5.2) {Experiment evidence\\PostgreSQL: metrics, history};
-\node[store] (cp) at (10.4,-5.2) {Computation tools\\optimization, statistics};
-\node[store] (vs) at (1.6,-6.8) {RAG vector store\\ChromaDB};
-\node[harness] (rv) at (15.6,0) {Request Validator};
-\node[harness] (pv) at (15.6,-1.6) {Policy Validator};
-\node[harness] (ex) at (15.6,-3.2) {Experiment Executor\\GKE jobs + k6};
-\node[harness] (rp) at (15.6,-4.8) {Result Processor\\Prometheus, Postgres, GCS};
-\node[ext] (st) at (21.2,-3.2) {Service under test\\isolated sandbox};
-\draw[<->] (co)--(ru); \draw[<->] (co)--(pl); \draw[<->] (co)--(an);
-\draw[->] (ru)--(tl); \draw[->] (pl)--(tl); \draw[->] (an)--(tl);
-\draw[->] (tl)--(kr); \draw[->] (tl)--(ev); \draw[->] (tl)--(cp);
+\node[node,minimum width=60mm] (co) at (6.6,0) {\textbf{ATLAS Coordinator}\\deterministic, stateful orchestrator};
+\node[agent] (ru) at (0,-1.9) {Request Understanding\\Agent};
+\node[agent] (pl) at (4.4,-1.9) {Experiment Planning\\Agent (planner--critic)};
+\node[agent] (pa) at (8.8,-1.9) {Provisioning\\Agent};
+\node[agent] (an) at (13.2,-1.9) {Result Analysis\\Agent};
+\node[node,minimum width=150mm] (tl) at (6.6,-3.6) {Shared tool layer (restricted, read-only)};
+\node[store] (kr) at (0,-5.2) {Knowledge retrieval\\docs, API specs, runbooks};
+\node[store] (ev) at (4.4,-5.2) {Experiment evidence\\PostgreSQL views};
+\node[store] (cp) at (8.8,-5.2) {Computation\\optimization, statistics};
+\node[store] (it) at (13.2,-5.2) {Infrastructure\\inspect only};
+\node[store] (vs) at (0,-6.8) {RAG vector store\\ChromaDB};
+\node[harness] (rv) at (19.2,0.4) {Request Validator};
+\node[harness] (pv) at (19.2,-0.9) {Policy Validator};
+\node[harness] (dv) at (19.2,-2.2) {Manifest validation};
+\node[harness] (pw) at (19.2,-3.5) {Provisioning Worker};
+\node[harness] (ex) at (19.2,-4.8) {Experiment Executor\\k6 jobs};
+\node[harness] (rp) at (19.2,-6.1) {Result Processor\\PostgreSQL, GCS};
+\node[ext] (st) at (24.2,-4.15) {Service under test\\Kubernetes namespace};
+\draw[<->] (co)--(ru); \draw[<->] (co)--(pl); \draw[<->] (co)--(pa); \draw[<->] (co)--(an);
+\draw[->] (ru)--(tl); \draw[->] (pl)--(tl); \draw[->] (pa)--(tl); \draw[->] (an)--(tl);
+\draw[->] (tl)--(kr); \draw[->] (tl)--(ev); \draw[->] (tl)--(cp); \draw[->] (tl)--(it);
 \draw[->,dashed] (kr)--(vs);
-\draw[->] (rv)--(pv); \draw[->] (pv)--node[lbl,right=1mm]{authorized}(ex); \draw[->] (ex)--(rp);
-\draw[->] (ex)--node[lbl,above=1.5mm]{open-loop load}(st);
-\draw[->] (st)--node[lbl,sloped,below=1mm]{metrics, logs}(rp);
-\draw[->] (rp.south) -- ++(0,-0.75) -| node[lbl,pos=0.25]{ExperimentEvidence} (ev.south);
+\draw[->] (rv)--(pv); \draw[->] (pv)--(dv); \draw[->] (dv)--(pw); \draw[->] (pw)--(ex); \draw[->] (ex)--(rp);
+\draw[->] (pw.east)--node[lbl,above,sloped]{deploy}(st);
+\draw[->] (ex.east)--node[lbl,below,sloped]{load}(st);
+\draw[->] (rp.south) -- ++(0,-0.6) -| node[lbl,pos=0.2,below]{ExperimentEvidence} (ev.south);
 \begin{scope}[on background layer]
-\node[grp,fit=(ru)(pl)(an)(tl)(kr)(ev)(cp)(vs),label={[font=\scriptsize\sffamily,color=atlasmuted]below:Agents: semantic understanding, reasoning, planning}] {};
-\node[grp,fit=(rv)(pv)(ex)(rp),label={[font=\scriptsize\sffamily,color=atlasmuted]above:ATLAS Harness: deterministic validation and execution}] (hg) {};
+\node[grp,fit=(ru)(pl)(pa)(an)(tl)(kr)(ev)(cp)(it)(vs),label={[font=\scriptsize\sffamily,color=atlasmuted]below:Agents: semantic understanding, reasoning, planning}] {};
+\node[grp,fit=(rv)(pv)(dv)(pw)(ex)(rp),label={[font=\scriptsize\sffamily,color=atlasmuted]above:ATLAS Harness: deterministic}] (hg) {};
 \end{scope}
 \draw[<->] (co.east)--node[lbl,above=1mm]{privileged operations only}(hg.west|-co.east);
 \end{tikzpicture}

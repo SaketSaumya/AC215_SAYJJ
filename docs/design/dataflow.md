@@ -1,130 +1,141 @@
 # Data Flow
 
-How data enters ATLAS, moves between components and where it is stored, following the decided [workflow](workflow.md). Contracts are defined in [contracts.md](contracts.md) and tables in [database.md](database.md). The **evidence store** is PostgreSQL (state, summaries, decisions) plus GCS (raw metrics, logs, artifacts).
+How data enters ATLAS, moves between components and where it is stored, following the [workflow](workflow.md). Contracts are in [contracts.md](contracts.md), tables in [database.md](database.md). The evidence store is PostgreSQL (state, records, decisions, summaries) plus GCS (manifest bundles, raw k6 output, logs, reports).
 
 ## 1. Context (level 0)
 
 ```mermaid
 flowchart LR
-    U(["User"]) -- "intent, JSON spec,<br/>answers, approval, stop" --> A["ATLAS"]
-    A -- "questions, plan,<br/>live status, report" --> U
-    AD(["Admin"]) -- "targets, policy,<br/>kill switch" --> A
+    U(["User"]) -- "intent, JSON spec, answers,<br/>approval, stop" --> A["ATLAS"]
+    A -- "questions, plan, live status,<br/>final report" --> U
+    AD(["Admin"]) -- "approved targets, policy,<br/>kill switch" --> A
     A -- "prompts, tool results" --> G["Vertex AI<br/>Gemini + embeddings"]
-    G -- "structured outputs,<br/>embeddings" --> A
-    A -- "deploy, HTTP load" --> S["Service under test<br/>(sandbox)"]
-    S -- "responses, resource metrics" --> A
+    G -- "structured outputs" --> A
+    A -- "manifests, k6 Jobs" --> K["Kubernetes<br/>kind / GKE"]
+    K -- "status, k6 output, metrics" --> A
+    R["Container registry"] -- "image metadata" --> A
     D[("Docs, API specs,<br/>runbooks")] -- "ingestion" --> A
 ```
 
 ## 2. Components and stores (level 1)
 
-Numbers are the workflow steps.
+Numbers are the workflow steps; 5 to 6 (branch A) and 7 to 8 (branch B) run in parallel.
 
 ```mermaid
 flowchart TB
-    UI["Frontend"] -- "1 request, answers,<br/>approval, stop" --> API["API"]
-    API --> PG[("PostgreSQL<br/>state, summaries, decisions")]
-    PG -- "claim" --> CO["Coordinator<br/>owns campaign state"]
+    UI["Frontend"] --> API["API"]
+    API --> PG[("PostgreSQL")]
+    PG -- "claim" --> CO["Coordinator<br/>campaign state, round state"]
 
-    CO <-- "2 CampaignRequest / RequestUnderstandingResult" --> RU["Request Understanding"]
+    CO <-- "2 CampaignRequest / RequestUnderstandingResult" --> RU["Request Understanding Agent"]
     CO <-- "3 CampaignSpec / CampaignValidationResult" --> RV["Request Validator"]
-    CO <-- "ProvisioningSpec / Deployment" --> PW["Provisioning Worker"]
-    CO <-- "4 PlanningContext / PlanningResult" --> PL["Planning"]
-    CO <-- "5 ExperimentProposal / PolicyDecision" --> PV["Policy Validator"]
-    CO <-- "6 AuthorizedExperiment / ExecutionResult" --> EX["Executor"]
-    CO <-- "7 ExecutionResult / ExperimentEvidence" --> RP["Result Processor"]
-    CO <-- "8 AnalysisContext / AnalysisResult" --> AN["Result Analysis"]
-    CO -- "9 StopDecision, 10 FinalReport" --> PG
+    CO <-- "5 PlanningContext / PlanningResult" --> PL["Planning Agent"]
+    CO <-- "6 PolicyCheckInput / PolicyDecision" --> PV["Policy Validator"]
+    CO <-- "7 ProvisioningContext / ProvisioningResult" --> PA["Provisioning Agent"]
+    CO <-- "7b proposal / DeploymentValidationResult" --> MV["Manifest validation<br/>(owner TBD)"]
+    CO <-- "8, cleanup AuthorizedProvisioning / ProvisioningWorkerResult" --> PW["Provisioning Worker"]
+    CO <-- "10 AuthorizedPlan + endpoint / ExecutionRecord" --> EX["Executor"]
+    CO <-- "11 ResultProcessingInput / ExperimentEvidence" --> RP["Result Processor"]
+    CO <-- "12 AnalysisContext / AnalysisResult" --> AN["Result Analysis Agent"]
 
-    RU & PL & AN -- "read-only tools" --> TL["Tool layer<br/>SQL, metrics, optimization, RAG"]
+    RU & PL & PA & AN -- "read-only tools" --> TL["Tool layer"]
     TL --> CH[("ChromaDB")]
     TL -- "campaign-scoped views" --> PG
-    TL -.-> PM
-    PW -- "deployments" --> PG
-    PV -- "decisions, reservations" --> PG
-    EX -- "executions" --> PG
+    TL -- "image metadata" --> REG["Registry"]
+
+    PV -- "decisions, reservations, runs" --> PG
+    MV -- "bundle" --> GCS[("GCS")]
+    MV -- "service reservation" --> PG
+    MV & PW -- "deployments" --> PG
+    PW -- "apply / delete" --> K8S["Kubernetes namespace"]
+    EX -- "k6 Job" --> K8S
+    EX -- "runs" --> PG
+    EX -- "script, summary, log" --> GCS
     RP -- "evidence" --> PG
-    PW -- "containers" --> SB["Sandbox: target + k6"]
-    EX -- "k6 job" --> SB
-    SB -. "cAdvisor (optional)" .-> PM[("Prometheus")]
-    EX -- "script, summary, log" --> GCS[("GCS<br/>raw metrics, logs, artifacts")]
-    RP --> GCS
-    RP -. "PromQL (optional)" .-> PM
-    PG -- "status, events, report" --> API
-    API --> UI
-    SV["Supervisor"] -- "stop, deadlines, cleanup" --> SB
+    RP -.-> PM[("Prometheus<br/>optional")]
+    K8S -.-> PM
+    CO -- "rounds, experiments, feedback, stop decisions, report" --> PG
+    SV["Supervisor"] -- "cancel, cleanup" --> K8S
     SV <--> PG
+    PG --> API --> UI
 ```
 
-## 3. One round of the loop (steps 4 to 9)
+## 3. One round
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant CO as Coordinator
-    participant DB as PostgreSQL
     participant PL as Planning Agent
     participant PV as Policy Validator
+    participant PA as Provisioning Agent
+    participant MV as Manifest validation
+    participant PW as Provisioning Worker
     participant EX as Executor
-    participant SB as Sandbox (target + k6)
     participant RP as Result Processor
     participant AN as Analysis Agent
+    participant DB as PostgreSQL
 
-    CO->>DB: load spec, plan, valid evidence, critic feedback, remaining budget
-    CO->>PL: PlanningContext
-    PL-->>CO: PlanningResult (updated plan + ExperimentProposal)
-    CO->>DB: save plan, proposal, experiment, status POLICY_CHECK
-    CO->>PV: proposal + CampaignState + PlatformState + policy
-    PV->>DB: lock campaign, reserve budget, save decision
-    PV-->>CO: PolicyDecision (APPROVED, AuthorizedExperiment)
-    CO->>DB: status EXECUTING
-    CO->>EX: submit(AuthorizedExperiment)
-    EX->>EX: verify target authorization
-    EX->>SB: start k6 job (execution_id)
-    EX->>DB: execution SUBMITTED
-    loop every 5 s (separate steps)
-        CO->>EX: monitor(execution_id)
-        EX->>DB: execution RUNNING
+    CO->>DB: round n started (both branches)
+    par Branch A: experiment
+        CO->>PL: PlanningContext (campaign, history, feedback, current_service)
+        PL->>PL: planner, critic, reviser (at most 2 revisions)
+        PL-->>CO: PROPOSE (ExperimentSpec)
+        CO->>PV: PolicyCheckInput
+        PV->>DB: decision, reservation, run row
+        PV-->>CO: APPROVED + AuthorizedPlan
+    and Branch B: service under test
+        CO->>PA: ProvisioningContext (current_service)
+        PA-->>CO: PROPOSE (Deployment + Service YAML)
+        CO->>MV: proposal + context
+        MV->>DB: service reservation, bundle
+        MV-->>CO: AuthorizedProvisioning
+        CO->>PW: deploy
+        PW->>DB: deployment READY
+        PW-->>CO: READY + service_endpoint
     end
-    SB-->>EX: k6 exits, summary.json
-    EX->>DB: execution SUCCEEDED, artifact references
-    CO->>RP: ExecutionResult + AuthorizedExperiment + spec
-    RP->>DB: ExperimentEvidence (VALID, SLO pass or fail)
-    RP-->>CO: ExperimentEvidence
-    CO->>DB: commit budget usage, status ANALYZING
-    CO->>CO: deterministic Estimate from valid evidence
-    CO->>AN: AnalysisContext
-    AN-->>CO: AnalysisResult (findings, hypotheses, critic feedback)
-    CO->>DB: save analysis, status EVALUATING
-    CO->>CO: Stop Evaluator
-    CO->>DB: save StopDecision, then PLANNING (continue) or TEARING_DOWN (stop)
+    CO->>DB: round joined (wait for both)
+    CO->>EX: submit(AuthorizedPlan, endpoint, run_id)
+    loop every 5 s
+        CO->>EX: get_status(run_id)
+    end
+    CO->>EX: get_result(run_id)
+    CO->>PW: cleanup
+    CO->>RP: ResultProcessingInput
+    RP->>DB: ExperimentEvidence
+    RP-->>CO: evidence (quality, SLO results)
+    CO->>AN: AnalysisContext (latest evidence)
+    AN->>DB: read past experiments (read-only)
+    AN-->>CO: AnalysisResult (feedback)
+    CO->>DB: feedback, StopDecision (CONTINUE: round n+1)
 ```
 
-## 4. Lineage: which contract lands where
+## 4. Lineage
 
 | Contract | Produced by | Persisted by | Stored in |
 |---|---|---|---|
-| `CampaignRequest` (inputs) | API | API | `campaigns.intent`, `campaigns.partial_spec`, `campaign_messages` |
-| `RequestUnderstandingResult` | Request Understanding | Coordinator | `campaign_specs.understanding`, questions in `campaign_messages` |
-| `CampaignSpec` | Request Understanding (or the user) | Coordinator | `campaign_specs.spec` (versioned) |
-| `CampaignValidationResult` | Request Validator | Coordinator | `campaign_specs.validation`, `campaign_specs.validation_decision` |
-| `ProvisioningSpec`, `Deployment` | Coordinator, Provisioning Worker | Provisioning Worker | `deployments` |
-| `PlanningResult` (`CampaignPlan`, `ExperimentProposal`) | Planning | Coordinator | `campaigns.plan`, `experiment_proposals`, `experiments` |
-| `PolicyDecision`, `AuthorizedExperiment` | Policy Validator | Policy Validator | `policy_decisions`, `budget_reservations`, `executions.authorized` |
-| `ExecutionResult` | Executor | Executor | `executions`; raw files in GCS |
-| `ExperimentEvidence` | Result Processor | Result Processor | `evidence` (columns + `body`); `resources.json` in GCS |
-| `AnalysisResult` | Result Analysis | Coordinator | `analyses` |
-| `StopDecision`, `Estimate` | Stop Evaluator | Coordinator | `stop_evaluations` |
-| `FinalReport` | Coordinator | Coordinator | `campaign_reports` |
-| `AgentCallRecord` | Agent runtime | Coordinator (callbacks) | `agent_calls`, `budget_reservations` (`llm_tokens`) |
-| `CampaignEvent` | API, Coordinator, Harness, Supervisor | each writer | `campaign_events` |
+| `CampaignRequest`, answers | API | API | `campaigns`, `campaign_messages` |
+| `RequestDraft` | Request Understanding Agent | Coordinator | `request_drafts` |
+| `RequestUnderstandingResult`, `CampaignSpec` | Request Understanding Agent | Coordinator | `campaign_specs.spec`, `campaign_messages` |
+| `CampaignValidationResult` | Request Validator | Coordinator | `campaign_specs.validation`; `campaigns.current_service` |
+| `RoundState` | Coordinator | Coordinator | `rounds` |
+| `PlanningResult`, `Critique`s | Planning Agent | Coordinator | `planning_results`, `experiments.spec` |
+| `PolicyDecision`, `AuthorizedPlan` | Policy Validator | Policy Validator | `policy_decisions`, `budget_reservations`, `runs.authorized_plan` |
+| `ProvisioningResult` | Provisioning Agent | Coordinator | `deployments.proposal` |
+| `DeploymentValidationResult`, `AuthorizedProvisioning` | Manifest validation | Manifest validation | `deployments.validation`, `budget_reservations`; bundle in GCS |
+| `ProvisioningWorkerResult` | Provisioning Worker | Provisioning Worker | `deployments` |
+| `ExecutionRecord`, `RawExecutionResults` | Executor | Executor | `runs`; raw files in GCS |
+| `ExperimentEvidence` | Result Processor | Result Processor | `evidence`; `resources.json` in GCS |
+| `AnalysisResult`, `ExperimentFeedback` | Result Analysis Agent | Coordinator | `experiments.analysis`, `experiments.feedback` |
+| `StopDecision`, `Estimate` | Coordinator | Coordinator | `stop_decisions` |
+| `FinalReport` | Coordinator | Coordinator | `campaign_reports`; copy in GCS |
 
 ## 5. Where data lives
 
 | Store | Contents | Written by | Read by |
 |---|---|---|---|
-| PostgreSQL | Users, sessions, targets, campaign state, all contract outputs (summaries and decisions), budgets, events | API, Coordinator, Harness, Supervisor, ingest | API, Coordinator, Harness, tool layer (read-only views) |
-| GCS (local folder in development) | Raw metrics, logs and artifacts: k6 scripts, summaries, logs; resource series per execution | Executor, Result Processor | Result Processor, API (downloads) |
-| Prometheus (optional) | Target and generator CPU and memory time series (cAdvisor) | Prometheus scraping | Result Processor, `query_metrics` |
-| ChromaDB | Embedded document chunks | ingest | `search_knowledge` |
-| Vertex AI | Nothing stored by us; calls only | | |
+| PostgreSQL | Users, sessions, targets, campaign state, records, decisions, reservations, evidence, feedback, reports, events | API, Coordinator, Harness, Supervisor, ingest | API, Coordinator, Harness, agent tools (read-only views) |
+| GCS (local folder in development) | Manifest bundles, k6 scripts, summaries and logs, resource series, reports | Manifest validation, Executor, Result Processor, Coordinator | Provisioning Worker, Result Processor, API (downloads) |
+| Prometheus (optional) | Pod CPU and memory of the target and the k6 Job | Prometheus scraping | Result Processor |
+| ChromaDB | Embedded document chunks | ingest | `retrieve_knowledge` |
+| Kubernetes | Live Deployments, Services and Jobs (short-lived) | Provisioning Worker, Executor | Supervisor (orphans) |

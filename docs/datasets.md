@@ -18,7 +18,7 @@ See [architecture.md](architecture.md) for the components that produce and consu
 flowchart LR
     U["User request<br/>NL + JSON spec"] --> PG[("PostgreSQL")]
     D["Docs, API specs,<br/>runbooks"] --> VS[("ChromaDB<br/>RAG")]
-    EX["Experiment Executor<br/>k6 on Docker / GKE"] --> RAW[("GCS<br/>raw metrics, logs, artifacts")]
+    EX["Experiment Executor<br/>k6 Jobs on kind / GKE"] --> RAW[("GCS<br/>raw metrics, logs, artifacts")]
     SUT["Service under test"] -.-> PR[("Prometheus (optional)<br/>time series")]
     RAW --> RP["Result Processor"]
     PR --> RP
@@ -33,23 +33,23 @@ flowchart LR
 | PostgreSQL | Evidence store for state, summaries and decisions: campaign requests and specifications, campaign state and plan, experiment proposals, policy decisions, budget reservations, execution records, evidence, analyses, stop evaluations, final reports, audit trail |
 | Prometheus (optional) | Time-series resource metrics of the service under test and the load generator |
 | GCS | Raw metrics, logs and artifacts: k6 scripts and summaries, execution logs |
-| ChromaDB | RAG store: embedded chunks (Vertex AI embeddings) of documentation, API specifications and runbooks for knowledge retrieval |
+| ChromaDB (optional) | RAG store: embedded chunks (Vertex AI embeddings) of documentation, API specifications and runbooks for knowledge retrieval |
 
 ## 3. Experiment evidence
 
-The full `ExperimentEvidence` contract is in [design/contracts.md](design/contracts.md#39-step-7-evidence-contractsevidencepy-owner-yuanke); the validity rules are in [design/execution.md](design/execution.md#5-result-processing). The main fields:
+The full `ExperimentEvidence` contract is in [design/contracts.md](design/contracts.md#5-experiment-contractsexperimentpy). The quality rules are in [design/execution.md](design/execution.md#4-result-processing-step-11-yuanke). The main fields:
 
 | Field | Meaning |
 |---|---|
-| `campaign_id`, `experiment_id`, `execution_id` | Identifiers; execution IDs are unique and make job submission idempotent. Findings cite experiment IDs |
-| `execution_status` | Whether the k6 job ran to completion (`succeeded`, `failed`, `timed_out`, `cancelled`) |
-| `measurement_validity`, `invalid_reasons` | `valid` or `invalid` (for example generator-limited or too few samples). Separate from execution status |
-| `slo_result` | `pass`, `fail` or `not_evaluated`. Separate from validity: a valid measurement can fail the SLO |
-| `offered_rps`, `achieved_rps`, `dropped_iterations` | Requested vs. achieved load; dropped iterations reveal a generator limit |
-| `latency_p50_ms`, `latency_p95_ms`, `latency_p99_ms` | Latency percentiles after warm-up |
-| `error_rate`, `errors_by_type` | Overall error rate and breakdown (5xx, 429, timeouts) |
-| `target_cpu_cores_*`, `target_memory_mib_max` | Resource usage of the service under test (optional, from Prometheus) |
-| `artifacts` | GCS references for raw results and logs |
+| `experiment_id`, `run_id` | Identifiers. A run is one attempt with its own deployment and k6 Job; findings cite experiment IDs |
+| `experiment_spec` | Service configuration (CPU, memory, replicas) and load profile that produced the evidence |
+| `started_time`, `ended_time` | Measurement window, warm-up excluded |
+| `execution_status` | Whether the k6 Job ran to completion (`SUCCEEDED`, `FAILED`, `TIMED_OUT`, `CANCELLED`) |
+| `quality` | `VALID`, `PARTIAL` or `INVALID`, with issues such as `generator_limited` or `too_few_samples`. Separate from execution status |
+| `slo_results` | `PASS`, `FAIL` or `NOT_EVALUATED` per SLO. Separate from quality: a valid measurement can fail an SLO |
+| `metrics` | Latency percentiles, throughput, error rate; plus `offered_rps` and `achieved_rps` |
+| `resource_usage` | CPU and memory of the service and the load generator (optional, from Prometheus) |
+| `logs`, `artifacts` | GCS references for k6 output, logs and the manifests used |
 
 ## 4. Considered and not used
 

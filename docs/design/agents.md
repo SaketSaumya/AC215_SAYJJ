@@ -1,5 +1,7 @@
 # Agents, Tools and Retrieval
 
+> **Runtime-layout update (2026-10-13):** The team now uses four application containers. See [code-structure.md](code-structure.md) for the actual starter folders and service boundaries. Older `src/api-service` paths, in-process calls and startup commands below are draft material awaiting migration; this scaffold is not runnable yet.
+
 The four reasoning agents (Request Understanding, Experiment Planning, Provisioning, Result Analysis), the shared tool layer and RAG. Agent designs follow the team's design document. The framework is Google ADK with Gemini on Vertex AI ([D3](decisions.md#d3-google-adk-for-agents), [D4](decisions.md#d4-gemini-on-vertex-ai)). The course reference is `dlops-io/llm-agent-google-adk` (Lecture 6).
 
 ## 1. Principles

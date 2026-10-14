@@ -23,7 +23,7 @@ The user specifies **what** to investigate about an HTTP service, and the constr
 
 A separate **Supervisor** process enforces the kill switch, deadlines and cleanup.
 
-The backend is a **modular monolith**: one Python codebase and image, run as `api`, `coordinator` and `supervisor`. The frontend is its own container. The service under test and k6 run as short-lived Kubernetes objects: on `kind` locally and on GKE in the cloud.
+The current source layout has **four application containers**: frontend, agents, harness and coordinator (including the public API). See [code-structure.md](code-structure.md) for the scaffold. Shared libraries are not containers. Independent Supervisor placement remains open; the earlier standalone-process layout is not implemented by this scaffold. The service under test and k6 run as short-lived Kubernetes objects: on `kind` locally and on GKE in the cloud.
 
 ## Documents
 
@@ -48,14 +48,14 @@ The backend is a **modular monolith**: one Python codebase and image, run as `ap
 
 From the team's job split. **Every member also builds the API endpoints ([api.md](api.md#ownership)) and frontend panels ([user-interaction.md](user-interaction.md#1-screens)) for their own components**, plus tests and an LLD.
 
-| Member | Components | Backend code (under `src/api-service/atlas/`) | API routers |
+| Member | Components | Code locations (see four-container layout) | API routers |
 |---|---|---|---|
-| Saumya Saket | Initial git, data flow and database, Coordinator (with Stop Evaluator and final report), Supervisor, contracts, shared API setup | `contracts/`, `db/`, `coordinator/`, shared `api/` | `health.py`, `auth.py`, `campaigns.py`, `admin.py` |
-| Jiaqing Dai (Remi) | Request Understanding Agent, Request Validator | `agents/request_understanding/`, `harness/request_validator/` | `clarification.py` |
-| Akul Mangal | Provisioning Agent, Provisioning Worker, RAG (optional for now) | `agents/provisioning/`, `harness/provisioning_worker/`, `rag/` | `targets.py`, `deployments.py`, `documents.py` |
-| Jiayu Liu (Lareina) | Experiment Planning Agent, Experiment Executor | `agents/planning/`, `harness/executor/` | `experiments.py` |
-| Yuanke Li (Ada) | Result Analysis Agent, Result Processor, Policy Validator; proposed: manifest validation (owner TBD, [open issue 3](open-issues.md#3-who-validates-and-authorizes-manifests)) | `agents/analysis/`, `harness/result_processor/`, `harness/policy_validator/`, `harness/manifest_validation/` | `analysis.py`, `policy.py` |
-| Everyone | Frontend (Reflex), sample service, shared tools, RAG corpus (if RAG is enabled) | `src/frontend/`, `corpus/`, `tools/` | |
+| Saumya Saket | Initial git, data flow and database, Coordinator (with Stop Evaluator and final report), Supervisor, contracts, shared API setup | `src/coordinator-service/`, `shared/contracts/`, `shared/persistence/` | `health.py`, `auth.py`, `campaigns.py`, `admin.py` |
+| Jiaqing Dai (Remi) | Request Understanding Agent, Request Validator | `src/agents-service/atlas_agents/request_understanding/`, `src/harness-service/atlas_harness/request_validator/` | `clarification.py` |
+| Akul Mangal | Provisioning Agent, Provisioning Worker, RAG (optional for now) | `src/agents-service/atlas_agents/provisioning/`, `src/harness-service/atlas_harness/provisioning_worker/`, agents `rag/` | `targets.py`, `deployments.py`, `documents.py` |
+| Jiayu Liu (Lareina) | Experiment Planning Agent, Experiment Executor | `src/agents-service/atlas_agents/planning/`, `src/harness-service/atlas_harness/executor/` | `experiments.py` |
+| Yuanke Li (Ada) | Result Analysis Agent, Result Processor, Policy Validator; proposed: manifest validation (owner TBD, [open issue 3](open-issues.md#3-who-validates-and-authorizes-manifests)) | `src/agents-service/atlas_agents/analysis/`, `src/harness-service/atlas_harness/result_processor/`, harness `policy_validator/`; manifest-validation placement TBD, no separate component scaffolded | `analysis.py`, `policy.py` |
+| Everyone | Frontend (Reflex), sample service, shared tools, RAG corpus (if RAG is enabled) | `src/frontend/`, `corpus/`, agents `tools/` | |
 
 ## Glossary
 

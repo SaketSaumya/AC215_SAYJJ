@@ -11,3 +11,7 @@ AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate abou
 - Shared LaTeX style and team block: `latex/preamble.tex`, `latex/meta.tex`. Figures: `latex/figures/` (TikZ) and `latex/figures/ui/` (Figma screenshots).
 
 Build: `cd latex && latexmk -pdf proposal.tex sow.tex`
+
+## Developer starter folders
+
+The repository now has a [four-container folder scaffold](docs/design/code-structure.md): `src/frontend/`, `src/agents-service/`, `src/harness-service/` and `src/coordinator-service/`. Shared contracts, persistence and artifact helpers live under `shared/`. Component ownership is listed in the layout guide. This is a source-layout scaffold; service runtimes, Dockerfiles and Compose wiring are not implemented yet.

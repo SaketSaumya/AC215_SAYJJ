@@ -1,5 +1,7 @@
 # Data Flow
 
+> **Runtime-layout update (2026-10-13):** The team now uses four application containers. See [code-structure.md](code-structure.md) for the actual starter folders and service boundaries. Older `src/api-service` paths, in-process calls and startup commands below are draft material awaiting migration; this scaffold is not runnable yet.
+
 How data enters ATLAS, moves between components and where it is stored, following the [workflow](workflow.md). Contracts are in [contracts.md](contracts.md), tables in [database.md](database.md). The evidence store is PostgreSQL (state, records, decisions, summaries) plus GCS (manifest bundles, raw k6 output, logs, reports).
 
 ## 1. Context (level 0)

@@ -149,3 +149,14 @@ The worker accepts nothing else. Proposed owner: Yuanke, since authorization and
 - Typos: Experiemnt, Plannig, taregets, provisining, Provisoning, CANCLED, aysnc, intput.
 - `Quality.PARTIAL` needs a definition; the documents propose minor drops or an achieved rate of 90–95 % of offered ([execution.md §4](execution.md#4-result-processing-step-11-yuanke)).
 - `PlanningContext` is the whole `Campaign` with its history. For long campaigns, the history passed to the planner should be summarized (latest N experiments plus per-level aggregates), with details available through `query_experiment_evidence`.
+
+
+## 29. Four-container runtime integration (2026-10-13)
+
+The requested starter layout separates frontend, agents, harness and coordinator. See [code-structure.md](code-structure.md). This supersedes the former single-backend-image source layout; the scaffold does not implement deployment or settle the contracts above.
+
+- The public API lives in the coordinator container; internal agent/harness APIs and coordinator clients still need their routes, timeouts, idempotency and operation lifecycle agreed.
+- Confirm the integration owners for the agents and harness API bootstraps, in addition to each component's owner.
+- Decide where the independent Supervisor runs without silently adding a fifth application container or losing cleanup when the coordinator is unavailable.
+- Keep manifest validation/resource admission in the existing component set; assignment is still open (#3/#12). The scaffold does not add a separate DeploymentValidator package.
+- Add per-service packaging, locks, Dockerfiles and Compose wiring before using the old development commands.

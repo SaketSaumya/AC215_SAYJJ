@@ -1,0 +1,1 @@
+"""One container for the public FastAPI API and deterministic campaign orchestration. API handlers record user intent; the workflow loop owns agent/harness calls through internal HTTP clients. Runs planning and provisioning in parallel and joins their results. Implementation pending."""

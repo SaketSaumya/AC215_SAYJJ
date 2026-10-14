@@ -1,5 +1,7 @@
 # Development Guide
 
+> **Runtime-layout update (2026-10-13):** The team now uses four application containers. See [code-structure.md](code-structure.md) for the actual starter folders and service boundaries. Older `src/api-service` paths, in-process calls and startup commands below are draft material awaiting migration; this scaffold is not runnable yet.
+
 How to set up, run, test and contribute. The tooling follows the course tutorials ([D2](decisions.md#d2-course-tooling)).
 
 ## 1. Prerequisites

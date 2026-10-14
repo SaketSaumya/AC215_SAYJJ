@@ -1,12 +1,12 @@
 # REST API
 
-The FastAPI service is the only way into ATLAS for the frontend and for scripts. It stores intent (requests, answers, approvals, stop requests) and serves results. It never runs campaign steps ([code-structure.md](code-structure.md#1-runtime-view)). FastAPI also generates an OpenAPI description at `/docs`, which is the machine-readable form of this document.
+The public FastAPI API, hosted in the coordinator container, is the only way into ATLAS for the frontend and for scripts. It stores intent (requests, answers, approvals, stop requests) and serves results. Its request handlers never run campaign steps; the coordinator workflow runtime handles them ([code-structure.md](code-structure.md#1-runtime-view)). FastAPI also generates an OpenAPI description at `/docs`, which is the machine-readable form of this document.
 
 Base path: `/api/v1`.
 
 ## Ownership
 
-**Every member builds the API endpoints for their own components.** Each group of endpoints lives in its own FastAPI router file under `atlas/api/routers/`, and that file belongs to the component owner, who also writes its tests. Saumya owns the shared parts: the app, conventions, authentication, error handling and pagination helpers (`atlas/api/app.py`, `deps.py`, `errors.py`). Routers only read through repositories and record user intent; they never call agents or harness components.
+**Every member builds the API endpoints for their own components.** Each group of endpoints lives in its own FastAPI router file under `src/coordinator-service/atlas_coordinator/api/routers/`, and that file belongs to the component owner, who also writes its tests. Saumya owns the shared parts: the app, conventions, authentication, error handling and pagination helpers (`src/coordinator-service/atlas_coordinator/api/app.py`, `deps.py`, `errors.py`). Routers only read through repositories and record user intent; they never call agents or harness components.
 
 | Router | Endpoints | Owner |
 |---|---|---|

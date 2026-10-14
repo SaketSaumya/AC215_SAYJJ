@@ -1,5 +1,7 @@
 # Coordinator and Supervisor
 
+> **Runtime-layout update (2026-10-13):** The team now uses four application containers. See [code-structure.md](code-structure.md) for the actual starter folders and service boundaries. Older `src/api-service` paths, in-process calls and startup commands below are draft material awaiting migration; this scaffold is not runnable yet.
+
 The Coordinator is a deterministic, stateful workflow orchestrator. It owns the campaign lifecycle and every transition. It builds the context for each component, starts the two parallel branches of each round and waits for both, persists campaign state, and evaluates stop or continue. In the [workflow diagram](workflow.md), every "ATLAS Coordinator" box is an activity of this one component. The Supervisor is a separate process that can always stop work and clean up. Rationale: [D5](decisions.md#d5-coordinator-as-a-postgres-backed-state-machine), [D6](decisions.md#d6-independent-supervisor-and-layered-kill-switch), [D19](decisions.md#d19-parallel-planning-and-provisioning).
 
 Owner: Saumya Saket. Code: `atlas/coordinator/`.

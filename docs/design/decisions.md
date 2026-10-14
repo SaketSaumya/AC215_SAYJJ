@@ -4,7 +4,7 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 | ID | Decision | Status |
 |---|---|---|
-| D1 | Modular monolith: one backend codebase and image, three processes | accepted |
+| D1 | Four application containers: frontend, agents, harness, coordinator | current direction (2026-10-13); scaffold added |
 | D2 | Course tooling: uv, black, flake8, pre-commit, pytest, GitHub Actions | accepted |
 | D3 | Google ADK as the agent framework (replaces the OpenAI Agents SDK); the team's pseudocode maps onto it | accepted |
 | D4 | Gemini on Vertex AI as the only model provider ($300 GCP credits per member) | accepted |
@@ -26,7 +26,11 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 ---
 
-### D1. Modular monolith
+### D1. Four application containers
+
+**Current direction (2026-10-13).** Separate frontend, agents, harness and coordinator containers in one monorepo. The public API belongs to the coordinator service; shared libraries hold contracts, persistence and artifact access. See [code-structure.md](code-structure.md). The service-runtime implementation and independent Supervisor placement are still open.
+
+**Superseded design, retained for context:**
 
 **Choice.** One Python package (`atlas`) in `src/api-service/`, built into one image. It runs as three processes from the same image: `api` (FastAPI), `coordinator` (campaign steps) and `supervisor` (kill switch, deadlines, cleanup). The frontend is a separate container. Targets and k6 run as short-lived Kubernetes objects created per run.
 

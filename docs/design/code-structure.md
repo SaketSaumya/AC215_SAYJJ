@@ -109,4 +109,4 @@ For each component, add its implementation (`agent.py`, `worker.py` or `validato
 4. Resolve manifest validation/resource admission ownership (open issues #3/#12) within the existing components. Do not add a sixth harness component by default.
 5. Resolve the independent Supervisor requirement under the four-container strategy. It must remain able to stop/clean up work when coordinator execution is unavailable; its runtime placement is not decided by this folder scaffold.
 
-The remaining design documents still contain some single-process pseudocode and older paths. Follow this document for source locations and service boundaries; retain their workflow and contract discussions as drafts until the relevant open issues are decided.
+The other design documents were migrated to this layout on 2026-10-14 (paths, internal HTTP calls, per-service setup). This document stays the reference for source locations and service boundaries; workflow and contract details remain drafts until the relevant open issues are decided.

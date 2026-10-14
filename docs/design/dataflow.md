@@ -1,7 +1,5 @@
 # Data Flow
 
-> **Runtime-layout update (2026-10-13):** The team now uses four application containers. See [code-structure.md](code-structure.md) for the actual starter folders and service boundaries. Older `src/api-service` paths, in-process calls and startup commands below are draft material awaiting migration; this scaffold is not runnable yet.
-
 How data enters ATLAS, moves between components and where it is stored, following the [workflow](workflow.md). Contracts are in [contracts.md](contracts.md), tables in [database.md](database.md). The evidence store is PostgreSQL (state, records, decisions, summaries) plus GCS (manifest bundles, raw k6 output, logs, reports).
 
 ## 1. Context (level 0)
@@ -19,48 +17,59 @@ flowchart LR
     D[("Docs, API specs,<br/>runbooks")] -- "ingestion" --> A
 ```
 
-## 2. Components and stores (level 1)
+## 2. Containers, components and stores (level 1)
 
-Numbers are the workflow steps; 5 to 6 (branch A) and 7 to 8 (branch B) run in parallel.
+Grouped by the four application containers ([D1](decisions.md#d1-four-application-containers)). Every arrow between containers is an HTTP call made by the coordinator's clients. Numbers are the workflow steps; 5 to 6 (branch A) and 7 to 8 (branch B) run in parallel.
 
 ```mermaid
 flowchart TB
-    UI["Frontend"] --> API["API"]
-    API --> PG[("PostgreSQL")]
-    PG -- "claim" --> CO["Coordinator<br/>campaign state, round state"]
+    subgraph FE["frontend"]
+        UI["Reflex dashboard"]
+    end
+    subgraph CS["coordinator-service"]
+        API["Public API"]
+        CO["Workflow runtime<br/>campaign + round state"]
+    end
+    subgraph AS["agents-service"]
+        RU["2 Request Understanding"]
+        PL["5 Experiment Planning"]
+        PA["7 Provisioning Agent"]
+        AN["12 Result Analysis"]
+        TL["read-only tools"]
+    end
+    subgraph HS["harness-service"]
+        RV["3 Request Validator"]
+        PV["6 Policy Validator"]
+        MV["7b Manifest validation<br/>(owner TBD)"]
+        PW["8 Provisioning Worker"]
+        EX["10 Executor"]
+        RP["11 Result Processor"]
+    end
+    PG[("PostgreSQL")]
+    GCS[("GCS")]
+    K8S["Kubernetes namespace<br/>target + k6 Job"]
+    VX["Vertex AI / Gemini"]
+    CH[("ChromaDB<br/>optional")]
+    PM[("Prometheus<br/>optional")]
 
-    CO <-- "2 CampaignRequest / RequestUnderstandingResult" --> RU["Request Understanding Agent"]
-    CO <-- "3 CampaignSpec / CampaignValidationResult" --> RV["Request Validator"]
-    CO <-- "5 PlanningContext / PlanningResult" --> PL["Planning Agent"]
-    CO <-- "6 PolicyCheckInput / PolicyDecision" --> PV["Policy Validator"]
-    CO <-- "7 ProvisioningContext / ProvisioningResult" --> PA["Provisioning Agent"]
-    CO <-- "7b proposal / DeploymentValidationResult" --> MV["Manifest validation<br/>(owner TBD)"]
-    CO <-- "8, cleanup AuthorizedProvisioning / ProvisioningWorkerResult" --> PW["Provisioning Worker"]
-    CO <-- "10 AuthorizedPlan + endpoint / ExecutionRecord" --> EX["Executor"]
-    CO <-- "11 ResultProcessingInput / ExperimentEvidence" --> RP["Result Processor"]
-    CO <-- "12 AnalysisContext / AnalysisResult" --> AN["Result Analysis Agent"]
-
-    RU & PL & PA & AN -- "read-only tools" --> TL["Tool layer"]
-    TL --> CH[("ChromaDB")]
-    TL -- "campaign-scoped views" --> PG
-    TL -- "image metadata" --> REG["Registry"]
-
-    PV -- "decisions, reservations, runs" --> PG
-    MV -- "bundle" --> GCS[("GCS")]
-    MV -- "service reservation" --> PG
-    MV & PW -- "deployments" --> PG
-    PW -- "apply / delete" --> K8S["Kubernetes namespace"]
-    EX -- "k6 Job" --> K8S
-    EX -- "runs" --> PG
-    EX -- "script, summary, log" --> GCS
-    RP -- "evidence" --> PG
-    RP -.-> PM[("Prometheus<br/>optional")]
+    UI -- "public REST" --> API
+    API -- "intent, stop flag" --> PG
+    PG -- "claim" --> CO
+    CO -- "contracts over HTTP" --> AS
+    CO -- "contracts over HTTP" --> HS
+    CO -- "campaign state, agent outputs,<br/>feedback, stop decisions, report" --> PG
+    AS --> VX
+    TL -- "read-only role, campaign views" --> PG
+    TL -.-> CH
+    PV & MV & PW & EX & RP -- "operation state" --> PG
+    PW & EX -- "Kubernetes API" --> K8S
+    MV & EX & RP --> GCS
+    RP -.-> PM
     K8S -.-> PM
-    CO -- "rounds, experiments, feedback, stop decisions, report" --> PG
-    SV["Supervisor"] -- "cancel, cleanup" --> K8S
-    SV <--> PG
-    PG --> API --> UI
+    PG -- "status, events, report" --> API
 ```
+
+The Supervisor (placement open, [issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)) reads stop flags and deadlines from PostgreSQL and cancels or cleans up through the harness.
 
 ## 3. One round
 

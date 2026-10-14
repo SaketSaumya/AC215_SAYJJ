@@ -84,6 +84,19 @@ A deterministic subsystem that validates, executes, monitors and processes exper
 | Experiment Executor | Lareina (Jiayu) | `AuthorizedPlan` + endpoint → `ExecutionRecord` | Runs the authorized k6 workload against the ready service as an idempotent Kubernetes Job; status, cancel, results. GKE (kind locally), k6 |
 | Result Processor | Yuanke | `ResultProcessingInput` → `ExperimentEvidence` | Metrics, quality (`VALID`, `PARTIAL`, `INVALID`), SLO results; persists evidence. k6 output, PostgreSQL, GCS, optional Prometheus |
 
+### Containers
+
+The components above run in **four application containers** ([design/decisions.md D1](design/decisions.md#d1-four-application-containers), [design/code-structure.md](design/code-structure.md)):
+
+| Container | Components | Credentials |
+|---|---|---|
+| `frontend` | Reflex dashboard | none |
+| `coordinator-service` | Public API, Coordinator workflow (state machine, parallel join, stop and report) | PostgreSQL |
+| `agents-service` | Request Understanding, Experiment Planning, Provisioning and Result Analysis agents; read-only tools; optional RAG | Vertex AI; read-only PostgreSQL role |
+| `harness-service` | Request Validator, Policy Validator, Provisioning Worker, Experiment Executor, Result Processor | PostgreSQL, Kubernetes, GCS |
+
+The coordinator calls the agents and the harness over internal HTTP, with the shared contracts as request and response bodies. Supporting infrastructure (PostgreSQL, optional Prometheus and ChromaDB) and the short-lived target deployments and k6 Jobs are not application containers. Where the Supervisor runs is still open.
+
 ## 3. Campaign workflow
 
 The team's diagram, with branches and stop rules in [design/workflow.md](design/workflow.md):
@@ -129,7 +142,7 @@ Example: one million requests at 500 requests per second cannot fit in ten minut
 | Interface and API | Reflex (Python, compiles to React), FastAPI |
 | Execution | Kubernetes: kind locally, GKE in the cloud (Deployments, Services, Jobs, ResourceQuotas, NetworkPolicies); k6 |
 | Data | PostgreSQL (state, records, decisions, evidence); GCS (manifests, raw measurements, logs, reports); Prometheus (optional resource metrics) |
-| Delivery | uv, Docker, Docker Compose, pre-commit (black, flake8), pytest, GitHub Actions, Pulumi |
+| Delivery | Four application containers (one Dockerfile and `uv` project each), Docker Compose, pre-commit (black, flake8), pytest, GitHub Actions, Pulumi |
 
 ## 6. Milestone 2 plan
 

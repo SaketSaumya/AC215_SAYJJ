@@ -5,7 +5,7 @@ Copy this file to `docs/design/lld/<component>.md` (same folder) and fill it in.
 | | |
 |---|---|
 | Owner | |
-| Code | `src/api-service/atlas/...` |
+| Container and code | e.g. `src/harness-service/atlas_harness/<component>/`, plus your router in `src/coordinator-service/atlas_coordinator/api/routers/` and your internal route |
 | Status | draft / in review / accepted |
 | Interface | link to the Protocol in [contracts.md](../contracts.md#13-component-interfaces) |
 

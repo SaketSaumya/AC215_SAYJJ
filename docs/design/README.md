@@ -23,7 +23,7 @@ The user specifies **what** to investigate about an HTTP service, and the constr
 
 A separate **Supervisor** process enforces the kill switch, deadlines and cleanup.
 
-The current source layout has **four application containers**: frontend, agents, harness and coordinator (including the public API). See [code-structure.md](code-structure.md) for the scaffold. Shared libraries are not containers. Independent Supervisor placement remains open; the earlier standalone-process layout is not implemented by this scaffold. The service under test and k6 run as short-lived Kubernetes objects: on `kind` locally and on GKE in the cloud.
+ATLAS runs as **four application containers** ([D1](decisions.md#d1-four-application-containers), [code-structure.md](code-structure.md)): `frontend` (Reflex), `coordinator-service` (public API and campaign workflow), `agents-service` (all four agents, Gemini) and `harness-service` (all harness components, Kubernetes). The coordinator calls agents and harness over internal HTTP, with the shared contracts as request bodies. Shared libraries (`shared/contracts`, `shared/persistence`, `shared/storage`) are not containers. The service under test and k6 run as short-lived Kubernetes objects: on `kind` locally and on GKE in the cloud. Where the independent Supervisor runs is still open ([open issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)).
 
 ## Documents
 

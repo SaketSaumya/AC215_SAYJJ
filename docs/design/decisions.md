@@ -4,7 +4,7 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 | ID | Decision | Status |
 |---|---|---|
-| D1 | Four application containers: frontend, agents, harness, coordinator | current direction (2026-10-13); scaffold added |
+| D1 | Four application containers: frontend, coordinator (public API + workflow), agents, harness | accepted (2026-10-14) |
 | D2 | Course tooling: uv, black, flake8, pre-commit, pytest, GitHub Actions | accepted |
 | D3 | Google ADK as the agent framework (replaces the OpenAI Agents SDK); the team's pseudocode maps onto it | accepted |
 | D4 | Gemini on Vertex AI as the only model provider ($300 GCP credits per member) | accepted |
@@ -28,19 +28,28 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 ### D1. Four application containers
 
-**Current direction (2026-10-13).** Separate frontend, agents, harness and coordinator containers in one monorepo. The public API belongs to the coordinator service; shared libraries hold contracts, persistence and artifact access. See [code-structure.md](code-structure.md). The service-runtime implementation and independent Supervisor placement are still open.
+**Choice (accepted 2026-10-14).** One monorepo, four application containers, each with its own `pyproject.toml`, `uv.lock` and Dockerfile ([code-structure.md](code-structure.md)):
 
-**Superseded design, retained for context:**
+| Container | Contents | Talks to |
+|---|---|---|
+| `frontend` | Reflex dashboard | the coordinator's public API only |
+| `coordinator-service` | Public FastAPI API, campaign workflow (state machine, parallel join, stop and report), HTTP clients for agents and harness | PostgreSQL, agents, harness |
+| `agents-service` | All four reasoning agents, ADK/Gemini runtime, read-only tools, optional RAG | Vertex AI; PostgreSQL through a read-only role; optional ChromaDB |
+| `harness-service` | Request Validator, Policy Validator, Provisioning Worker, Experiment Executor, Result Processor, Kubernetes helpers | PostgreSQL, Kubernetes, artifact store, optional Prometheus |
 
-**Choice.** One Python package (`atlas`) in `src/api-service/`, built into one image. It runs as three processes from the same image: `api` (FastAPI), `coordinator` (campaign steps) and `supervisor` (kill switch, deadlines, cleanup). The frontend is a separate container. Targets and k6 run as short-lived Kubernetes objects created per run.
+Shared code lives in libraries, not containers: `shared/contracts` (Pydantic contracts, used as HTTP request and response bodies), `shared/persistence` (models, repositories, migrations) and `shared/storage` (local folder and GCS). PostgreSQL, the optional ChromaDB and Prometheus, and the per-round target deployments and k6 Jobs are supporting or short-lived workloads, not application containers.
 
-**Rejected.** One microservice per component (planner, validator, executor and so on). That would add network contracts, deployments and failure modes between components that always run together, for no scaling benefit at our size.
+**Why.** Credentials stay where they are needed: Gemini in agents, Kubernetes in harness, public traffic in the coordinator. Each side can be built, tested, scaled and restarted independently, and the boundaries match the team's split between reasoning agents and the deterministic harness.
 
-**Why.** Five developers can work in separate folders behind typed interfaces (see [code-structure.md](code-structure.md)) while sharing one build, one test suite and one deployment. The `coordinator` process can still scale out (D5).
+**Consequences.**
+- The coordinator calls agents and harness over internal HTTP/JSON instead of in-process calls. Routes, timeouts, idempotency and long-running operations (submit, status, cancel) still need agreement ([open issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)).
+- The Supervisor's placement is open: it must keep working when the coordinator is down (issue 29).
+
+**Superseded.** A modular monolith: one `src/api-service` image run as `api`, `coordinator` and `supervisor` processes (2026-10-11 draft).
 
 ### D2. Course tooling
 
-**Choice.** `uv` with `pyproject.toml` and `uv.lock`; one Dockerfile per service with `docker-shell.sh` and `docker-entrypoint.sh`; `black` and `flake8` (line length 120) through `pre-commit`; `pytest` with `pytest-cov` and `pytest-asyncio`; GitHub Actions CI; credentials in a `secrets/` folder outside the repository; the `src/<service>/` layout. All of this follows the course tutorials (simple-translate, cheese-app, cheese-app-ci-cd).
+**Choice.** `uv` with one `pyproject.toml` and `uv.lock` per service (shared libraries installed as packages); one Dockerfile per service, built from the repository root, with `docker-shell.sh` and `docker-entrypoint.sh`; `black` and `flake8` (line length 120) through `pre-commit`; `pytest` with `pytest-cov` and `pytest-asyncio`; GitHub Actions CI; credentials in a `secrets/` folder outside the repository; the `src/<service>/` layout. All of this follows the course tutorials (simple-translate, cheese-app, cheese-app-ci-cd).
 
 **Rejected.** Poetry, ruff and mypy. They work well, but they differ from what the course teaches, which makes course skills harder to apply and reviews harder for staff.
 
@@ -62,7 +71,7 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 ### D5. Coordinator as a Postgres-backed state machine
 
-**Choice.** Campaign state lives in Postgres. Each `coordinator` process repeatedly claims one ready campaign (`SELECT … FOR UPDATE SKIP LOCKED`, plus a lease with an expiry), runs exactly one step for the campaign's current state, and commits the step's outputs, the new state and an event in one transaction. Long-running work never blocks: the executor starts k6 and returns a handle, and later steps poll it. Details: [coordinator.md](coordinator.md).
+**Choice.** Campaign state lives in Postgres. The workflow runtime in each `coordinator-service` replica runs as a background loop, separate from the API request handlers. It repeatedly claims one ready campaign (`SELECT … FOR UPDATE SKIP LOCKED`, plus a lease with an expiry), runs exactly one step for the campaign's current state, and commits the step's outputs, the new state and an event in one transaction. Long-running work never blocks: harness operations (deployment, k6 run) are submitted through the harness API and polled in later steps. Details: [coordinator.md](coordinator.md).
 
 **Rejected.**
 
@@ -77,9 +86,11 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 ### D6. Independent Supervisor and layered kill switch
 
-**Choice.** The `supervisor` process, separate from the coordinators, handles user stop requests, the admin kill switch, deadlines, expired leases and reservations, and orphaned Kubernetes objects. Load also stops without ATLAS: every k6 run has a fixed duration and abort thresholds, every Job has `activeDeadlineSeconds`, and every namespace has a ResourceQuota.
+**Choice.** An independent Supervisor, separate from the coordinator workflow, handles user stop requests, the admin kill switch, deadlines, expired leases and reservations, and orphaned Kubernetes objects. Load also stops without ATLAS: every k6 run has a fixed duration and abort thresholds, every Job has `activeDeadlineSeconds`, and every namespace has a ResourceQuota.
 
 **Why.** The human-defined rules require "an independent controller [that] handles user stop, health aborts and cleanup". A stop must work even if the coordinator is busy, stuck or down.
+
+**Placement: open** ([open issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)). Cancelling jobs and deleting deployments needs Kubernetes credentials, which only the harness holds, so those actions are harness operations whichever container runs the Supervisor.
 
 ### D7. ATLAS provisions the service under test every round
 
@@ -125,12 +136,14 @@ The executor gets the endpoint from the deployment record, never from user input
 **Choice.** As in the decided workflow:
 
 - The **Coordinator owns campaign state**: campaigns, request drafts, spec versions, messages, planning results, experiments with their feedback, stop decisions and reports. It also persists every agent output, including the Provisioning Agent's manifests.
-- The **Harness owns operation state** and persists its own transitions through repositories passed in by the Coordinator:
+- The **Harness owns operation state** and persists its own transitions, from `harness-service`, through `shared/persistence`:
   - the Policy Validator writes decisions, reservations and the new `runs` row;
   - manifest validation (owner TBD) and the Provisioning Worker write `deployments` and the service reservation;
   - the Executor writes `runs` (its `ExecutionRecord`);
   - the Result Processor writes `evidence`.
-- **Agents are pure** (contract in, contract out) and never write. Their tools are read-only.
+- **Agents are pure** (contract in, contract out) and never write. Their tools use a read-only database role from `agents-service`.
+
+Using the same `shared/persistence` library does not grant shared write ownership: each table has one writing service ([database.md §2](database.md#2-who-writes-what)).
 
 **Why.** It keeps state changes in the component responsible for them: a job's status is known first by the Executor, and a reservation must be atomic in the Policy Validator. Agents stay testable without a database. Every harness write is idempotent on its key (`(experiment_id, attempt)`, `deployment_id`, `run_id`), so a repeated Coordinator step is safe.
 

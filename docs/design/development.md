@@ -1,8 +1,8 @@
 # Development Guide
 
-> **Runtime-layout update (2026-10-13):** The team now uses four application containers. See [code-structure.md](code-structure.md) for the actual starter folders and service boundaries. Older `src/api-service` paths, in-process calls and startup commands below are draft material awaiting migration; this scaffold is not runnable yet.
+How to set up, run, test and contribute. The tooling follows the course tutorials ([D2](decisions.md#d2-course-tooling)) and the four-container layout ([code-structure.md](code-structure.md)).
 
-How to set up, run, test and contribute. The tooling follows the course tutorials ([D2](decisions.md#d2-course-tooling)).
+> **Status:** the repository has the folder scaffold only. The commands below describe the agreed setup; they work once each service has its `pyproject.toml`, Dockerfile and entrypoint and `infra/compose/` and `infra/kind/` are filled in ([code-structure.md §5](code-structure.md#5-remaining-startup-work)).
 
 ## 1. Prerequisites
 
@@ -17,57 +17,63 @@ How to set up, run, test and contribute. The tooling follows the course tutorial
 ```bash
 git clone git@github.com:SaketSaumya/AC215_SAYJJ.git
 cd AC215_SAYJJ
-cp .env.example .env                        # then fill in GOOGLE_CLOUD_PROJECT and friends
+cp .env.example .env                                  # then fill in GOOGLE_CLOUD_PROJECT and friends
 mkdir -p ../secrets && cp <your-key>.json ../secrets/atlas-dev.json   # never inside the repo
 pre-commit install
-cd src/api-service && uv sync               # local virtual environment for tests and your editor
+cd src/<your-service> && uv sync                      # one virtual environment per service; shared/ libraries
+                                                      # are installed as path dependencies
 ```
+
+Work in the service that contains your component: `agents-service` for agents, `harness-service` for harness components, `coordinator-service` for the Coordinator and the public API routers, and `frontend` for UI panels. Most members work in two or three of them.
 
 ## 3. Running the stack
 
 ```bash
-sh kind/setup.sh                            # once: creates the kind cluster "atlas", writes ../secrets/kubeconfig,
-                                            # pre-loads the QuickPizza and k6 images
-docker compose up --build                   # postgres, migrate, api, coordinator, supervisor, frontend (+ prometheus, chromadb via profiles)
-# optional, only with RAG_ENABLED=true:
-docker compose --profile rag up -d chromadb
-docker compose run --rm api ingest /corpus  # load the RAG corpus
+sh infra/kind/setup.sh                                # once: kind cluster "atlas", writes ../secrets/kubeconfig,
+                                                      # pre-loads the QuickPizza and k6 images
+docker compose -f infra/compose/docker-compose.yml up --build
+    # postgres, migrate, coordinator-service, agents-service, harness-service, frontend
+    # optional profiles: --profile metrics (prometheus), --profile rag (chromadb)
 ```
 
-| Service | URL |
-|---|---|
-| Frontend | http://localhost:3000 |
-| API and OpenAPI docs | http://localhost:9000/docs |
-| Prometheus | http://localhost:9090 |
-| ChromaDB (optional) | http://localhost:8000 |
+Images are built from the repository root, for example `docker build -f src/harness-service/Dockerfile .`, so each image can copy its service plus the `shared/` libraries it needs.
 
-All components start as **stubs**, so a campaign runs end to end without Vertex AI. Switch your component to the real implementation in `.env`:
+| Container | Port | Reachable from | Holds credentials for |
+|---|---|---|---|
+| `frontend` | http://localhost:3000 | your browser | none |
+| `coordinator-service` | http://localhost:9000 (`/docs` for OpenAPI) | frontend, scripts | PostgreSQL (read-write) |
+| `agents-service` | `agents-service:9100` (internal) | coordinator only | Vertex AI; PostgreSQL (read-only role) |
+| `harness-service` | `harness-service:9200` (internal) | coordinator only | PostgreSQL (read-write), Kubernetes, GCS |
+| Prometheus (optional) | http://localhost:9090 | harness | |
+| ChromaDB (optional) | `chromadb:8000` (internal) | agents | |
+
+**Stubs.** Each service starts its components as deterministic stubs, so a campaign can run end to end without Vertex AI or real k6 runs. Each service reads `ATLAS_REAL_COMPONENTS` and switches only its own components to the real implementation:
 
 ```bash
-ATLAS_REAL_COMPONENTS=planning,executor
+ATLAS_REAL_COMPONENTS=planning,executor   # agents-service: planning is real; harness-service: executor is real
 ```
 
-To work inside the backend container, as in the course tutorials: `cd src/api-service && sh docker-shell.sh`.
+To work inside a container, as in the course tutorials: `cd src/<service> && sh docker-shell.sh`.
 
 ## 4. Tests
 
 ```bash
-cd src/api-service
-uv run pytest tests/unit                       # fast; no database, Docker or model
-uv run pytest tests/integration                # needs `docker compose up postgres`, and the kind cluster for provisioning and k6 tests
-uv run pytest tests/e2e                        # needs the full stack (stubs)
-uv run pytest -m live                          # real Vertex AI calls; never in CI
-uv run pytest --cov=atlas --cov-report=term-missing
+cd src/<service>
+uv run pytest tests/unit                  # fast; no database, network or model
+uv run pytest tests/integration           # needs `docker compose up postgres`, and kind for harness tests
+uv run pytest -m live                     # agents-service only: real Vertex AI calls; never in CI
+uv run pytest --cov --cov-report=term-missing
+cd ../.. && uv run pytest tests/contracts tests/e2e   # repository-level tests
 ```
 
 | Test type | Where | What it covers | Owner |
 |---|---|---|---|
-| Unit | `tests/unit/<mirrors atlas>/` | Each component against its contract, using fixtures and `FakeLlm` | Each component owner |
-| Contract | `tests/unit/contracts/` | Example JSON for every contract parses; stubs satisfy their Protocols | Saumya |
-| Integration | `tests/integration/` | Repositories and migrations on Postgres; provisioning, readiness, k6 Jobs and cleanup against QuickPizza on kind | DB: Saumya; Kubernetes: Akul and Lareina |
-| End to end | `tests/e2e/` | A stub campaign reaches `FINISHED`; a stopped campaign reaches `CANCELLED` with no Kubernetes objects left | Saumya |
+| Unit | `src/<service>/tests/unit/` | Each component against its contract, using fixtures and `FakeLlm` | Each component owner |
+| Contract | `tests/contracts/` | Example JSON for every contract parses; each internal route accepts and returns its contract | Saumya |
+| Integration | `src/<service>/tests/integration/` | Persistence and migrations on Postgres; provisioning, k6 Jobs and cleanup against QuickPizza on kind; coordinator clients against running services | DB and clients: Saumya; Kubernetes: Akul and Lareina |
+| End to end | `tests/e2e/` | With all four containers on stubs, a campaign reaches `FINISHED`; a stopped campaign reaches `CANCELLED` with no Kubernetes objects left | Saumya |
 
-Coverage targets from the milestones: at least **50 %** of backend code by MS4 and **70 %** by MS5. CI fails below the current target.
+Coverage targets from the milestones: at least **50 %** of backend code by MS4 and **70 %** by MS5, measured per service. CI fails below the current target.
 
 ## 5. Code style
 
@@ -75,7 +81,7 @@ Coverage targets from the milestones: at least **50 %** of backend code by MS4 a
 - Type hints on all public functions; Pydantic models for all data that crosses a component boundary.
 - Prompts are markdown files under `prompts/`, not strings in code.
 - Logs: standard `logging`, one line per event, always including `campaign_id`, `experiment_id` and `run_id` where relevant.
-- Follow the import rules in [code-structure.md](code-structure.md#4-import-rules).
+- Follow the container and import boundaries in [code-structure.md](code-structure.md#4-container-and-import-boundaries): services talk over HTTP, never by importing each other.
 
 ## 6. Git workflow
 
@@ -95,9 +101,9 @@ The PR template asks for: what changed, the contracts touched, how it was tested
 Every PR and every push to `main`:
 
 1. `pre-commit run --all-files` (black, flake8, YAML and JSON checks, private-key detection)
-2. Backend unit and contract tests with coverage
+2. Unit tests with coverage for each service that changed, plus the repository contract tests
 3. Integration tests against a Postgres service container and a kind cluster (created in the CI job)
-4. Docker image builds for `api-service` and `frontend`
+4. Docker image builds for `frontend`, `coordinator-service`, `agents-service` and `harness-service`
 
 Deployment (Pulumi, GKE) is added in MS4.
 
@@ -105,7 +111,7 @@ Deployment (Pulumi, GKE) is added in MS4.
 
 1. LLD written ([lld/TEMPLATE.md](lld/TEMPLATE.md)) and linked from the component's `README.md`.
 2. The real implementation satisfies the interface; the stub still exists for other developers.
-3. Your API endpoints ([api.md](api.md#ownership)) are implemented with tests, and your frontend panels show your component's data.
+3. Your public API routers ([api.md](api.md#ownership)) and your component's internal route ([api.md](api.md#internal-service-apis-draft)) are implemented with tests, and your frontend panels show your component's data.
 4. Unit tests for the main paths and at least one failure path.
 5. The end-to-end stub campaign still passes with your component switched to real.
 6. Reviewed and merged through a PR.

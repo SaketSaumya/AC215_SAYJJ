@@ -1,6 +1,6 @@
 # Contracts
 
-Every component exchanges typed Pydantic models from `atlas/contracts/`. This document is the source of truth for them. It adopts the **names and shapes from the team's design document** and fills in what that document leaves open or marks as TBD. Each addition is marked **(added)**, and the questions it raises are in [open-issues.md](open-issues.md). The scaffolding implements exactly what is written here. Owners refine their own sections in their LLDs, following the change process in section 14.
+Every component exchanges typed Pydantic models from the shared library `shared/contracts/atlas_contracts/`. Between containers, the same models are the JSON request and response bodies of the internal HTTP APIs ([api.md](api.md#internal-service-apis-draft)). This document is the source of truth for them. It adopts the **names and shapes from the team's design document** and fills in what that document leaves open or marks as TBD. Each addition is marked **(added)**, and the questions it raises are in [open-issues.md](open-issues.md). The scaffolding implements exactly what is written here. Owners refine their own sections in their LLDs, following the change process in section 14.
 
 ## Conventions
 
@@ -638,6 +638,8 @@ Events (`contracts/events.py`): `CampaignEvent(seq, campaign_id, ts, type, level
 
 ## 13. Component interfaces
 
+Each interface is implemented by the owner inside its service (`agents-service` or `harness-service`) and exposed through an internal HTTP route. In `coordinator-service`, a typed HTTP client implements the same interface, so the workflow code calls `await planning.plan(context)` whether the planner is a stub, a local test double or the remote service.
+
 ```python
 class RequestUnderstandingAgent(Protocol):
     async def understand(self, request: CampaignRequest) -> RequestUnderstandingResult: ...
@@ -686,4 +688,4 @@ The executor's `submit` gains `target_endpoint`, because the team signature had 
 
 ## 14. Changing a contract
 
-Open a PR that changes `atlas/contracts/` and this document together. CODEOWNERS adds the owners of every producer and consumer. Adding an optional field needs one approval; a breaking change needs every affected owner and updated stubs and fixtures. Stored contracts also need a migration, or confirmation that the JSONB column accepts both shapes.
+Open a PR that changes `shared/contracts/atlas_contracts/` and this document together. Because every service depends on the library, the PR must keep all four services building. CODEOWNERS adds the owners of every producer and consumer. Adding an optional field needs one approval; a breaking change needs every affected owner and updated stubs and fixtures. Stored contracts also need a migration, or confirmation that the JSONB column accepts both shapes.

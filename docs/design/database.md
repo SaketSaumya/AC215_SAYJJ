@@ -1,6 +1,6 @@
 # Database
 
-PostgreSQL is the **evidence store** for structured data: campaign state, operation records, decisions, summaries and artifact references. GCS (a local folder in development) holds larger artifacts: manifest bundles, raw k6 output, logs and reports. Prometheus (optional) holds resource time series, and ChromaDB holds RAG embeddings ([dataflow.md](dataflow.md#5-where-data-lives)). Access goes through SQLAlchemy 2.0 models and repositories in `atlas/db/`; the schema is managed with Alembic.
+PostgreSQL is the **evidence store** for structured data: campaign state, operation records, decisions, summaries and artifact references. GCS (a local folder in development) holds larger artifacts: manifest bundles, raw k6 output, logs and reports. Prometheus (optional) holds resource time series, and ChromaDB holds RAG embeddings ([dataflow.md](dataflow.md#5-where-data-lives)). Access goes through SQLAlchemy 2.0 models and repositories in the shared library `shared/persistence/atlas_persistence/`; the schema is managed with Alembic.
 
 Contract objects are stored whole as JSONB. Fields that are filtered, sorted or plotted are also typed columns ([D15](decisions.md#d15-jsonb-plus-promoted-columns)). Owner: Saumya Saket.
 
@@ -264,9 +264,9 @@ erDiagram
 
 ## 2. Who writes what
 
-The Coordinator owns campaign state. Harness components own their operation state and write it through repositories passed in by the Coordinator ([D12](decisions.md#d12-who-persists-what)). Agents never write.
+The Coordinator owns campaign state and writes it from `coordinator-service`. Harness components own their operation state and write it from `harness-service`. Both use `shared/persistence`, but each table has one writing service ([D12](decisions.md#d12-who-persists-what)). `agents-service` never writes: its tools connect with the read-only role `atlas_agent_ro`.
 
-| Table | API | Coordinator | Harness | Supervisor | ingest |
+| Table | Public API (coordinator-service) | Workflow (coordinator-service) | Harness (harness-service) | Supervisor (placement open) | ingest (optional) |
 |---|---|---|---|---|---|
 | `users`, `user_sessions` | ✔ | | | expire | |
 | `platform_settings` | ✔ kill switch | | | | |
@@ -279,7 +279,7 @@ The Coordinator owns campaign state. Harness components own their operation stat
 | `runs` | | ✔ sub-step | ✔ Policy Validator creates; Executor updates | ✔ cancel, time out | |
 | `deployments` | | ✔ row and proposal (agent output) | ✔ manifest validation (incl. service reservation), Provisioning Worker | ✔ cleanup | |
 | `evidence` | | | ✔ Result Processor | | |
-| `agent_calls` | | ✔ agent callbacks | | | |
+| `agent_calls` | | ✔ usage returned by agents-service | | | |
 | `campaign_events` | ✔ | ✔ | ✔ | ✔ | |
 
 ## 3. Key rules

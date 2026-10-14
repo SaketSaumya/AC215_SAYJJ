@@ -180,7 +180,7 @@ Delivery & uv, Docker, Docker Compose, pre-commit, pytest, GitHub Actions, Pulum
 \end{table}
 
 \subsection{Deployment and CI/CD}
-Docker Compose runs the full system locally. A local kind cluster hosts the per-experiment deployments and k6 jobs during development. In the cloud, the API, Coordinator and dashboard are deployed as containers, and approved experiments run on GKE under resource quotas, with excess work queued. Pulumi provisions and deploys the system, and GitHub Actions builds, lints and tests every pull request.
+Docker Compose runs the full system locally. A local kind cluster hosts the per-experiment deployments and k6 jobs during development. The application runs as four containers: the dashboard, the Coordinator with the public API, the agents service and the harness service, which communicate over internal HTTP using the shared typed contracts. In the cloud they are deployed on GKE, and approved experiments run there under resource quotas, with excess work queued. Pulumi provisions and deploys the system, and GitHub Actions builds, lints and tests every pull request.
 \begin{figure}[H]\centering\resizebox{0.9\linewidth}{!}{\input{figures/fig_cicd}}
 \caption{CI/CD on every pull request, with deployment on merge to main.}\label{fig:cicd}\end{figure}
 
@@ -251,7 +251,7 @@ All members & API endpoints and frontend screens for their own components; sampl
 \toprule \textbf{Item} & \textbf{Estimate} \\ \midrule
 GKE (experiment jobs, load generators, sandboxed targets) & \$40--90 \\
 Gemini model calls and embeddings & \$15--40 \\
-API, Coordinator and dashboard containers & \$5--15 \\
+Application containers (dashboard, Coordinator, agents, harness) & \$5--15 \\
 PostgreSQL & \$0--15 \\
 Storage, Artifact Registry, logging and monitoring & \$5--15 \\ \midrule
 \textbf{Planning range} & \textbf{about \$65--175} \\

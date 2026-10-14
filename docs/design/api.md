@@ -180,6 +180,44 @@ Base path: `/api/v1`.
 | PUT | `/admin/kill-switch` | `{"launches_enabled": false, "reason": "..."}` | `200`; the Supervisor stops all campaigns within seconds |
 | GET | `/admin/campaigns` | `?status=` | `200` all users' campaigns |
 
+## Internal service APIs (draft)
+
+Only the coordinator's public API (above) is reachable from outside. `agents-service` and `harness-service` expose internal APIs that only `coordinator-service` calls, and that the Supervisor calls for cleanup. Request and response bodies are the `shared/contracts` models. These routes are a **draft for the owners to agree** ([open issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)); service-to-service authentication is required before deployment.
+
+**Conventions.**
+- Base path `/internal/v1`.
+- Header `X-Campaign-Id`, plus `Idempotency-Key` on every write.
+- Time limits: 45 s for agent calls, 10 s for harness calls.
+- Long operations (deployments, runs) return `202` with an ID and are polled; repeating the same idempotency key returns the existing operation.
+- Agent calls carry `X-Token-Allowance` and return the model usage (`AgentCallRecord`s) next to the result, so the Coordinator can record it.
+
+**`agents-service`**
+
+| Method | Path | Body → response | Owner |
+|---|---|---|---|
+| POST | `/internal/v1/request-understanding` | `CampaignRequest` → `RequestUnderstandingResult` | Jiaqing (Remi) |
+| POST | `/internal/v1/planning` | `PlanningContext` → `PlanningResult` | Lareina (Jiayu) |
+| POST | `/internal/v1/provisioning` | `ProvisioningContext` → `ProvisioningResult` | Akul |
+| POST | `/internal/v1/analysis` | `AnalysisContext` → `AnalysisResult` | Yuanke |
+| GET | `/healthz`, `/readyz` | | integration owner TBD |
+
+**`harness-service`**
+
+| Method | Path | Body → response | Owner |
+|---|---|---|---|
+| POST | `/internal/v1/request-validation` | `CampaignSpec` (+ owner) → `CampaignValidationResult` | Jiaqing (Remi) |
+| POST | `/internal/v1/policy/decisions` | `PolicyCheckInput` → `PolicyDecision` (idempotent on `experiment_id` + `attempt`) | Yuanke |
+| POST | `/internal/v1/manifests/validate` | `ProvisioningResult` + `ProvisioningContext` → `DeploymentValidationResult` | TBD (issue 3) |
+| POST | `/internal/v1/deployments` | `AuthorizedProvisioning` → `202` `ProvisioningWorkerResult` (idempotent on `deployment_id`) | Akul |
+| GET | `/internal/v1/deployments/{deployment_id}` | → `ProvisioningWorkerResult` (poll until `READY` or `FAILED`) | Akul |
+| DELETE | `/internal/v1/deployments/{deployment_id}` | → `204` (cleanup; succeeds if already gone) | Akul |
+| POST | `/internal/v1/runs` | `AuthorizedPlan` + `target_endpoint` → `202` `ExecutionHandle` (idempotent on `run_id`) | Lareina (Jiayu) |
+| GET | `/internal/v1/runs/{run_id}` | → `ExecutionRecord` (status, and results when finished) | Lareina (Jiayu) |
+| POST | `/internal/v1/runs/{run_id}/cancel` | `{"reason"}` → `CancellationReceipt` | Lareina (Jiayu) |
+| POST | `/internal/v1/evidence` | `ResultProcessingInput` → `ExperimentEvidence` (idempotent on `run_id`) | Yuanke |
+| POST | `/internal/v1/cleanup/orphans` | `{"active_campaign_ids": […]}` → `{"deleted": n}` | Akul |
+| GET | `/healthz`, `/readyz` | | integration owner TBD |
+
 ## Polling contract for the UI
 
 1. On page load: `GET /campaigns/{id}`, then `GET /campaigns/{id}/events?after=0`.

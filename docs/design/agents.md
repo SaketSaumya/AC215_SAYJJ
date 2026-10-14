@@ -1,8 +1,6 @@
 # Agents, Tools and Retrieval
 
-> **Runtime-layout update (2026-10-13):** The team now uses four application containers. See [code-structure.md](code-structure.md) for the actual starter folders and service boundaries. Older `src/api-service` paths, in-process calls and startup commands below are draft material awaiting migration; this scaffold is not runnable yet.
-
-The four reasoning agents (Request Understanding, Experiment Planning, Provisioning, Result Analysis), the shared tool layer and RAG. Agent designs follow the team's design document. The framework is Google ADK with Gemini on Vertex AI ([D3](decisions.md#d3-google-adk-for-agents), [D4](decisions.md#d4-gemini-on-vertex-ai)). The course reference is `dlops-io/llm-agent-google-adk` (Lecture 6).
+The four reasoning agents (Request Understanding, Experiment Planning, Provisioning, Result Analysis), the shared tool layer and optional RAG. All of them run in the **`agents-service`** container ([code-structure.md](code-structure.md)). The coordinator calls each agent through an internal HTTP route ([api.md](api.md#internal-service-apis-draft)). Only this container holds Gemini/Vertex AI credentials; it has no Kubernetes credentials and no database write access. Agent designs follow the team's design document. The framework is Google ADK with Gemini on Vertex AI ([D3](decisions.md#d3-google-adk-for-agents), [D4](decisions.md#d4-gemini-on-vertex-ai)). The course reference is `dlops-io/llm-agent-google-adk` (Lecture 6).
 
 ## 1. Principles
 
@@ -16,16 +14,20 @@ The four reasoning agents (Request Understanding, Experiment Planning, Provision
 ## 2. Agent package layout
 
 ```
-agents/<agent>/
-├── interface.py        # Protocol from contracts.md section 13
-├── stub.py             # deterministic placeholder
-├── agent.py            # ADK agent definitions
-├── service.py          # implements the interface with atlas.agents.runtime
-├── tools.py            # which shared tools this agent may use
-└── prompts/*.md
+src/agents-service/atlas_agents/
+├── api/                    # internal FastAPI routes, one per agent (integration owner TBD)
+├── runtime/                # ADK/Gemini configuration, token-budget callbacks, FakeLlm
+├── tools/                  # read-only tools
+├── rag/                    # optional (Akul)
+└── <agent>/                # request_understanding/, planning/, provisioning/, analysis/
+    ├── agent.py            # ADK agent definitions
+    ├── service.py          # implements the agent's interface (contracts.md section 13) with the runtime
+    ├── stub.py             # deterministic placeholder, selectable per agent
+    ├── tools.py            # which shared tools this agent may use
+    └── prompts/*.md
 ```
 
-The shared runtime (`atlas/agents/runtime.py`) handles the ADK plumbing. It creates a fresh `Runner` with an in-memory session per call, puts `campaign_id` into the session state for tool scoping, validates the output against the contract (one re-ask on failure), and applies the token-budget callbacks.
+The shared runtime (`atlas_agents/runtime/`) handles the ADK plumbing. It creates a fresh `Runner` with an in-memory session per call, puts `campaign_id` into the session state for tool scoping, validates the output against the contract (one re-ask on failure), and applies the token-budget callbacks.
 
 **Translating the team's pseudocode.** The planning pseudocode is written in the style of the OpenAI Agents SDK (`Agent(name, instructions, tools, output_type)`, `Runner.run(...)`, `final_output_as(...)`). ADK has direct equivalents, so the design is unchanged ([open issue 2](open-issues.md#2-agent-framework-adk-vs-openai-agents-sdk)):
 
@@ -45,7 +47,7 @@ The shared runtime (`atlas/agents/runtime.py`) handles the ADK plumbing. It crea
 | Temperature | 0.1 for Request Understanding and Provisioning (extraction and generation), 0.4 for the planner, 0.2 for the critic and analysis |
 | Timeouts | Each model call ≤ 30 s; each agent invocation ≤ 45 s (the planning loop gets 90 s: up to 5 calls) |
 
-**Token budget.** ADK `before_model_callback` reserves estimated input tokens plus the output cap against the campaign's `llm_tokens` budget, and skips the call if the reservation fails. `after_model_callback` records the actual usage in `agent_calls`. The Coordinator supplies both callbacks; this is the only path by which agent code touches the database.
+**Token budget.** The Coordinator reserves a token allowance before each agent call and sends it with the request (`X-Token-Allowance`). Inside `agents-service`, ADK `before_model_callback` checks each model call against the remaining allowance (estimated input plus the output cap) and refuses the call if it would exceed it. `after_model_callback` adds the actual usage to a per-request tally. Every agent response returns that tally as `AgentCallRecord`s; the Coordinator writes them to `agent_calls` and commits the tokens used. `agents-service` never writes to the database.
 
 ## 4. The four agents
 
@@ -124,7 +126,7 @@ Coordinator provides AnalysisContext (campaign_id, campaign_spec, latest_evidenc
 
 Hypotheses are never treated as confirmed causes. Further tools (comparison, runbooks) are TBD in Yuanke's LLD; `retrieve_knowledge` and `compare_experiments` are available.
 
-## 5. Shared tool layer (`atlas/tools/`)
+## 5. Shared tool layer (`atlas_agents/tools/`)
 
 The team design names four tool groups. All tools are read-only and side-effect-free, and are registered as ADK `FunctionTool`s. They read `campaign_id` from the ADK tool context, never from model arguments.
 
@@ -143,7 +145,7 @@ The team diagram lists "Cloud APIs, Terraform, Kubernetes" under infrastructure 
 
 ## 6. Retrieval (RAG, optional)
 
-Owner: Akul. **Optional for now** ([D13](decisions.md#d13-rag-optional-for-now)): off by default (`RAG_ENABLED=false`), and agents must work without it. When it is off, `retrieve_knowledge` is not registered and the ChromaDB container is not started. Code: `atlas/rag/`; ingestion command `docker-entrypoint.sh ingest <path>`; corpus in `corpus/`.
+Owner: Akul. **Optional for now** ([D13](decisions.md#d13-rag-optional-for-now)): off by default (`RAG_ENABLED=false`), and agents must work without it. When it is off, `retrieve_knowledge` is not registered and the ChromaDB container is not started. Code: `src/agents-service/atlas_agents/rag/`; ingestion command `docker-entrypoint.sh ingest <path>`; corpus in `corpus/`.
 
 ```mermaid
 flowchart LR

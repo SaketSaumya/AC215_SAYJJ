@@ -1,10 +1,16 @@
 # Coordinator and Supervisor
 
-> **Runtime-layout update (2026-10-13):** The team now uses four application containers. See [code-structure.md](code-structure.md) for the actual starter folders and service boundaries. Older `src/api-service` paths, in-process calls and startup commands below are draft material awaiting migration; this scaffold is not runnable yet.
+The Coordinator is a deterministic, stateful workflow orchestrator. It owns the campaign lifecycle and every transition. It builds the context for each component, starts the two parallel branches of each round and waits for both, persists campaign state, and evaluates stop or continue. In the [workflow diagram](workflow.md), every "ATLAS Coordinator" box is an activity of this one component. The Supervisor is independent of the workflow and can always stop work and clean up; where it runs is still open ([open issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)). Rationale: [D5](decisions.md#d5-coordinator-as-a-postgres-backed-state-machine), [D6](decisions.md#d6-independent-supervisor-and-layered-kill-switch), [D19](decisions.md#d19-parallel-planning-and-provisioning).
 
-The Coordinator is a deterministic, stateful workflow orchestrator. It owns the campaign lifecycle and every transition. It builds the context for each component, starts the two parallel branches of each round and waits for both, persists campaign state, and evaluates stop or continue. In the [workflow diagram](workflow.md), every "ATLAS Coordinator" box is an activity of this one component. The Supervisor is a separate process that can always stop work and clean up. Rationale: [D5](decisions.md#d5-coordinator-as-a-postgres-backed-state-machine), [D6](decisions.md#d6-independent-supervisor-and-layered-kill-switch), [D19](decisions.md#d19-parallel-planning-and-provisioning).
+Owner: Saumya Saket. Container: `coordinator-service` ([code-structure.md](code-structure.md)).
 
-Owner: Saumya Saket. Code: `atlas/coordinator/`.
+| Part | Folder | Notes |
+|---|---|---|
+| Public API | `src/coordinator-service/atlas_coordinator/api/` | FastAPI; router files per owner ([api.md](api.md#ownership)). Request handlers only record intent and read results; they never run campaign steps |
+| Workflow runtime | `src/coordinator-service/atlas_coordinator/workflow/` | Background loop in the same container: phases, parallel join, stop rules, final report |
+| Service clients | `src/coordinator-service/atlas_coordinator/clients/` | Typed HTTP clients for `agents-service` and `harness-service`; request and response bodies are the `shared/contracts` models |
+
+Every arrow to an agent or harness component below is an internal HTTP call from these clients ([api.md §internal](api.md#internal-service-apis-draft)). Each call carries the campaign ID and an idempotency key (`run_id`, `deployment_id` or `(experiment_id, attempt)`), so retries after a timeout are safe.
 
 ## 1. Inputs and outputs
 
@@ -108,7 +114,7 @@ One step = one handler call for the current phase, then one commit.
 ## 4. The step loop
 
 ```python
-# atlas/coordinator/loop.py (simplified)
+# src/coordinator-service/atlas_coordinator/workflow/loop.py (simplified)
 async def run_forever(worker_id: str):
     while not shutting_down:
         campaign = claim_next(worker_id)                      # one short transaction
@@ -134,6 +140,8 @@ async def run_forever(worker_id: str):
 # PREPARING advances both branches in one step
 async def prepare(campaign):
     round = campaign.round
+    # each branch makes HTTP calls: branch A to agents-service (planning) then harness-service
+    # (policy); branch B to agents-service (provisioning) then harness-service (validate, deploy)
     await asyncio.gather(advance_branch_a(round), advance_branch_b(round))
     if round.planning == "AUTHORIZED" and round.provisioning == "READY":
         return StepOutcome.to(EXECUTING)
@@ -147,13 +155,13 @@ A Coordinator claims a campaign with `UPDATE … WHERE id = (SELECT … FOR UPDA
 | One process per campaign | Lease plus `SKIP LOCKED`; the commit checks `row_version` |
 | Survives a crash | All state, including `RoundState`, is in Postgres; an expired lease lets another Coordinator resume both branches |
 | Safe to repeat | `decide` is idempotent on `(experiment_id, attempt)`, and manifest validation on `deployment_id`; object names derive from `deployment_id` and `run_id`; `submit` uses `idempotency_key = run_id`; `process` is keyed on `run_id`; `cleanup` succeeds when objects are gone |
-| Never blocks | Readiness, deferral and runs are polled via `next_run_at`; agent calls time out before the lease |
-| Scales out | More `coordinator` replicas share work |
+| Never blocks | Deployments and runs are submitted to `harness-service` and polled via `next_run_at`; HTTP calls to agents and harness time out before the lease |
+| Scales out | More `coordinator-service` replicas share work; `agents-service` and `harness-service` scale separately |
 | Audit trail | Each transition appends `campaign_events`; every contract is stored |
 
 ## 5. Supervisor
 
-A single `supervisor` process runs these checks every 2 seconds:
+**Placement is open** ([open issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)). It must keep working when the coordinator workflow is unavailable, without silently adding a fifth application container. Cancelling runs and deleting deployments are `harness-service` operations, because only the harness holds Kubernetes credentials. Its checks, every 2 seconds:
 
 | Check | Action |
 |---|---|

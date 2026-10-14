@@ -15,7 +15,7 @@ The team design generates Kubernetes `Deployment` and `Service` manifests and ru
 ```mermaid
 flowchart LR
     subgraph platform["Platform (docker compose locally, GKE in the cloud)"]
-        CO["coordinator / supervisor<br/>Kubernetes client"]
+        CO["harness-service<br/>Kubernetes client (only it holds credentials)"]
         PM[("prometheus<br/>optional")]
     end
     subgraph ns["Namespace atlas-c-&lt;campaign&gt; (ResourceQuota, NetworkPolicy)"]
@@ -33,7 +33,7 @@ flowchart LR
 | Namespace | One per campaign, `atlas-c-<first 8 hex of campaign_id>`, created by the Coordinator with a `ResourceQuota` (the campaign's maximum service plus generator resources) and a `NetworkPolicy` (only k6 Jobs in the namespace may reach the Service; no egress except DNS) |
 | Names | `svc-<deployment8>` for the Deployment and Service (from `deployment_id`), `k6-<run8>` for the Job (from `run_id`). Re-applying finds the same objects |
 | Labels | `atlas.io/campaign`, `atlas.io/experiment`, `atlas.io/run`, `atlas.io/role` (`target`, `loadgen`), `atlas.io/owner`. The Supervisor finds orphans by these labels |
-| Credentials | The Kubernetes credentials belong to the Provisioning Worker's and Executor's runtime (a scoped service account); agents never see them |
+| Credentials | Only `harness-service` holds Kubernetes credentials (a scoped service account). The Coordinator and the Supervisor deploy, cancel and clean up through the harness API; agents never see the cluster |
 
 ## 2. Provisioning: branch B (steps 7 to 8)
 

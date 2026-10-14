@@ -1,0 +1,1 @@
+"""One container for all four reasoning agents, using Google ADK and Gemini on Vertex AI. Internal API invoked only by the coordinator. No Kubernetes writes or campaign-state writes. Implementation pending."""

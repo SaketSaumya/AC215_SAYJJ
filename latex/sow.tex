@@ -1,62 +1,230 @@
-\documentclass[10.5pt]{article}
+\documentclass[11pt]{article}
 \input{preamble}
 \input{meta}
-\geometry{margin=0.85in}
-\hypersetup{pdftitle={\projtitle: Statement of Work},pdfauthor={Team SAYJJ}}
-\setlength{\parskip}{0.3em}
+\renewcommand{\doclabel}{AC215 MS1}
+\hypersetup{pdftitle={\projtitle\ -- MS1},pdfauthor={Team SAYJJ}}
+
 \begin{document}
 \begin{center}
-{\Large\bfseries\color{atlasblue}\projtitle}\\[1mm]
-{\normalsize Milestone 1: Statement of Work}\\[2mm]
-\teamblock\\[1mm]
+{\sffamily\fontsize{17.5}{20}\selectfont\bfseries\color{atlasblue}\projtitlebreak}\\[4pt]
+{\sffamily\small\bfseries Milestone 1: Statement of Work \quad | \quad Team SAYJJ}\\[4pt]
+\teamblock\\[3pt]
 {\small AC215, Harvard University, Fall 2026}
 \end{center}
+\vspace{-5pt}
 
 \section*{Background and Motivation}
-Experimentation is the core loop of ML application work, and every experiment costs compute and time. A typical team, including every team in this course, must choose a good model configuration and then show that the deployed API meets a latency target under load, on a fixed cloud budget. Today these are separate chores: experiment trackers such as ClearML, Aim and W\&B log results, Optuna searches inside a search space the user must define by hand, and load-testing tools such as k6 and Locust run whatever load levels the user picks.
+Experimentation is essential: in software systems, it characterizes
+service capacity and reveals performance bottlenecks. However,
+each trial incurs significant computational costs and takes time.
+Therefore, budget-constrained teams need to obtain reliable results
+with as few trials as possible.
 
-Recent research lets language models drive hyperparameter search (AgentHPO, MLCopilot, LLAMBO) and configuration sampling (LLM4Perf), and reinforcement learning has been used to find breaking points. These methods either put the LLM in charge of numeric decisions or need many runs per system. We propose a cleaner split: models trained across many prior experiments propose the next configuration or load level, while a language model reads the user's documentation to specify the experiment, explains each decision from measured data, and is checked against that data. As a team, our preparation for this project spans the AC215 course tutorials on RAG, agentic LLM workflows and Vertex AI training, together with the hyperparameter-optimization and load-testing literature surveyed above (HPO-B, AgentHPO, MLCopilot, LLAMBO, LLM4Perf), which directly motivates the division of labor between the trained surrogate and the LLM.
+\smallskip
+While general-purpose coding agents automate scripting, testing,
+and result interpretation, their numerical recommendations still
+require empirical validation and explicit constraint checks.
+Additionally, efficient experimentation requires budget-aware
+trial selection informed by prior measurements and clear stopping
+criteria. These requirements motivate an integrated approach to
+planning, adaptive search, and controlled execution.
+
+\smallskip
+We propose \atlas{}, an agentic AI platform for budget-constrained
+experimentation. Users can either directly specify the configurations
+and workloads they want to test or ask an LLM-powered coordinator
+agent to help design and adapt experiments based on their code,
+documentation, and performance goals. A rule-enforced harness
+validates experiment plans and measurements, enforces load caps,
+provides a kill switch, and manages isolated, parallel execution
+in sandboxes. We apply \atlas{} to performance experimentation
+on small applications. Given runnable code, performance targets,
+and a budget, \atlas{} adaptively runs load tests to estimate
+SLO-limited capacity and identify potential bottlenecks.
+We assess its accuracy and trial efficiency against baseline
+search methods.
 
 \section*{Problem Statement}
-ML application teams on small cloud budgets need to choose model configurations and verify serving capacity with as few experiments as possible. We build and deploy \atlas{}, an agentic platform whose trained models propose the next configuration or load level, with an LLM that grounds specifications in the user's documents and whose explanations are verified against logged measurements. We evaluate it against classical and LLM-only baselines.
+\atlas{} addresses the need for a systematic experimentation approach that enables budget-constrained teams to identify effective solutions with fewer trials and lower computational cost.
 
 \section*{Data Sources}
-\begin{itemize}
-\item \textbf{HPO-B v3:} 16 search spaces, 101 datasets and about 6.35M hyperparameter evaluations from OpenML, with meta-train/validation/test splits and fixed seeds (JSON, MIT-licensed repository). It suits the ML workload because it is cross-task configuration-to-performance data. \emph{Challenges and plan:} unnamed columns (recover names from the paper and OpenML metadata); differing metric scales (per-task normalization); sparse evaluations (benchmark protocol and the provided surrogates).
-\item \textbf{Alibaba cluster-trace-microservices v2022:} runtime metrics for about 20K production microservices; the call-rate and response-time table gives (normalized load, response time) at 60-second resolution. It serves as pretraining data for latency-versus-load curves. \emph{Challenges and plan:} load values are normalized and the response-time statistic must be confirmed (learn curve shape in relative-load space and validate on controlled load tests of our own services); large volume (use 2--6 hours, versioned with DVC on GCS).
-\item \textbf{Documents:} public algorithm and web-framework documentation plus user uploads, for RAG grounding.
-\item \textbf{Ground truth for validation:} small containerized target services with injected, known bottlenecks, measured by dense load sweeps.
+ATLAS does not rely on a fixed pre-existing dataset. Its primary data is generated incrementally as experiments are executed on user-provided or sample services.
+It addresses two minimum components: heterogeneous data (time series, logs, configurations, and documentation aligned per experiment) and scalability (parallel, isolated experiments for many users on GKE).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{
+    @{}
+    >{\raggedright\arraybackslash\bfseries}p{2.1cm}
+    >{\hsize=1.2\hsize\linewidth=\hsize\raggedright\arraybackslash}X
+    >{\hsize=0.8\hsize\linewidth=\hsize\raggedright\arraybackslash}X
+    @{}
+}
+\toprule
+Data Source & \textbf{Dataset \& Project Relevance} & \textbf{Quality \& Mitigation} \\
+\midrule
+Generated Experiment Data
+& \textbf{Data:} Measurements generated from controlled load tests, including workload, latency, errors, resource usage, logs, and experiment configurations.
+  \newline
+  \textbf{Use:} Build an accumulating experiment history for capacity estimation, experiment comparison, and agent-assisted analysis.
+& \textbf{Issues:} Measurements may be noisy or affected by transient conditions and resource contention.
+  \newline
+  \textbf{Plan:} Use isolated environments, repeated measurements when needed, and basic validity checks. \\
+\midrule
+Service \& Documentation Context
+& \textbf{Data:} User-provided service information, experiment requirements, and relevant public or uploaded documentation.
+  \newline
+  \textbf{Use:} Define experiments and provide context for the agent to plan tests and interpret results.
+& \textbf{Issues:} Inputs may be incomplete, inconsistent, or outdated.
+  \newline
+  \textbf{Plan:} Validate structured inputs and ground agent reasoning in retrieved documentation and measured results. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{Scope and Objectives}
+\begin{itemize}[leftmargin=*, nosep]
+    \item \textbf{Scope:} Agent-guided performance experimentation
+    on small HTTP applications to estimate SLO-limited capacity
+    and investigate potential bottlenecks.
+    \item \textbf{Objectives:}
+    \begin{enumerate}[leftmargin=*, nosep]
+        \item Enable the agent to translate user prompts into
+        executable experiment plans.
+        \item Develop an agent that plans and executes tests, evaluates results,
+        and adapts trials through budget-aware search until stopping criteria
+        are met, aiming to estimate capacity with fewer trials than baselines
+        at comparable accuracy.
+        \item Constrain agent actions through a rule-enforced harness that
+        validates experiment plans and coordinates parallel execution in
+        isolated containers.
+        \item Generate evidence-backed bottleneck explanations.
+        \item Display experiment progress and results in a UI dashboard.
+    \end{enumerate}
+    \item \textbf{Success:} Given a runnable service and a goal, users obtain reliable capacity
+    estimates and evidence-backed bottleneck hypotheses with fewer
+    trials than baselines.
+    \item \textbf{Boundaries:} Tests are limited to approved HTTP services under resource, load,
+    and time caps. Public targets, autonomous code edits, and
+    unrestricted cloud provisioning are excluded.
 \end{itemize}
 
-\section*{Scope and Preliminary Design}
-\textbf{Objectives.} (1) An ML surrogate that beats random search and Optuna TPE at small trial budgets on held-out tasks. (2) A curve model that locates SLO-limited capacity with fewer load-test runs than fixed ramps, bisection and untrained regression. (3) Citation-verified LLM specifications and explanations. (4) A deployed multi-user web app with a dashboard. (5) Automated, gated retraining.
+\section*{Preliminary Design}
+{\centering\maybeimage{figures/ATLAS_Architecture.jpeg}{\linewidth}\par}
+\vspace{1pt}
+{\centering\fontsize{9.3}{11}\selectfont\textbf{Figure 1.} System Architecture\par}
 
-\textbf{Boundaries.} ML configuration experiments and HTTP service load experiments only; ML trials execute the user's own uploaded or git-fetched training code inside a resource- and time-capped sandbox, not a coding agent that writes or edits it; load only against sandbox targets or verified, user-owned endpoints with hard caps.
+\textbf{User Workflow: }
+Users submit a service and experiment goals via natural language,
+YAML/JSON, or forms, then review and approve a structured plan.
+The agent iterates within approved limits while users monitor
+results on the dashboard. Changes beyond those limits require
+renewed approval.
 
-\textbf{Models we will understand and explain.} Gradient-boosted trees, deep ensembles, Gaussian-process surrogates and acquisition functions, neural-process-style curve completion, queueing-shaped latency curves, embedding-based retrieval, and schema-constrained function calling.
+\smallskip
+\textbf{System Architecture.}
+\begin{itemize}[leftmargin=*, nosep]
+    \item \textbf{Interface and validation agent:}
+    A web interface accepts service code or images, experiment
+    goals, and budgets. A validation agent checks service
+    readiness and permitted endpoints before testing.
+    \item \textbf{Coordinator agent:}
+    Uses retrieved documentation and measured results to plan
+    experiments, select subsequent trials through a search
+    policy, and explain potential bottlenecks.
+    \item \textbf{Experiment harness:}
+    Enforces human-defined rules independently of the agent:
+    validates authorization, approval, and workload feasibility;
+    manages shared resource and model-call budgets;
+    and controls parallel execution, runtime limits, retries,
+    stopping, and cleanup. Incomplete or generator-limited
+    measurements are flagged as inconclusive.
+    \item \textbf{Execution and results:}
+    Parallel workers run load tests against approved services.
+    Metrics and logs are stored for agent feedback and
+    dashboard visualization.
+\end{itemize}
 
-\textbf{Design.} A React/Next.js UI; a FastAPI service with an orchestrator state machine; ChromaDB RAG; Gemini on Vertex AI; a Postgres trial store; a surrogate service; runner workers, including a sandboxed runner that fetches or accepts the user's own training code; Vertex AI training, Pipelines and Experiments; Pulumi and GitHub Actions to GKE. Models are small and CPU-trainable, and we keep cloud spend low with scale-to-zero services and a short GKE window for the final demo.
+\smallskip
+\textbf{Implementation.}
+Next.js and FastAPI provide the interface and orchestration;
+Postgres stores plans and run metadata, and GCS stores artifacts.
+Gemini uses typed tools~\cite{gemini} and ChromaDB retrieval.
+Docker supports local development; GKE runs approved container
+jobs under quotas~\cite{runtime}, with excess work queued.
+Measured metrics populate the dashboard directly.
 
-\begin{figure}[H]\centering\resizebox{0.85\linewidth}{!}{\input{figures/fig_arch}}
-\caption{Preliminary architecture.}\end{figure}
+\section*{Application Mock Design}
+{\centering\maybeimage{figures/ui/new-test.jpg}{0.68\linewidth}\par}
+\vspace{1pt}
+{\fontsize{9.3}{11}\selectfont\textbf{Figure 2.} ATLAS new experiment interface.}
 
-\textbf{Complexity components.} Large and heterogeneous data; scalability (concurrent experiments, autoscaled load-generator workers); models that are challenging to train (two meta-learned surrogates).
+\vspace{2pt}
+{\centering\maybeimage{figures/ui/new-test-describe.jpg}{0.68\linewidth}\par}
+\vspace{1pt}
+{\fontsize{9.3}{11}\selectfont\textbf{Figure 3.} ATLAS experiment description interface.}
 
-\textbf{Wireframe.} Systems-experiment view: documents and verified target with SLO (left); advisor chat with citations, latency-versus-load chart and guardrail caps with a kill switch (center).
-\begin{figure}[H]\centering\resizebox{0.7\linewidth}{!}{\input{figures/fig_wire}}\end{figure}
+\vspace{4pt}
+{\centering\maybeimage{figures/ui/results.jpg}{0.68\linewidth}\par}
+\vspace{1pt}
+{\fontsize{9.3}{11}\selectfont\textbf{Figure 4.} ATLAS experiment results interface.}
 
-\textbf{Showcase demonstration.} An interactive session where visitors run \atlas{}'s recommendations against baseline methods from their own devices and compare results live.
+\section*{Learning Emphasis}
+Guided by course tutorials and adaptive experimentation research,
+we focus on heterogeneous data, RAG, tool-calling agents, budget-aware search,
+concurrency, and reproducible deployment.
 
-\textbf{Limitations and risks.} Prior-art overlap; normalized load data in the pretraining trace; benchmark-oracle evaluation on the ML side; two workloads in one semester; the ten-day window between Milestones 4 and 5. Mitigations are decision gates, a shared core between workloads, and a defined cut order (full proposal).
+\section*{Limitations \& Risks}
+Risks include rule gaps, misleading docs, crashes, and resource
+interference. Mitigations include execution limits,
+reservation reconciliation, and isolated-run validation.
+Quotas do not cap total cloud costs. Start with one target and
+serial execution before expanding.
 
-\section*{Milestones (tentative)}
-\begin{tabular}{@{}p{4.2cm}p{12cm}@{}}
-09/29 & Statement of Work \\
-Oct wk 1--3 $\rightarrow$ 10/20 & MS2: data pipelines, RAG, baselines, sample targets, containerized app skeleton \\
-Oct 21 -- Nov 11 $\rightarrow$ 11/12 & MS3: Vertex AI training, API on Cloud Run, guardrails, first evaluation \\
-Nov 13--30 $\rightarrow$ 12/01 & MS4: full UI, CI, tests, documentation \\
-Dec 2--10 $\rightarrow$ 12/11 & MS5: GKE, gated retraining, video and blog; showcase 12/10 \\
-\end{tabular}
+\section*{Fun Factor}
+We turn performance testing into a detective game: the agent
+designs experiments, follows clues in metrics and logs, and
+investigates what slows an application down. Users watch the
+investigation unfold without manually managing every test.
 
-\smallskip\noindent\textbf{References.} See the full proposal: HPO-B (Arango et al., 2021); AgentHPO; MLCopilot; LLAMBO; LLM4Perf (ICSE 2026); Alibaba cluster-trace-microservices v2022; AC215 course tutorials.
+\section*{Milestones (Tentative)}
+{\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+Oct 20 & \textbf{MS2} &
+Corpus/cases, one target, input schema, serial execution,
+telemetry, and runtime controls. \\
+\addlinespace[3pt]
+Nov 12 & \textbf{MS3} &
+Agent tools and RAG, adaptive search, baseline comparison,
+and parallel execution. \\
+\addlinespace[3pt]
+Dec 1 & \textbf{MS4} &
+Dashboard, GKE/Pulumi deployment, CI, and robustness
+and concurrency tests. \\
+\addlinespace[3pt]
+Dec 11 & \textbf{MS5} &
+Final validation, documentation, demo, video/blog,
+and showcase materials. \\
+\end{tabularx}}
+
+\vspace{-4pt}
+\renewcommand{\refname}{Selected References and Research Basis}
+\begingroup
+\fontsize{8.3}{9.6}\selectfont
+\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}\fontsize{8.3}{9.6}\selectfont
+\bibitem{k6} Grafana. \href{https://grafana.com/docs/k6/latest/using-k6/thresholds/}{\emph{k6 thresholds}}; \href{https://grafana.com/docs/k6/latest/set-up/set-up-distributed-k6/usage/configure-testrun-crd/}{\emph{distributed TestRun configuration}}.
+\bibitem{claude} Anthropic. \href{https://code.claude.com/docs/en/security}{\emph{Claude Code security: permissions and sandboxing}}.
+\bibitem{owasp} OWASP. \href{https://genai.owasp.org/llmrisk/llm062025-excessive-agency/}{\emph{LLM06:2025 -- Excessive Agency}}.
+\bibitem{quickpizza} Grafana. \href{https://github.com/grafana/quickpizza}{\emph{QuickPizza}: public demo application, OpenAPI specification, and k6 examples}.
+\bibitem{runtime} Kubernetes: \href{https://kubernetes.io/docs/concepts/policy/resource-quotas/}{\emph{Resource Quotas}} and \href{https://kubernetes.io/docs/concepts/workloads/controllers/job/}{\emph{Jobs}}. Docker: \href{https://docs.docker.com/engine/containers/resource_constraints/}{\emph{Resource constraints}}.
+\bibitem{gemini} Google Cloud. \href{https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/function-calling}{\emph{Function calling}}; \href{https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/get-token-count}{\emph{Count Tokens API}}.
+\end{thebibliography}
+\endgroup
 \end{document}

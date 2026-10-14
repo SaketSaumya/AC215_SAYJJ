@@ -1,0 +1,1 @@
+"""One container for Request Validator, Policy Validator, Provisioning Worker, Experiment Executor and Result Processor. Internal API invoked by the coordinator. Owns Kubernetes operations and operation-state persistence. Implementation pending."""

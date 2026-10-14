@@ -1,47 +1,70 @@
 \PassOptionsToPackage{hyphens}{url}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage[margin=1in]{geometry}
-\usepackage{microtype}
-\usepackage{booktabs,tabularx,array,longtable}
-\usepackage{enumitem}
-\usepackage{xcolor}
-\usepackage{amssymb}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[letterpaper,margin=0.70in]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,booktabs,tabularx,array,longtable}
+\usepackage[nobottomtitles*]{titlesec}
+\usepackage{enumitem,caption,fancyhdr}
+\usepackage{float,amssymb}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
-\usepackage{titlesec}
-\usepackage{float}
-\usepackage[hidelinks]{hyperref}
-\usepackage{fancyhdr}
+\usepackage{hyperref}
 
-\definecolor{atlasblue}{HTML}{1F4E79}
-\definecolor{atlasgray}{HTML}{555555}
-\definecolor{boxblue}{HTML}{DCE9F5}
-\definecolor{boxgreen}{HTML}{DDEEDD}
-\definecolor{boxorange}{HTML}{FBE7CF}
-\definecolor{boxgray}{HTML}{EEEEEE}
+\definecolor{atlasblue}{HTML}{153C55}
+\definecolor{atlasink}{HTML}{202E39}
+\definecolor{atlasmuted}{HTML}{536878}
+\definecolor{atlasline}{HTML}{C6D4DF}
+\definecolor{atlaslight}{HTML}{EEF5FA}
+\definecolor{atlasteal}{HTML}{187E79}
+\definecolor{atlasgreen}{HTML}{ECF6F2}
+\definecolor{atlasamber}{HTML}{976022}
+\definecolor{atlasgold}{HTML}{FFF4DF}
+\definecolor{atlaspurple}{HTML}{F2EFFA}
 
-\titleformat{\section}{\large\bfseries\color{atlasblue}}{\thesection}{0.6em}{}
-\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
-\titlespacing*{\section}{0pt}{1.4ex}{0.8ex}
-\titlespacing*{\subsection}{0pt}{1.1ex}{0.5ex}
-\setlist{nosep,leftmargin=1.4em}
-\renewcommand{\arraystretch}{1.15}
-\setlength{\parskip}{0.4em}
+\hypersetup{colorlinks=true,urlcolor=atlasblue,linkcolor=atlasblue,citecolor=atlasblue}
 \setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\titleformat{\section}{\sffamily\fontsize{11.7}{13.3}\selectfont\bfseries\color{atlasblue}}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\titleformat{\subsection}{\sffamily\normalsize\bfseries\color{atlasink}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{4pt}{1pt}
+\setlist[itemize]{leftmargin=12pt,topsep=2pt,itemsep=2pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=14pt,topsep=2pt,itemsep=2pt,parsep=0pt}
+\captionsetup{font={small},labelfont=bf,skip=3pt,justification=raggedright,singlelinecheck=false}
 
-\newcommand{\btn}[1]{{[}#1{]}}
+\newcommand{\doclabel}{AC215}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\fancyfoot[L]{\sffamily\scriptsize\color{atlasmuted}ATLAS \enspace / \enspace Systems experimentation \enspace / \enspace \doclabel}
+\fancyfoot[R]{\sffamily\scriptsize\color{atlasmuted}\thepage}
+\setlength{\footskip}{22pt}
+\AtBeginDocument{\fontsize{10.5}{12.5}\selectfont\color{atlasink}}
+\emergencystretch=1.3em
+
+\newcommand{\smalltable}{\fontsize{9.3}{11.0}\selectfont}
+\newcommand{\key}[1]{\textbf{\color{atlasblue}#1}}
 \newcommand{\atlas}{\textsc{Atlas}}
-\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 \newcommand{\svc}[1]{\texttt{\small #1}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 
-% TikZ styles shared by all figures
+% Includes an image if present, otherwise a labeled placeholder so the document still builds.
+\newcommand{\maybeimage}[2]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+    \fcolorbox{atlasline}{atlaslight}{\parbox[c][0.22\textheight][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{\centering\sffamily\small\color{atlasmuted}Image not yet added:\\\texttt{\detokenize{#1}}}}}}
+
 \tikzset{
   >={Stealth[length=2mm]},
-  node/.style={draw,rounded corners=2pt,align=center,font=\footnotesize,inner sep=3pt,minimum height=7mm,fill=boxblue},
-  store/.style={node,fill=boxgreen},
-  ext/.style={node,fill=boxorange},
-  plain/.style={node,fill=boxgray},
-  grp/.style={draw,dashed,rounded corners=4pt,inner sep=6pt,gray},
-  lbl/.style={font=\scriptsize,midway,fill=white,inner sep=1pt},
+  node/.style={draw=atlasblue!60,rounded corners=2pt,align=center,font=\footnotesize\sffamily,inner sep=3pt,minimum height=7mm,fill=atlaslight},
+  agent/.style={node,fill=atlaspurple},
+  harness/.style={node,fill=atlasgreen},
+  store/.style={node,fill=atlasgold},
+  ext/.style={node,fill=white},
+  grp/.style={draw=atlasmuted,dashed,rounded corners=4pt,inner sep=6pt},
+  lbl/.style={font=\scriptsize\sffamily,midway,fill=white,inner sep=1pt},
 }

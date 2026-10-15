@@ -192,3 +192,20 @@ def test_at_least_one_campaign():
     r = RequestValidator().validate("r1", "u1", [], 5)
     assert r.status is ValidationStatus.BLOCKED
     assert codes(r) == {IssueCode.MISSING_FIELD}
+
+
+def test_target_rps_above_the_platform_limit_is_reported_on_target_rps():
+    # max_rps equal to target_rps is what the agent's default produces: report it once, on target_rps.
+    spec = make_spec(objective={"type": "performance_characterization"},
+                     workload={"method": "GET", "path": "/", "target_rps": 100_000})
+    spec["constraints"]["execution"]["max_rps"] = 100_000
+    r = RequestValidator().validate("r1", "u1", [spec], 5)
+    assert [(i.field, i.code) for i in r.issues] == [("specs[0].workload.target_rps", IssueCode.LIMIT_EXCEEDS_PLATFORM)]
+
+
+def test_a_max_rps_the_user_set_above_the_limit_is_still_reported():
+    spec = make_spec(objective={"type": "performance_characterization"},
+                     workload={"method": "GET", "path": "/", "target_rps": 15_000})
+    spec["constraints"]["execution"]["max_rps"] = 20_000
+    r = RequestValidator().validate("r1", "u1", [spec], 5)
+    assert fields(r) == {"specs[0].workload.target_rps", "specs[0].constraints.execution.max_rps"}

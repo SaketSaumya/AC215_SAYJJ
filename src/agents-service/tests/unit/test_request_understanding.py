@@ -284,7 +284,8 @@ def test_invalid_value_is_dropped_and_asked_again():
     r = ask(FakeLLM({"target": {**QUICKPIZZA}, "specs": [bad]}))
     assert r.status is UnderstandingStatus.INCOMPLETE
     assert r.missing_fields == ["specs[0].constraints.execution.max_experiment_duration_sec"]
-    assert "not valid" in r.clarification_questions[0]
+    assert r.clarification_questions == [
+        "That value didn't look right. What should the length of one experiment in seconds be?"]
     assert "constraints" not in r.draft.specs[0]
 
 
@@ -349,7 +350,7 @@ def test_invalid_value_inside_a_dict_field_is_dropped_as_a_whole():
     assert r.status is UnderstandingStatus.INCOMPLETE
     assert r.missing_fields == ["specs[0].workload.headers"]
     assert "headers" not in r.draft.specs[0]["workload"]
-    assert "workload.headers" in r.clarification_questions[0]
+    assert r.clarification_questions == ["That value didn't look right. What should the request headers be?"]
 
 
 def test_fractional_target_rps_is_asked_again_and_not_copied_into_max_rps():
@@ -369,3 +370,40 @@ def test_blank_strings_count_as_missing():
     r = ask(FakeLLM({"target": {"type": "endpoint", "url": ""}, "specs": [blank]}))
     assert r.status is UnderstandingStatus.INCOMPLETE
     assert r.missing_fields == ["target.url", "specs[0].workload.path"]
+
+
+# ----- fixes from the second review -----
+
+def test_invalid_value_question_reuses_the_friendly_question():
+    bad = {**CAPACITY, "workload": {"method": "FETCH", "path": "/"}}
+    r = ask(FakeLLM({"target": QUICKPIZZA, "specs": [bad]}))
+    assert r.missing_fields == ["specs[0].workload.method"]
+    assert r.clarification_questions == [
+        "That value didn't look right. Which request should we send (e.g. GET /api/items)?"]
+
+
+def test_small_format_slips_from_the_llm_are_fixed():
+    image = {"type": "docker_image", "image": "remi/shop:1.0", "port": "8080"}
+    perf = {"objective": {"type": "performance_characterization"},
+            "workload": {"method": "get", "path": "/", "target_rps": "100", "body": "123"}}
+    r = ask(FakeLLM({"target": image, "specs": [perf], "total_budget_usd": "2"}))
+    assert r.status is UnderstandingStatus.RESOLVED
+    spec = r.specs[0]
+    assert (spec.target.port, spec.workload.method.value, spec.workload.target_rps) == (8080, "GET", 100)
+    assert r.total_budget_usd == 2
+    assert spec.workload.body == "123"  # not a number field: left as the user wrote it
+
+
+def test_path_without_a_leading_slash_gets_one():
+    r = ask(FakeLLM({"target": QUICKPIZZA, "specs": [{**CAPACITY, "workload": {"method": "GET", "path": "api/items"}}]}))
+    assert r.specs[0].workload.path == "/api/items"
+
+
+def test_defaults_never_reach_the_draft():
+    # The bad header is only found after defaults were filled in; they must not be saved.
+    bad = {**CAPACITY, "workload": {**CAPACITY["workload"], "headers": {"X-Retry": 3}}}
+    r = ask(FakeLLM({"target": QUICKPIZZA, "specs": [bad]}))
+    assert r.status is UnderstandingStatus.INCOMPLETE
+    assert r.draft.total_budget_usd is None
+    assert "constraints" not in r.draft.specs[0] and "max_error_rate" not in r.draft.specs[0]["slo"]
+    assert FieldSource.DEFAULT not in r.draft.field_sources.values()

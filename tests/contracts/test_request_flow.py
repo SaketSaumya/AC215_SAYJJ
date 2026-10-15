@@ -98,3 +98,13 @@ def test_demo_interactive_mode_stops_cleanly_at_end_of_input(monkeypatch):
 
     monkeypatch.setattr("builtins.input", end_of_input)
     asyncio.run(demo_request.run(RequestUnderstandingAgent(FakeLLM({})), interactive=True))
+
+
+def test_10k_and_100k_rps_points_at_target_rps():
+    # The example from the meeting: the platform cap is 10,000 RPS, so the 100k campaign is blocked
+    # on the value the user gave, not on the max_rps default the agent derived from it.
+    specs = [campaign("performance_characterization", target_rps=10_000),
+             campaign("performance_characterization", target_rps=100_000)]
+    r = understand_then_validate({"target": QUICKPIZZA, "specs": specs})
+    assert r.status is ValidationStatus.BLOCKED
+    assert [(i.field, i.code) for i in r.issues] == [("specs[1].workload.target_rps", IssueCode.LIMIT_EXCEEDS_PLATFORM)]

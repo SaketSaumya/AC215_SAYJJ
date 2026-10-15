@@ -153,8 +153,14 @@ class RequestValidator:
             out.append(_issue("workload.target_rps", IssueCode.CONFLICTING_CONSTRAINTS,
                               f"target_rps {rps} is above your max_rps {e.max_rps}"))
 
+        if rps is not None and rps > lim.max_rps:
+            out.append(_issue("workload.target_rps", IssueCode.LIMIT_EXCEEDS_PLATFORM,
+                              f"target_rps {rps} is above the platform limit of {lim.max_rps} RPS"))
+        # max_rps equal to an over-limit target_rps is the agent's default copying it: already reported above.
+        max_rps_reported = rps is not None and rps > lim.max_rps and e.max_rps == rps
+
         caps = [
-            ("constraints.execution.max_rps", e.max_rps, lim.max_rps),
+            ("constraints.execution.max_rps", e.max_rps, None if max_rps_reported else lim.max_rps),
             ("constraints.execution.max_concurrency", e.max_concurrency, lim.max_concurrency),
             ("constraints.execution.max_experiment_duration_sec", e.max_experiment_duration_sec,
              lim.max_experiment_duration_sec),
@@ -162,7 +168,7 @@ class RequestValidator:
             ("constraints.budget.max_experiments", b.max_experiments, lim.max_experiments),
         ]
         for path, value, cap in caps:
-            if value > cap:
+            if cap is not None and value > cap:
                 out.append(_issue(path, IssueCode.LIMIT_EXCEEDS_PLATFORM,
                                   f"{value} is above the platform limit of {cap}"))
         return out

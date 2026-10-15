@@ -10,7 +10,7 @@ State is handled as flat leaves keyed by path, e.g. "target.port",
 
 import math
 import re
-from typing import Any
+from typing import Any, get_args
 
 from pydantic import BaseModel, ValidationError
 
@@ -53,7 +53,25 @@ QUESTIONS = {
     "slo": "What counts as acceptable (e.g. p99 latency under 200 ms, or error rate under 1%)?",
     "workload.target_rps": "How many requests per second should we send?",
 }
-QUESTION_KEY = {"workload.method": "workload", "workload.path": "workload"}  # asked together
+QUESTION_KEY = {  # asked together
+    "workload.method": "workload", "workload.path": "workload",
+    "slo.p95_latency_ms": "slo", "slo.p99_latency_ms": "slo", "slo.max_error_rate": "slo",
+}
+INVALID_PREFIX = "That value didn't look right."
+# Plain names for fields without a question of their own, used when their value is not valid.
+FIELD_NAMES = {
+    "total_budget_usd": "the total budget in USD",
+    "target.health_path": "the health check path",
+    "target.env": "the environment variables",
+    "workload.headers": "the request headers",
+    "workload.body": "the request body",
+    "constraints.budget.max_cost_usd": "this campaign's budget in USD",
+    "constraints.budget.max_experiments": "the number of experiments",
+    "constraints.budget.max_total_runtime_sec": "the total run time in seconds",
+    "constraints.execution.max_rps": "the maximum requests per second",
+    "constraints.execution.max_concurrency": "the maximum number of concurrent requests",
+    "constraints.execution.max_experiment_duration_sec": "the length of one experiment in seconds",
+}
 
 UNSUPPORTED_GIT = "git_repo targets are not supported yet; please give a Docker image or our sample service URL"
 UNSUPPORTED_ROUNDS = "please resubmit a complete request"
@@ -108,6 +126,10 @@ class RequestUnderstandingAgent:
                 sources.pop(path, None)
             missing = invalid
 
+        # Defaults never go into the draft; they are recomputed once everything is known.
+        for path in [p for p, s in sources.items() if s is FieldSource.DEFAULT]:
+            del leaves[path], sources[path]
+
         round_ = draft.round + 1
         if round_ > MAX_CLARIFICATION_ROUNDS:
             return _unsupported(request, UNSUPPORTED_ROUNDS)
@@ -160,7 +182,9 @@ def _questions(missing: list[str], count: int, invalid: list[str]) -> list[str]:
     asked: dict[str, list[int]] = {}
     for path in missing:
         index, field = _split_spec_path(path)
-        key = f"invalid:{field}" if path in invalid else QUESTION_KEY.get(field, field)
+        key = QUESTION_KEY.get(field, field)
+        if path in invalid:
+            key = f"invalid:{key}"
         asked.setdefault(key, [])
         if index is not None and index not in asked[key]:
             asked[key].append(index)
@@ -168,7 +192,10 @@ def _questions(missing: list[str], count: int, invalid: list[str]) -> list[str]:
     out = []
     for key, indexes in asked.items():
         if key.startswith("invalid:"):
-            text = f"The value for {key[len('invalid:'):]} is not valid. Could you give it again?"
+            # Never show internal field names: reuse the field's question, or name it in plain words.
+            field = key[len("invalid:"):]
+            name = FIELD_NAMES.get(field, field.rsplit(".", 1)[-1].replace("_", " "))
+            text = f"{INVALID_PREFIX} {QUESTIONS.get(field, f'What should {name} be?')}"
         else:
             text = QUESTIONS[key]
         if indexes and len(indexes) < count:
@@ -268,9 +295,23 @@ def _schema(model: type[BaseModel]) -> dict[str, Any]:
     return out
 
 
+def _numeric_fields(model: type[BaseModel], prefix: str = "") -> set[str]:
+    """Dotted paths of the int and float fields, e.g. "target.port", "slo.p99_latency_ms"."""
+    out = set()
+    for name, field in model.model_fields.items():
+        ann = field.annotation
+        if isinstance(ann, type) and issubclass(ann, BaseModel):
+            out |= _numeric_fields(ann, f"{prefix}{name}.")
+        elif {int, float} & set(get_args(ann) or (ann,)):
+            out.add(prefix + name)
+    return out
+
+
 TARGET_SCHEMA = _schema(Target)
 SPEC_SCHEMA = {k: v for k, v in _schema(CampaignSpec).items() if k != "target"}
+NUMERIC_FIELDS = _numeric_fields(CampaignSpec) | {"total_budget_usd"}
 _SPEC_PATH = re.compile(r"^specs\[(\d+)\]\.(.+)$")
+_NUMBER = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)$")
 
 
 def _flatten(data: Any, schema: dict[str, Any], prefix: str, out: dict[str, Any]) -> None:
@@ -297,7 +338,25 @@ def _leaves_of(state: Any) -> tuple[dict[str, Any], int]:
         _flatten(spec, SPEC_SCHEMA, f"specs[{i}].", out)
     if state.get("total_budget_usd") is not None:
         out["total_budget_usd"] = state["total_budget_usd"]
+    _normalize(out)
     return out, len(specs)
+
+
+def _normalize(leaves: dict[str, Any]) -> None:
+    """Fix small format slips so the user is not asked again for something they said right:
+    "get" -> "GET", "100" -> 100 in number fields, "api" -> "/api"."""
+    for path, value in leaves.items():
+        if not isinstance(value, str):
+            continue
+        field = _split_spec_path(path)[1]
+        if field == "workload.method":
+            leaves[path] = value.strip().upper()
+        elif field == "workload.path":
+            leaves[path] = value.strip() if value.strip().startswith("/") else "/" + value.strip()
+        elif field in NUMERIC_FIELDS:
+            text = value.strip().replace(",", "").replace("_", "")  # "10,000" -> 10000
+            if _NUMBER.match(text):
+                leaves[path] = int(text) if text.lstrip("+-").isdigit() else float(text)
 
 
 def _draft_leaves(draft: RequestDraft) -> tuple[dict[str, Any], int]:

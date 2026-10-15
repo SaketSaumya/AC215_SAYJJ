@@ -100,10 +100,10 @@ Every result returns to the Coordinator, which handles it as the boxes show: INC
 Inside the agent, one round is:
 
 1. Read the draft from the request (empty in the first round).
-2. If there is text, the LLM reads the draft, the last questions and the new message, and returns the **complete updated state** `{target, specs, total_budget_usd}` with only values the user stated. Then this round's JSON is applied on top.
+2. If there is text, the LLM reads the draft, the last questions and the new message, and returns the **complete updated state** `{target, specs, total_budget_usd}` with only values the user stated. Then this round's JSON is applied on top. Unknown fields, nulls and blank strings are dropped, and small format slips are fixed (`"get"` → `"GET"`, `"100"` → `100` in number fields, `"api"` → `"/api"`), so the user is not asked again for something they said correctly.
 3. Code compares the result with the draft: new or changed values are marked `user`, unchanged ones keep their old source. Values marked `default` are dropped and recomputed.
 4. `git_repo` target → UNSUPPORTED.
-5. Code checks the required fields. Missing → INCOMPLETE with template questions and a new draft (UNSUPPORTED after 3 rounds). Complete → fill defaults, build each `CampaignSpec`, RESOLVED. A value that fails the schema is dropped and asked again.
+5. Code checks the required fields. Missing → INCOMPLETE with template questions and a new draft (UNSUPPORTED after 3 rounds). Complete → fill defaults, build each `CampaignSpec`, RESOLVED. A value that fails the schema is dropped and asked again with the field's own question, prefixed "That value didn't look right."; internal field names are never shown.
 
 The LLM returns the complete state rather than only the changes, so a correction ("make it p95 instead") simply replaces the old value, and campaigns do not have to be matched up by the model.
 
@@ -167,7 +167,7 @@ The validator runs these checks in order and reports every failure, not just the
 |  | Campaign budgets add up to more than `total_budget_usd` | BLOCKED |
 | Scope | `git_repo` target | REJECTED |
 |  | `capacity_estimation` without any SLO; `performance_characterization` without `target_rps` | BLOCKED |
-| Constraint consistency | `max_experiment_duration_sec` exceeds `max_total_runtime_sec`; `target_rps` above `max_rps`; a limit above the platform cap | BLOCKED |
+| Constraint consistency | `max_experiment_duration_sec` exceeds `max_total_runtime_sec`; `target_rps` above `max_rps`; `target_rps` or a limit above the platform cap (reported on `target_rps`, not on a `max_rps` default copied from it) | BLOCKED |
 | Budget feasibility | `max_experiments × max_experiment_duration_sec × $0.001` exceeds the campaign's `max_cost_usd` | BLOCKED |
 | Authorization | Docker image was not uploaded by this user (checked in the database by `user_id`); in MVP1, an endpoint other than our sample service | REJECTED |
 | Reachability | Endpoint health check fails | BLOCKED |

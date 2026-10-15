@@ -31,10 +31,10 @@ class FieldSource(str, Enum):
 # ---------- Request Understanding ----------
 
 class RequestDraft(_Model):
-    """Draft between clarification rounds, keyed by campaign_id.
+    """Draft between clarification rounds, keyed by session_id.
     The Coordinator loads and saves it; the agent only reads it from the
     request and returns the updated one. The LLM never touches the database."""
-    campaign_id: str
+    session_id: str
     target: dict[str, Any] = {}                   # shared by every campaign
     specs: list[dict[str, Any]] = []              # partial spec per campaign, without target
     total_budget_usd: float | None = None
@@ -48,7 +48,9 @@ class CampaignRequest(_Model):
     """Coordinator -> Request Understanding Agent."""
     request_id: str
     user_id: str                       # set by the platform after login, never by the LLM
-    campaign_id: str                   # same across clarification rounds; key of the draft
+    # One conversation, the same across clarification rounds; key of the draft. Not a campaign id:
+    # one request can become several campaigns, and the Coordinator gives each its own campaign_id.
+    session_id: str
     intent: str | None = None          # natural-language goal or answer to a question
     spec: dict[str, Any] | None = None # partial JSON shaped like the draft; wins on conflict
     draft: RequestDraft | None = None  # loaded by the Coordinator; None in the first round

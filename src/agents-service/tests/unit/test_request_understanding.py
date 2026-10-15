@@ -12,7 +12,7 @@ from atlas_agents.request_understanding.service import RequestUnderstandingAgent
 
 def make_draft():
     return RequestDraft(
-        campaign_id="c1",
+        session_id="s1",
         target={"type": "docker_image", "image": "remi/shop:1.0"},
         specs=[{"objective": {"type": "capacity_estimation"}, "slo": {"p99_latency_ms": 300}}],
         total_budget_usd=5,
@@ -147,7 +147,7 @@ CAPACITY = {"objective": {"type": "capacity_estimation"}, "slo": {"p99_latency_m
 
 
 def ask(llm, intent="test it", draft=None, spec=None, round_id="r1"):
-    request = CampaignRequest(request_id=round_id, user_id="u1", campaign_id="c1",
+    request = CampaignRequest(request_id=round_id, user_id="u1", session_id="s1",
                               intent=intent, spec=spec, draft=draft)
     return asyncio.run(RequestUnderstandingAgent(llm).understand(request))
 
@@ -217,7 +217,7 @@ def test_unknown_and_null_fields_are_dropped():
 
 
 def test_llm_dropping_a_draft_field_is_asked_again():
-    draft = RequestDraft(campaign_id="c1", target=QUICKPIZZA,
+    draft = RequestDraft(session_id="s1", target=QUICKPIZZA,
                          specs=[{"objective": {"type": "capacity_estimation"}, "slo": {"p99_latency_ms": 200}}],
                          field_sources={"target.url": FieldSource.USER}, questions=["Which request should we send?"],
                          round=1)
@@ -232,7 +232,7 @@ def test_defaults_copied_back_by_the_llm_stay_default_and_are_recomputed():
     with_defaults = {**CAPACITY, "constraints": {"budget": {"max_cost_usd": 5},
                                                  "execution": {"max_rps": 1000}}}
     draft = RequestDraft(
-        campaign_id="c1", target=QUICKPIZZA, specs=[with_defaults], total_budget_usd=5,
+        session_id="s1", target=QUICKPIZZA, specs=[with_defaults], total_budget_usd=5,
         field_sources={"specs[0].constraints.budget.max_cost_usd": FieldSource.DEFAULT,
                        "specs[0].constraints.execution.max_rps": FieldSource.DEFAULT,
                        "total_budget_usd": FieldSource.DEFAULT},
@@ -307,7 +307,7 @@ def test_stub_is_resolved_and_marks_every_field():
     from atlas_agents.request_understanding.service import _leaves_of
     from atlas_agents.request_understanding.stub import StubRequestUnderstandingAgent
 
-    request = CampaignRequest(request_id="r9", user_id="u1", campaign_id="c1", intent="anything")
+    request = CampaignRequest(request_id="r9", user_id="u1", session_id="s1", intent="anything")
     r = asyncio.run(StubRequestUnderstandingAgent().understand(request))
     assert r.status is UnderstandingStatus.RESOLVED and r.request_id == "r9"
     # field_sources names exactly the fields the stub spec sets

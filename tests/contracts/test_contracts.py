@@ -34,8 +34,8 @@ def test_unknown_field_is_rejected():
 
 def test_request_needs_intent_or_spec():
     with pytest.raises(ValidationError):
-        CampaignRequest(request_id="r1", user_id="u1", campaign_id="c1")
-    CampaignRequest(request_id="r1", user_id="u1", campaign_id="c1", intent="test my shop")
+        CampaignRequest(request_id="r1", user_id="u1", session_id="s1")
+    CampaignRequest(request_id="r1", user_id="u1", session_id="s1", intent="test my shop")
 
 
 def test_result_shape_matches_status():
@@ -44,7 +44,7 @@ def test_result_shape_matches_status():
     RequestUnderstandingResult(
         request_id="r1", status=UnderstandingStatus.INCOMPLETE,
         missing_fields=["workload.path"], clarification_questions=["Which path should we load?"],
-        draft=RequestDraft(campaign_id="c1"),
+        draft=RequestDraft(session_id="s1"),
     )
 
 
@@ -69,7 +69,7 @@ def test_incomplete_requires_draft():
 
 def test_request_with_draft_round_trips():
     draft = RequestDraft(
-        campaign_id="c1",
+        session_id="s1",
         target={"type": "endpoint", "url": "http://quickpizza:3333"},
         specs=[{"objective": {"type": "performance_characterization"}, "workload": {"target_rps": 10}},
                {"objective": {"type": "capacity_estimation"}, "slo": {"p99_latency_ms": 200}}],
@@ -80,7 +80,7 @@ def test_request_with_draft_round_trips():
         questions=["Which path should we load?"],
         round=1,
     )
-    req = CampaignRequest(request_id="r2", user_id="u1", campaign_id="c1", intent="/order", draft=draft)
+    req = CampaignRequest(request_id="r2", user_id="u1", session_id="s1", intent="/order", draft=draft)
     assert CampaignRequest.model_validate_json(req.model_dump_json()) == req
 
 

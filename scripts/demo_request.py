@@ -46,7 +46,7 @@ EXAMPLES = [
 async def converse(agent: RequestUnderstandingAgent, next_message: Callable[[list[str]], str | None],
                    verbose: bool = False) -> None:
     """One request, round by round, until it is resolved, unsupported, or the user stops."""
-    campaign_id = f"demo-{uuid.uuid4().hex[:8]}"
+    session_id = f"demo-{uuid.uuid4().hex[:8]}"
     draft, questions = None, []
     for round_number in range(1, 10):
         message = next_message(questions)
@@ -54,9 +54,9 @@ async def converse(agent: RequestUnderstandingAgent, next_message: Callable[[lis
             print("  (no answer, stopping)")
             return
         print(f"\n  user> {message}")
-        request_id = f"{campaign_id}-r{round_number}"
+        request_id = f"{session_id}-r{round_number}"
         result = await agent.understand(CampaignRequest(
-            request_id=request_id, user_id=USER_ID, campaign_id=campaign_id, intent=message, draft=draft,
+            request_id=request_id, user_id=USER_ID, session_id=session_id, intent=message, draft=draft,
         ))
         print(f"  agent: {result.status.value}")
 

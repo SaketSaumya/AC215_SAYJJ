@@ -32,7 +32,7 @@ The models live in `shared/contracts/atlas_contracts/` (`campaign.py`, `request.
 | --- | --- | --- | --- |
 | request\_id | str | yes | Assigned by Coordinator, one per round |
 | user\_id | str | yes | Who sent the request. Set by the platform after login, never by the LLM. Used for the authorization check |
-| campaign\_id | str | yes | Assigned by Coordinator. Stays the same across clarification rounds; key of the draft |
+| session\_id | str | yes | Assigned by Coordinator. Identifies one conversation: stays the same across clarification rounds; key of the draft. It is not a campaign id: one request can become several campaigns, and the Coordinator assigns each its own `campaign_id` |
 | intent | str | one of intent / spec | Natural-language goal, or the user's answer to a clarification question |
 | spec | partial JSON, shaped like the draft | one of intent / spec | Structured input from the user; wins on conflict |
 | draft | RequestDraft or null | no | Loaded by the Coordinator; null in the first round |
@@ -95,7 +95,7 @@ flowchart LR
     V -->|REJECTED| E2["End the request,<br/>tell the user why"]
 ```
 
-Every result returns to the Coordinator, which handles it as the boxes show: INCOMPLETE and BLOCKED go back to the user, and the next message comes back through the Coordinator with the same `campaign_id` (and the saved draft, for INCOMPLETE); UNSUPPORTED and REJECTED end the request; only ACCEPTED reaches Planning and Provisioning.
+Every result returns to the Coordinator, which handles it as the boxes show: INCOMPLETE and BLOCKED go back to the user, and the next message comes back through the Coordinator with the same `session_id` (and the saved draft, for INCOMPLETE); UNSUPPORTED and REJECTED end the request; only ACCEPTED reaches Planning and Provisioning.
 
 Inside the agent, one round is:
 
@@ -113,7 +113,7 @@ The draft is loaded and saved by the **Coordinator**; the agent receives it in `
 
 | Draft field | Description |
 | --- | --- |
-| campaign\_id | Key |
+| session\_id | Key |
 | target | The shared target so far |
 | specs | One partial spec per campaign, without target |
 | total\_budget\_usd | The user's total budget, if given |

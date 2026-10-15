@@ -84,7 +84,7 @@ class RequestUnderstandingAgent:
         self.llm = llm or GeminiLLM()
 
     async def understand(self, request: CampaignRequest) -> RequestUnderstandingResult:
-        draft = request.draft or RequestDraft(campaign_id=request.campaign_id)
+        draft = request.draft or RequestDraft(session_id=request.session_id)
         old, old_count = _draft_leaves(draft)
 
         # This round's text, read by the LLM as the complete updated state, then this round's JSON on top.
@@ -136,7 +136,7 @@ class RequestUnderstandingAgent:
         questions = _questions(missing, max(count, 1), invalid)
         target, specs, total = _unflatten(leaves, count)
         new_draft = RequestDraft(
-            campaign_id=request.campaign_id, target=target, specs=specs, total_budget_usd=total,
+            session_id=request.session_id, target=target, specs=specs, total_budget_usd=total,
             field_sources=sources, missing_fields=list(missing), questions=questions, round=round_,
         )
         return RequestUnderstandingResult(

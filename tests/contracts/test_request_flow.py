@@ -30,7 +30,7 @@ def campaign(objective, **workload):
 
 
 def understand_then_validate(llm_output):
-    request = CampaignRequest(request_id="r1", user_id="u1", campaign_id="c1", intent="test it")
+    request = CampaignRequest(request_id="r1", user_id="u1", session_id="s1", intent="test it")
     understood = asyncio.run(RequestUnderstandingAgent(FakeLLM(llm_output)).understand(request))
     assert understood.status is UnderstandingStatus.RESOLVED
     return RequestValidator().validate("r1", "u1", understood.specs, understood.total_budget_usd)
@@ -71,7 +71,7 @@ def test_campaign_budgets_without_a_total_are_accepted():
 def test_stub_output_is_accepted():
     from atlas_agents.request_understanding.stub import StubRequestUnderstandingAgent
 
-    request = CampaignRequest(request_id="r1", user_id="u1", campaign_id="c1", intent="anything")
+    request = CampaignRequest(request_id="r1", user_id="u1", session_id="s1", intent="anything")
     understood = asyncio.run(StubRequestUnderstandingAgent().understand(request))
     r = RequestValidator().validate("r1", "u1", understood.specs, understood.total_budget_usd)
     assert r.status is ValidationStatus.ACCEPTED, r.issues

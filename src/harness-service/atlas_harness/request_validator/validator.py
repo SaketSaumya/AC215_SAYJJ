@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from atlas_contracts.campaign import CampaignSpec, ObjectiveType, Target, TargetType
 from atlas_contracts.request import (
+    COST_PER_SECOND_USD,
     CampaignValidationResult,
     IssueCode,
     ValidationIssue,
@@ -48,13 +49,8 @@ ReachabilityProbe = Callable[[CampaignSpec], str | None]
 
 
 def no_probe(spec: CampaignSpec) -> str | None:
-    """TODO: real health check (GET health_path, never the workload request)."""
+    """TODO: real health check of endpoint targets (GET health_path, never the workload request)."""
     return None
-
-
-# Cost of one second of experiment time. The Request Understanding defaults use the
-# same rate (it cannot import this module), so change both together. TODO: agree with the team.
-COST_PER_SECOND_USD = 0.001
 
 
 # ---------- validator ----------
@@ -102,8 +98,9 @@ class RequestValidator:
             mismatch = any(issue.code is IssueCode.TARGET_MISMATCH for issue in issues)
             issues += self._check_targets(user_id, parsed, mismatch)
 
-        # Only probe the network when every other check passed.
-        if not issues:
+        # Only probe the network when every other check passed, and only endpoints: a Docker image
+        # is not running before provisioning, and the Provisioning Worker checks its readiness.
+        if not issues and parsed[0].target.type is TargetType.ENDPOINT:
             issues += self._check_reachability(parsed[0])
 
         return self._result(request_id, parsed, issues)
@@ -226,8 +223,7 @@ class RequestValidator:
         error = self.probe(spec)
         if error is None:
             return []
-        code = IssueCode.IMAGE_NOT_FOUND if spec.target.type is TargetType.DOCKER_IMAGE else IssueCode.UNREACHABLE
-        return [_issue("target", code, error)]
+        return [_issue("target", IssueCode.UNREACHABLE, error)]
 
     # ----- helpers -----
 

@@ -17,6 +17,10 @@ class _Model(BaseModel):
 
 MAX_CLARIFICATION_ROUNDS = 3
 
+# Cost of one second of experiment time, shared by the agent's budget defaults and the
+# validator's budget check. TODO: move into PlatformPolicy once it is agreed; rate to be confirmed.
+COST_PER_SECOND_USD = 0.001
+
 
 class FieldSource(str, Enum):
     USER = "user"
@@ -108,7 +112,7 @@ class IssueCode(str, Enum):
     BUDGET_INFEASIBLE = "BUDGET_INFEASIBLE"
     NOT_AUTHORIZED = "NOT_AUTHORIZED"
     UNREACHABLE = "UNREACHABLE"
-    IMAGE_NOT_FOUND = "IMAGE_NOT_FOUND"
+    IMAGE_NOT_FOUND = "IMAGE_NOT_FOUND"  # not raised yet; reserved for a future image registry lookup
 
 
 REJECTING_CODES = {IssueCode.TARGET_UNSUPPORTED, IssueCode.NOT_AUTHORIZED}

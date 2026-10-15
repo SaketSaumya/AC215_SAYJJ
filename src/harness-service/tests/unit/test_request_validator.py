@@ -79,24 +79,30 @@ def test_all_failures_are_reported():
             IssueCode.CONFLICTING_CONSTRAINTS, IssueCode.BUDGET_INFEASIBLE} <= codes(r)
 
 
-def test_unreachable_target_is_blocked_and_probe_skipped_when_unauthorized():
+def test_unreachable_endpoint_is_blocked_and_probe_skipped_when_unauthorized():
     calls = []
 
     def failing_probe(spec):
         calls.append(spec)
-        return "image not found in registry"
+        return "health check timed out"
 
-    r = RequestValidator(probe=failing_probe).validate("r1", "u1", [make_spec()], 5)
+    sample = make_spec(target={"type": "endpoint", "url": "http://quickpizza:3333"})
+    r = RequestValidator(probe=failing_probe).validate("r1", "u1", [sample], 5)
     assert r.status is ValidationStatus.BLOCKED
-    assert IssueCode.IMAGE_NOT_FOUND in codes(r)
-
-    class NobodyOwnsIt:
-        def owns(self, user_id, image):
-            return False
+    assert codes(r) == {IssueCode.UNREACHABLE}
 
     calls.clear()
-    RequestValidator(ownership=NobodyOwnsIt(), probe=failing_probe).validate("r2", "u1", [make_spec()], 5)
+    other = make_spec(target={"type": "endpoint", "url": "https://someone-else.com"})
+    RequestValidator(probe=failing_probe).validate("r2", "u1", [other], 5)
     assert calls == []  # never touch the network for an unauthorized target
+
+
+def test_docker_image_is_not_probed():
+    # Nothing is running before provisioning; the Provisioning Worker checks readiness.
+    calls = []
+    r = RequestValidator(probe=lambda spec: calls.append(spec) or "down").validate("r1", "u1", [make_spec()], 5)
+    assert r.status is ValidationStatus.ACCEPTED
+    assert calls == []
 
 
 # ----- cost per second -----

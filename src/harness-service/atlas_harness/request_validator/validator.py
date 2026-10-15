@@ -1,4 +1,4 @@
-"""Request Validator: deterministic checks on a CampaignSpec before a campaign starts.
+"""Request Validator: deterministic checks on the CampaignSpecs of one request before they start.
 
 User can fix it -> BLOCKED; not allowed -> REJECTED. All failed checks are reported.
 """
@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from pydantic import ValidationError
 
-from atlas_contracts.campaign import CampaignSpec, ObjectiveType, TargetType
+from atlas_contracts.campaign import CampaignSpec, ObjectiveType, Target, TargetType
 from atlas_contracts.request import (
     CampaignValidationResult,
     IssueCode,
@@ -23,6 +23,7 @@ from atlas_contracts.request import (
 @dataclass(frozen=True)
 class PlatformLimits:
     """Platform caps. TODO: replace with the shared PlatformPolicy once agreed."""
+    max_campaigns: int = 5
     max_rps: int = 10_000
     max_concurrency: int = 1_000
     max_experiment_duration_sec: int = 1_800
@@ -51,8 +52,9 @@ def no_probe(spec: CampaignSpec) -> str | None:
     return None
 
 
-# Rough cost model for the budget feasibility check. TODO: agree with the team.
-COST_PER_EXPERIMENT_USD = 0.05
+# Cost of one second of experiment time. The Request Understanding defaults use the
+# same rate (it cannot import this module), so change both together. TODO: agree with the team.
+COST_PER_SECOND_USD = 0.001
 
 
 # ---------- validator ----------
@@ -68,57 +70,71 @@ class RequestValidator:
         self.ownership = ownership
         self.probe = probe
 
-    def validate(self, request_id: str, user_id: str, spec: CampaignSpec | dict[str, Any]) -> CampaignValidationResult:
-        # Stop early if the spec doesn't parse.
-        if isinstance(spec, dict):
-            try:
-                spec = CampaignSpec.model_validate(spec)
-            except ValidationError as e:
-                issues = [
-                    ValidationIssue(
-                        field=".".join(str(p) for p in err["loc"]) or None,
-                        code=IssueCode.SCHEMA_INVALID,
-                        message=err["msg"],
-                    )
-                    for err in e.errors()
-                ]
-                return self._result(request_id, None, issues)
-
+    def validate(
+        self,
+        request_id: str,
+        user_id: str,
+        specs: list[CampaignSpec | dict[str, Any]],
+        total_budget_usd: float,
+    ) -> CampaignValidationResult:
+        # Stop early if any spec doesn't parse.
+        parsed: list[CampaignSpec] = []
         issues: list[ValidationIssue] = []
-        issues += self._check_target_fields(spec)
-        issues += self._check_scope(spec)
-        issues += self._check_constraints(spec)
-        issues += self._check_budget(spec)
+        for i, spec in enumerate(specs):
+            if isinstance(spec, dict):
+                try:
+                    spec = CampaignSpec.model_validate(spec)
+                except ValidationError as e:
+                    issues += [
+                        _issue(_spec_path(i, ".".join(str(p) for p in err["loc"])), IssueCode.SCHEMA_INVALID, err["msg"])
+                        for err in e.errors()
+                    ]
+                    continue
+            parsed.append(spec)
+        if issues:
+            return self._result(request_id, [], issues)
 
-        # Authorization runs before any network access.
-        auth_issues = self._check_authorization(user_id, spec)
-        issues += auth_issues
+        issues += self._check_campaigns(parsed, total_budget_usd)
+        for i, spec in enumerate(parsed):
+            issues += [_with_prefix(i, issue) for issue in self._check_spec(spec)]
+
+        if parsed:
+            mismatch = any(issue.code is IssueCode.TARGET_MISMATCH for issue in issues)
+            issues += self._check_targets(user_id, parsed, mismatch)
 
         # Only probe the network when every other check passed.
         if not issues:
-            issues += self._check_reachability(spec)
+            issues += self._check_reachability(parsed[0])
 
-        return self._result(request_id, spec, issues)
+        return self._result(request_id, parsed, issues)
 
-    # ----- checks -----
+    # ----- checks across campaigns -----
 
-    def _check_target_fields(self, spec: CampaignSpec) -> list[ValidationIssue]:
-        t = spec.target
-        if t.type is TargetType.ENDPOINT and not t.url:
-            return [_issue("target.url", IssueCode.MISSING_FIELD, "endpoint targets need a url")]
-        if t.type is TargetType.DOCKER_IMAGE:
-            out = []
-            if not t.image:
-                out.append(_issue("target.image", IssueCode.MISSING_FIELD, "docker_image targets need an image"))
-            if t.port is None:
-                out.append(_issue("target.port", IssueCode.MISSING_FIELD, "which port does the service listen on?"))
-            return out
-        return []
-
-    def _check_scope(self, spec: CampaignSpec) -> list[ValidationIssue]:
+    def _check_campaigns(self, specs: list[CampaignSpec], total_budget_usd: float) -> list[ValidationIssue]:
+        if not specs:
+            return [_issue("specs", IssueCode.MISSING_FIELD, "at least one campaign is required")]
         out = []
-        if spec.target.type is TargetType.GIT_REPO:
-            out.append(_issue("target.type", IssueCode.TARGET_UNSUPPORTED, "git_repo targets are not supported yet"))
+        if len(specs) > self.limits.max_campaigns:
+            out.append(_issue("specs", IssueCode.LIMIT_EXCEEDS_PLATFORM,
+                              f"{len(specs)} campaigns is above the platform limit of {self.limits.max_campaigns}"))
+        for i, spec in enumerate(specs[1:], start=1):
+            if spec.target != specs[0].target:
+                out.append(_issue(f"specs[{i}].target", IssueCode.TARGET_MISMATCH,
+                                  "all campaigns in one request must test the same target"))
+        total = sum(s.constraints.budget.max_cost_usd for s in specs)
+        if _exceeds(total, total_budget_usd):
+            out.append(_issue("total_budget_usd", IssueCode.BUDGET_INFEASIBLE,
+                              f"campaign budgets add up to ${total:.2f}, "
+                              f"above the total budget of ${total_budget_usd:.2f}"))
+        return out
+
+    # ----- checks on one campaign (paths relative to the spec) -----
+
+    def _check_spec(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        return self._check_objective(spec) + self._check_constraints(spec) + self._check_budget(spec)
+
+    def _check_objective(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        out = []
         obj = spec.objective.type
         if obj is ObjectiveType.CAPACITY_ESTIMATION and spec.slo.is_empty():
             out.append(_issue("slo", IssueCode.SLO_REQUIRED, "capacity_estimation needs at least one SLO"))
@@ -156,12 +172,44 @@ class RequestValidator:
 
     def _check_budget(self, spec: CampaignSpec) -> list[ValidationIssue]:
         b = spec.constraints.budget
-        estimate = b.max_experiments * COST_PER_EXPERIMENT_USD
-        if estimate > b.max_cost_usd:
+        duration = spec.constraints.execution.max_experiment_duration_sec
+        estimate = b.max_experiments * duration * COST_PER_SECOND_USD
+        if _exceeds(estimate, b.max_cost_usd):
             return [_issue("constraints.budget.max_cost_usd", IssueCode.BUDGET_INFEASIBLE,
-                           f"{b.max_experiments} experiments may cost about ${estimate:.2f}, "
-                           f"above your budget of ${b.max_cost_usd:.2f}")]
+                           f"{b.max_experiments} experiments of up to {duration}s "
+                           f"may cost ${estimate:.2f}, above this campaign's budget of ${b.max_cost_usd:.2f}")]
         return []
+
+    # ----- checks on the target -----
+
+    def _check_targets(self, user_id: str, specs: list[CampaignSpec], mismatch: bool) -> list[ValidationIssue]:
+        # Shared target: checked once, paths "target...".
+        if not mismatch:
+            return self._check_target(specs[0]) + self._check_authorization(user_id, specs[0])
+        # Targets differ: each distinct target once, paths "specs[i].target..." for its first campaign.
+        out: list[ValidationIssue] = []
+        seen: list[Target] = []  # a list, not a set: Target holds a dict, so it is not hashable
+        for i, spec in enumerate(specs):
+            if spec.target in seen:
+                continue
+            seen.append(spec.target)
+            target_issues = self._check_target(spec) + self._check_authorization(user_id, spec)
+            out += [_with_prefix(i, issue) for issue in target_issues]
+        return out
+
+    def _check_target(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        t = spec.target
+        if t.type is TargetType.GIT_REPO:
+            return [_issue("target.type", IssueCode.TARGET_UNSUPPORTED, "git_repo targets are not supported yet")]
+        if t.type is TargetType.ENDPOINT and not t.url:
+            return [_issue("target.url", IssueCode.MISSING_FIELD, "endpoint targets need a url")]
+        out = []
+        if t.type is TargetType.DOCKER_IMAGE:
+            if not t.image:
+                out.append(_issue("target.image", IssueCode.MISSING_FIELD, "docker_image targets need an image"))
+            if t.port is None:
+                out.append(_issue("target.port", IssueCode.MISSING_FIELD, "which port does the service listen on?"))
+        return out
 
     def _check_authorization(self, user_id: str, spec: CampaignSpec) -> list[ValidationIssue]:
         t = spec.target
@@ -184,18 +232,31 @@ class RequestValidator:
     # ----- helpers -----
 
     @staticmethod
-    def _result(request_id: str, spec: CampaignSpec | None, issues: list[ValidationIssue]) -> CampaignValidationResult:
+    def _result(request_id: str, specs: list[CampaignSpec], issues: list[ValidationIssue]) -> CampaignValidationResult:
         status = CampaignValidationResult.status_for(issues)
         return CampaignValidationResult(
             request_id=request_id,
             status=status,
-            spec=spec if status is ValidationStatus.ACCEPTED else None,
+            specs=specs if status is ValidationStatus.ACCEPTED else [],
             issues=issues,
         )
 
 
 def _issue(field_path: str | None, code: IssueCode, message: str) -> ValidationIssue:
     return ValidationIssue(field=field_path, code=code, message=message)
+
+
+def _spec_path(i: int, path: str) -> str:
+    return f"specs[{i}].{path}" if path else f"specs[{i}]"
+
+
+def _with_prefix(i: int, issue: ValidationIssue) -> ValidationIssue:
+    return issue.model_copy(update={"field": _spec_path(i, issue.field or "")})
+
+
+def _exceeds(amount: float, budget: float) -> bool:
+    # Float tolerance: three campaigns of $0.92/3 add up to 0.9200000000000002.
+    return amount > budget + 1e-9
 
 
 def _normalize(url: str) -> str:

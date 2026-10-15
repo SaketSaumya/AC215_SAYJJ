@@ -48,6 +48,17 @@ def test_result_shape_matches_status():
     )
 
 
+def test_resolved_needs_specs_and_total_budget():
+    spec = CampaignSpec.model_validate(LLD_EXAMPLE)
+    with pytest.raises(ValidationError):
+        RequestUnderstandingResult(request_id="r1", status=UnderstandingStatus.RESOLVED, specs=[spec])
+    with pytest.raises(ValidationError):
+        RequestUnderstandingResult(request_id="r1", status=UnderstandingStatus.RESOLVED,
+                                   specs=[], total_budget_usd=5)
+    RequestUnderstandingResult(request_id="r1", status=UnderstandingStatus.RESOLVED,
+                               specs=[spec, spec], total_budget_usd=10)
+
+
 def test_incomplete_requires_draft():
     with pytest.raises(ValidationError):
         RequestUnderstandingResult(
@@ -59,9 +70,13 @@ def test_incomplete_requires_draft():
 def test_request_with_draft_round_trips():
     draft = RequestDraft(
         campaign_id="c1",
-        draft_spec={"target": {"type": "endpoint", "url": "http://quickpizza:3333"}},
-        field_sources={"target.url": FieldSource.USER},
-        missing_fields=["workload.path"],
+        target={"type": "endpoint", "url": "http://quickpizza:3333"},
+        specs=[{"objective": {"type": "performance_characterization"}, "workload": {"target_rps": 10}},
+               {"objective": {"type": "capacity_estimation"}, "slo": {"p99_latency_ms": 200}}],
+        total_budget_usd=5,
+        field_sources={"target.url": FieldSource.USER, "specs[1].slo.p99_latency_ms": FieldSource.USER,
+                       "total_budget_usd": FieldSource.DEFAULT},
+        missing_fields=["specs[0].workload.path", "specs[1].workload.path"],
         questions=["Which path should we load?"],
         round=1,
     )

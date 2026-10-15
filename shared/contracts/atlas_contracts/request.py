@@ -6,7 +6,7 @@ Follows the team LLD (Request Understanding & Validation).
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .campaign import CampaignSpec
 
@@ -31,7 +31,9 @@ class RequestDraft(_Model):
     The Coordinator loads and saves it; the agent only reads it from the
     request and returns the updated one. The LLM never touches the database."""
     campaign_id: str
-    draft_spec: dict[str, Any] = {}
+    target: dict[str, Any] = {}                   # shared by every campaign
+    specs: list[dict[str, Any]] = []              # partial spec per campaign, without target
+    total_budget_usd: float | None = None
     field_sources: dict[str, FieldSource] = {}
     missing_fields: list[str] = []
     questions: list[str] = []                     # questions asked in the latest round
@@ -44,7 +46,7 @@ class CampaignRequest(_Model):
     user_id: str                       # set by the platform after login, never by the LLM
     campaign_id: str                   # same across clarification rounds; key of the draft
     intent: str | None = None          # natural-language goal or answer to a question
-    spec: dict[str, Any] | None = None # partial CampaignSpec as JSON; wins on conflict
+    spec: dict[str, Any] | None = None # partial JSON shaped like the draft; wins on conflict
     draft: RequestDraft | None = None  # loaded by the Coordinator; None in the first round
 
     @model_validator(mode="after")
@@ -64,8 +66,9 @@ class RequestUnderstandingResult(_Model):
     """Request Understanding Agent -> Coordinator."""
     request_id: str
     status: UnderstandingStatus
-    spec: CampaignSpec | None = None              # RESOLVED
-    field_sources: dict[str, FieldSource] = {}    # dotted path -> source, e.g. "slo.p99_latency_ms"
+    specs: list[CampaignSpec] = []                # RESOLVED; one per campaign, same target
+    total_budget_usd: float | None = Field(default=None, ge=0)  # RESOLVED; shared by all specs
+    field_sources: dict[str, FieldSource] = {}    # e.g. "target.port", "specs[1].slo.p99_latency_ms"
     missing_fields: list[str] = []                # INCOMPLETE
     clarification_questions: list[str] = []       # INCOMPLETE
     reason: str | None = None                     # UNSUPPORTED
@@ -73,8 +76,10 @@ class RequestUnderstandingResult(_Model):
 
     @model_validator(mode="after")
     def _matches_status(self) -> "RequestUnderstandingResult":
-        if self.status is UnderstandingStatus.RESOLVED and self.spec is None:
-            raise ValueError("RESOLVED requires spec")
+        if self.status is UnderstandingStatus.RESOLVED and not self.specs:
+            raise ValueError("RESOLVED requires at least one spec")
+        if self.status is UnderstandingStatus.RESOLVED and self.total_budget_usd is None:
+            raise ValueError("RESOLVED requires total_budget_usd")
         if self.status is UnderstandingStatus.INCOMPLETE and not self.clarification_questions:
             raise ValueError("INCOMPLETE requires clarification_questions")
         if self.status is UnderstandingStatus.INCOMPLETE and self.draft is None:
@@ -88,14 +93,15 @@ class RequestUnderstandingResult(_Model):
 
 class ValidationStatus(str, Enum):
     ACCEPTED = "ACCEPTED"
-    BLOCKED = "BLOCKED"
-    REJECTED = "REJECTED"
+    BLOCKED = "BLOCKED"     # fixable by the user
+    REJECTED = "REJECTED"   # cannot proceed
 
 
 class IssueCode(str, Enum):
     SCHEMA_INVALID = "SCHEMA_INVALID"
     MISSING_FIELD = "MISSING_FIELD"
     TARGET_UNSUPPORTED = "TARGET_UNSUPPORTED"
+    TARGET_MISMATCH = "TARGET_MISMATCH"
     SLO_REQUIRED = "SLO_REQUIRED"
     CONFLICTING_CONSTRAINTS = "CONFLICTING_CONSTRAINTS"
     LIMIT_EXCEEDS_PLATFORM = "LIMIT_EXCEEDS_PLATFORM"
@@ -118,7 +124,7 @@ class CampaignValidationResult(_Model):
     """Request Validator -> Coordinator."""
     request_id: str
     status: ValidationStatus
-    spec: CampaignSpec | None = None   # the validated spec, when ACCEPTED
+    specs: list[CampaignSpec] = []     # the validated specs, when ACCEPTED
     issues: list[ValidationIssue] = []
 
     @staticmethod

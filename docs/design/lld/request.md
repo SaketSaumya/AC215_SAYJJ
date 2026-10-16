@@ -174,7 +174,7 @@ The validator runs these checks in order and reports every failure, not just the
 
 The shared target is checked once. If the targets differ, each distinct target is still checked, so an unsupported or unauthorized target is reported in the same round. Cost comparisons allow a tiny float tolerance so that exact budget splits still fit.
 
-There is no allowlist. Authorization is an ownership check against the database, done independently of the agent and before any network access, so a misread request can never send load to someone else's service. Reachability uses a safe health check, never the real workload request, and only for endpoint targets: a Docker image is not running yet at this point, so its readiness is checked by the Provisioning Worker after deployment. Per-experiment checks (this run's RPS, remaining budget) stay with the Policy Validator; this validator runs once per request.
+There is no allowlist. Authorization is an ownership check against the database, done independently of the agent and before any network access, so a misread request can never send load to someone else's service. In MVP1 the sample service's address comes from `ATLAS_SAMPLE_ENDPOINTS` (default `http://quickpizza:3333`; `http://localhost:3333` when QuickPizza runs locally). Reachability uses a safe health check, `GET url + health_path` (or `/`), healthy on 2xx/3xx, never the real workload request, and only for endpoint targets: a Docker image is not running yet at this point, so its readiness is checked by the Provisioning Worker after deployment. Per-experiment checks (this run's RPS, remaining budget) stay with the Policy Validator; this validator runs once per request.
 
 ## Technology stack
 
@@ -184,7 +184,7 @@ There is no allowlist. Authorization is an ownership check against the database,
 | Pydantic | All schemas | One definition serves as the contract, the validator's schema check and the agent's final check |
 | Gemini via `google-genai` | Request Understanding Agent | One JSON-mode call per round (`GEMINI_MODEL`, default `gemini-3.1-flash-lite`); retries 429/503 twice (2 s, 4 s) and non-JSON output once. Uses `GEMINI_API_KEY` for now; Vertex AI later without code changes |
 | Agent framework | Request Understanding Agent | Team chose ADK; this agent needs only one model call, so it calls Gemini directly and can be wrapped in ADK later |
-| httpx | Reachability probe (planned) | Async HTTP client with timeouts, for the endpoint check |
+| `urllib` (standard library) | Endpoint health check (`HttpProbe`) | No extra dependency; synchronous with a 3 s timeout. Can move to async httpx later |
 
 ## Known limitations and pending items
 
@@ -193,7 +193,8 @@ There is no allowlist. Authorization is an ownership check against the database,
 - If the LLM leaves out a field that was already in the draft, the agent asks for it again (using up a round); it never invents a value to fill the gap.
 - The cost rate ($0.001 per second) and the default values are to be confirmed with the team.
 - `PlatformLimits` in the validator is to be replaced by the shared `PlatformPolicy` (with Yuanke).
-- The image ownership check and the endpoint health check are placeholders that always pass.
+- The image ownership check is a placeholder that always passes.
+- The endpoint health check is synchronous (standard library, 3 s timeout); it can move to async httpx later. `RequestValidator` defaults to `no_probe` so tests never touch the network; callers pass `HttpProbe()` for real checks.
 
 ## Open questions
 

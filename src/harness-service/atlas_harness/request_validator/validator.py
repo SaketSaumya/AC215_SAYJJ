@@ -3,6 +3,9 @@
 User can fix it -> BLOCKED; not allowed -> REJECTED. All failed checks are reported.
 """
 
+import os
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 from urllib.parse import urlparse
@@ -31,7 +34,16 @@ class PlatformLimits:
     max_total_runtime_sec: int = 6 * 3_600
     max_experiments: int = 50
     # endpoint targets are only allowed for our own sample service
-    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: ("http://quickpizza:3333",))
+    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: _sample_endpoints_from_env())
+
+
+DEFAULT_SAMPLE_ENDPOINT = "http://quickpizza:3333"
+
+
+def _sample_endpoints_from_env() -> tuple[str, ...]:
+    """ATLAS_SAMPLE_ENDPOINTS, comma-separated (e.g. http://localhost:3333 when run locally)."""
+    urls = [u.strip() for u in os.environ.get("ATLAS_SAMPLE_ENDPOINTS", "").split(",") if u.strip()]
+    return tuple(urls) or (DEFAULT_SAMPLE_ENDPOINT,)
 
 
 class ImageOwnership(Protocol):
@@ -49,8 +61,28 @@ ReachabilityProbe = Callable[[CampaignSpec], str | None]
 
 
 def no_probe(spec: CampaignSpec) -> str | None:
-    """TODO: real health check of endpoint targets (GET health_path, never the workload request)."""
+    """Always healthy, never touches the network. The default, so tests stay offline."""
     return None
+
+
+class HttpProbe:
+    """Health check of an endpoint target: GET url + health_path (or "/"), healthy on 2xx/3xx.
+    Never sends the workload request. First version: a synchronous standard-library call."""
+
+    def __init__(self, timeout_sec: float = 3.0) -> None:
+        self.timeout_sec = timeout_sec
+
+    def __call__(self, spec: CampaignSpec) -> str | None:
+        path = spec.target.health_path or "/"
+        url = spec.target.url.rstrip("/") + (path if path.startswith("/") else "/" + path)
+        try:
+            with urllib.request.urlopen(url, timeout=self.timeout_sec) as response:  # follows redirects
+                status = response.status
+        except urllib.error.HTTPError as e:
+            return f"health check {url} returned HTTP {e.code}"
+        except (urllib.error.URLError, OSError) as e:  # refused, unknown host, timeout
+            return f"health check {url} failed: {getattr(e, 'reason', e)}"
+        return None if status < 400 else f"health check {url} returned HTTP {status}"
 
 
 # ---------- validator ----------
@@ -58,13 +90,13 @@ def no_probe(spec: CampaignSpec) -> str | None:
 class RequestValidator:
     def __init__(
         self,
-        limits: PlatformLimits = PlatformLimits(),
-        ownership: ImageOwnership = AllowAllOwnership(),
+        limits: PlatformLimits | None = None,
+        ownership: ImageOwnership | None = None,
         probe: ReachabilityProbe = no_probe,
     ) -> None:
-        self.limits = limits
-        self.ownership = ownership
-        self.probe = probe
+        self.limits = limits or PlatformLimits()  # built here, so ATLAS_SAMPLE_ENDPOINTS is read at use
+        self.ownership = ownership or AllowAllOwnership()
+        self.probe = probe  # HttpProbe() for real health checks
 
     def validate(
         self,

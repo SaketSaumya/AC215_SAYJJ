@@ -28,10 +28,15 @@ PYTHONPATH=shared/contracts:src/agents-service:src/harness-service \
 
 ## Demo with real Gemini
 
-Needs `GEMINI_API_KEY` (optional `GEMINI_MODEL`, default `gemini-3.1-flash-lite`):
+Needs `GEMINI_API_KEY` (optional `GEMINI_MODEL`, default `gemini-3.1-flash-lite`). The validator in the demo really calls the sample service's health check, so start QuickPizza locally first (Docker Desktop must be running):
 
 ```bash
+docker run --rm -d -p 3333:3333 --name quickpizza ghcr.io/grafana/quickpizza-local:latest
+export ATLAS_SAMPLE_ENDPOINTS=http://localhost:3333
+
 PYTHONPATH=shared/contracts:src/agents-service:src/harness-service \
   uv run --python 3.12 --with pydantic --with google-genai \
   python scripts/demo_request.py [--interactive] [--verbose]
+
+docker stop quickpizza   # run the demo again: the first example is now BLOCKED (UNREACHABLE)
 ```

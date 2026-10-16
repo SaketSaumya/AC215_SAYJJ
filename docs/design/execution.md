@@ -1,5 +1,7 @@
 # Provisioning, Execution and Result Processing
 
+> **Local milestone update (2026-10-15):** provisioning uses Docker Compose, with validation inside the existing provisioning worker. See [implemented local design](lld/provisioning.md) and [demo instructions](lld/provisioning-local-demo.md). Kubernetes-specific sections below remain the future/cloud design. The executor must use the local worker's returned endpoint for this milestone.
+
 How the Harness deploys the service under test, runs the load test and turns raw output into evidence. These are branch B of each round (steps 7 to 8), then steps 10 and 11 of the [workflow](workflow.md). Branch B runs **in parallel** with planning and policy approval, using the campaign's current service configuration. Harness components own their operation state and persist it: deployments, runs and evidence.
 
 Owners:

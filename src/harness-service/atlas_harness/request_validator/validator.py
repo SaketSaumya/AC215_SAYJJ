@@ -1,0 +1,266 @@
+"""Request Validator: deterministic checks on the CampaignSpecs of one request before they start.
+
+User can fix it -> BLOCKED; not allowed -> REJECTED. All failed checks are reported.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any, Callable, Protocol
+from urllib.parse import urlparse
+
+from pydantic import ValidationError
+
+from atlas_contracts.campaign import CampaignSpec, ObjectiveType, Target, TargetType
+from atlas_contracts.request import (
+    COST_PER_SECOND_USD,
+    CampaignValidationResult,
+    IssueCode,
+    ValidationIssue,
+    ValidationStatus,
+)
+
+
+# ---------- configuration ----------
+
+@dataclass(frozen=True)
+class PlatformLimits:
+    """Platform caps. TODO: replace with the shared PlatformPolicy once agreed."""
+    max_campaigns: int = 5
+    max_rps: int = 10_000
+    max_concurrency: int = 1_000
+    max_experiment_duration_sec: int = 1_800
+    max_total_runtime_sec: int = 6 * 3_600
+    max_experiments: int = 50
+    # endpoint targets are only allowed for our own sample service
+    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: ("http://quickpizza:3333",))
+
+
+class ImageOwnership(Protocol):
+    def owns(self, user_id: str, image: str) -> bool: ...
+
+
+class AllowAllOwnership:
+    """TODO: replace with a read-only DB lookup of the images each user uploaded."""
+    def owns(self, user_id: str, image: str) -> bool:
+        return True
+
+
+# A probe returns None when healthy, or a short error message.
+ReachabilityProbe = Callable[[CampaignSpec], str | None]
+
+
+def no_probe(spec: CampaignSpec) -> str | None:
+    """TODO: real health check of endpoint targets (GET health_path, never the workload request)."""
+    return None
+
+
+# ---------- validator ----------
+
+class RequestValidator:
+    def __init__(
+        self,
+        limits: PlatformLimits = PlatformLimits(),
+        ownership: ImageOwnership = AllowAllOwnership(),
+        probe: ReachabilityProbe = no_probe,
+    ) -> None:
+        self.limits = limits
+        self.ownership = ownership
+        self.probe = probe
+
+    def validate(
+        self,
+        request_id: str,
+        user_id: str,
+        specs: list[CampaignSpec | dict[str, Any]],
+        total_budget_usd: float,
+    ) -> CampaignValidationResult:
+        # Stop early if any spec doesn't parse.
+        parsed: list[CampaignSpec] = []
+        issues: list[ValidationIssue] = []
+        for i, spec in enumerate(specs):
+            if isinstance(spec, dict):
+                try:
+                    spec = CampaignSpec.model_validate(spec)
+                except ValidationError as e:
+                    issues += [
+                        _issue(_spec_path(i, ".".join(str(p) for p in err["loc"])), IssueCode.SCHEMA_INVALID, err["msg"])
+                        for err in e.errors()
+                    ]
+                    continue
+            parsed.append(spec)
+        if issues:
+            return self._result(request_id, [], issues)
+
+        issues += self._check_campaigns(parsed, total_budget_usd)
+        for i, spec in enumerate(parsed):
+            issues += [_with_prefix(i, issue) for issue in self._check_spec(spec)]
+
+        if parsed:
+            mismatch = any(issue.code is IssueCode.TARGET_MISMATCH for issue in issues)
+            issues += self._check_targets(user_id, parsed, mismatch)
+
+        # Only probe the network when every other check passed, and only endpoints: a Docker image
+        # is not running before provisioning, and the Provisioning Worker checks its readiness.
+        if not issues and parsed[0].target.type is TargetType.ENDPOINT:
+            issues += self._check_reachability(parsed[0])
+
+        return self._result(request_id, parsed, issues)
+
+    # ----- checks across campaigns -----
+
+    def _check_campaigns(self, specs: list[CampaignSpec], total_budget_usd: float) -> list[ValidationIssue]:
+        if not specs:
+            return [_issue("specs", IssueCode.MISSING_FIELD, "at least one campaign is required")]
+        out = []
+        if len(specs) > self.limits.max_campaigns:
+            out.append(_issue("specs", IssueCode.LIMIT_EXCEEDS_PLATFORM,
+                              f"{len(specs)} campaigns is above the platform limit of {self.limits.max_campaigns}"))
+        for i, spec in enumerate(specs[1:], start=1):
+            if spec.target != specs[0].target:
+                out.append(_issue(f"specs[{i}].target", IssueCode.TARGET_MISMATCH,
+                                  "all campaigns in one request must test the same target"))
+        total = sum(s.constraints.budget.max_cost_usd for s in specs)
+        if _exceeds(total, total_budget_usd):
+            out.append(_issue("total_budget_usd", IssueCode.BUDGET_INFEASIBLE,
+                              f"campaign budgets add up to ${total:.2f}, "
+                              f"above the total budget of ${total_budget_usd:.2f}"))
+        return out
+
+    # ----- checks on one campaign (paths relative to the spec) -----
+
+    def _check_spec(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        return self._check_objective(spec) + self._check_constraints(spec) + self._check_budget(spec)
+
+    def _check_objective(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        out = []
+        obj = spec.objective.type
+        if obj is ObjectiveType.CAPACITY_ESTIMATION and spec.slo.is_empty():
+            out.append(_issue("slo", IssueCode.SLO_REQUIRED, "capacity_estimation needs at least one SLO"))
+        if obj is ObjectiveType.PERFORMANCE_CHARACTERIZATION and spec.workload.target_rps is None:
+            out.append(_issue("workload.target_rps", IssueCode.MISSING_FIELD,
+                              "performance_characterization needs a target_rps"))
+        return out
+
+    def _check_constraints(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        out = []
+        b, e, lim = spec.constraints.budget, spec.constraints.execution, self.limits
+
+        if e.max_experiment_duration_sec > b.max_total_runtime_sec:
+            out.append(_issue("constraints.execution.max_experiment_duration_sec",
+                              IssueCode.CONFLICTING_CONSTRAINTS,
+                              "one experiment cannot be longer than the whole campaign"))
+        rps = spec.workload.target_rps
+        if rps is not None and rps > e.max_rps:
+            out.append(_issue("workload.target_rps", IssueCode.CONFLICTING_CONSTRAINTS,
+                              f"target_rps {rps} is above your max_rps {e.max_rps}"))
+
+        if rps is not None and rps > lim.max_rps:
+            out.append(_issue("workload.target_rps", IssueCode.LIMIT_EXCEEDS_PLATFORM,
+                              f"target_rps {rps} is above the platform limit of {lim.max_rps} RPS"))
+        # max_rps equal to an over-limit target_rps is the agent's default copying it: already reported above.
+        max_rps_reported = rps is not None and rps > lim.max_rps and e.max_rps == rps
+
+        caps = [
+            ("constraints.execution.max_rps", e.max_rps, None if max_rps_reported else lim.max_rps),
+            ("constraints.execution.max_concurrency", e.max_concurrency, lim.max_concurrency),
+            ("constraints.execution.max_experiment_duration_sec", e.max_experiment_duration_sec,
+             lim.max_experiment_duration_sec),
+            ("constraints.budget.max_total_runtime_sec", b.max_total_runtime_sec, lim.max_total_runtime_sec),
+            ("constraints.budget.max_experiments", b.max_experiments, lim.max_experiments),
+        ]
+        for path, value, cap in caps:
+            if cap is not None and value > cap:
+                out.append(_issue(path, IssueCode.LIMIT_EXCEEDS_PLATFORM,
+                                  f"{value} is above the platform limit of {cap}"))
+        return out
+
+    def _check_budget(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        b = spec.constraints.budget
+        duration = spec.constraints.execution.max_experiment_duration_sec
+        estimate = b.max_experiments * duration * COST_PER_SECOND_USD
+        if _exceeds(estimate, b.max_cost_usd):
+            return [_issue("constraints.budget.max_cost_usd", IssueCode.BUDGET_INFEASIBLE,
+                           f"{b.max_experiments} experiments of up to {duration}s "
+                           f"may cost ${estimate:.2f}, above this campaign's budget of ${b.max_cost_usd:.2f}")]
+        return []
+
+    # ----- checks on the target -----
+
+    def _check_targets(self, user_id: str, specs: list[CampaignSpec], mismatch: bool) -> list[ValidationIssue]:
+        # Shared target: checked once, paths "target...".
+        if not mismatch:
+            return self._check_target(specs[0]) + self._check_authorization(user_id, specs[0])
+        # Targets differ: each distinct target once, paths "specs[i].target..." for its first campaign.
+        out: list[ValidationIssue] = []
+        seen: list[Target] = []  # a list, not a set: Target holds a dict, so it is not hashable
+        for i, spec in enumerate(specs):
+            if spec.target in seen:
+                continue
+            seen.append(spec.target)
+            target_issues = self._check_target(spec) + self._check_authorization(user_id, spec)
+            out += [_with_prefix(i, issue) for issue in target_issues]
+        return out
+
+    def _check_target(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        t = spec.target
+        if t.type is TargetType.GIT_REPO:
+            return [_issue("target.type", IssueCode.TARGET_UNSUPPORTED, "git_repo targets are not supported yet")]
+        if t.type is TargetType.ENDPOINT and not t.url:
+            return [_issue("target.url", IssueCode.MISSING_FIELD, "endpoint targets need a url")]
+        out = []
+        if t.type is TargetType.DOCKER_IMAGE:
+            if not t.image:
+                out.append(_issue("target.image", IssueCode.MISSING_FIELD, "docker_image targets need an image"))
+            if t.port is None:
+                out.append(_issue("target.port", IssueCode.MISSING_FIELD, "which port does the service listen on?"))
+        return out
+
+    def _check_authorization(self, user_id: str, spec: CampaignSpec) -> list[ValidationIssue]:
+        t = spec.target
+        if t.type is TargetType.DOCKER_IMAGE and t.image and not self.ownership.owns(user_id, t.image):
+            return [_issue("target.image", IssueCode.NOT_AUTHORIZED, "this image was not uploaded by you")]
+        if t.type is TargetType.ENDPOINT and t.url and _normalize(t.url) not in {
+            _normalize(u) for u in self.limits.sample_endpoints
+        }:
+            return [_issue("target.url", IssueCode.NOT_AUTHORIZED,
+                           "only the sample service can be tested as an endpoint for now")]
+        return []
+
+    def _check_reachability(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        error = self.probe(spec)
+        if error is None:
+            return []
+        return [_issue("target", IssueCode.UNREACHABLE, error)]
+
+    # ----- helpers -----
+
+    @staticmethod
+    def _result(request_id: str, specs: list[CampaignSpec], issues: list[ValidationIssue]) -> CampaignValidationResult:
+        status = CampaignValidationResult.status_for(issues)
+        return CampaignValidationResult(
+            request_id=request_id,
+            status=status,
+            specs=specs if status is ValidationStatus.ACCEPTED else [],
+            issues=issues,
+        )
+
+
+def _issue(field_path: str | None, code: IssueCode, message: str) -> ValidationIssue:
+    return ValidationIssue(field=field_path, code=code, message=message)
+
+
+def _spec_path(i: int, path: str) -> str:
+    return f"specs[{i}].{path}" if path else f"specs[{i}]"
+
+
+def _with_prefix(i: int, issue: ValidationIssue) -> ValidationIssue:
+    return issue.model_copy(update={"field": _spec_path(i, issue.field or "")})
+
+
+def _exceeds(amount: float, budget: float) -> bool:
+    # Float tolerance: three campaigns of $0.92/3 add up to 0.9200000000000002.
+    return amount > budget + 1e-9
+
+
+def _normalize(url: str) -> str:
+    p = urlparse(url)
+    return f"{p.scheme}://{p.netloc}".lower()

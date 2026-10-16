@@ -14,6 +14,8 @@ Problems found while merging the team's design document (2026-10-12), the workfl
 
 ### 3. Who validates and authorizes manifests
 
+**Local milestone implementation (2026-10-15):** the existing Provisioning Worker independently validates Compose proposals against coordinator context and local per-deployment resource caps through `authorize`. No separate component is added. Shared aggregate reservations and production authorization remain open. See [local provisioning](lld/provisioning.md).
+
 **Problem.** The diagram says manifest validation is required before deployment and that its owner is still TBD. The team design document also leaves open how the approval is passed to the worker.
 
 **Recommendation.** A deterministic step that:
@@ -54,6 +56,8 @@ The worker accepts nothing else. Proposed owner: Yuanke, since authorization and
 **Resolved (2026-10-13): optional for now**, as in the team diagram. Agents work without it. The knowledge-retrieval tool, the ChromaDB container and the ingestion command stay in the design behind a setting (`RAG_ENABLED=false` by default), so they can be switched on later without changing contracts. Akul keeps ownership for when it is enabled.
 
 ### 8. Development runtime: Docker or Kubernetes
+
+**Local milestone decision (2026-10-15, Akul):** use Docker Compose for laptop deployment; Kubernetes/cloud deployment is deferred. The [provisioning design](lld/provisioning.md) supersedes the recommendation below for this milestone.
 
 **Problem.** The team designs provisioning around Kubernetes manifests and a Kubernetes client. Our earlier plan used plain Docker for MS2 and GKE from MS3, which would need two provisioning and execution backends.
 

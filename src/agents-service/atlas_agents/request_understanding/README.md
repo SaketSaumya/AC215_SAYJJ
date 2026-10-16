@@ -1,7 +1,37 @@
 # Request Understanding agent
 
-**Owner:** Jiaqing (Remi).
+**Owner:** Jiaqing (Remi). **Design:** [Request Understanding & Validation LLD](../../../../docs/design/lld/request.md) ([original on HackMD](https://hackmd.io/XgUbEBolRlCEihf9sVXxpQ?view))
 
-Add `agent.py` for the ADK agent, component logic, and deterministic checks here. Keep prompts under `prompts/`. Import input/output models from `atlas_contracts`; do not duplicate schemas. The internal API invokes this component, and the coordinator persists its returned result.
+Turns a user's request (free text and/or partial JSON) into one or more `CampaignSpec`s that share one target and one total budget. Gemini only extracts what the user said, returning the complete updated state; plain code merges it with the draft, asks follow-up questions (at most 3 rounds), and fills documented defaults, marked `default` in `field_sources` (defaults table in the LLD). The agent is stateless: the Coordinator passes the draft in `CampaignRequest.draft` and saves the one returned with `INCOMPLETE`.
 
-Contract details remain in `docs/design/contracts.md` and unresolved decisions in `docs/design/open-issues.md`. The provisioning branch cannot depend on the current planning result.
+| File | Purpose |
+|---|---|
+| `service.py` | `RequestUnderstandingAgent.understand()`: merging, required fields, questions, rounds, defaults and budget split |
+| `agent.py` | `GeminiLLM` (prompt in, JSON out; retries 429/503 and non-JSON output) and `build_extract_prompt` |
+| `prompts/extract.md` | Extraction rules and few-shot examples |
+| `stub.py` | `StubRequestUnderstandingAgent`: always `RESOLVED` with one fixed campaign, for integration without an API key |
+
+Models and the cost rate (`COST_PER_SECOND_USD`, shared with the Request Validator) come from `atlas_contracts.request`.
+
+## Tests
+
+From the repo root (no API key needed; the LLM is faked):
+
+```bash
+PYTHONPATH=shared/contracts:src/agents-service \
+  uv run --python 3.12 --with pydantic --with pytest python -m pytest src/agents-service/tests/unit
+
+# agent output fed into the Request Validator
+PYTHONPATH=shared/contracts:src/agents-service:src/harness-service \
+  uv run --python 3.12 --with pydantic --with pytest python -m pytest tests/contracts
+```
+
+## Demo with real Gemini
+
+Needs `GEMINI_API_KEY` (optional `GEMINI_MODEL`, default `gemini-3.1-flash-lite`):
+
+```bash
+PYTHONPATH=shared/contracts:src/agents-service:src/harness-service \
+  uv run --python 3.12 --with pydantic --with google-genai \
+  python scripts/demo_request.py [--interactive] [--verbose]
+```

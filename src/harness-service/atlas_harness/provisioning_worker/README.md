@@ -1,7 +1,32 @@
-# Provisioning Worker
+# Provisioning worker
 
-**Owner:** Akul.
+Owner: Akul. [Local design](../../../../docs/design/lld/provisioning.md).
 
-Implement this deterministic harness component here. Use `atlas_contracts` for network payloads and the shared persistence/storage packages where needed. The coordinator invokes operations through the harness internal API. Persist operation state with stable identifiers for retries.
+Existing deterministic harness component; no separate manifest validator service is added.
 
-There is deliberately no separate manifest-validation component in this scaffold. Its ownership and approved deployment contract remain open issues #3 and #12; do not assume they have been assigned to this component.
+```python
+worker = ProvisioningWorker(WorkerSettings(state_dir=Path("runtime-artifacts/provisioning")))
+authorized = worker.authorize(original_context, agent_result)
+result = await worker.deploy(authorized)
+status = worker.get_status(context.campaign_id, context.deployment_id)
+removed = await worker.cleanup(context.campaign_id, context.deployment_id)
+```
+
+`authorize` independently checks the original coordinator context, complete Compose allowlist and
+operator resource caps. `deploy` rechecks the hash and constraints, persists operation state,
+applies through Compose, probes readiness and returns a typed result. Invalid authorization/id
+reuse raises `ValueError` before deployment; Docker/readiness failures return `FAILED`.
+Lock timeout raises `TimeoutError`; retry later. Async cancellation is recorded and propagated.
+Unknown cleanup returns `None` and deletes nothing. Cleanup failures are retryable.
+
+`service_endpoint` is for an executor on the `atlas-local` network. `host_endpoint` is for the laptop.
+A containerized harness also joins this network and uses `WorkerSettings(probe_mode="network")`.
+The worker needs Docker CLI, the Compose plugin and access to the Docker Engine; agents do not.
+Persist `state_dir` in a volume when containerizing. It is a single-host local backend, not a queue.
+`get_status` reports saved operation state; it does not perform a new health check.
+
+The coordinator calls these methods through the team's future internal API. Do not expose Docker
+operations directly to public user requests. Authentication, image ownership and aggregate
+resource reservations remain team integration responsibilities.
+
+See the [demo guide](../../../../docs/design/lld/provisioning-local-demo.md).

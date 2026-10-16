@@ -7,11 +7,11 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 | D1 | Four application containers: frontend, coordinator (public API + workflow), agents, harness | accepted (2026-10-14) |
 | D2 | Course tooling: uv, black, flake8, pre-commit, pytest, GitHub Actions | accepted |
 | D3 | Google ADK as the agent framework (replaces the OpenAI Agents SDK); the team's pseudocode maps onto it | accepted |
-| D4 | Gemini on Vertex AI as the only model provider ($300 GCP credits per member) | accepted |
+| D4 | Gemini as the only model provider ($300 GCP credits per member); `GEMINI_API_KEY` during development, Vertex AI later | accepted |
 | D5 | Coordinator as a Postgres-backed state machine with leased steps | accepted |
 | D6 | Independent Supervisor and layered kill switch | accepted |
 | D7 | ATLAS provisions the service under test every round and cleans up after each experiment | accepted |
-| D8 | Kubernetes everywhere: kind locally, GKE in the cloud | proposed, see open issue 8 |
+| D8 | Local milestone: Docker Compose for the service under test; Kubernetes (GKE) deferred | accepted (2026-10-15) |
 | D9 | Reflex (Python) for the frontend (replaces Next.js) | accepted |
 | D10 | One development user in MS2; schema ready for real sign-in and multi-user sessions | accepted |
 | D11 | Status by polling an append-only event table | accepted |
@@ -20,9 +20,10 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 | D14 | k6 summary for request metrics; Prometheus and cAdvisor optional for target resource metrics | accepted |
 | D15 | Contracts stored as JSONB, with queryable fields promoted to columns | proposed |
 | D16 | The team's workflow and design document are the source of truth | accepted |
-| D17 | User-specified service configuration overrides agent choices, within platform limits | accepted |
+| D17 | User-specified settings win; service CPU and memory come from coordinator defaults (`ServiceResources`) | accepted |
 | D18 | Four agents, with an internal planner–critic–reviser loop in the Planning Agent | accepted |
 | D19 | Planning and provisioning run in parallel; the Coordinator waits for both | accepted |
+| D20 | One request can become several campaigns (one `CampaignSpec` each, shared target and total budget) | accepted (2026-10-14) |
 
 ---
 
@@ -69,6 +70,8 @@ Shared code lives in libraries, not containers: `shared/contracts` (Pydantic con
 
 **Why.** Each team member has $300 of GCP credits and there are no OpenAI or Anthropic credits; one identity and billing account; the course uses the same models.
 
+**Current state (2026-10-16).** The implemented agents call Gemini through `google-genai` with a `GEMINI_API_KEY` during development (default model `gemini-3.1-flash-lite`); switching to Vertex AI needs only configuration, not code changes.
+
 ### D5. Coordinator as a Postgres-backed state machine
 
 **Choice.** Campaign state lives in Postgres. The workflow runtime in each `coordinator-service` replica runs as a background loop, separate from the API request handlers. It repeatedly claims one ready campaign (`SELECT … FOR UPDATE SKIP LOCKED`, plus a lease with an expiry), runs exactly one step for the campaign's current state, and commits the step's outputs, the new state and an event in one transaction. Long-running work never blocks: harness operations (deployment, k6 run) are submitted through the harness API and polled in later steps. Details: [coordinator.md](coordinator.md).
@@ -97,7 +100,7 @@ Shared code lives in libraries, not containers: `shared/contracts` (Pydantic con
 **Choice.** Following the team's diagram, every round deploys the service under test in branch B, in parallel with planning:
 
 1. The Provisioning Agent generates Deployment and Service manifests for the approved image and the campaign's current service configuration.
-2. Manifest validation (owner TBD) checks them, reserves the service's resources and authorizes the exact bundle.
+2. The Provisioning Worker's `authorize` (Akul) checks them against the coordinator's context and local resource caps and authorizes the exact bundle (hash).
 3. The Provisioning Worker applies the bundle and waits for readiness.
 4. The Coordinator requests cleanup after the experiment, or after any failure.
 
@@ -109,9 +112,11 @@ The executor gets the endpoint from the deployment record, never from user input
 - One deployment for the whole campaign, started before planning (an earlier draft): it holds resources outside admission.
 - Provisioning after policy approval (the previous draft): it serializes the round, so every round pays the startup time on top of planning (see D19).
 
-### D8. Kubernetes everywhere: kind locally, GKE in the cloud
+### D8. Docker Compose for the local milestone; Kubernetes later
 
-**Choice.** The Provisioning Worker and the Executor talk to Kubernetes only. Development and CI use a local `kind` cluster (Kubernetes in Docker; the course covers local Kubernetes in Lecture 19). The cloud uses GKE. Each campaign gets a namespace with a `ResourceQuota` and a `NetworkPolicy`; targets are a Deployment and a Service; k6 runs as a Job with `activeDeadlineSeconds`.
+**Current decision (2026-10-15, Akul).** For the local milestone, the Provisioning Worker deploys the service under test with **Docker Compose** on the shared `atlas-local` network, with CPU and memory limits, a durable record per deployment and scoped cleanup ([lld/provisioning.md](lld/provisioning.md)). Kubernetes and GKE are deferred. The coordinator talks to the worker only through its contract (`authorize`, `deploy`, `get_status`, `cleanup`), so the backend can change later without workflow changes.
+
+**Earlier plan (kept for reference).** The Provisioning Worker and the Executor talk to Kubernetes only. Development and CI use a local `kind` cluster (Kubernetes in Docker; the course covers local Kubernetes in Lecture 19). The cloud uses GKE. Each campaign gets a namespace with a `ResourceQuota` and a `NetworkPolicy`; targets are a Deployment and a Service; k6 runs as a Job with `activeDeadlineSeconds`.
 
 **Rejected.** A plain-Docker backend for MS2 (the earlier plan). The team's manifests and Kubernetes client would have needed a second implementation.
 
@@ -138,7 +143,7 @@ The executor gets the endpoint from the deployment record, never from user input
 - The **Coordinator owns campaign state**: campaigns, request drafts, spec versions, messages, planning results, experiments with their feedback, stop decisions and reports. It also persists every agent output, including the Provisioning Agent's manifests.
 - The **Harness owns operation state** and persists its own transitions, from `harness-service`, through `shared/persistence`:
   - the Policy Validator writes decisions, reservations and the new `runs` row;
-  - manifest validation (owner TBD) and the Provisioning Worker write `deployments` and the service reservation;
+  - the Provisioning Worker (`authorize`, `deploy`, `cleanup`) writes its deployment records;
   - the Executor writes `runs` (its `ExecutionRecord`);
   - the Result Processor writes `evidence`.
 - **Agents are pure** (contract in, contract out) and never write. Their tools use a read-only database role from `agents-service`.
@@ -174,7 +179,7 @@ The flow:
 
 ### D17. User configuration takes precedence
 
-**Choice.** Settings the user specifies are fixed for the whole campaign, provided they are within the platform limits. These cover the image, port, CPU, memory, replicas, workload, SLOs and limits. The Request Validator fills the remaining service fields with documented defaults, giving the campaign's `current_service`. Because provisioning must not depend on the current planning run, the planner may change unset service fields only for **later rounds** (`service_change`, approved by the Policy Validator). The Request Validator rejects user settings outside the limits rather than changing them. Per-customer plans or contracts are out of scope; the platform policy is the only limit.
+**Choice.** Settings the user specifies are fixed for the whole campaign, provided they are within the platform limits: image or URL, port, workload, SLOs and limits. The shared `CampaignSpec` has no CPU or memory fields, so the coordinator supplies the service's resources (`ServiceResources`, default 0.5 CPU and 256 MiB, configurable) as the campaign's `current_service`. Because provisioning must not depend on the current planning run, the planner may change unset service fields only for **later rounds** (`service_change`, approved by the Policy Validator). The Request Validator rejects user settings outside the limits rather than changing them. Per-customer plans or contracts are out of scope; the platform policy is the only limit.
 
 ### D18. Four agents and an internal critic
 
@@ -196,4 +201,10 @@ The k6 run starts only when the experiment is authorized **and** the service is 
 - The CPU and memory configuration must be known before planning finishes. It comes from the campaign, and planner changes apply only from the next round.
 - Resources are admitted in two places: the Policy Validator for the experiment and the generator, manifest validation for the service.
 - If planning stops, fails or is deferred for a long time, the deployment is cleaned up. These cases are listed in [workflow.md §4](workflow.md#4-joining-the-branches) and [open-issues.md](open-issues.md).
+
+### D20. Several campaigns per request
+
+**Choice (2026-10-14, Remi).** The Request Understanding Agent returns one `CampaignSpec` per campaign the user asked for (at most 5), sharing one target and one `total_budget_usd`; the Request Validator checks them together. The user approves the request once. The coordinator then runs `specs[0]` in the original campaign and creates one linked campaign per other spec (same `session_id`, `related_campaign_ids`), each with its own rounds, budget and report.
+
+**Why.** Requests such as "test at 10 and 100 rps, and find the capacity" are common; splitting them in the agent keeps every downstream component working on exactly one campaign.
 

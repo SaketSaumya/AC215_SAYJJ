@@ -4,6 +4,8 @@ This is the end-to-end flow every other design document follows. The source of t
 
 ![ATLAS end-to-end campaign workflow](../reference/ATLAS_Workflow_Parallel.webp)
 
+**Local milestone update (2026-10-16).** As implemented by Remi and Akul: one request can resolve into several campaigns (one `CampaignSpec` each, shared target and total budget); the user approves the request once and the coordinator starts one campaign per spec. Targets are `docker_image` (provisioned with **Docker Compose**) or `endpoint` (already running; provisioning is skipped). Manifest validation is the Provisioning Worker's `authorize`. See [lld/request.md](lld/request.md) and [lld/provisioning.md](lld/provisioning.md).
+
 **Request contract.** The user specifies **what** to investigate (intent, Docker image, constraints); ATLAS decides **how**. User-specified settings, including the service configuration (CPU, memory, replicas, port), take precedence over agent choices within the platform limits.
 
 ## 1. The flow

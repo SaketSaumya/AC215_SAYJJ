@@ -6,13 +6,19 @@ Problems found while merging the team's design document (2026-10-12), the workfl
 
 ### 1. ENDPOINT targets
 
+**Update (2026-10-14, Remi).** `endpoint` targets are supported for the local milestone: the Request Validator authorizes them (only the team's sample service in MVP1) and probes reachability, and the coordinator skips provisioning for them.
+
 **Resolved by the diagram.** The campaign request is "intent + Docker image + constraints", so only `IMAGE` targets are in scope. `ENDPOINT` and `REPOSITORY` remain in the enum for later and are answered `UNSUPPORTED`. If `ENDPOINT` is added later, it should be limited to an administrator allow-list, because load-testing arbitrary URLs bypasses isolation and could hit third parties.
 
 ### 2. Agent framework: ADK vs OpenAI Agents SDK
 
+**Note (2026-10-16).** The first implemented agents call Gemini directly through `google-genai` (one model call each) and can be wrapped in ADK later.
+
 **Resolved (2026-10-13).** ATLAS uses Gemini on Vertex AI only, with no OpenAI. The team has $300 of GCP credits per member. Agents are built with Google ADK. The planning pseudocode's Agents SDK-style calls (`Agent`, `Runner.run`, `final_output_as`) map one-to-one onto ADK ([agents.md §2](agents.md#2-agent-package-layout)), and "Agent Framework: Gemini" in the team document should read "Google ADK with Gemini".
 
 ### 3. Who validates and authorizes manifests
+
+**Resolved (2026-10-15, Akul):** manifest validation is the Provisioning Worker's `authorize(context, proposal)` method. The coordinator calls it before `deploy`.
 
 **Local milestone implementation (2026-10-15):** the existing Provisioning Worker independently validates Compose proposals against coordinator context and local per-deployment resource caps through `authorize`. No separate component is added. Shared aggregate reservations and production authorization remain open. See [local provisioning](lld/provisioning.md).
 
@@ -28,6 +34,8 @@ The worker accepts nothing else. Proposed owner: Yuanke, since authorization and
 **Assumed:** the contract in [contracts.md §8](contracts.md#8-provisioning-contractsprovisioningpy-owner-akul); owner TBD.
 
 ### 4. Provisioning Agent asking questions mid-campaign
+
+**Resolved (2026-10-15).** The Request Understanding Agent asks for the port before the request is accepted, and the Provisioning Agent returns only `PROPOSE` or `FAILED` (no `INCOMPLETE`).
 
 **Problem.** The Provisioning Agent can return `INCOMPLETE` ("Which TCP port…?") after the user has approved the campaign, while branch B is running. Pausing a running campaign to ask the user is awkward and holds reserved resources.
 
@@ -61,7 +69,7 @@ The worker accepts nothing else. Proposed owner: Yuanke, since authorization and
 
 **Problem.** The team designs provisioning around Kubernetes manifests and a Kubernetes client. Our earlier plan used plain Docker for MS2 and GKE from MS3, which would need two provisioning and execution backends.
 
-**Recommendation.** Use Kubernetes everywhere: a local `kind` cluster for development and CI, and GKE in the cloud ([D8](decisions.md#d8-kubernetes-everywhere-kind-locally-gke-in-the-cloud)).
+**Recommendation.** Use Kubernetes everywhere: a local `kind` cluster for development and CI, and GKE in the cloud ([D8](decisions.md#d8-docker-compose-for-the-local-milestone-kubernetes-later)).
 
 **Assumed:** as recommended.
 
@@ -91,6 +99,8 @@ The worker accepts nothing else. Proposed owner: Yuanke, since authorization and
 
 ### 12. Resource admission for the parallel provisioning branch
 
+**Partly addressed (2026-10-15).** The worker enforces per-deployment CPU and memory caps locally; shared, platform-wide reservations remain open.
+
 **Problem.** In the diagram, the Policy Validator authorizes the *experiment* in branch A, while branch B deploys the service in parallel. Nothing in branch B admits the service's CPU and memory against platform capacity, so a busy platform could be over-committed.
 
 **Recommendation.** Manifest validation (issue 3) reserves the service's resources atomically before the worker applies anything, and the Policy Validator reserves the experiment's runtime, generator and run slot. Both reservations are released at cleanup.
@@ -99,6 +109,8 @@ The worker accepts nothing else. Proposed owner: Yuanke, since authorization and
 
 ### 13. `ProvisioningContext` has no experiment yet
 
+**Resolved (2026-10-15, Akul):** `ProvisioningContext` is `campaign_id`, `deployment_id`, the accepted `CampaignSpec` and `ServiceResources`; no experiment is needed.
+
 **Problem.** The team's `ProvisioningContext` contains `experiment: Experiment`, but in the parallel flow the experiment does not exist yet when branch B starts. The same holds for `ProvisioningWorkerResult.experiment_id`.
 
 **Recommendation.** Replace `experiment` with the round's `iteration`, a `deployment_id`, the image and the current service configuration. `experiment_id` in the worker result stays empty.
@@ -106,6 +118,8 @@ The worker accepts nothing else. Proposed owner: Yuanke, since authorization and
 **Assumed:** as recommended ([contracts.md §8](contracts.md#8-provisioning-contractsprovisioningpy-owner-akul)).
 
 ### 14. The planner cannot choose CPU and memory for the current round
+
+**Update (2026-10-16).** `CampaignSpec` carries no CPU or memory; the coordinator supplies `ServiceResources` (default 0.5 CPU, 256 MiB). The planner's `service_change` (draft) still applies from the next round.
 
 **Problem.** "CPU/memory configuration must be available to provisioning independently of the current planning run" means the planner cannot pick the configuration of the experiment it is designing. This matters for diagnosis and configuration comparisons ("same load at 1 and 2 CPUs").
 
@@ -164,3 +178,14 @@ The requested starter layout separates frontend, agents, harness and coordinator
 - Decide where the independent Supervisor runs without silently adding a fifth application container or losing cleanup when the coordinator is unavailable.
 - Keep manifest validation/resource admission in the existing component set; assignment is still open (#3/#12). The scaffold does not add a separate DeploymentValidator package.
 - Add per-service packaging, locks, Dockerfiles and Compose wiring before using the old development commands.
+
+## 30. Coordinator integration with the request and provisioning components (2026-10-16)
+
+The coordinator now uses the shared contracts for request understanding, validation and provisioning. Points for the owners:
+
+- **Precision for capacity campaigns.** `CampaignSpec` has no precision field, so the stop rule uses the coordinator setting `ATLAS_CAPACITY_PRECISION` (default 10 %). Add it to the spec if users should choose it (Remi).
+- **HTTP routes.** The components expose Python methods; the coordinator proposes the internal routes in [api.md](api.md#internal-service-apis-draft). The service bootstraps (agents-service, harness-service) need to expose them, mapping a rejected `authorize` (ValueError) to HTTP 422.
+- **Long `deploy`.** `ProvisioningWorker.deploy` waits for readiness before returning; over HTTP the coordinator allows 150 s and then polls `get_status`. A `202` + polling route would avoid holding the connection (Akul).
+- **Total budget across linked campaigns.** Each linked campaign enforces its own `max_cost_usd`; the shared `total_budget_usd` is checked only at validation.
+- **BLOCKED requests.** The coordinator rebuilds a `RequestDraft` from the user's values (defaults are dropped) so the agent can apply the user's fix in the next round (Remi to confirm this is the intended use).
+

@@ -12,6 +12,12 @@ Owner: Saumya Saket. Container: `coordinator-service` ([code-structure.md](code-
 
 Every arrow to an agent or harness component below is an internal HTTP call from these clients ([api.md §internal](api.md#internal-service-apis-draft)). Each call carries the campaign ID and an idempotency key (`run_id`, `deployment_id` or `(experiment_id, attempt)`), so retries after a timeout are safe.
 
+**Update (2026-10-16).** The coordinator now uses the shared contracts for request understanding, validation and provisioning (`src/coordinator-service/README.md`):
+
+- The conversation has a `session_id` (key of the `RequestDraft`) and every understanding or validation round a new `request_id`.
+- One request can resolve into several specs. Approval runs `specs[0]` in this campaign and creates one linked campaign per other spec (same `session_id`, `related_campaign_ids`).
+- Branch B calls the Provisioning Agent (`ProvisioningContext` → `ProvisioningResult`), then the worker's `authorize` (manifest validation), `deploy` and `get_status`, keyed by `campaign_id` + `deployment_id`; `cleanup` after every experiment. `endpoint` targets skip provisioning.
+
 ## 1. Inputs and outputs
 
 | The Coordinator receives | From | It sends | To |

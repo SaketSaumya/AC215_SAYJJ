@@ -11,9 +11,10 @@ The user specifies **what** to investigate and the constraints; ATLAS determines
 
 | Section | Contents |
 |---|---|
-| Target | A Docker image that ATLAS deploys (`IMAGE`). `ENDPOINT` and `REPOSITORY` are reserved for later and currently `UNSUPPORTED`. Optional user service configuration |
+| Target | `docker_image` (ATLAS deploys it with Docker Compose; port required) or `endpoint` (already running; authorized and probed by the Request Validator). `git_repo` is `UNSUPPORTED` for now |
 | Objective | `CHARACTERIZATION` (workload, duration, metrics), `CAPACITY` (SLOs, precision), `DIAGNOSIS` (description, hypotheses) |
-| Workload | Endpoints, methods, payloads and their mix |
+| Workload | One request shape (method, path, headers, body) and, for characterization, a fixed `target_rps` |
+| Campaigns | One request can ask for several campaigns (one `CampaignSpec` each), sharing one target and one total budget |
 | Constraints | **Budget:** max experiments, max total runtime, max cost, max model tokens. **Execution:** max requests per second, max concurrency, max experiment duration. **Environment:** CPU, memory and replica bounds for the service |
 
 ## 2. Components
@@ -136,11 +137,11 @@ Example: one million requests at 500 requests per second cannot fit in ten minut
 | Layer | Technology |
 |---|---|
 | Language | Python |
-| Model | Gemini on Vertex AI ($300 GCP credits per member; no OpenAI or other model provider) |
+| Model | Gemini ($300 GCP credits per member; no OpenAI or other model provider): `google-genai` with `GEMINI_API_KEY` in development, Vertex AI later |
 | Agents | Google ADK, Pydantic (MCP optional) |
 | Retrieval (RAG, optional for now) | ChromaDB with Vertex AI embeddings |
 | Interface and API | Reflex (Python, compiles to React), FastAPI |
-| Execution | Kubernetes: kind locally, GKE in the cloud (Deployments, Services, Jobs, ResourceQuotas, NetworkPolicies); k6 |
+| Execution | Local milestone: Docker Compose for the service under test (shared `atlas-local` network, CPU and memory limits); GKE later; k6 |
 | Data | PostgreSQL (state, records, decisions, evidence); GCS (manifests, raw measurements, logs, reports); Prometheus (optional resource metrics) |
 | Delivery | Four application containers (one Dockerfile and `uv` project each), Docker Compose, pre-commit (black, flake8), pytest, GitHub Actions, Pulumi |
 

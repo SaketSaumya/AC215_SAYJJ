@@ -4,6 +4,8 @@ How to set up, run, test and contribute. The tooling follows the course tutorial
 
 > **Status:** the repository has the folder scaffold only. The commands below describe the agreed setup; they work once each service has its `pyproject.toml`, Dockerfile and entrypoint and `infra/compose/` and `infra/kind/` are filled in ([code-structure.md §5](code-structure.md#5-remaining-startup-work)).
 
+**Current setup (2026-10-16).** Remi's and Akul's components run from the repository root with `requirements-provisioning.txt` and the root `pytest.ini`/`conftest.py` ([lld/provisioning-local-demo.md](lld/provisioning-local-demo.md)); the coordinator is its own `uv` project in `src/coordinator-service` with `shared/contracts` as an editable path dependency. Both setups work side by side.
+
 ## 1. Prerequisites
 
 - Docker Desktop (or Docker Engine) with Compose

@@ -4,6 +4,8 @@ PostgreSQL is the **evidence store** for structured data: campaign state, operat
 
 Contract objects are stored whole as JSONB. Fields that are filtered, sorted or plotted are also typed columns ([D15](decisions.md#d15-jsonb-plus-promoted-columns)). Owner: Saumya Saket.
 
+**Update (2026-10-16).** One request can create several campaigns: `campaigns` also stores `session_id` (the conversation, key of the request draft), `campaign_index` (which spec of the approved request it runs) and `related_campaign_ids`. Spec versions hold the list of `CampaignSpec`s plus `total_budget_usd` and `field_sources`. The coordinator's first Postgres store can keep each campaign as one JSONB document next to these indexed columns.
+
 ## 1. Entity-relationship diagram
 
 ```mermaid

@@ -3,13 +3,20 @@
 User can fix it -> BLOCKED; not allowed -> REJECTED. All failed checks are reported.
 """
 
+import os
+import stat
+import tarfile
+import urllib.error
+import urllib.request
+import zipfile
 from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Protocol
 from urllib.parse import urlparse
 
 from pydantic import ValidationError
 
-from atlas_contracts.campaign import CampaignSpec, ObjectiveType, Target, TargetType
+from atlas_contracts.campaign import CampaignSpec, ObjectiveType, Target, TargetType, Upload, UploadKind
 from atlas_contracts.request import (
     COST_PER_SECOND_USD,
     CampaignValidationResult,
@@ -30,8 +37,21 @@ class PlatformLimits:
     max_experiment_duration_sec: int = 1_800
     max_total_runtime_sec: int = 6 * 3_600
     max_experiments: int = 50
+    max_upload_bytes: int = 2 * 1024**3  # uploaded image tar or Dockerfile zip, also its unzipped size
+    # Uploads must sit under ATLAS_UPLOAD_ROOT when it is set; not set = not checked (local runs).
+    # Which user's upload it is stays a placeholder, like image ownership.
+    upload_root: str | None = field(default_factory=lambda: os.environ.get("ATLAS_UPLOAD_ROOT") or None)
     # endpoint targets are only allowed for our own sample service
-    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: ("http://quickpizza:3333",))
+    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: _sample_endpoints_from_env())
+
+
+DEFAULT_SAMPLE_ENDPOINT = "http://quickpizza:3333"
+
+
+def _sample_endpoints_from_env() -> tuple[str, ...]:
+    """ATLAS_SAMPLE_ENDPOINTS, comma-separated (e.g. http://localhost:3333 when run locally)."""
+    urls = [u.strip() for u in os.environ.get("ATLAS_SAMPLE_ENDPOINTS", "").split(",") if u.strip()]
+    return tuple(urls) or (DEFAULT_SAMPLE_ENDPOINT,)
 
 
 class ImageOwnership(Protocol):
@@ -49,8 +69,28 @@ ReachabilityProbe = Callable[[CampaignSpec], str | None]
 
 
 def no_probe(spec: CampaignSpec) -> str | None:
-    """TODO: real health check of endpoint targets (GET health_path, never the workload request)."""
+    """Always healthy, never touches the network. The default, so tests stay offline."""
     return None
+
+
+class HttpProbe:
+    """Health check of an endpoint target: GET url + health_path (or "/"), healthy on 2xx/3xx.
+    Never sends the workload request. First version: a synchronous standard-library call."""
+
+    def __init__(self, timeout_sec: float = 3.0) -> None:
+        self.timeout_sec = timeout_sec
+
+    def __call__(self, spec: CampaignSpec) -> str | None:
+        path = spec.target.health_path or "/"
+        url = spec.target.url.rstrip("/") + (path if path.startswith("/") else "/" + path)
+        try:
+            with urllib.request.urlopen(url, timeout=self.timeout_sec) as response:  # follows redirects
+                status = response.status
+        except urllib.error.HTTPError as e:
+            return f"health check {url} returned HTTP {e.code}"
+        except (urllib.error.URLError, OSError) as e:  # refused, unknown host, timeout
+            return f"health check {url} failed: {getattr(e, 'reason', e)}"
+        return None if status < 400 else f"health check {url} returned HTTP {status}"
 
 
 # ---------- validator ----------
@@ -58,13 +98,13 @@ def no_probe(spec: CampaignSpec) -> str | None:
 class RequestValidator:
     def __init__(
         self,
-        limits: PlatformLimits = PlatformLimits(),
-        ownership: ImageOwnership = AllowAllOwnership(),
+        limits: PlatformLimits | None = None,
+        ownership: ImageOwnership | None = None,
         probe: ReachabilityProbe = no_probe,
     ) -> None:
-        self.limits = limits
-        self.ownership = ownership
-        self.probe = probe
+        self.limits = limits or PlatformLimits()  # built here, so ATLAS_SAMPLE_ENDPOINTS is read at use
+        self.ownership = ownership or AllowAllOwnership()
+        self.probe = probe  # HttpProbe() for real health checks
 
     def validate(
         self,
@@ -208,11 +248,35 @@ class RequestValidator:
             return [_issue("target.url", IssueCode.MISSING_FIELD, "endpoint targets need a url")]
         out = []
         if t.type is TargetType.DOCKER_IMAGE:
-            if not t.image:
-                out.append(_issue("target.image", IssueCode.MISSING_FIELD, "docker_image targets need an image"))
+            if not t.image and not t.upload:
+                out.append(_issue("target.upload", IssueCode.MISSING_FIELD,
+                                  "upload the service as an image tar or a zip with a Dockerfile, or give an image"))
+            if t.upload:
+                out += self._check_upload(t.upload)
             if t.port is None:
                 out.append(_issue("target.port", IssueCode.MISSING_FIELD, "which port does the service listen on?"))
         return out
+
+    def _check_upload(self, upload: Upload) -> list[ValidationIssue]:
+        """Checks the uploaded file without running anything: present, within the size limit,
+        and the expected format. Building or loading the image is Provisioning's job."""
+        path = Path(upload.path)
+        # Checked before the file is touched; resolve() also follows symlinks out of the folder.
+        root = self.limits.upload_root
+        if root and not path.resolve().is_relative_to(Path(root).resolve()):
+            return [_issue("target.upload", IssueCode.NOT_AUTHORIZED,
+                           "the upload is not in the platform's upload folder")]
+        if not path.is_file():
+            return [_upload_issue("the uploaded file was not found; please upload it again")]
+        size = path.stat().st_size
+        if size == 0:
+            return [_upload_issue("the uploaded file is empty")]
+        if size > self.limits.max_upload_bytes:
+            return [_upload_issue(f"the uploaded file is {size / 1e6:.0f} MB, above the limit of "
+                                  f"{self.limits.max_upload_bytes / 1e6:.0f} MB")]
+        if upload.kind is UploadKind.IMAGE_TAR:
+            return _check_image_tar(path)
+        return _check_dockerfile_zip(path, self.limits.max_upload_bytes)
 
     def _check_authorization(self, user_id: str, spec: CampaignSpec) -> list[ValidationIssue]:
         t = spec.target
@@ -259,6 +323,53 @@ def _with_prefix(i: int, issue: ValidationIssue) -> ValidationIssue:
 def _exceeds(amount: float, budget: float) -> bool:
     # Float tolerance: three campaigns of $0.92/3 add up to 0.9200000000000002.
     return amount > budget + 1e-9
+
+
+def _upload_issue(message: str) -> ValidationIssue:
+    return _issue("target.upload", IssueCode.UPLOAD_INVALID, message)
+
+
+def _check_image_tar(path: Path) -> list[ValidationIssue]:
+    """`docker save` writes manifest.json at the top of the tar (an OCI layout writes index.json).
+    Opened as a plain tar only ("r:"): `docker save` does not compress, and decompressing would let a
+    small .tar.gz expand without limit. Stops at the first match; walking a plain tar only reads headers."""
+    try:
+        with tarfile.open(path, mode="r:") as tar:
+            for member in tar:
+                if member.name.removeprefix("./") in {"manifest.json", "index.json"}:
+                    return []
+    except (tarfile.TarError, OSError):
+        return [_upload_issue("the uploaded image is not a readable, uncompressed tar file "
+                              "(create it with `docker save`)")]
+    return [_upload_issue("the tar has no manifest.json, so it is not a Docker image (create it with `docker save`)")]
+
+
+def _check_dockerfile_zip(path: Path, max_unzipped_bytes: int) -> list[ValidationIssue]:
+    try:
+        with zipfile.ZipFile(path) as archive:
+            entries = archive.infolist()  # reads the zip's index only, nothing is unpacked
+    except (zipfile.BadZipFile, OSError):
+        return [_upload_issue("the uploaded file is not a readable zip file")]
+    names = [e.filename.replace("\\", "/") for e in entries]
+    out = []
+    # Provisioning unpacks the zip to build it: no path may point outside that folder, and no
+    # symlink either (later entries could be written through it).
+    unsafe = [n for n, e in zip(names, entries)
+              if n.startswith("/") or ".." in PurePosixPath(n).parts or n[1:2] == ":"
+              or stat.S_ISLNK(e.external_attr >> 16)]
+    if unsafe:
+        out.append(_upload_issue(f"the zip contains an unsafe path: {unsafe[0]}"))
+    unzipped = sum(e.file_size for e in entries)
+    if unzipped > max_unzipped_bytes:
+        out.append(_upload_issue(f"the zip unpacks to {unzipped / 1e6:.0f} MB, above the limit of "
+                                 f"{max_unzipped_bytes / 1e6:.0f} MB"))
+    # The Dockerfile sits at the top, or inside the one folder that zipping a folder creates
+    # (ignoring the __MACOSX folder that macOS adds).
+    tops = {n.split("/", 1)[0] for n in names} - {"__MACOSX"}
+    allowed = {"Dockerfile"} | ({f"{top}/Dockerfile" for top in tops} if len(tops) == 1 else set())
+    if not allowed & set(names):
+        out.append(_upload_issue("the zip has no Dockerfile at the top level"))
+    return out
 
 
 def _normalize(url: str) -> str:

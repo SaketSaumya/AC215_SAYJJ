@@ -19,7 +19,9 @@ _USER_MESSAGE_TAG = re.compile(r"</?\s*user_message\s*>", re.IGNORECASE)
 
 
 def build_extract_prompt(draft: RequestDraft | None, message: str) -> str:
-    state: dict[str, Any] = {"target": draft.target, "specs": draft.specs} if draft else {"target": {}, "specs": []}
+    # The upload's server path is not the model's business (and it may not set one), so it is left out.
+    target = {k: v for k, v in draft.target.items() if k != "upload"} if draft else {}
+    state: dict[str, Any] = {"target": target, "specs": draft.specs if draft else []}
     if draft and draft.total_budget_usd is not None:
         state["total_budget_usd"] = draft.total_budget_usd
     values = {

@@ -24,10 +24,23 @@ class TargetType(str, Enum):
     GIT_REPO = "git_repo"
 
 
+class UploadKind(str, Enum):
+    IMAGE_TAR = "image_tar"
+    DOCKERFILE_ZIP = "dockerfile_zip"
+
+
+class Upload(_Model):
+    """A file the user uploaded for a docker_image target. The Coordinator stores it
+    and passes its location; it never comes from the LLM."""
+    kind: UploadKind
+    path: str = Field(min_length=1)
+
+
 class Target(_Model):
     type: TargetType
     url: str | None = None
     image: str | None = None
+    upload: Upload | None = None
     port: int | None = Field(default=None, ge=1, le=65535)
     health_path: str | None = None
     env: dict[str, str] = {}

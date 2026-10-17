@@ -146,9 +146,9 @@ CAPACITY = {"objective": {"type": "capacity_estimation"}, "slo": {"p99_latency_m
             "workload": {"method": "GET", "path": "/"}}
 
 
-def ask(llm, intent="test it", draft=None, spec=None, round_id="r1"):
+def ask(llm, intent="test it", draft=None, spec=None, round_id="r1", upload=None):
     request = CampaignRequest(request_id=round_id, user_id="u1", session_id="s1",
-                              intent=intent, spec=spec, draft=draft)
+                              intent=intent, spec=spec, draft=draft, upload=upload)
     return asyncio.run(RequestUnderstandingAgent(llm).understand(request))
 
 
@@ -407,3 +407,69 @@ def test_defaults_never_reach_the_draft():
     assert r.draft.total_budget_usd is None
     assert "constraints" not in r.draft.specs[0] and "max_error_rate" not in r.draft.specs[0]["slo"]
     assert FieldSource.DEFAULT not in r.draft.field_sources.values()
+
+
+# ----- uploaded files: only request.upload (set by the Coordinator), never the model or the user's JSON -----
+
+UPLOAD = {"kind": "image_tar", "path": "/data/uploads/abc/image.tar"}
+
+
+def test_upload_from_the_coordinator_is_kept():
+    spec = {"target": {"type": "docker_image", "port": 8080}, "specs": [CAPACITY]}
+    r = ask(FakeLLM(), intent=None, spec=spec, upload=UPLOAD)
+    assert r.status is UnderstandingStatus.RESOLVED
+    assert r.specs[0].target.upload.path == UPLOAD["path"]
+    assert r.field_sources["target.upload"] is FieldSource.USER
+
+
+def test_an_upload_implies_a_docker_image_target():
+    r = ask(FakeLLM({"target": {"port": 8080}, "specs": [CAPACITY]}), upload=UPLOAD)
+    assert r.status is UnderstandingStatus.RESOLVED
+    assert r.specs[0].target.type.value == "docker_image"
+
+
+def test_the_model_cannot_set_an_upload():
+    llm_target = {"type": "docker_image", "port": 8080, "upload": {"kind": "image_tar", "path": "/etc/passwd"}}
+    r = ask(FakeLLM({"target": llm_target, "specs": [CAPACITY]}))
+    assert r.status is UnderstandingStatus.INCOMPLETE
+    assert r.missing_fields == ["target.upload"]
+    assert "upload" not in r.draft.target
+
+
+def test_the_users_own_json_cannot_set_an_upload():
+    spec = {"target": {"type": "docker_image", "port": 8080,
+                       "upload": {"kind": "image_tar", "path": "/etc/passwd"}}, "specs": [CAPACITY]}
+    r = ask(FakeLLM(), intent=None, spec=spec)
+    assert r.status is UnderstandingStatus.INCOMPLETE
+    assert r.missing_fields == ["target.upload"]
+
+
+def test_upload_survives_the_next_round_even_if_the_model_drops_it():
+    first = ask(FakeLLM({"target": {"type": "docker_image"}, "specs": [CAPACITY]}), upload=UPLOAD)
+    assert first.missing_fields == ["target.port"] and first.draft.target["upload"] == UPLOAD
+
+    second = ask(FakeLLM({"target": {"type": "docker_image", "port": 8080}, "specs": [CAPACITY]}),
+                 intent="8080", draft=first.draft)
+    assert second.status is UnderstandingStatus.RESOLVED
+    assert second.specs[0].target.upload.path == UPLOAD["path"]
+
+
+def test_upload_is_dropped_when_the_user_switches_to_a_url():
+    first = ask(FakeLLM({"target": {"type": "docker_image"}, "specs": [CAPACITY]}), upload=UPLOAD)
+    second = ask(FakeLLM({"target": QUICKPIZZA, "specs": [CAPACITY]}),
+                 intent="actually test http://quickpizza:3333", draft=first.draft)
+    assert second.status is UnderstandingStatus.RESOLVED
+    assert second.specs[0].target.upload is None
+
+
+def test_the_upload_path_is_not_sent_to_the_model():
+    first = ask(FakeLLM({"target": {"type": "docker_image"}, "specs": [CAPACITY]}), upload=UPLOAD)
+    llm = FakeLLM({"target": {"type": "docker_image", "port": 8080}, "specs": [CAPACITY]})
+    ask(llm, intent="8080", draft=first.draft)
+    assert UPLOAD["path"] not in llm.prompts[0]
+
+
+def test_docker_image_without_image_or_upload_asks_for_the_upload():
+    r = ask(FakeLLM({"target": {"type": "docker_image", "port": 8080}, "specs": [CAPACITY]}))
+    assert r.missing_fields == ["target.upload"]
+    assert r.clarification_questions[0].startswith("Please upload your service as an image tar")

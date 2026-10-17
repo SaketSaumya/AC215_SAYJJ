@@ -1,5 +1,17 @@
+import io
+import socket
+import stat
+import tarfile
+import threading
+import time
+import zipfile
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+
 from atlas_contracts.request import IssueCode, ValidationStatus
-from atlas_harness.request_validator.validator import PlatformLimits, RequestValidator
+from atlas_harness.request_validator.validator import HttpProbe, PlatformLimits, RequestValidator
 
 
 def make_spec(max_experiments=10, max_cost_usd=5, duration_sec=300, **overrides):
@@ -209,3 +221,231 @@ def test_a_max_rps_the_user_set_above_the_limit_is_still_reported():
     spec["constraints"]["execution"]["max_rps"] = 20_000
     r = RequestValidator().validate("r1", "u1", [spec], 5)
     assert fields(r) == {"specs[0].workload.target_rps", "specs[0].constraints.execution.max_rps"}
+
+
+# ----- real health check against a throwaway local server (no QuickPizza, no Docker) -----
+
+class _Handler(BaseHTTPRequestHandler):
+    hits: list[str] = []
+
+    def do_GET(self):
+        _Handler.hits.append(self.path)
+        if self.path == "/slow":
+            time.sleep(1.5)
+        self.send_response(500 if self.path == "/fail" else 200)
+        self.end_headers()
+
+    def log_message(self, *args):  # keep test output quiet
+        pass
+
+
+@contextmanager
+def local_server():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    _Handler.hits = []
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def endpoint_spec(url, health_path=None):
+    target = {"type": "endpoint", "url": url, **({"health_path": health_path} if health_path else {})}
+    return make_spec(target=target)
+
+
+def probe_once(url, health_path=None, sample=None):
+    validator = RequestValidator(limits=PlatformLimits(sample_endpoints=(sample or url,)),
+                                 probe=HttpProbe(timeout_sec=0.5))
+    return validator.validate("r1", "u1", [endpoint_spec(url, health_path)], 5)
+
+
+def test_healthy_endpoint_is_accepted_and_the_health_path_is_used():
+    with local_server() as url:
+        r = probe_once(url, "/ready")
+        assert r.status is ValidationStatus.ACCEPTED
+        assert _Handler.hits == ["/ready"]
+
+
+def test_health_path_defaults_to_root():
+    with local_server() as url:
+        probe_once(url)
+        assert _Handler.hits == ["/"]
+
+
+@pytest.mark.parametrize("health_path", ["/fail", "/slow"], ids=["http-500", "timeout"])
+def test_failing_or_slow_endpoint_is_unreachable(health_path):
+    with local_server() as url:
+        r = probe_once(url, health_path)
+        assert r.status is ValidationStatus.BLOCKED
+        assert codes(r) == {IssueCode.UNREACHABLE}
+
+
+def test_endpoint_that_refuses_connections_is_unreachable():
+    with socket.socket() as s:  # a port nobody listens on
+        s.bind(("127.0.0.1", 0))
+        url = f"http://127.0.0.1:{s.getsockname()[1]}"
+    r = probe_once(url)
+    assert r.status is ValidationStatus.BLOCKED
+    assert codes(r) == {IssueCode.UNREACHABLE}
+
+
+def test_real_probe_never_connects_to_an_unauthorized_endpoint():
+    with local_server() as url:
+        r = probe_once(url, sample="http://quickpizza:3333")  # this server is not the sample service
+        assert r.status is ValidationStatus.REJECTED
+        assert _Handler.hits == []
+
+
+def test_sample_endpoints_come_from_the_environment(monkeypatch):
+    monkeypatch.setenv("ATLAS_SAMPLE_ENDPOINTS", "http://localhost:3333, http://other:1")
+    assert PlatformLimits().sample_endpoints == ("http://localhost:3333", "http://other:1")
+    local = make_spec(target={"type": "endpoint", "url": "http://localhost:3333"})
+    assert RequestValidator().validate("r1", "u1", [local], 5).status is ValidationStatus.ACCEPTED
+
+    monkeypatch.delenv("ATLAS_SAMPLE_ENDPOINTS")
+    assert PlatformLimits().sample_endpoints == ("http://quickpizza:3333",)
+
+
+# ----- uploaded image tar or Dockerfile zip (files made in a temporary folder) -----
+
+def image_tar(tmp_path, names=("manifest.json", "abc/layer.tar")):
+    path = tmp_path / "image.tar"
+    with tarfile.open(path, "w") as tar:
+        for name in names:
+            info = tarfile.TarInfo(name)
+            info.size = 2
+            tar.addfile(info, io.BytesIO(b"[]"))
+    return path
+
+
+def service_zip(tmp_path, files):
+    path = tmp_path / "service.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    return path
+
+
+def upload_result(kind, path, limits=None):
+    target = {"type": "docker_image", "port": 8080, "upload": {"kind": kind, "path": str(path)}}
+    return RequestValidator(limits=limits).validate("r1", "u1", [make_spec(target=target)], 5)
+
+
+def upload_issues(result):
+    return [(i.field, i.code) for i in result.issues]
+
+
+@pytest.mark.parametrize("names", [("manifest.json", "abc/layer.tar"), ("index.json", "blobs/sha256/x")],
+                         ids=["docker-save", "oci-layout"])
+def test_uploaded_image_tar_is_accepted_without_an_image_name(tmp_path, names):
+    assert upload_result("image_tar", image_tar(tmp_path, names)).status is ValidationStatus.ACCEPTED
+
+
+@pytest.mark.parametrize("files", [
+    {"Dockerfile": "FROM python:3.12", "app.py": "print(1)"},
+    {"shop/Dockerfile": "FROM python:3.12", "shop/app.py": "", "__MACOSX/shop/._Dockerfile": ""},
+], ids=["at-top", "inside-one-folder"])
+def test_dockerfile_zip_is_accepted(tmp_path, files):
+    assert upload_result("dockerfile_zip", service_zip(tmp_path, files)).status is ValidationStatus.ACCEPTED
+
+
+def test_docker_image_needs_an_upload_or_an_image_name():
+    r = RequestValidator().validate("r1", "u1", [make_spec(target={"type": "docker_image", "port": 8080})], 5)
+    assert upload_issues(r) == [("target.upload", IssueCode.MISSING_FIELD)]
+
+
+def invalid_upload_cases(tmp_path):
+    (tmp_path / "empty.tar").write_bytes(b"")
+    (tmp_path / "random.bin").write_bytes(b"not an archive at all" * 10)
+    return {
+        "missing file": ("image_tar", tmp_path / "nowhere.tar"),
+        "empty file": ("image_tar", tmp_path / "empty.tar"),
+        "not a tar": ("image_tar", tmp_path / "random.bin"),
+        "tar without manifest": ("image_tar", image_tar(tmp_path, names=("layer.tar",))),
+        "zip sent as tar": ("image_tar", service_zip(tmp_path, {"Dockerfile": "FROM x"})),
+        "not a zip": ("dockerfile_zip", tmp_path / "random.bin"),
+        "zip without Dockerfile": ("dockerfile_zip", service_zip(tmp_path, {"app.py": ""})),
+        "Dockerfile too deep": ("dockerfile_zip", service_zip(tmp_path, {"a/Dockerfile": "", "b/app.py": ""})),
+        "parent path": ("dockerfile_zip", service_zip(tmp_path, {"Dockerfile": "", "../evil.sh": ""})),
+        "absolute path": ("dockerfile_zip", service_zip(tmp_path, {"Dockerfile": "", "/etc/cron.d/x": ""})),
+    }
+
+
+@pytest.mark.parametrize("case", ["missing file", "empty file", "not a tar", "tar without manifest",
+                                  "zip sent as tar", "not a zip", "zip without Dockerfile",
+                                  "Dockerfile too deep", "parent path", "absolute path"])
+def test_bad_upload_is_blocked(tmp_path, case):
+    kind, path = invalid_upload_cases(tmp_path)[case]
+    r = upload_result(kind, path)
+    assert r.status is ValidationStatus.BLOCKED
+    assert upload_issues(r) == [("target.upload", IssueCode.UPLOAD_INVALID)]
+
+
+def test_upload_above_the_size_limit_is_blocked(tmp_path):
+    r = upload_result("image_tar", image_tar(tmp_path), limits=PlatformLimits(max_upload_bytes=100))
+    assert upload_issues(r) == [("target.upload", IssueCode.UPLOAD_INVALID)]
+    assert "above the limit" in r.issues[0].message
+
+
+def test_zip_that_unpacks_above_the_limit_is_blocked(tmp_path):
+    # 5,000 zero bytes compress to a few dozen: the file is small, its contents are not.
+    path = service_zip(tmp_path, {"Dockerfile": "FROM x", "big.bin": b"\0" * 5000})
+    r = upload_result("dockerfile_zip", path, limits=PlatformLimits(max_upload_bytes=1000))
+    assert path.stat().st_size < 1000
+    assert upload_issues(r) == [("target.upload", IssueCode.UPLOAD_INVALID)]
+    assert "unpacks to" in r.issues[0].message
+
+
+def test_gzip_compressed_tar_is_blocked(tmp_path):
+    # `docker save` does not compress; a .tar.gz is refused rather than decompressed without a limit.
+    path = tmp_path / "image.tar.gz"
+    with tarfile.open(path, "w:gz") as tar:
+        info = tarfile.TarInfo("manifest.json")
+        info.size = 2
+        tar.addfile(info, io.BytesIO(b"[]"))
+    r = upload_result("image_tar", path)
+    assert upload_issues(r) == [("target.upload", IssueCode.UPLOAD_INVALID)]
+
+
+def test_zip_with_a_symlink_is_blocked(tmp_path):
+    path = tmp_path / "service.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("Dockerfile", "FROM x")
+        link = zipfile.ZipInfo("link")
+        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        archive.writestr(link, "/etc")
+    r = upload_result("dockerfile_zip", path)
+    assert upload_issues(r) == [("target.upload", IssueCode.UPLOAD_INVALID)]
+    assert "unsafe path: link" in r.issues[0].message
+
+
+def test_upload_outside_the_upload_root_is_rejected_before_it_is_opened(tmp_path):
+    root = tmp_path / "uploads"
+    root.mkdir()
+    limits = PlatformLimits(upload_root=str(root))
+    # A path outside the root that does not even exist: rejected, not "not found", so it was never opened.
+    r = upload_result("image_tar", tmp_path / "elsewhere" / "image.tar", limits=limits)
+    assert r.status is ValidationStatus.REJECTED
+    assert upload_issues(r) == [("target.upload", IssueCode.NOT_AUTHORIZED)]
+
+    inside = image_tar(root)
+    assert upload_result("image_tar", inside, limits=limits).status is ValidationStatus.ACCEPTED
+
+
+def test_symlink_out_of_the_upload_root_is_rejected(tmp_path):
+    root = tmp_path / "uploads"
+    root.mkdir()
+    (root / "image.tar").symlink_to(image_tar(tmp_path))  # points outside the root
+    r = upload_result("image_tar", root / "image.tar", limits=PlatformLimits(upload_root=str(root)))
+    assert upload_issues(r) == [("target.upload", IssueCode.NOT_AUTHORIZED)]
+
+
+def test_upload_root_comes_from_the_environment(monkeypatch):
+    monkeypatch.setenv("ATLAS_UPLOAD_ROOT", "/data/uploads")
+    assert PlatformLimits().upload_root == "/data/uploads"
+    monkeypatch.delenv("ATLAS_UPLOAD_ROOT")
+    assert PlatformLimits().upload_root is None  # not set: not checked

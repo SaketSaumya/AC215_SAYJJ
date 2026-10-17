@@ -4,6 +4,7 @@ Plays the Coordinator: keeps the draft between rounds, answers follow-up questio
 then validates the resolved specs. Run from the repo root:
 
     export GEMINI_API_KEY=...            # optional: GEMINI_MODEL to pick another model
+    export ATLAS_SAMPLE_ENDPOINTS=http://localhost:3333   # QuickPizza running locally (see the README)
     PYTHONPATH=shared/contracts:src/agents-service:src/harness-service \
         uv run --python 3.12 --with pydantic --with google-genai \
         python scripts/demo_request.py [--interactive] [--verbose]
@@ -26,14 +27,15 @@ from atlas_contracts.request import (
     UnderstandingStatus,
 )
 from atlas_agents.request_understanding.service import RequestUnderstandingAgent
-from atlas_harness.request_validator.validator import RequestValidator
+from atlas_harness.request_validator.validator import HttpProbe, PlatformLimits, RequestValidator
 
 USER_ID = "demo-user"
+SAMPLE_URL = PlatformLimits().sample_endpoints[0]  # ATLAS_SAMPLE_ENDPOINTS, e.g. http://localhost:3333
 
 # (title, the user's first message, then their answers to follow-up questions)
 EXAMPLES = [
-    ("Several campaigns on the sample service",
-     ["Load test http://quickpizza:3333 GET /: test at 10 RPS and at 100 RPS, "
+    ("Several campaigns on the sample service (real health check)",
+     [f"Load test {SAMPLE_URL} (health check at /ready) GET /: test at 10 RPS and at 100 RPS, "
       "and also find max capacity with p99 under 200ms. Budget $2."]),
     ("Docker image, port asked in a follow-up",
      ["Test my image remi/shop:1.0, POST /order, find max capacity with p99 under 300ms",
@@ -70,7 +72,8 @@ async def converse(agent: RequestUnderstandingAgent, next_message: Callable[[lis
             print(f"    reason: {result.reason}")
             return
         show_resolved(result, verbose)
-        validation = RequestValidator().validate(request_id, USER_ID, result.specs, result.total_budget_usd)
+        validator = RequestValidator(probe=HttpProbe())  # really calls the endpoint's health path
+        validation = validator.validate(request_id, USER_ID, result.specs, result.total_budget_usd)
         print(f"  validator: {validation.status.value}")
         for issue in validation.issues:
             print(f"    {issue.code.value} at {issue.field}: {issue.message}")
@@ -84,6 +87,8 @@ OBJECTIVES = {"performance_characterization": "performance", "capacity_estimatio
 def show_resolved(result: RequestUnderstandingResult, verbose: bool) -> None:
     t = result.specs[0].target  # shared by every campaign
     where = t.url if t.url else f"{t.image}, port {t.port}"
+    if t.health_path:
+        where += f" (health check {t.health_path})"
     print(f"    target: {t.type.value} {where} | total budget ${result.total_budget_usd:.2f}")
     for i, spec in enumerate(result.specs):
         print(f"    {summary(i, spec, result.field_sources)}")

@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .campaign import CampaignSpec
+from .campaign import CampaignSpec, Upload
 
 
 class _Model(BaseModel):
@@ -54,6 +54,9 @@ class CampaignRequest(_Model):
     intent: str | None = None          # natural-language goal or answer to a question
     spec: dict[str, Any] | None = None # partial JSON shaped like the draft; wins on conflict
     draft: RequestDraft | None = None  # loaded by the Coordinator; None in the first round
+    # Set only by the Coordinator after it stores the user's uploaded file. target.upload is never
+    # taken from spec (user input) or from the model, so no one can point at an arbitrary path.
+    upload: Upload | None = None
 
     @model_validator(mode="after")
     def _intent_or_spec(self) -> "CampaignRequest":
@@ -114,6 +117,7 @@ class IssueCode(str, Enum):
     BUDGET_INFEASIBLE = "BUDGET_INFEASIBLE"
     NOT_AUTHORIZED = "NOT_AUTHORIZED"
     UNREACHABLE = "UNREACHABLE"
+    UPLOAD_INVALID = "UPLOAD_INVALID"  # uploaded tar / zip missing, too large or malformed
     IMAGE_NOT_FOUND = "IMAGE_NOT_FOUND"  # not raised yet; reserved for a future image registry lookup
 
 

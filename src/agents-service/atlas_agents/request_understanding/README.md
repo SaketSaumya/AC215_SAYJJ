@@ -2,7 +2,7 @@
 
 **Owner:** Jiaqing (Remi). **Design:** [Request Understanding & Validation LLD](../../../../docs/design/lld/request.md) ([original on HackMD](https://hackmd.io/XgUbEBolRlCEihf9sVXxpQ?view))
 
-Turns a user's request (free text and/or partial JSON) into one or more `CampaignSpec`s that share one target and one total budget. Gemini only extracts what the user said, returning the complete updated state; plain code merges it with the draft, asks follow-up questions (at most 3 rounds), and fills documented defaults, marked `default` in `field_sources` (defaults table in the LLD). The agent is stateless: the Coordinator passes the draft in `CampaignRequest.draft` and saves the one returned with `INCOMPLETE`.
+Turns a user's request (free text and/or partial JSON) into one or more `CampaignSpec`s that share one target and one total budget. Gemini only extracts what the user said, returning the complete updated state; plain code merges it with the draft, asks follow-up questions (at most 3 rounds), and fills documented defaults, marked `default` in `field_sources` (defaults table in the LLD). The agent is stateless: the Coordinator passes the draft in `CampaignRequest.draft` and saves the one returned with `INCOMPLETE`. An uploaded image tar or Dockerfile zip arrives in `CampaignRequest.upload`, set only by the Coordinator; a `target.upload` from the model or the user's own JSON is dropped, and the upload's path is never sent to the model.
 
 | File | Purpose |
 |---|---|

@@ -36,6 +36,7 @@ The models live in `shared/contracts/atlas_contracts/` (`campaign.py`, `request.
 | intent | str | one of intent / spec | Natural-language goal, or the user's answer to a clarification question |
 | spec | partial JSON, shaped like the draft | one of intent / spec | Structured input from the user; wins on conflict |
 | draft | RequestDraft or null | no | Loaded by the Coordinator; null in the first round |
+| upload | {kind: image\_tar / dockerfile\_zip, path} or null | no | Set only by the Coordinator after it stores the user's uploaded file. The only source of `target.upload`: one in `spec` (user input) or from the LLM is dropped |
 
 There is no `history` field: earlier rounds are summarised in the draft instead of being resent.
 
@@ -61,7 +62,8 @@ There is no `history` field: earlier rounds are summarised in the draft instead 
 | --- | --- | --- | --- | --- |
 | target | type | endpoint / docker\_image | MVP1 types; git\_repo is UNSUPPORTED until MVP2 | Provisioning, Executor |
 |  | url | str | Base URL, for endpoint | Executor |
-|  | image, port, health\_path, env | str, int, str, map | For docker\_image (health\_path and env to confirm with Akul) | Provisioning |
+|  | upload | {kind: image\_tar / dockerfile\_zip, path} | For docker\_image: the file the user uploaded (a `docker save` tar, or a zip with a Dockerfile and the source). Comes only from `CampaignRequest.upload` (or the draft, for an earlier round) | Request Validator, Provisioning |
+|  | image, port, health\_path, env | str, int, str, map | For docker\_image: an image name (needed if there is no upload), port (required), health\_path and env (to confirm with Akul) | Provisioning |
 | objective | type | performance\_characterization / capacity\_estimation / bottleneck\_diagnosis | What the campaign answers | Planning |
 | slo | p95\_latency\_ms, p99\_latency\_ms, max\_error\_rate | number | Pass criteria; at least one required for capacity\_estimation | Planning, Result Processor |
 | workload | method, path, headers, body | str, str, map, json | The request the load generator sends | Planning, Executor |
@@ -100,7 +102,7 @@ Every result returns to the Coordinator, which handles it as the boxes show: INC
 Inside the agent, one round is:
 
 1. Read the draft from the request (empty in the first round).
-2. If there is text, the LLM reads the draft, the last questions and the new message, and returns the **complete updated state** `{target, specs, total_budget_usd}` with only values the user stated. Then this round's JSON is applied on top. Unknown fields, nulls and blank strings are dropped, and small format slips are fixed (`"get"` → `"GET"`, `"100"` → `100` in number fields, `"api"` → `"/api"`), so the user is not asked again for something they said correctly.
+2. If there is text, the LLM reads the draft, the last questions and the new message, and returns the **complete updated state** `{target, specs, total_budget_usd}` with only values the user stated. Then this round's JSON is applied on top. Unknown fields, nulls and blank strings are dropped, and small format slips are fixed (`"get"` → `"GET"`, `"100"` → `100` in number fields, `"api"` → `"/api"`), so the user is not asked again for something they said correctly. `target.upload` comes only from `CampaignRequest.upload` (or the draft, while the target is still a Docker image): one from the model or from the user's own JSON is dropped, so no one can point the validator at an arbitrary file. An upload implies a `docker_image` target. The upload's server path is never sent to the LLM.
 3. Code compares the result with the draft: new or changed values are marked `user`, unchanged ones keep their old source. Values marked `default` are dropped and recomputed.
 4. `git_repo` target → UNSUPPORTED.
 5. Code checks the required fields. Missing → INCOMPLETE with template questions and a new draft (UNSUPPORTED after 3 rounds). Complete → fill defaults, build each `CampaignSpec`, RESOLVED. A value that fails the schema is dropped and asked again with the field's own question, prefixed "That value didn't look right."; internal field names are never shown.
@@ -169,6 +171,9 @@ The validator runs these checks in order and reports every failure, not just the
 |  | `capacity_estimation` without any SLO; `performance_characterization` without `target_rps` | BLOCKED |
 | Constraint consistency | `max_experiment_duration_sec` exceeds `max_total_runtime_sec`; `target_rps` above `max_rps`; `target_rps` or a limit above the platform cap (reported on `target_rps`, not on a `max_rps` default copied from it) | BLOCKED |
 | Budget feasibility | `max_experiments × max_experiment_duration_sec × $0.001` exceeds the campaign's `max_cost_usd` | BLOCKED |
+| Upload | docker\_image with neither an upload nor an image name | BLOCKED |
+|  | Uploaded file missing, empty or above the size limit (2 GB, also for the unzipped size); not an uncompressed tar, or a tar without `manifest.json` / `index.json`; a zip without a top-level `Dockerfile` (or one inside a single top folder), or with an absolute or `..` path or a symlink | BLOCKED |
+|  | Upload outside `ATLAS_UPLOAD_ROOT` (when set), checked before the file is opened | REJECTED |
 | Authorization | Docker image was not uploaded by this user (checked in the database by `user_id`); in MVP1, an endpoint other than our sample service | REJECTED |
 | Reachability | Endpoint health check fails | BLOCKED |
 
@@ -194,6 +199,7 @@ There is no allowlist. Authorization is an ownership check against the database,
 - The cost rate ($0.001 per second) and the default values are to be confirmed with the team.
 - `PlatformLimits` in the validator is to be replaced by the shared `PlatformPolicy` (with Yuanke).
 - The image ownership check is a placeholder that always passes.
+- Uploads are passed as a local file path, which fits the local Docker Compose milestone; a storage URI or upload id later only changes how the file is opened. The validator checks the file without running it; loading the tar or building the Dockerfile is Provisioning's job (Provisioning currently deploys `target.image`, so an upload without an image name still needs that step). An image name alone is still accepted for now. Uploads must sit under `ATLAS_UPLOAD_ROOT` when it is set (not set: not checked, for local runs); which user an upload belongs to is still a placeholder, like image ownership.
 - The endpoint health check is synchronous (standard library, 3 s timeout); it can move to async httpx later. `RequestValidator` defaults to `no_probe` so tests never touch the network; callers pass `HttpProbe()` for real checks.
 
 ## Open questions

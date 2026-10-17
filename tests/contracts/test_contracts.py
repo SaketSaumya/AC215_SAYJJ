@@ -90,3 +90,17 @@ def test_validation_status_precedence():
     assert CampaignValidationResult.status_for([]) is ValidationStatus.ACCEPTED
     assert CampaignValidationResult.status_for([blocked]) is ValidationStatus.BLOCKED
     assert CampaignValidationResult.status_for([blocked, rejected]) is ValidationStatus.REJECTED
+
+def test_upload_on_a_docker_image_target():
+    target = {"type": "docker_image", "port": 8080, "upload": {"kind": "dockerfile_zip", "path": "/u/s.zip"}}
+    spec = CampaignSpec.model_validate({**LLD_EXAMPLE, "target": target})
+    assert CampaignSpec.model_validate_json(spec.model_dump_json()) == spec
+    for bad in ({"kind": "exe", "path": "/u/x"}, {"kind": "image_tar", "path": ""}):
+        with pytest.raises(ValidationError):
+            CampaignSpec.model_validate({**LLD_EXAMPLE, "target": {**target, "upload": bad}})
+
+
+def test_request_upload_round_trips():
+    req = CampaignRequest(request_id="r", user_id="u", session_id="s", intent="test my image",
+                          upload={"kind": "image_tar", "path": "/data/uploads/s/image.tar"})
+    assert CampaignRequest.model_validate_json(req.model_dump_json()) == req

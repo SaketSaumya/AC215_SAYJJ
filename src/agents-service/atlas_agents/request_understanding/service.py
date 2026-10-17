@@ -46,6 +46,8 @@ QUESTIONS = {
     "target.type": "What should we test: a Docker image you uploaded, or our sample service URL?",
     "target.url": "What is the URL of the service?",
     "target.image": "Which Docker image should we test (e.g. myuser/shop:1.0)?",
+    "target.upload": ("Please upload your service as an image tar (from `docker save`) or as a zip "
+                      "with a Dockerfile, or tell us the image name (e.g. myuser/shop:1.0)."),
     "target.port": "Which port does the container listen on?",
     "objective.type": ("What do you want to learn: performance at a fixed load, the maximum load "
                        "that meets your SLO, or where the bottleneck is?"),
@@ -96,6 +98,7 @@ class RequestUnderstandingAgent:
             spec_leaves, spec_count = _leaves_of(request.spec)
             leaves.update(spec_leaves)
             count = max(count, spec_count)
+        _apply_upload(leaves, request, old)
 
         # Unchanged values keep their old source; new or changed ones come from the user.
         # Known gap: a user who restates an old default (e.g. "max RPS 1000") keeps it marked default.
@@ -145,6 +148,20 @@ class RequestUnderstandingAgent:
         )
 
 
+def _apply_upload(leaves: dict[str, Any], request: CampaignRequest, old: dict[str, Any]) -> None:
+    """target.upload only ever comes from request.upload, which the Coordinator sets after storing the
+    user's file (or from the draft, for a file uploaded in an earlier round). Whatever the model or the
+    user's own JSON put there is dropped, so no one can point the validator at an arbitrary path."""
+    leaves.pop("target.upload", None)
+    if request.upload:
+        leaves.setdefault("target.type", "docker_image")  # a file was uploaded, so the target is an image
+        upload = request.upload.model_dump(mode="json")
+    else:
+        upload = old.get("target.upload")
+    if upload and leaves.get("target.type") == "docker_image":  # dropped if the user switched to a URL
+        leaves["target.upload"] = upload
+
+
 def _unsupported(request: CampaignRequest, reason: str) -> RequestUnderstandingResult:
     return RequestUnderstandingResult(
         request_id=request.request_id, status=UnderstandingStatus.UNSUPPORTED, reason=reason,
@@ -161,7 +178,10 @@ def _missing(leaves: dict[str, Any], count: int) -> list[str]:
     elif target_type == "endpoint":
         out += [p for p in ("target.url",) if p not in leaves]
     elif target_type == "docker_image":
-        out += [p for p in ("target.image", "target.port") if p not in leaves]
+        if "target.image" not in leaves and "target.upload" not in leaves:  # either one is enough
+            out.append("target.upload")
+        if "target.port" not in leaves:
+            out.append("target.port")
 
     for i in range(count):
         p = f"specs[{i}]."

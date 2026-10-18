@@ -41,8 +41,10 @@ The policy/deployment clients above illustrate the required integration; they
 are not supplied by this package. There is no allow-all verifier default, and
 `ExecutionInput` remains data rather than proof of permission. Checks run at
 admission and again immediately before runtime launch, each with a timeout.
-The fixed `scripts/demo_execution.py` uses its own exact-request verifier and live
-inspection for its fresh nginx target, without claiming production authorization.
+`scripts/demo_execution.py` first invokes real Gemini planning, then uses its own
+exact-request verifier and live inspection for the accepted proposal and fresh
+nginx target, without claiming production authorization. STOP, FAILED and
+over-limit proposals never proceed to deployment.
 
 Idempotency keys are scoped to a campaign. An identical key/request returns the
 same handle, including after restart, without new load. Changed payloads or reuse
@@ -75,5 +77,5 @@ Verification:
 
 ```bash
 python -m pytest src/harness-service/tests/unit/test_executor.py -q
-python scripts/demo_execution.py  # real fixed local Docker smoke run
+python scripts/demo_execution.py  # real Gemini + local Docker demo; requires GEMINI_API_KEY
 ```

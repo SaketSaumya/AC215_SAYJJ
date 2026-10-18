@@ -1,13 +1,14 @@
-"""Fixed local smoke demo: deploy nginx, run k6, retain results, clean up.
+"""Local planning-to-execution demo: Gemini plans, then k6 tests fresh nginx.
 
-No Gemini or production Policy Validator is invoked. Running this script requests
-only this fixed experiment against the fresh nginx deployment it creates.
+Uses real Gemini planning and template provisioning, without a production Policy
+Validator. Only the demo's own target and bounded local workload may execute.
 """
 
 import argparse
 import asyncio
 from collections import Counter
 import json
+import logging
 from pathlib import Path
 import sys
 import uuid
@@ -18,9 +19,11 @@ for source in ("shared/contracts", "src/agents-service", "src/harness-service"):
 
 from atlas_agents.provisioning.agent import TemplateGenerator
 from atlas_agents.provisioning.service import ProvisioningAgent
+from atlas_agents.planning.agent import GeminiPlanningBackend
+from atlas_agents.planning.service import ExperimentPlanningAgent
 from atlas_contracts.campaign import CampaignSpec
 from atlas_contracts.execution import ExecutionInput, ExecutionStatus
-from atlas_contracts.experiment import ExperimentSpec, LoadProfile
+from atlas_contracts.planning import PlanningContext, RemainingBudget
 from atlas_contracts.provisioning import DeploymentStatus, ProvisioningContext, ProvisioningStatus
 from atlas_contracts.request import ValidationStatus
 from atlas_harness.executor.k6.runtime import K6Runtime, RuntimeSettings
@@ -32,6 +35,7 @@ from atlas_harness.request_validator.validator import RequestValidator
 
 TARGET_IMAGE = "nginx:alpine"
 K6_IMAGE = "grafana/k6:1.0.0"
+MAX_DEMO_VUS = 2  # independent local generator cap, not a concurrency-to-VU mapping
 
 
 def build_context() -> ProvisioningContext:
@@ -43,6 +47,12 @@ def build_context() -> ProvisioningContext:
             "budget": {"max_experiments": 1, "max_total_runtime_sec": 60, "max_cost_usd": 1},
             "execution": {"max_rps": 5, "max_concurrency": 2, "max_experiment_duration_sec": 10},
         },
+        "notes": (
+            "Short local smoke test: prefer 1 second warm-up and 5 seconds measurement. "
+            "The demo has an independent generator cap of 2 VUs: "
+            "pre_allocated_vus <= max_vus <= 2. This cap is separate from max_concurrency. "
+            "Propose one experiment; actual measurement validity is checked after execution."
+        ),
     })
     checked = RequestValidator().validate("execution-demo", "local-demo-user", [campaign], 1)
     if checked.status != ValidationStatus.ACCEPTED:
@@ -94,7 +104,7 @@ def count_requests(path: str) -> tuple[Counter, int]:
     return phases, successful_measurements
 
 
-async def run(state_dir: Path) -> int:
+async def run(state_dir: Path, planner: ExperimentPlanningAgent | None = None) -> int:
     cli = DockerCLI()
     # Fail before provisioning if either image is absent. No implicit downloads.
     for image in (TARGET_IMAGE, K6_IMAGE):
@@ -105,13 +115,49 @@ async def run(state_dir: Path) -> int:
             return 1
 
     context = build_context()
+    print(f"Campaign: {context.campaign_id}")
+    print(f"State directory: {state_dir.resolve()}")
+    print("Local test: GET /, 5 RPS, at most 10s including warm-up, at most 2 VUs.")
+    print("Planning with Gemini; provisioning uses an offline template.")
+    budget = context.campaign.constraints.budget
+    planning_context = PlanningContext(
+        campaign_id=context.campaign_id, campaign_spec=context.campaign, iteration=1,
+        remaining_budget=RemainingBudget(
+            experiments=budget.max_experiments, runtime_seconds=budget.max_total_runtime_sec,
+            cost_usd=budget.max_cost_usd,
+        ),
+    )
+    try:
+        if planner is None:
+            planner = ExperimentPlanningAgent(GeminiPlanningBackend())
+        planning_result = await planner.plan(planning_context)
+        planning_directory = state_dir / "planning" / context.campaign_id
+        planning_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        (planning_directory / "result.json").write_text(
+            planning_result.model_dump_json(indent=2), encoding="utf-8",
+        )
+        print("Planning result:")
+        print(planning_result.model_dump_json(indent=2))
+        if planning_result.type == "STOP":
+            print("Planner recommended STOP; no target deployed or load sent.")
+            return 0
+        if planning_result.type == "FAILED":
+            print("Planning failed; no target deployed or load sent.")
+            return 1
+        load = planning_result.proposal.load
+        # Demo-specific deterministic admission, never silently clamp model output.
+        if (load.rate_rps != 5 or load.total_duration_seconds > 10
+                or load.max_vus > MAX_DEMO_VUS):
+            print("Proposal exceeds the local demo limits; no target deployed or load sent.")
+            return 1
+    except Exception as exc:
+        print(f"Planning setup failed ({type(exc).__name__}). Check GEMINI_API_KEY and model configuration.")
+        return 1
+
     worker = ProvisioningWorker(WorkerSettings(state_dir=state_dir / "provisioning"))
     runtime = K6Runtime(RuntimeSettings(state_dir=state_dir / "execution", image=K6_IMAGE))
     code = 1
-    print(f"Campaign: {context.campaign_id}")
     print(f"Deployment: {context.deployment_id}")
-    print(f"State directory: {state_dir.resolve()}")
-    print("Fixed local test: GET /, 5 RPS, 1s warm-up + 5s measurement; no Gemini.")
     try:
         proposal = await ProvisioningAgent(TemplateGenerator()).propose(context)
         if proposal.status != ProvisioningStatus.PROPOSE:
@@ -128,18 +174,14 @@ async def run(state_dir: Path) -> int:
                 experiment_id="experiment-" + uuid.uuid4().hex,
                 run_id="run-" + uuid.uuid4().hex,
                 campaign_spec=context.campaign,
-                experiment_spec=ExperimentSpec(
-                    load=LoadProfile(rate_rps=5, duration_seconds=5, warmup_seconds=1,
-                                     pre_allocated_vus=1, max_vus=2),
-                    hypothesis="Verify the local executor can collect HTTP metrics from its own nginx target.",
-                ),
+                experiment_spec=planning_result.proposal,
                 deployment=deployment,
             )
             async def verify_execution(candidate):
-                # This demo authorizes only its own fixed request and fresh target.
+                # This demo binds the accepted model proposal to its fresh target.
                 # Production must verify a Policy Validator authorization here.
                 if candidate != request:
-                    raise PermissionError("Only the fixed demo request may execute")
+                    raise PermissionError("Only the accepted demo request may execute")
                 await verify_target(cli, worker, context, deployment)
 
             async with ExperimentExecutor(
@@ -173,6 +215,8 @@ async def run(state_dir: Path) -> int:
 
 
 def main() -> int:
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
+    logging.getLogger("atlas_agents.planning").setLevel(logging.INFO)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state-dir", type=Path, default=ROOT / "runtime-artifacts" / "execution-demo")
     args = parser.parse_args()

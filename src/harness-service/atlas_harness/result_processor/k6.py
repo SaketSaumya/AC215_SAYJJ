@@ -24,6 +24,7 @@ def _percentile(values: list[float], q: float) -> float | None:
 
 def read_measurement(path: Path) -> dict[str, Any]:
     durations: list[float] = []
+    statuses: dict[str, int] = {}  # HTTP status -> requests ("0": no response at all)
     failed = requests = dropped = 0
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="utf-8") as stream:
@@ -41,9 +42,11 @@ def read_measurement(path: Path) -> dict[str, Any]:
                 durations.append(float(data["value"]))
             elif metric == "http_reqs":
                 requests += int(data.get("value") or 0)
+                code = str((data.get("tags") or {}).get("status") or "0")
+                statuses[code] = statuses.get(code, 0) + int(data.get("value") or 0)
             elif metric == "http_req_failed":
                 failed += 1 if data.get("value") else 0
-    return {"durations": durations, "requests": requests, "failed": failed, "dropped": dropped}
+    return {"durations": durations, "requests": requests, "failed": failed, "dropped": dropped, "statuses": statuses}
 
 
 def process(request: dict[str, Any], artifacts_root: Path) -> dict[str, Any]:
@@ -118,6 +121,7 @@ def process(request: dict[str, Any], artifacts_root: Path) -> dict[str, Any]:
         "achieved_rps": round(achieved, 2) if achieved is not None else None,
         "metrics": [x for x in metrics if x["value"] is not None],
         "requests": count,
+        "status_codes": dict(sorted(m["statuses"].items())),  # tells a rejected request (4xx) from overload
         "dropped_iterations": m["dropped"],
         "measurement_seconds": seconds,
     }

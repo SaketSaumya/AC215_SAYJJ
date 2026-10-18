@@ -8,6 +8,7 @@ from atlas_contracts.planning import PlanningContext
 from atlas_contracts.request import CampaignRequest, UnderstandingStatus
 
 from atlas_agents.request_understanding.service import RequestUnderstandingAgent
+from atlas_agents.analysis.basic import analyze
 from atlas_agents.runtime.rules import RuleBasedExtractor, RuleBasedPlanningBackend
 
 SPEC = {
@@ -99,3 +100,24 @@ def test_planner_never_repeats_a_rejected_rate_and_respects_the_budget():
     decision = asyncio.run(RuleBasedPlanningBackend().generate(_context([rejected])))
     assert decision.proposal.load.rate_rps != 50
     assert asyncio.run(RuleBasedPlanningBackend().generate(_context(experiments=0))).type == "STOP"
+
+
+def test_planner_stops_when_the_service_rejects_the_request_itself():
+    wrong_path = {**_measured(50, False), "status_codes": {"404": 1000}}
+    decision = asyncio.run(RuleBasedPlanningBackend().generate(_context([wrong_path])))
+    assert decision.type == "STOP" and decision.reason == "INSUFFICIENT_INFORMATION"
+    assert "HTTP 404" in decision.justification.rationale and "the path" in decision.justification.rationale
+    overloaded = {**_measured(50, False), "status_codes": {"429": 600, "503": 300, "200": 100}}  # load effects
+    assert asyncio.run(RuleBasedPlanningBackend().generate(_context([overloaded]))).type == "PROPOSE"
+
+
+def test_analysis_names_a_rejected_request():
+    reply = analyze(
+        {
+            "campaign_spec": {"workload": {"method": "GET", "path": "/api/items"}},
+            "latest_evidence": {"offered_rps": 50, "achieved_rps": 50, "status_codes": {"404": 1000}},
+        }
+    )
+    feedback = reply["feedback"]
+    assert "GET /api/items with HTTP 404" in feedback["findings"][0]
+    assert feedback["recommendations"] == ["Check the path against the service's API, then start a new test."]

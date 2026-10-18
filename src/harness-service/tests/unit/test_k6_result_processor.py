@@ -60,3 +60,16 @@ def test_paths_outside_the_artifact_store_are_not_read(tmp_path):
     outside.parent.mkdir()
     _write_points(outside, [10.0] * 10)
     assert process(_request(outside), tmp_path / "store")["quality"]["status"] == "INVALID"
+
+
+def test_status_codes_of_the_measurement_phase(tmp_path):
+    metrics = tmp_path / "metrics.json"
+    lines = [
+        {"type": "Point", "metric": "http_reqs", "data": {"value": 1, "tags": {"phase": "warmup", "status": "500"}}}
+    ]
+    for status in ["404"] * 9 + ["200"]:
+        tags = {"phase": "measurement", "status": status}
+        lines.append({"type": "Point", "metric": "http_reqs", "data": {"value": 1, "tags": tags}})
+        lines.append({"type": "Point", "metric": "http_req_duration", "data": {"value": 1.5, "tags": tags}})
+    metrics.write_text("\n".join(json.dumps(line) for line in lines) + "\n")
+    assert process(_request(metrics, rate=1, seconds=10), tmp_path)["status_codes"] == {"200": 1, "404": 9}

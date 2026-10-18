@@ -5,6 +5,8 @@ referenced_experiment_ids, uncertainties. Hypotheses are labelled unverified; no
 
 from typing import Any
 
+from atlas_agents.runtime.rules import DEFAULT_HINT, REJECTION_HINTS, rejected_request
+
 
 def analyze(request: dict[str, Any]) -> dict[str, Any]:
     evidence = request.get("latest_evidence") or {}
@@ -33,6 +35,21 @@ def analyze(request: dict[str, Any]) -> dict[str, Any]:
     recommendations = ["Narrow the interval between the highest passing and the lowest failing rate."]
     if quality == "PARTIAL":
         recommendations.append("The load generator fell short of the offered rate; treat this measurement with care.")
+
+    codes = evidence.get("status_codes") or {}
+    if any(not code.startswith("2") for code in codes):
+        findings.append("Responses by HTTP status: " + ", ".join(f"{code} × {n}" for code, n in codes.items()) + ".")
+    if (rejected := rejected_request(codes)) is not None:  # the request is wrong: SLO results say nothing about load
+        code, share = rejected
+        workload = (request.get("campaign_spec") or {}).get("workload") or {}
+        check, hypothesis = REJECTION_HINTS.get(code, DEFAULT_HINT)
+        findings.insert(
+            0,
+            f"The service answered {share:.0%} of requests to {workload.get('method')} {workload.get('path')} with "
+            f"HTTP {code}: it rejects the request itself, so these SLO results say nothing about capacity.",
+        )
+        hypotheses = [f"{hypothesis} (unverified)"]
+        recommendations = [f"Check {check} against the service's API, then start a new test."]
 
     uncertainties = ["Single run per load level; run-to-run noise is not measured."]
     if quality and quality != "VALID":

@@ -51,6 +51,8 @@ class ExperimentSummary(_Model):
     error_rate: float | None = None
     slo_results: list[SloOutcome] = Field(default_factory=list)
     slo_passed: bool | None = None          # None: not measured or no SLO evaluated
+    # HTTP status -> requests in the measurement phase; mostly 4xx means the request itself is wrong
+    status_codes: dict[str, int] = Field(default_factory=dict)
     findings: list[str] = Field(default_factory=list)
     recommendations: list[str] = Field(default_factory=list)
 

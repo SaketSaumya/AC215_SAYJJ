@@ -68,6 +68,7 @@ def summarize_experiment(doc: dict[str, Any]) -> ExperimentSummary | None:
         error_rate=_metric(evidence, "max_error_rate", "error_rate"),
         slo_results=slo_results,
         slo_passed=all(r.status == "PASS" for r in slo_results) if slo_results else None,
+        status_codes={str(code): int(n) for code, n in (evidence.get("status_codes") or {}).items()},
         findings=list(feedback.get("findings") or []),
         recommendations=list(feedback.get("recommendations") or []),
     )

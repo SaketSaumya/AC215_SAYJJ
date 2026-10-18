@@ -48,3 +48,8 @@ def test_documents_that_break_the_contract_are_left_out_and_order_is_by_iteratio
     docs = [_doc(_id="e2", iteration=2), bad, _doc(_id="e1", iteration=1)]
     assert [s.experiment_id for s in summarize_all(docs)] == ["e1", "e2"]
     assert [s.experiment_id for s in summarize_all(docs, limit=1)] == ["e2"]
+
+
+def test_status_codes_reach_the_planner():
+    evidence = {"quality": {"status": "VALID"}, "offered_rps": 50.0, "status_codes": {"404": 1000}}
+    assert summarize_experiment(_doc(evidence=evidence)).status_codes == {"404": 1000}

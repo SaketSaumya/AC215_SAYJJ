@@ -95,6 +95,30 @@ class RuleBasedExtractor:
         return out
 
 
+# Why the service rejects a request, by HTTP status: (what the user should check, unverified hypothesis)
+REJECTION_HINTS = {
+    "400": ("the request body and parameters", "The service does not accept this body or these parameters."),
+    "401": ("the authentication headers", "The endpoint needs authentication."),
+    "403": ("the authentication headers and permissions", "The request is not allowed for these credentials."),
+    "404": ("the path", "The path does not exist on this service."),
+    "405": ("the method", "The service does not accept this method on this path."),
+    "415": ("the Content-Type header", "The service does not accept this content type."),
+    "422": ("the request body", "The service does not accept this body."),
+}
+DEFAULT_HINT = ("the method, path, headers and body", "The request does not match the service's API.")
+
+
+def rejected_request(status_codes: dict[str, int]) -> tuple[str, float] | None:
+    """(dominant status, share) when the service rejected the request itself: at least 90% of responses are 4xx other
+    than 408 and 429 (timeouts and rate limits can be effects of load). More or less load cannot fix a rejected
+    request, so searching over rates would only waste experiments."""
+    total = sum(status_codes.values())
+    rejected = {c: n for c, n in status_codes.items() if c.startswith("4") and c not in ("408", "429")}
+    if not total or sum(rejected.values()) < 0.9 * total:
+        return None
+    return max(rejected, key=rejected.get), sum(rejected.values()) / total
+
+
 def _bounds(history: list[ExperimentSummary]) -> tuple[list[float], list[float]]:
     passes, fails = [], []
     for item in history:
@@ -118,6 +142,17 @@ class RuleBasedPlanningBackend:
         spec = context.campaign_spec
         execution = spec.constraints.execution
         history = context.history
+        for item in history:
+            if (rejected := rejected_request(item.status_codes)) is not None:
+                code, share = rejected
+                method = getattr(spec.workload.method, "value", spec.workload.method)
+                rate = f" at {item.offered_rps:g} rps" if item.offered_rps is not None else ""
+                return _stop(
+                    "INSUFFICIENT_INFORMATION",
+                    f"The service answered {share:.0%} of requests to {method} {spec.workload.path} with HTTP {code}"
+                    f"{rate}: the request is wrong, not the load. Check {REJECTION_HINTS.get(code, DEFAULT_HINT)[0]}, "
+                    "then start a new test.",
+                )
         passes, fails = _bounds(history)
         if context.remaining_budget.experiments < 1:
             return _stop("BUDGET_EXHAUSTED", "No experiment slots remain.")

@@ -1,5 +1,24 @@
 # Harness Experiment Executor
 
+## Implemented local lifecycle
+
+`src/harness-service/atlas_harness/executor/executor.py` now provides
+`ExperimentExecutor`: async submit/cancel/wait/close and synchronous
+get_status/get_record/get_result. It uses the implemented `ExecutionInput`,
+`ExecutionHandle`, `ExecutionRecord` and `RawExecutionResults` contracts. Callers
+must supply a read-only async verifier for existing policy authorization and
+the READY deployment, checked both at submission and before launch. The original
+AuthorizedPlan sketch below is still pending policy-owner agreement; no local
+boolean approval replaces it.
+
+The local registry is atomic JSON with an exclusive host-owner lock. Identical
+campaign-scoped idempotency keys and payloads reuse a handle; conflicts fail.
+Startup cleans up interrupted generator work and records failure without replay.
+Cancellation preserves partial runtime artifacts; shutdown waits for cleanup.
+Registry/API authentication, distributed reservations and independent supervision
+are separate integration concerns. Details and current limitations are in the
+[Executor README](../../../src/harness-service/atlas_harness/executor/README.md).
+
 ## V1 implementation boundary
 
 Status: draft. The Kubernetes/PostgreSQL/GCS interfaces below are the original
@@ -24,9 +43,9 @@ iterations must be recorded rather than assuming the requested load was achieved
 VU settings do not by themselves define every aspect of HTTP concurrency;
 request/redirect behavior and concurrency enforcement require policy agreement.
 
-Executor lifecycle work remains: idempotent submission, status, bounded request
-and run timeouts, cancellation, durable records and cleanup of load-generator
-containers. The Coordinator requests target cleanup through the provisioning
+The local Executor now implements idempotent submission, status, cancellation,
+durable records and generator cleanup over the bounded k6 runtime. The
+Coordinator requests target cleanup through the provisioning
 worker. Summary metrics, raw metrics and stdout/stderr formats must be agreed with
 the Result Processor before integration. Execution status, measurement quality and
 SLO outcome are separate; only execution status belongs to the executor.

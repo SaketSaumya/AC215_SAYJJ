@@ -1,0 +1,155 @@
+# ATLAS on one laptop (MS2): all four application containers + PostgreSQL + MongoDB.
+#   docker compose -f infra/compose/docker-compose.yml up --build -d     (from the repository root) → http://localhost:3000
+# The harness provisions every service under test with Docker Compose and runs k6 in throw-away containers through the
+# host's Docker socket, on the shared `atlas-local` network. Credentials below are local development defaults;
+# override them in infra/compose/.env. A Gemini key is optional: put GEMINI_API_KEY in ../secrets/atlas.env.
+name: atlas
+
+x-coordinator-image: &coordinator-image
+  image: atlas-coordinator:dev
+  build:
+    context: ../..
+    dockerfile: src/coordinator-service/Dockerfile
+
+x-database-urls: &database-urls
+  ATLAS_POSTGRES_URL: postgresql+asyncpg://atlas:${POSTGRES_PASSWORD:-atlas}@postgres:5432/atlas
+  ATLAS_MONGO_URL: mongodb://atlas:${MONGO_PASSWORD:-atlas}@mongo:27017/atlas?authSource=atlas
+
+services:
+  postgres:  # campaign state: users, targets, campaigns, events, platform settings
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atlas}
+      POSTGRES_DB: atlas
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  mongo:  # evidence store: experiment documents, planning results, deployments, reports
+    image: mongo:7.0.14
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-atlas-root}
+      MONGO_INITDB_DATABASE: atlas
+      ATLAS_MONGO_PASSWORD: ${MONGO_PASSWORD:-atlas}
+      ATLAS_AGENT_RO_PASSWORD: ${MONGO_AGENT_RO_PASSWORD:-atlas-ro}
+    volumes:
+      - mongodata:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
+    ports: ["27017:27017"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  migrate:  # one-shot: Alembic migrations + seed data, before any coordinator starts
+    <<: *coordinator-image
+    command: ["migrate"]
+    environment:
+      <<: *database-urls
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  agents-service:  # the four reasoning agents (internal API :9100). No Docker, no database writes.
+    image: atlas-agents:dev
+    build:
+      context: ../..
+      dockerfile: src/agents-service/Dockerfile
+    env_file:
+      - path: ../../../secrets/atlas.env  # optional: GEMINI_API_KEY (never inside the repository)
+        required: false
+    environment:
+      ATLAS_REQUEST_UNDERSTANDING: ${ATLAS_REQUEST_UNDERSTANDING:-auto}  # Gemini if a key is present, else rules
+      ATLAS_PLANNING: ${ATLAS_PLANNING:-rules}
+      ATLAS_PROVISIONING: ${ATLAS_PROVISIONING:-template}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}  # free tier; models without one are refused
+      ATLAS_GEMINI_TIMEOUT_SECONDS: ${ATLAS_GEMINI_TIMEOUT_SECONDS:-90}  # per call; 429/5xx retried with backoff
+      ATLAS_PLANNER_DURATION_SECONDS: ${ATLAS_PLANNER_DURATION_SECONDS:-20}
+      ATLAS_PLANNER_WARMUP_SECONDS: ${ATLAS_PLANNER_WARMUP_SECONDS:-5}
+    ports: ["9100:9100"]
+    healthcheck:
+      test: ["CMD", "uv", "run", "--no-sync", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9100/readyz')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 180s  # the start-up Gemini check may wait out free-tier rate limits
+
+  harness-service:  # validators, provisioning worker, k6 executor, result processor (internal API :9200)
+    image: atlas-harness:dev
+    build:
+      context: ../..
+      dockerfile: src/harness-service/Dockerfile
+    environment:
+      ATLAS_RUNTIME_DIR: ${PWD}/runtime-artifacts  # same path on host and in the container (k6 bind-mounts by path)
+      ATLAS_PROBE_MODE: network
+      ATLAS_PREPULL_IMAGES: ghcr.io/grafana/quickpizza-local:latest
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock  # deploy targets and run k6 on the host's Docker Engine
+      - type: bind
+        source: ${PWD}/runtime-artifacts
+        target: ${PWD}/runtime-artifacts
+        bind:
+          create_host_path: true
+    networks: [default, atlas-local]
+    ports: ["9200:9200"]
+    healthcheck:
+      test: ["CMD", "uv", "run", "--no-sync", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9200/readyz')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  coordinator:  # coordinator-service: public API + workflow runner (port 9000, OpenAPI at /docs)
+    <<: *coordinator-image
+    environment:
+      <<: *database-urls
+      ATLAS_STORE: database
+      ATLAS_STUB_SERVICES: ${ATLAS_STUB_SERVICES-}  # empty: real agents-service and harness-service over HTTP
+      ATLAS_AGENTS_URL: http://agents-service:9100
+      ATLAS_HARNESS_URL: http://harness-service:9200
+      ATLAS_READINESS_POLL_SECONDS: ${ATLAS_READINESS_POLL_SECONDS:-2}
+      ATLAS_RUN_POLL_SECONDS: ${ATLAS_RUN_POLL_SECONDS:-3}
+      ATLAS_CORS_ORIGINS: http://localhost:3000
+    ports: ["9000:9000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mongo:
+        condition: service_healthy
+      agents-service:
+        condition: service_healthy
+      harness-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "uv", "run", "--no-sync", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/readyz')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  frontend:  # React app served by nginx; /api is proxied to the coordinator (port 3000)
+    image: atlas-frontend:dev
+    build:
+      context: ../../src/frontend
+    environment:
+      ATLAS_API_URL: http://coordinator:9000
+    ports: ["3000:3000"]
+    depends_on:
+      coordinator:
+        condition: service_healthy
+
+networks:
+  atlas-local:  # services under test and k6 generators join it; the harness joins it for readiness checks
+    name: atlas-local
+
+volumes:
+  pgdata:
+  mongodata:

@@ -1,12 +1,21 @@
 """Service settings, read from environment variables prefixed ATLAS_ (see .env.example)."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ATLAS_", env_file=".env", extra="ignore")
+
+    # Storage: "memory" (lost on restart) or "database" (PostgreSQL for campaign state + MongoDB evidence store)
+    store: Literal["memory", "database"] = "memory"
+    postgres_url: str = "postgresql+asyncpg://atlas:atlas@localhost:5432/atlas"
+    mongo_url: str = "mongodb://atlas:atlas@localhost:27017/atlas?authSource=atlas"
+    mongo_database: str = "atlas"
+    migrate_on_start: bool = False  # local convenience; in Compose the `migrate` service runs the migrations
+    history_limit: int = 20  # experiments in the Planning Agent's history
 
     # Other services. Services listed in stub_services are answered by built-in stubs instead of HTTP.
     agents_url: str = "http://agents-service:9100"

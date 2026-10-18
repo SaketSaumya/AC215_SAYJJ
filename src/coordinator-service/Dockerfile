@@ -1,5 +1,5 @@
 # coordinator-service: public API + campaign workflow.
-# Build from the repository root so the shared contracts library is included:
+# Build from the repository root so the shared libraries (contracts, persistence) are included:
 #   docker build -f src/coordinator-service/Dockerfile -t atlas-coordinator .
 FROM python:3.12-slim-bookworm
 
@@ -16,10 +16,11 @@ RUN set -ex; \
     chown -R app:app /app
 
 USER app
-# Same relative layout as the repository: pyproject.toml points at ../../shared/contracts
+# Same relative layout as the repository: pyproject.toml points at ../../shared/{contracts,persistence}
 WORKDIR /app/src/coordinator-service
 
 COPY --chown=app:app shared/contracts /app/shared/contracts
+COPY --chown=app:app shared/persistence /app/shared/persistence
 COPY --chown=app:app src/coordinator-service/pyproject.toml src/coordinator-service/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 

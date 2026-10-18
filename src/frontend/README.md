@@ -1,9 +1,84 @@
 # Frontend
 
-**Owner:** Everyone, with component panels owned by their component lead.
+**Owner:** everyone. Each component lead owns their panels and API module (table below).
 
-Reflex UI. Calls the coordinator public API; never calls agents or harness directly.
+React 19 + TypeScript + Vite, with Recharts for charts. The look comes from the Figma Make file *Performance Testing Platform Design*. The frontend only calls the coordinator's public API (`/api/v1/...`); it never calls agents-service or harness-service.
 
-This is a folder scaffold, not a running service. See [the layout guide](../../docs/design/code-structure.md). Add this service's `pyproject.toml`, dependency lockfile, entrypoint and `Dockerfile` here when implementing its runtime. Docker builds will use the repository root as context to include shared packages.
+## Run it
 
-Source: `atlas_ui/`. Tests: `tests/unit/` and `tests/integration/`. Do not import another service's source package.
+```bash
+# 1. coordinator with built-in stubs (no Gemini, no Docker needed)
+cd src/coordinator-service && uv run python -m atlas_coordinator      # http://localhost:9000
+
+# 2. frontend dev server (proxies /api, /readyz, /healthz to the coordinator)
+cd src/frontend && npm install && npm run dev                         # http://localhost:3000
+```
+
+- Sign in with any email. `dev@atlas.local` is the coordinator's seeded dev user, so campaigns created with curl or tests show up too. Other emails become separate users (`X-Dev-User`), and the password is not checked.
+- To point the proxy at another coordinator, set `ATLAS_API_URL` (see `.env.example`).
+- For faster stub campaigns, start the coordinator with `ATLAS_RUN_POLL_SECONDS=2 ATLAS_READINESS_POLL_SECONDS=2`.
+
+Other commands:
+
+```bash
+npm run typecheck        # tsc
+npm run build            # typecheck + production build into dist/
+docker build -t atlas-frontend src/frontend
+docker run --rm -p 3000:3000 -e ATLAS_API_URL=http://host.docker.internal:9000 atlas-frontend
+```
+
+In the container, nginx serves `dist/` and proxies `/api`, `/readyz` and `/healthz` to `ATLAS_API_URL` (default `http://coordinator:9000`, the coordinator's Compose service name). It looks the coordinator up again every 10 seconds through the container's own DNS server (read from `/etc/resolv.conf` at start-up), so restarting or rebuilding the coordinator never leaves the frontend pointing at an old address, and the same image works under Compose and with a plain `docker run`.
+
+## Screens and where their data comes from
+
+| Screen | Live data | Mock or placeholder |
+|---|---|---|
+| Login | `POST /auth/dev-login` (development sign-in) | Google sign-in and account creation |
+| Services | `GET /campaigns` grouped by target, plus `GET /targets`: capacity, trend (against the previous run of the same `endpoint`), status, regressions | none |
+| New Test | `POST /campaigns`, then the request conversation (`/messages` answers, `NEEDS_INPUT` questions in the agent panel), validation, then the plan from `spec` + `field_sources`, then `POST /approve`. Editing a validated plan declines it and resubmits your values. *I'll set the targets* sends the workload's method, path, headers and JSON body (QuickPizza presets fill them) | Git repository, running endpoint (MS2 provisions every service under test) and image upload sources; the calibration ("find the limits") preview |
+| Live Run | `GET /campaigns/{id}` (phase, round, branch A/B), `/experiments`, `/events` (log and agent decisions), `/stop` (kill switch) | Per-second k6 time series (charts show one point per experiment) |
+| Results | `/report`, `/experiments`, `/feedback`, `/stop-decisions`, `/policy-decisions`, `/deployments`, `/events`, `/history` (the planner's history from the MongoDB evidence store, History tab), JSON download | Per-endpoint breakdown, peak CPU/memory, recommendation diffs and expected gains |
+| History | Every campaign with its estimate, evidence and plan origin; trends; comparison of two runs | Commit and branch columns (needs git targets, so the image tag is shown) |
+| Secrets | Audit log (built from campaign events); your own member row | Secrets, external endpoints, other members |
+| Settings | Coordinator status (`/readyz`), signed-in user, admin kill switch (`PUT /admin/kill-switch`) | Workspaces (the sidebar switcher) |
+
+Mocked parts carry an amber dashed **MOCK** or **PLACEHOLDER** tag in the UI, and their data lives in `src/lib/mocks.ts`.
+
+## Who owns what
+
+| Area | Owner | API module | Panels |
+|---|---|---|---|
+| Campaigns, events, report, kill switches, sign-in, shell | Saumya | `src/api/campaigns.ts` | `src/panels/campaigns/` (event log, kill switch, events → agent decisions), `components/`, `screens/` |
+| Request understanding and validation | Jiaqing (Remi) | `src/api/clarification.ts` | `src/panels/clarification/` (plan table and "why", what ATLAS understood, validation card, spec ↔ plan mapping) |
+| Targets and provisioning | Akul | `src/api/provisioning.ts` | `src/panels/provisioning/` (target picker, sandbox status, deployments table) |
+| Planning, experiments, runs | Lareina (Jiayu) | `src/api/experiments.ts` | `src/panels/experiments/` (planning status, live charts, experiments table) |
+| Evidence, estimate, analysis, policy | Yuanke | `src/api/analysis.ts` | `src/panels/analysis/` (estimate, latency vs load, diagnosis, recommendations, decisions) |
+
+When your backend contract changes:
+- Update the shape in `src/api/types.ts` (it mirrors `atlas_coordinator/api/views.py` and the routers).
+- Update your API module.
+- Update your panels.
+
+Draft shapes (planning, policy, runs, evidence, analysis) have mostly optional fields on purpose.
+
+## Layout
+
+```
+src/
+├── api/          client.ts (fetch + error envelope), types.ts, hooks.ts (usePoll, useEvents), one module per owner
+├── components/   Skull, Layout (sidebar + offline banner), AgentPanel, WorkspaceSwitcher, ui.tsx (badges, cards, modal)
+├── context/      Theme (4 themes + accessibility), Session (dev sign-in), Toast, ApiStatus, Workspace (mock)
+├── lib/          router.ts (hash routes), campaign.ts (skull/status/stage helpers), format.ts, mocks.ts
+├── panels/       per-owner panels (see table)
+└── screens/      Login, Home (Services), NewTest, LiveRun, Results, History, Secrets, Settings
+```
+
+Routes use the URL hash, so deep links work on any static server: `#/`, `#/new`, `#/new/<campaign>`, `#/campaigns/<id>/live`, `#/campaigns/<id>`, `#/history`, `#/secrets`, `#/settings`.
+
+## Not done yet
+
+- **Persistence:** with the Compose stack (or `ATLAS_STORE=database`) everything survives restarts; the coordinator's default in-memory store does not.
+- **Live metrics:** the Executor doesn't stream k6 metrics yet, so live charts update once per experiment.
+- **Uploads:** `Target.upload` exists in the contract, but there is no upload endpoint.
+- **Real auth:** sessions, Google sign-in and roles replace `X-Dev-User` / `X-Dev-Role` later.
+- **Tests:** there are no frontend tests yet (Vitest + Testing Library would fit this stack).

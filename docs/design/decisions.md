@@ -12,7 +12,7 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 | D6 | Independent Supervisor and layered kill switch | accepted |
 | D7 | ATLAS provisions the service under test every round and cleans up after each experiment | accepted |
 | D8 | Local milestone: Docker Compose for the service under test; Kubernetes (GKE) deferred | accepted (2026-10-15) |
-| D9 | Reflex (Python) for the frontend (replaces Next.js) | accepted |
+| D9 | Reflex (Python) for the frontend (replaces Next.js) | superseded by D22 |
 | D10 | One development user in MS2; schema ready for real sign-in and multi-user sessions | accepted |
 | D11 | Status by polling an append-only event table | accepted |
 | D12 | Who persists what: Coordinator owns campaign state, Harness owns execution state, agents are pure | accepted |
@@ -24,6 +24,8 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 | D18 | Four agents, with an internal planner–critic–reviser loop in the Planning Agent | accepted |
 | D19 | Planning and provisioning run in parallel; the Coordinator waits for both | accepted |
 | D20 | One request can become several campaigns (one `CampaignSpec` each, shared target and total budget) | accepted (2026-10-14) |
+| D21 | PostgreSQL for campaign state, MongoDB as the evidence store; the planner's history is read from the evidence store | accepted (2026-10-18) |
+| D22 | React + TypeScript (Vite) for the frontend, from the team's Figma Make design (replaces Reflex) | accepted (2026-10-17) |
 
 ---
 
@@ -207,4 +209,27 @@ The k6 run starts only when the experiment is authorized **and** the service is 
 **Choice (2026-10-14, Remi).** The Request Understanding Agent returns one `CampaignSpec` per campaign the user asked for (at most 5), sharing one target and one `total_budget_usd`; the Request Validator checks them together. The user approves the request once. The coordinator then runs `specs[0]` in the original campaign and creates one linked campaign per other spec (same `session_id`, `related_campaign_ids`), each with its own rounds, budget and report.
 
 **Why.** Requests such as "test at 10 and 100 rps, and find the capacity" are common; splitting them in the agent keeps every downstream component working on exactly one campaign.
+
+### D21. PostgreSQL + MongoDB, history from the evidence store
+
+**Choice (2026-10-18).** Storage is split by what the data is:
+
+| Store | Holds | Why this store |
+|---|---|---|
+| PostgreSQL 16 (SQLAlchemy 2.0 Core + asyncpg, Alembic) | users, user sessions, platform settings (kill switch), targets, campaigns (promoted columns + the full `CampaignRecord` as JSONB), `campaign_events` | Transactions, `FOR UPDATE SKIP LOCKED` leases, optimistic concurrency (`row_version`), foreign keys, ordered events: the coordinator's state machine (D5) |
+| MongoDB 7 (PyMongo async) | the evidence store: one document per experiment (proposal, policy decisions, runs, evidence, analysis feedback), planning results with critiques, deployments with Compose files, final reports | Component outputs are large, nested and still changing (draft contracts); documents keep them whole without schema migrations, and agents read them with a read-only user |
+
+After every saved step the coordinator mirrors the campaign into MongoDB (idempotent upserts keyed by experiment, deployment and campaign ids). Before each planning call it reads the campaign's history back from MongoDB (`atlas_persistence.history.HistoryReader`) and sends it as `PlanningContext.history` (`ExperimentSummary` entries: proposal, policy rejection, measured rates and latencies, SLO results, analysis findings). The same read-only reader can serve the agents' `query_experiment_evidence` tool.
+
+**Why history is needed.** The planner chooses the next experiment from what earlier ones showed: a capacity search narrows the interval between the highest passing and the lowest failing rate, and a proposal the Policy Validator rejected must not be repeated. Without history every round looks like the first.
+
+**Rejected.** PostgreSQL only (the earlier design): workable with JSONB, but every contract change becomes a migration and agents would need SQL views. MongoDB only: no row locks or transactional claims for several coordinator replicas.
+
+**Consequences.** The campaign record in PostgreSQL stays the source of truth for the workflow; MongoDB is rebuilt from it on every step, so a failed mirror write is retried on the next claim and never loses campaign state. In MS2 the coordinator is the only writer of both stores.
+
+### D22. React frontend
+
+**Choice (2026-10-17, team).** The frontend is React 19 + TypeScript built with Vite and served by nginx, starting from the team's Figma Make design ("Performance Testing Platform Design"). It calls only the coordinator's public API (`/api/v1`), proxied by the dev server or nginx, so there is no CORS setup. Each member owns an API module and a panel folder (`src/frontend/README.md`).
+
+**Why.** The Figma Make export is already React; reusing it keeps the design exact and saves rebuilding every screen in Reflex.
 

@@ -16,14 +16,15 @@ from atlas_coordinator import messages as m
 from atlas_coordinator.clients.gateway import ServiceGateway
 from atlas_coordinator.clients.http import ServiceCallError
 from atlas_coordinator.config import Settings
+from atlas_coordinator.store.base import DocumentStore
 from atlas_contracts.request import COST_PER_SECOND_USD
 
-from atlas_coordinator.util import deep_merge, dig, new_id, short_id, utcnow
+from atlas_coordinator.util import dig, new_id, short_id, utcnow
 from atlas_coordinator.workflow.models import CampaignRecord, ExperimentRecord, RoundState, SpecVersion
-from atlas_coordinator.workflow.phases import FINAL_RUN_STATUSES, FINAL_STATUS, Phase, StopReason
+from atlas_coordinator.workflow.phases import FINAL_STATUS, Phase, StopReason
 from atlas_coordinator.workflow.report import build_report
 from atlas_coordinator.workflow.stop import evaluate_stop
-from atlas_coordinator.workflow.views import planning_view, state_view
+from atlas_coordinator.workflow.views import state_view
 
 log = logging.getLogger(__name__)
 
@@ -47,9 +48,12 @@ Handler = Callable[[StepContext], Awaitable[StepResult]]
 
 
 class Engine:
-    def __init__(self, gateway: ServiceGateway, settings: Settings, clock: Callable = utcnow) -> None:
+    def __init__(
+        self, gateway: ServiceGateway, settings: Settings, documents: DocumentStore, clock: Callable = utcnow
+    ) -> None:
         self.gateway = gateway
         self.settings = settings
+        self.documents = documents  # evidence store: source of the Planning Agent's history
         self.clock = clock
         self.handlers: dict[Phase, Handler] = {
             Phase.UNDERSTANDING: self._understanding,
@@ -226,6 +230,12 @@ class Engine:
     async def _preparing(self, ctx: StepContext) -> StepResult:
         """Start parallel work, advance both branches, and join when the experiment and the service are ready."""
         record = ctx.record
+        if record.spec_value("target.type") != "docker_image":
+            # MS2 provisions the service under test itself: the Executor runs only against a READY deployment.
+            reason = "only docker_image targets can run in MS2 (ATLAS provisions the service under test)"
+            record.last_error, record.stop_reason = reason, StopReason.FAILURE
+            ctx.emit("campaign.unsupported_target", reason, level="error", target_type=record.spec_value("target.type"))
+            return StepResult(Phase.REPORTING)
         rnd = record.round or self._start_round(ctx)
         await asyncio.gather(self._branch_a(ctx, rnd), self._branch_b(ctx, rnd))
 
@@ -256,28 +266,31 @@ class Engine:
         """Branch A: Experiment Planning Agent, then Policy Validator."""
         record = ctx.record
         if rnd.planning == "PLANNING":
-            request = m.PlanningRequest(
-                campaign=planning_view(record, self.settings.capacity_precision, self.settings.min_valid_experiments),
-                last_rejection=rnd.last_rejection,
-            )
-            reply = await self._call(ctx, "planning", request)
-            record.planning_results.append({"iteration": rnd.iteration, **reply.model_dump(exclude={"usage"})})
-            kind = (reply.type or "").upper()
-            if kind == "PROPOSE" and reply.proposal:
+            reply = await self._call(ctx, "planning", await self._planning_context(record, rnd))
+            record.planning_results.append({"iteration": rnd.iteration, **reply.model_dump(mode="json")})
+            if isinstance(reply, m.ProposeResult):
                 experiment = ExperimentRecord(
-                    iteration=rnd.iteration, spec=reply.proposal, justification=reply.justification
+                    iteration=rnd.iteration,
+                    spec=reply.proposal.model_dump(mode="json"),
+                    justification=reply.justification.model_dump(mode="json"),
                 )
                 record.experiments[experiment.id] = experiment
                 rnd.experiment_id, rnd.planning = experiment.id, "POLICY_CHECK"
-                ctx.emit("planning.proposed", "experiment proposed", experiment_id=experiment.id)
-            elif kind == "STOP":
+                load = reply.proposal.load
+                ctx.emit(
+                    "planning.proposed",
+                    f"experiment proposed: {load.rate_rps} rps for {load.duration_seconds}s",
+                    experiment_id=experiment.id,
+                    rationale=reply.justification.rationale,
+                )
+            elif isinstance(reply, m.StopResult):
                 rnd.planning, rnd.planner_stop_reason = "STOPPED", reply.reason
-                ctx.emit("planning.stopped", f"planner stopped: {reply.reason}")
+                ctx.emit("planning.stopped", f"planner stopped: {reply.reason}: {reply.justification.rationale}")
                 return
-            else:
+            else:  # PlanningFailedResult: TIMEOUT, MODEL_ERROR, REVIEW_REJECTED, ...
                 record.consecutive_replans += 1
                 rnd.planning = "FAILED" if record.consecutive_replans > self.settings.max_replans else "PLANNING"
-                ctx.emit("planning.failed", f"planning returned {kind}: {reply.reason}", level="warning")
+                ctx.emit("planning.failed", f"planning failed ({reply.reason}): {reply.message}", level="warning")
                 return
 
         if rnd.planning == "DEFERRED" and rnd.defer_until and self.clock() < rnd.defer_until:
@@ -314,6 +327,31 @@ class Engine:
                     "policy.rejected", reply.reason or "proposal rejected", level="warning", violations=reply.violations
                 )
 
+    async def _planning_context(self, record: CampaignRecord, rnd: RoundState) -> m.PlanningContext:
+        """Lareina's PlanningContext. Whole experiments and seconds (her contract is strict about ints); the history
+        of earlier experiments is read from the evidence store, not from this record."""
+        try:
+            history = await self.documents.history(record.id, limit=self.settings.history_limit)
+        except Exception as exc:  # storage outage: back off and retry the step instead of failing the campaign
+            raise ServiceCallError("history", f"evidence store unavailable: {exc}", retryable=True) from exc
+        budget, limits = record.remaining_budget, record.spec_value("constraints.budget", {}) or {}
+
+        def left(key: str, limit: str) -> float:
+            value = budget.get(key, limits.get(limit))
+            return max(0.0, float(value or 0))
+
+        return m.PlanningContext(
+            campaign_id=record.id,
+            campaign_spec=m.CampaignSpec.model_validate(record.spec),
+            iteration=rnd.iteration,
+            remaining_budget=m.RemainingBudget(
+                experiments=int(left("experiments", "max_experiments")),
+                runtime_seconds=int(left("runtime_seconds", "max_total_runtime_sec")),
+                cost_usd=round(left("cost_usd", "max_cost_usd"), 6),
+            ),
+            history=history,
+        )
+
     def _provisioning_context(self, record: CampaignRecord, rnd: RoundState) -> m.ProvisioningContext:
         return m.ProvisioningContext(
             campaign_id=record.id,
@@ -328,16 +366,10 @@ class Engine:
     async def _branch_b(self, ctx: StepContext, rnd: RoundState) -> None:
         """Branch B (Akul): Provisioning Agent -> worker.authorize (manifest validation) -> worker.deploy.
 
-        Uses the campaign's current service configuration, independent of this round's plan. Endpoint targets are
-        already running and skip provisioning.
+        Uses the campaign's current service configuration, independent of this round's plan.
         """
         record = ctx.record
         if rnd.provisioning in ("READY", "FAILED", "CANCELLED"):
-            return
-        if record.spec_value("target.type") == "endpoint":
-            rnd.service_endpoint = rnd.host_endpoint = record.spec_value("target.url")
-            rnd.provisioning = "READY"
-            ctx.emit("deployment.ready", "endpoint target; provisioning skipped", endpoint=rnd.service_endpoint)
             return
         try:
             context = self._provisioning_context(record, rnd)
@@ -400,16 +432,26 @@ class Engine:
         record, rnd = ctx.record, ctx.record.round
         experiment = self._experiment(record)
         if not rnd.run_submitted:
-            request = m.RunRequest(run_id=rnd.run_id, plan=rnd.authorized_plan, target_endpoint=rnd.service_endpoint)
+            # Lareina's ExecutionInput: execution data only. The Policy Validator's authorization stays with the
+            # coordinator, which runs exactly the experiment spec the policy approved.
+            approved = (rnd.authorized_plan or {}).get("experiment_spec") or experiment.spec
+            request = m.ExecutionInput(
+                campaign_id=record.id,
+                experiment_id=experiment.id,
+                run_id=rnd.run_id,
+                campaign_spec=m.CampaignSpec.model_validate(record.spec),
+                experiment_spec=m.ExperimentSpec.model_validate(approved),
+                deployment=m.ProvisioningWorkerResult.model_validate(rnd.deployment),
+            )
             await self._call(ctx, "submit_run", request)
             rnd.run_submitted, experiment.status = True, "RUNNING"
             experiment.run_ids.append(rnd.run_id)
             ctx.emit("run.submitted", "k6 run submitted", run_id=rnd.run_id)
             return StepResult(Phase.EXECUTING, self.settings.run_poll_seconds)
-        reply = await self._call(ctx, "get_run", path_params={"run_id": rnd.run_id})
-        if (reply.status or "").upper() in FINAL_RUN_STATUSES:
-            rnd.run_result = reply.model_dump()
-            ctx.emit("run.finished", f"run {reply.status}", run_id=rnd.run_id, status=reply.status)
+        execution: m.ExecutionRecord = await self._call(ctx, "get_run", path_params={"run_id": rnd.run_id})
+        if execution.status in m.TERMINAL_STATUSES:
+            rnd.run_result = _run_summary(execution)
+            ctx.emit("run.finished", f"run {execution.status.value}", run_id=rnd.run_id, status=execution.status.value)
             return StepResult(Phase.CLEANING_UP)
         return StepResult(Phase.EXECUTING, self.settings.run_poll_seconds)
 
@@ -448,9 +490,8 @@ class Engine:
             budget["runtime_seconds"] -= seconds
         if "cost_usd" in budget:
             budget["cost_usd"] = round(budget["cost_usd"] - seconds * COST_PER_SECOND_USD, 6)
-        change = experiment.spec.get("service_change")
-        if change and rnd.planning == "AUTHORIZED":  # approved change applies from the next round on
-            record.current_service = deep_merge(record.current_service, change)
+        # Service changes between rounds (CPU/memory) are not in the ExperimentSpec contract yet; every round deploys
+        # record.current_service as approved.
 
     async def _processing(self, ctx: StepContext) -> StepResult:
         record, rnd = ctx.record, ctx.record.round
@@ -529,13 +570,18 @@ class Engine:
         record, rnd = ctx.record, ctx.record.round
         if rnd is not None:
             if rnd.run_submitted and rnd.run_result is None:
-                reply = await self._call(
+                receipt: m.CancellationReceipt = await self._call(
                     ctx,
                     "cancel_run",
                     m.CancelRequest(reason=record.stop_request_reason or "stop"),
                     path_params={"run_id": rnd.run_id},
                 )
-                rnd.run_result = reply.model_dump()
+                rnd.run_result = {
+                    "run_id": receipt.run_id,
+                    "status": receipt.status.value,
+                    "reason": record.stop_request_reason or "stop",
+                    "requested_at": receipt.requested_at.isoformat(),
+                }
                 ctx.emit("run.cancelled", "run cancelled", run_id=rnd.run_id)
             experiment = self._experiment(record)
             if experiment and experiment.status not in ("FINISHED", "FAILED"):
@@ -544,6 +590,15 @@ class Engine:
         record.stop_reason = StopReason.CANCELLED
         ctx.emit("stop.requested", record.stop_request_reason or "stop requested", level="warning")
         return StepResult(Phase.REPORTING)
+
+
+def _run_summary(execution: m.ExecutionRecord) -> dict[str, Any]:
+    """What the coordinator keeps of an ExecutionRecord: everything except the echoed request."""
+    return {
+        "run_id": execution.request.run_id,
+        **execution.model_dump(mode="json", exclude={"request"}),
+        "status": execution.status.value,
+    }
 
 
 def _title(spec: dict[str, Any]) -> str:

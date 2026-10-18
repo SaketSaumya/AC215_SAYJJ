@@ -8,7 +8,7 @@ import pytest
 from atlas_coordinator import messages as m
 from atlas_coordinator.clients.gateway import ContractError, ServiceGateway
 from atlas_coordinator.clients.http import HttpServiceClient, ServiceCallError
-from atlas_coordinator.clients.stubs import StubServices
+from atlas_coordinator.clients.stubs import DEFAULT_SPEC, StubServices
 from atlas_coordinator.config import Settings
 from atlas_coordinator.operations import OPERATIONS, get_operation
 
@@ -51,24 +51,52 @@ async def test_gateway_sends_route_headers_and_parses_reply():
     assert reply.model_extra["new_field"] == 1  # unknown reply fields are kept, not rejected
 
 
-async def test_agent_calls_carry_a_token_allowance():
+def _planning_context(**budget) -> m.PlanningContext:
+    remaining = {"experiments": 5, "runtime_seconds": 600, "cost_usd": 1.5, **budget}
+    return m.PlanningContext(
+        campaign_id="c1",
+        campaign_spec=m.CampaignSpec.model_validate(DEFAULT_SPEC),
+        iteration=2,
+        remaining_budget=m.RemainingBudget(**remaining),
+    )
+
+
+async def test_planning_uses_lareinas_contract_and_carries_a_token_allowance():
     seen = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        seen.update(headers=dict(request.headers))
-        return httpx.Response(200, json={"type": "STOP", "reason": "OBJECTIVE_REACHED"})
+        seen.update(headers=dict(request.headers), body=json.loads(request.content))
+        stop = {"type": "STOP", "reason": "OBJECTIVE_REACHED", "justification": {"rationale": "interval narrow"}}
+        return httpx.Response(200, json=stop)
 
-    await _gateway(handler).call("planning", m.PlanningRequest(campaign={}), campaign_id="c1", token_allowance=123)
+    reply = await _gateway(handler).call("planning", _planning_context(), campaign_id="c1", token_allowance=123)
+    assert isinstance(reply, m.StopResult) and reply.reason == "OBJECTIVE_REACHED"
     assert seen["headers"]["x-token-allowance"] == "123"
+    assert seen["headers"]["idempotency-key"] == "c1:2"  # campaign_id:iteration, so a retried call plans once
+    assert set(seen["body"]) == {"campaign_id", "campaign_spec", "iteration", "remaining_budget", "history"}
+
+
+async def test_planning_replies_must_match_the_contract_even_when_lenient():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"type": "PROPOSE", "proposal": {"load": {"rate_rps": 99.5}}})
+
+    with pytest.raises(ContractError):
+        await _gateway(handler).call("planning", _planning_context(), campaign_id="c1")
+
+
+def test_planning_budget_must_be_whole_numbers():
+    with pytest.raises(ValueError):
+        _planning_context(runtime_seconds=599.5)
 
 
 async def test_path_parameters_and_get_requests():
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.method == "GET" and request.url.path == "/internal/v1/runs/run-7"
-        return httpx.Response(200, json={"run_id": "run-7", "status": "RUNNING"})
+        assert request.method == "GET" and request.url.path == "/internal/v1/deployments/c1/d1"
+        return httpx.Response(200, json={"campaign_id": "c1", "deployment_id": "d1", "status": "DEPLOYING"})
 
-    reply = await _gateway(handler).call("get_run", campaign_id="c1", path_params={"run_id": "run-7"})
-    assert reply.status == "RUNNING"
+    params = {"campaign_id": "c1", "deployment_id": "d1"}
+    reply = await _gateway(handler).call("get_deployment", campaign_id="c1", path_params=params)
+    assert reply.status == m.DeploymentStatus.DEPLOYING
 
 
 async def test_transient_errors_are_retried_then_raised():

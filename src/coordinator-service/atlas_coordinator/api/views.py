@@ -37,6 +37,7 @@ def campaign_summary(record: CampaignRecord) -> dict[str, Any]:
         headline = f"≈ {capacity['point_rps']:g} rps (between {capacity['lower_rps']:g} and {capacity['upper_rps']:g})"
     elif capacity["lower_rps"]:
         headline = f"at least {capacity['lower_rps']:g} rps"
+    method, path = record.spec_value("workload.method"), record.spec_value("workload.path")
     return {
         "id": record.id,
         "title": record.title,
@@ -45,6 +46,7 @@ def campaign_summary(record: CampaignRecord) -> dict[str, Any]:
         "stop_reason": record.stop_reason.value if record.stop_reason else None,
         "objective": record.spec_value("objective.type"),
         "target": record.spec_value("target.image") or record.spec_value("target.url"),
+        "endpoint": f"{method} {path}" if method and path else None,  # runs are comparable only for the same request
         "session_id": record.session_id,
         "campaign_index": record.campaign_index,
         "related_campaign_ids": record.related_campaign_ids,

@@ -36,6 +36,7 @@ async def test_capacity_campaign_runs_to_a_final_report(client, runner, app):
         "type": "docker_image",
         "url": None,
         "image": "ghcr.io/grafana/quickpizza-local:latest",
+        "upload": None,
         "port": 3333,
         "health_path": "/",
         "env": {},
@@ -113,14 +114,56 @@ async def test_one_request_with_two_campaigns_creates_linked_campaigns(client, r
     assert app.state.gateway.stubs.deployments == {}
 
 
-async def test_endpoint_targets_skip_provisioning(client, runner, app):
+async def test_endpoint_targets_are_not_run_in_ms2(client, runner, app):
+    """MS2 provisions the service under test; the Executor needs a READY deployment, so endpoints cannot run."""
     campaign_id = await _create(client, intent="capacity of http://quickpizza:3333")
     await _approve(client, runner, campaign_id)
     await runner.run_until_idle()
-    assert (await _get(client, campaign_id))["status"] == "FINISHED"
-    assert "provisioning" not in app.state.gateway.stubs.calls
-    deployments = (await client.get(f"{API}/{campaign_id}/deployments")).json()
-    assert deployments[0]["service_endpoint"] == "http://quickpizza:3333"
+    detail = await _get(client, campaign_id)
+    assert detail["status"] == "FAILED" and "docker_image" in detail["last_error"]
+    assert not {"planning", "provisioning", "submit_run"} & set(app.state.gateway.stubs.calls)
+
+
+async def test_coordinator_sends_lareinas_planning_and_execution_requests(client, runner, app):
+    stubs = app.state.gateway.stubs
+    seen = {"planning": [], "submit_run": []}
+    for name in seen:
+        original = getattr(stubs, f"_{name}")
+
+        def spy(body, params, original=original, name=name):
+            seen[name].append(body)
+            return original(body, params)
+
+        setattr(stubs, f"_{name}", spy)
+
+    campaign_id = await _create(client, intent="capacity of quickpizza")
+    await _approve(client, runner, campaign_id)
+    await runner.run_until_idle()
+
+    first = seen["planning"][0]
+    assert set(first) == {"campaign_id", "campaign_spec", "iteration", "remaining_budget", "history"}
+    assert first["history"] == []  # nothing measured before round 1
+    # Every later round sees all earlier experiments, read back from the evidence store
+    for n, request in enumerate(seen["planning"][1:], start=1):
+        assert [h["iteration"] for h in request["history"]] == list(range(1, n + 1))
+    last = seen["planning"][-1]["history"][-1]
+    assert last["status"] == "FINISHED" and last["quality"] == "VALID" and last["slo_results"]
+    assert last["findings"] and last["offered_rps"] == last["proposal"]["load"]["rate_rps"]
+    assert first["iteration"] == 1 and first["remaining_budget"] == {
+        "experiments": 8,
+        "runtime_seconds": 1800,
+        "cost_usd": 2.5,
+    }
+    assert all(isinstance(b["remaining_budget"]["runtime_seconds"], int) for b in seen["planning"])
+    run = seen["submit_run"][0]
+    assert run["deployment"]["status"] == "READY" and run["deployment"]["campaign_id"] == campaign_id
+    assert set(run) == {"campaign_id", "experiment_id", "run_id", "campaign_spec", "experiment_spec", "deployment"}
+
+    planning = (await client.get(f"{API}/{campaign_id}/planning")).json()
+    assert planning[0]["type"] == "PROPOSE" and planning[0]["justification"]["rationale"]
+    assert isinstance(planning[0]["proposal"]["load"]["rate_rps"], int)  # LoadProfile is strict about ints
+    experiment = (await client.get(f"{API}/{campaign_id}/experiments")).json()[0]
+    assert experiment["runs"][0]["status"] == "SUCCEEDED" and experiment["runs"][0]["result"]["exit_code"] == 0
 
 
 async def test_blocked_request_goes_back_to_the_user(client, runner, app):

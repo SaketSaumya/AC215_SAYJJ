@@ -1,11 +1,18 @@
-"""Store interface for campaign state and events.
+"""Storage interfaces of the coordinator.
 
-MemoryStore implements it for development and tests. A Postgres implementation (shared/persistence) will implement
-the same methods, mapping CampaignRecord onto the tables in docs/design/database.md.
+- `Store`: campaign state, events, users, targets and platform settings. Transactional: PostgreSQL in real runs
+  (store/postgres.py), MemoryStore for tests and quick local runs.
+- `DocumentStore`: the evidence store. The runner mirrors each saved campaign's experiments, planning results,
+  deployments and report into it (store/projection.py), and the engine reads the Planning Agent's history from it.
+  MongoDB in real runs (store/mongo.py), MemoryDocuments for tests.
+
+`ATLAS_STORE=database` selects PostgreSQL + MongoDB, `memory` (the default) the in-memory pair.
 """
 
 from datetime import datetime
 from typing import Any, Protocol
+
+from atlas_contracts.planning import ExperimentSummary
 
 from atlas_coordinator.workflow.models import CampaignRecord
 
@@ -34,3 +41,19 @@ class Store(Protocol):
     async def get_flag(self, key: str, default: Any = None) -> Any: ...
 
     async def set_flag(self, key: str, value: Any) -> None: ...
+
+    async def upsert_user(self, user_id: str, email: str, role: str = "user") -> None: ...
+
+    async def list_targets(self) -> list[dict[str, Any]]: ...
+
+    async def close(self) -> None: ...
+
+
+class DocumentStore(Protocol):
+    async def sync(self, record: CampaignRecord) -> None:
+        """Upsert the campaign's experiment, planning, deployment and report documents (idempotent)."""
+
+    async def history(self, campaign_id: str, limit: int = 20) -> list[ExperimentSummary]:
+        """The campaign's earlier experiments, oldest first, as the Planning Agent receives them."""
+
+    async def close(self) -> None: ...

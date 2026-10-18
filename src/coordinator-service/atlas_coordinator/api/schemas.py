@@ -56,6 +56,7 @@ class CampaignSummary(Body):
     phase: str
     stop_reason: str | None = None
     objective: str | None = None
+    endpoint: str | None = None  # "METHOD /path": runs are comparable only for the same request
     experiments: int = 0
     headline: str | None = None
     health: str

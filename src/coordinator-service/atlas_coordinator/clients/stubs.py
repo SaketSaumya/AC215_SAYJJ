@@ -2,19 +2,30 @@
 
 They return deterministic replies so the coordinator (and the frontend) can run whole campaigns before the real
 services are reachable over HTTP. Replies for agreed contracts (request understanding, request validation,
-provisioning) are built with the shared atlas_contracts models, so they match what Remi's and Akul's components
-return. Draft replies (planning, policy, runs, evidence, analysis) follow messages.py.
+provisioning, planning, execution) are built with the shared atlas_contracts models, so they match what Remi's,
+Akul's and Lareina's components return. Draft replies (policy, evidence, analysis) follow messages.py.
 
 Edit a handler (`_<operation>`) to try a different reply. The simulated service under test reaches its latency SLO
 limit at SIMULATED_CAPACITY_RPS.
 """
 
-import copy
 import re
 from typing import Any
 
 from atlas_contracts.campaign import CampaignSpec
 from atlas_contracts.compose import bundle_hash, deployment_names, names_for_ids
+from atlas_contracts.execution import (
+    TERMINAL_STATUSES,
+    CancellationReceipt,
+    ExecutionArtifacts,
+    ExecutionHandle,
+    ExecutionInput,
+    ExecutionRecord,
+    ExecutionStatus,
+    RawExecutionResults,
+)
+from atlas_contracts.experiment import ExperimentSpec, LoadProfile
+from atlas_contracts.planning import ExperimentSummary, Justification, PlanningContext, ProposeResult, StopResult
 from atlas_contracts.provisioning import (
     AuthorizedProvisioning,
     DeploymentStatus,
@@ -35,9 +46,10 @@ from atlas_contracts.request import (
     ValidationStatus,
 )
 
-from atlas_coordinator.util import deep_merge, dig, new_id
+from atlas_coordinator.util import deep_merge, dig, new_id, utcnow
 
 SIMULATED_CAPACITY_RPS = 320.0
+CAPACITY_PRECISION = 0.10  # the stub planner stops once the capacity interval is this narrow
 DEFAULT_IMAGE = "ghcr.io/grafana/quickpizza-local:latest"
 IMAGE_PATTERN = re.compile(r"\b[\w.-]+(?:/[\w.-]+)+:[\w.-]+\b")
 URL_PATTERN = re.compile(r"https?://[^\s,]+")
@@ -251,46 +263,49 @@ class StubServices:
             )
         )
 
-    # --- DRAFT: agents-service planning and analysis -----------------------------------------------------------
+    # --- agents-service: Planning Agent (contract: atlas_contracts.planning) --------------------------------------
 
     def _planning(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
-        campaign = body.get("campaign") or {}
-        spec = campaign.get("spec") or {}
-        precision = dig(campaign, "stop_rules.capacity_precision", 0.10)
-        max_rps = dig(spec, "constraints.execution.max_rps", 1000)
-        duration = min(60, dig(spec, "constraints.execution.max_experiment_duration_sec", 60))
-        fixed_rps = dig(spec, "workload.target_rps")
-        passes, fails = _bounds(campaign.get("history") or [])
-        if dig(spec, "objective.type") == "performance_characterization" and fixed_rps:
-            if campaign.get("history"):
+        """Bisection over the request rate, using context.history (read by the coordinator from the evidence store)."""
+        context = PlanningContext.model_validate(body)
+        spec = context.campaign_spec
+        execution = spec.constraints.execution
+        history = context.history
+        passes, fails = _bounds(history)
+        fixed_rps = spec.workload.target_rps
+        objective = getattr(spec.objective.type, "value", spec.objective.type)
+        if context.remaining_budget.experiments == 0:
+            return _stop("BUDGET_EXHAUSTED", "no experiments left in the budget")
+        if objective == "performance_characterization" and fixed_rps:
+            if history:
                 return _stop("OBJECTIVE_REACHED", f"measured at the requested {fixed_rps} rps")
             rate = fixed_rps
         elif passes and fails:
             low, high = max(passes), min(fails)
-            if (high - low) / low <= precision:
+            if (high - low) / low <= CAPACITY_PRECISION:
                 return _stop("OBJECTIVE_REACHED", f"capacity between {low:g} and {high:g} rps")
             rate = round((low + high) / 2)
         elif passes:
-            rate = max(passes) * 2
+            rate = round(max(passes) * 2)
         elif fails:
-            rate = round(min(fails) / 2)
+            rate = max(1, round(min(fails) / 2))
         else:
             rate = 100
-        if rate > max_rps:
-            return _stop("NO_FEASIBLE_EXPERIMENT", f"next rate {rate} rps exceeds max_rps {max_rps}")
-        proposal = {
-            "load": {
-                "executor": "constant-arrival-rate",
-                "rate_rps": rate,
-                "duration_seconds": duration,
-                "warmup_seconds": 10,
-                "pre_allocated_vus": 50,
-                "max_vus": 200,
-            },
-            "hypothesis": f"latency stays within the SLO at {rate} rps",
-        }
-        justification = {"rationale": f"bisection: passes={sorted(passes)} fails={sorted(fails)}"}
-        return {"type": "PROPOSE", "proposal": proposal, "justification": justification, "usage": [_usage("planning")]}
+        if rate > (execution.max_rps or 1000):
+            return _stop("NO_FEASIBLE_EXPERIMENT", f"next rate {rate} rps exceeds max_rps {execution.max_rps}")
+        max_vus = execution.max_concurrency or 200
+        proposal = ExperimentSpec(
+            load=LoadProfile(
+                rate_rps=int(rate),  # whole numbers: the contract is strict about ints
+                duration_seconds=int(min(60, execution.max_experiment_duration_sec or 60)),
+                warmup_seconds=10,
+                pre_allocated_vus=min(50, max_vus),
+                max_vus=max_vus,
+            ),
+            hypothesis=f"latency stays within the SLO at {int(rate)} rps",
+        )
+        rationale = f"bisection: passes={sorted(passes)} fails={sorted(fails)}"
+        return _dump(ProposeResult(proposal=proposal, justification=Justification(rationale=rationale)))
 
     def _analysis(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
         evidence = body.get("latest_evidence") or {}
@@ -308,7 +323,7 @@ class StubServices:
             "usage": [_usage("analysis")],
         }
 
-    # --- DRAFT: harness-service policy, runs, evidence ---------------------------------------------------------
+    # --- DRAFT: harness-service policy and evidence; Executor (contract: atlas_contracts.execution) ------------
 
     def _policy_decision(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
         rate = dig(body, "experiment_spec.load.rate_rps", 0)
@@ -330,24 +345,54 @@ class StubServices:
         }
 
     def _submit_run(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
-        run_id = body["run_id"]
-        self.runs.setdefault(run_id, {**copy.deepcopy(body), "status": "SUBMITTED"})
-        return {"run_id": run_id, "status": "SUBMITTED"}
+        request = ExecutionInput.model_validate(body)
+        self.runs.setdefault(
+            request.run_id, {"request": request, "status": ExecutionStatus.SUBMITTED, "created_at": utcnow()}
+        )
+        return _dump(
+            ExecutionHandle(campaign_id=request.campaign_id, experiment_id=request.experiment_id, run_id=request.run_id)
+        )
 
     def _get_run(self, _: dict[str, Any], params: dict[str, str]) -> dict[str, Any]:
         run = self.runs.get(params["run_id"])
         if run is None:
-            return {"run_id": params["run_id"], "status": "FAILED", "result": {"error": "unknown run"}}
-        if run["status"] in ("SUBMITTED", "RUNNING"):
-            rate = dig(run, "plan.experiment_spec.load.rate_rps", 0)
-            run["status"] = "SUCCEEDED"
-            run["result"] = {"exit_code": 0, "offered_rps": rate, "k6_summary": {"link": f"stub://{run['run_id']}"}}
-        return {"run_id": run["run_id"], "status": run["status"], "result": run.get("result")}
+            from atlas_coordinator.clients.http import ServiceCallError  # local import avoids a cycle
 
-    def _cancel_run(self, _: dict[str, Any], params: dict[str, str]) -> dict[str, Any]:
-        run = self.runs.setdefault(params["run_id"], {"run_id": params["run_id"]})
-        run["status"] = "CANCELLED"
-        return {"run_id": params["run_id"], "status": "CANCELLED"}
+            raise ServiceCallError("get_run", "HTTP 404", status=404, detail="unknown run")
+        if run["status"] not in TERMINAL_STATUSES:  # the stub run finishes on the first status check
+            run.update(
+                status=ExecutionStatus.SUCCEEDED,
+                started_at=run["created_at"],
+                finished_at=utcnow(),
+                result=RawExecutionResults(
+                    exit_code=0, artifacts=ExecutionArtifacts(summary=f"stub://runs/{params['run_id']}/summary.json")
+                ),
+            )
+        return _dump(
+            ExecutionRecord(
+                request=run["request"],
+                status=run["status"],
+                created_at=run["created_at"],
+                started_at=run.get("started_at"),
+                finished_at=run.get("finished_at"),
+                container_id=f"stub-k6-{params['run_id'][:8]}",
+                result=run.get("result"),
+                reason=run.get("reason"),
+            )
+        )
+
+    def _cancel_run(self, body: dict[str, Any], params: dict[str, str]) -> dict[str, Any]:
+        now = utcnow()
+        run = self.runs.get(params["run_id"])
+        if run is not None and run["status"] not in TERMINAL_STATUSES:
+            run.update(
+                status=ExecutionStatus.CANCELLED,
+                started_at=run.get("started_at") or run["created_at"],
+                finished_at=now,
+                reason=body.get("reason"),
+            )
+        status = run["status"] if run is not None else ExecutionStatus.CANCELLED
+        return _dump(CancellationReceipt(run_id=params["run_id"], status=status, requested_at=now))
 
     def _process_evidence(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
         result = body.get("execution_result") or {}
@@ -388,17 +433,18 @@ def _dump(model: Any) -> dict[str, Any]:
     return model.model_dump(mode="json")
 
 
-def _bounds(history: list[dict[str, Any]]) -> tuple[list[float], list[float]]:
+def _bounds(history: list[ExperimentSummary]) -> tuple[list[float], list[float]]:
+    """Highest passing and lowest failing rates come from these lists (valid measurements only)."""
     passes, fails = [], []
     for item in history:
-        if item.get("quality") not in ("VALID", "PARTIAL") or item.get("offered_rps") is None:
+        if item.quality not in ("VALID", "PARTIAL") or item.offered_rps is None or item.slo_passed is None:
             continue
-        (passes if item.get("slo_passed") else fails).append(float(item["offered_rps"]))
+        (passes if item.slo_passed else fails).append(float(item.offered_rps))
     return passes, fails
 
 
 def _stop(reason: str, rationale: str) -> dict[str, Any]:
-    return {"type": "STOP", "reason": reason, "justification": {"rationale": rationale}, "usage": [_usage("planning")]}
+    return _dump(StopResult(reason=reason, justification=Justification(rationale=rationale)))
 
 
 def _usage(agent: str) -> dict[str, Any]:

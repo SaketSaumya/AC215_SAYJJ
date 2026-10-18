@@ -3,8 +3,9 @@
 One row per operation: which service, HTTP method and route, request and reply message, timeout, retries, and how
 the idempotency key is built. Changing a route, a timeout or a message type is a one-line edit here.
 
-The Request Understanding Agent, Request Validator, Provisioning Agent and Provisioning Worker currently expose
-typed Python methods; their HTTP routes below are the coordinator's proposal for the service bootstraps.
+The Request Understanding Agent, Request Validator, Provisioning Agent and Worker, Planning Agent and Executor
+currently expose typed Python methods; their HTTP routes below are the coordinator's proposal for the service
+bootstraps. `reply` is a model class or, for a discriminated union such as PlanningResult, the union type.
 """
 
 from collections.abc import Callable
@@ -26,7 +27,7 @@ class Operation:
     method: Literal["GET", "POST", "DELETE"]
     path: str  # may contain {placeholders} filled from path_params
     request: type[BaseModel] | None
-    reply: type[BaseModel] | None
+    reply: Any  # a model class, a union type (validated with a TypeAdapter) or None
     timeout_seconds: float
     retries: int = 2
     idempotency_key: KeyFn | None = None
@@ -38,6 +39,9 @@ def _paths(*paths: str) -> KeyFn:
 
 
 _AGENT_TIMEOUT = 45.0
+# Agents that may call Gemini: free-tier answers can be slow and agents-service backs off on rate limits (429), so
+# wait long and resend at most once (each resend is another model call against the free quota).
+_MODEL_TIMEOUT = 300.0
 _HARNESS_TIMEOUT = 10.0
 _DEPLOY_TIMEOUT = 150.0  # the worker waits for readiness before replying
 
@@ -53,11 +57,21 @@ OPERATIONS: dict[str, Operation] = {
             "/internal/v1/request-understanding",
             m.CampaignRequest,
             m.RequestUnderstandingResult,
-            _AGENT_TIMEOUT,
+            _MODEL_TIMEOUT,
+            retries=1,
             idempotency_key=_paths("request_id"),
         ),
+        # ExperimentPlanningAgent.plan(PlanningContext) -> PlanningResult (PROPOSE | STOP | FAILED)   (Lareina)
         Operation(
-            "planning", "agents", "POST", "/internal/v1/planning", m.PlanningRequest, m.PlanningReply, 90.0, retries=1
+            "planning",
+            "agents",
+            "POST",
+            "/internal/v1/planning",
+            m.PlanningContext,
+            m.PlanningResult,
+            _MODEL_TIMEOUT,
+            retries=1,
+            idempotency_key=_paths("campaign_id", "iteration"),
         ),
         # ProvisioningAgent.propose(ProvisioningContext) -> ProvisioningResult   (Akul)
         Operation(
@@ -67,7 +81,8 @@ OPERATIONS: dict[str, Operation] = {
             "/internal/v1/provisioning",
             m.ProvisioningContext,
             m.ProvisioningResult,
-            _AGENT_TIMEOUT,
+            _MODEL_TIMEOUT,
+            retries=1,
             idempotency_key=_paths("campaign_id", "deployment_id"),
         ),
         Operation(
@@ -136,24 +151,27 @@ OPERATIONS: dict[str, Operation] = {
             m.ProvisioningWorkerResult,
             60.0,
         ),
+        # Executor.submit(ExecutionInput, idempotency_key) -> ExecutionHandle   (Lareina)
         Operation(
             "submit_run",
             "harness",
             "POST",
             "/internal/v1/runs",
-            m.RunRequest,
-            m.RunReply,
+            m.ExecutionInput,
+            m.ExecutionHandle,
             _HARNESS_TIMEOUT,
             idempotency_key=_paths("run_id"),
         ),
-        Operation("get_run", "harness", "GET", "/internal/v1/runs/{run_id}", None, m.RunReply, _HARNESS_TIMEOUT),
+        # Executor.get_record(run_id) -> ExecutionRecord (status, timings, RawExecutionResults once final)
+        Operation("get_run", "harness", "GET", "/internal/v1/runs/{run_id}", None, m.ExecutionRecord, _HARNESS_TIMEOUT),
+        # Executor.cancel(run_id, reason) -> CancellationReceipt
         Operation(
             "cancel_run",
             "harness",
             "POST",
             "/internal/v1/runs/{run_id}/cancel",
             m.CancelRequest,
-            m.RunReply,
+            m.CancellationReceipt,
             _HARNESS_TIMEOUT,
             idempotency_key=_paths("run_id"),
         ),

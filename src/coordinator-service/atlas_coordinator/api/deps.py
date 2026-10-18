@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from atlas_coordinator.api.errors import ApiError
 from atlas_coordinator.config import Settings
-from atlas_coordinator.store.base import StaleRecord, Store
+from atlas_coordinator.store.base import DocumentStore, StaleRecord, Store
 from atlas_coordinator.workflow.models import CampaignRecord
 
 
@@ -24,6 +24,10 @@ def get_settings(request: Request) -> Settings:
 
 def get_store(request: Request) -> Store:
     return request.app.state.store
+
+
+def get_documents(request: Request) -> DocumentStore:
+    return request.app.state.documents
 
 
 def current_user(

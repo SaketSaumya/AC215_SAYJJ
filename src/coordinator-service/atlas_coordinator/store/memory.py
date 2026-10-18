@@ -1,13 +1,34 @@
-"""In-memory store for development and tests. State is lost on restart; use the Postgres store for real runs."""
+"""In-memory Store and DocumentStore for development and tests. State is lost on restart; set ATLAS_STORE=database
+(PostgreSQL + MongoDB) for real runs. Both pairs implement the same interfaces (store/base.py)."""
 
 import asyncio
+import copy
 from datetime import datetime, timedelta
 from typing import Any
 
+from atlas_contracts.planning import ExperimentSummary
+from atlas_persistence.history import DEFAULT_LIMIT, summarize_all
+
 from atlas_coordinator.store.base import StaleRecord
+from atlas_coordinator.store.projection import campaign_documents
 from atlas_coordinator.util import utcnow
 from atlas_coordinator.workflow.models import CampaignRecord
 from atlas_coordinator.workflow.phases import Phase, WORKING_PHASES
+
+# Same seed as the PostgreSQL migration (atlas_persistence/migrations/versions/0001_initial.py).
+SEED_TARGETS = [
+    {
+        "id": "quickpizza",
+        "name": "QuickPizza",
+        "approved": True,
+        "target": {
+            "type": "docker_image",
+            "image": "ghcr.io/grafana/quickpizza-local:latest",
+            "port": 3333,
+            "health_path": "/",
+        },
+    }
+]
 
 
 class MemoryStore:
@@ -15,6 +36,7 @@ class MemoryStore:
         self._records: dict[str, CampaignRecord] = {}
         self._events: dict[str, list[dict[str, Any]]] = {}
         self._flags: dict[str, Any] = {"launches_enabled": True}
+        self._users: dict[str, dict[str, Any]] = {}
         self._seq = 0
         self._lock = asyncio.Lock()
 
@@ -84,3 +106,32 @@ class MemoryStore:
 
     async def set_flag(self, key: str, value: Any) -> None:
         self._flags[key] = value
+
+    async def upsert_user(self, user_id: str, email: str, role: str = "user") -> None:
+        self._users[user_id] = {"id": user_id, "email": email, "role": role}
+
+    async def list_targets(self) -> list[dict[str, Any]]:
+        return copy.deepcopy(SEED_TARGETS)
+
+    async def close(self) -> None:
+        return None
+
+
+class MemoryDocuments:
+    """In-memory evidence store: the same documents the MongoDB store keeps, by collection and _id."""
+
+    def __init__(self) -> None:
+        self.collections: dict[str, dict[str, dict[str, Any]]] = {}
+
+    async def sync(self, record: CampaignRecord) -> None:
+        for collection, docs in campaign_documents(record).items():
+            store = self.collections.setdefault(collection, {})
+            for doc in docs:
+                store[doc["_id"]] = copy.deepcopy(doc)
+
+    async def history(self, campaign_id: str, limit: int = DEFAULT_LIMIT) -> list[ExperimentSummary]:
+        docs = [d for d in self.collections.get("experiments", {}).values() if d["campaign_id"] == campaign_id]
+        return summarize_all(docs, limit)
+
+    async def close(self) -> None:
+        return None

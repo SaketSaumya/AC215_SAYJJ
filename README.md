@@ -12,6 +12,14 @@ AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate abou
 
 Build: `cd latex && latexmk -pdf proposal.tex sow.tex`
 
-## Developer starter folders
+## Run it
 
-The repository now has a [four-container folder scaffold](docs/design/code-structure.md): `src/frontend/`, `src/agents-service/`, `src/harness-service/` and `src/coordinator-service/`. Shared contracts, persistence and artifact helpers live under `shared/`. Component ownership is listed in the layout guide. This is a source-layout scaffold; service runtimes, Dockerfiles and Compose wiring are not implemented yet.
+```bash
+docker compose -f infra/compose/docker-compose.yml up --build -d     # from the repository root → http://localhost:3000
+```
+
+One command starts all seven containers: the frontend, the coordinator, agents-service, harness-service, PostgreSQL, MongoDB and a one-shot migration. Campaigns run real load tests: the harness deploys the service under test and runs k6 against it through the host's Docker Engine. [docs/user-manual.md](docs/user-manual.md) explains what each service and container does, how to use the app and the API, and how to run the checks.
+
+## Code layout
+
+Four application containers, one folder each ([layout guide](docs/design/code-structure.md)): `src/frontend/`, `src/coordinator-service/`, `src/agents-service/` and `src/harness-service/`, each with its own README, Dockerfile and tests. Shared contracts, persistence and artifact helpers live under `shared/`; the Compose file is in `infra/compose/`. Component ownership is listed in the layout guide.

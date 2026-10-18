@@ -2,10 +2,10 @@
 
 Two kinds:
 
-- **Agreed contracts** (Request Understanding, Request Validator, Provisioning) are imported from the shared library
-  `shared/contracts/atlas_contracts` and used exactly as their owners defined them. Change those in the shared
-  library together with the owner, never here.
-- **Drafts** (planning, policy, execution, evidence, analysis) are still defined here and deliberately lenient:
+- **Agreed contracts** (Request Understanding, Request Validator, Provisioning, Planning, Executor) are imported from
+  the shared library `shared/contracts/atlas_contracts` and used exactly as their owners defined them. Change those in
+  the shared library together with the owner, never here.
+- **Drafts** (policy, evidence, analysis) are still defined here and deliberately lenient:
   extra fields are accepted and kept, and most fields are optional, so the owners can change shapes freely. When an
   owner publishes the contract in shared/contracts, import it here and delete the draft.
 
@@ -16,6 +16,25 @@ stub reply, edit clients/stubs.py.
 from typing import Any
 
 from atlas_contracts.campaign import CampaignSpec
+from atlas_contracts.execution import (
+    TERMINAL_STATUSES,
+    CancellationReceipt,
+    ExecutionHandle,
+    ExecutionInput,
+    ExecutionRecord,
+    ExecutionStatus,
+    RawExecutionResults,
+)
+from atlas_contracts.experiment import ExperimentSpec, LoadProfile
+from atlas_contracts.planning import (
+    Justification,
+    PlanningContext,
+    PlanningFailedResult,
+    PlanningResult,
+    ProposeResult,
+    RemainingBudget,
+    StopResult,
+)
 from atlas_contracts.provisioning import (
     AuthorizedProvisioning,
     DeploymentStatus,
@@ -41,14 +60,30 @@ __all__ = [
     "CampaignRequest",
     "CampaignSpec",
     "CampaignValidationResult",
+    "CancellationReceipt",
     "DeploymentStatus",
+    "ExecutionHandle",
+    "ExecutionInput",
+    "ExecutionRecord",
+    "ExecutionStatus",
+    "ExperimentSpec",
+    "Justification",
+    "LoadProfile",
+    "PlanningContext",
+    "PlanningFailedResult",
+    "PlanningResult",
+    "ProposeResult",
     "ProvisioningContext",
     "ProvisioningResult",
     "ProvisioningStatus",
     "ProvisioningWorkerResult",
+    "RawExecutionResults",
+    "RemainingBudget",
     "RequestDraft",
     "RequestUnderstandingResult",
     "ServiceResources",
+    "StopResult",
+    "TERMINAL_STATUSES",
     "UnderstandingStatus",
     "ValidationStatus",
 ]
@@ -85,20 +120,13 @@ class AuthorizeProvisioningRequest(Message):
     proposal: dict[str, Any]  # ProvisioningResult
 
 
+class CancelRequest(Message):
+    """Body for Executor.cancel(run_id, reason); the run id is in the route."""
+
+    reason: str = "user_stop"
+
+
 # --- DRAFT: agents-service ---------------------------------------------------------------------------------------
-
-
-class PlanningRequest(Message):
-    campaign: dict[str, Any]  # campaign view: spec, state, current_service, summarized history with feedback
-    last_rejection: dict[str, Any] | None = None
-
-
-class PlanningReply(AgentReply):
-    type: str  # PROPOSE | STOP | FAILED
-    proposal: dict[str, Any] | None = None  # ExperimentSpec
-    justification: dict[str, Any] | None = None
-    reason: str | None = None  # STOP or FAILED reason
-    critique: dict[str, Any] | None = None
 
 
 class AnalysisRequest(Message):
@@ -133,28 +161,11 @@ class PolicyReply(Message):
     retry_after_seconds: float | None = None
 
 
-class RunRequest(Message):
-    run_id: str
-    plan: dict[str, Any]  # AuthorizedPlan
-    target_endpoint: str
-
-
-class RunReply(Message):
-    run_id: str | None = None
-    status: str = "SUBMITTED"  # SUBMITTED | RUNNING | SUCCEEDED | FAILED | TIMED_OUT | CANCELLED
-    result: dict[str, Any] | None = None  # RawExecutionResults once final
-    retryable: bool = False
-
-
-class CancelRequest(Message):
-    reason: str = "user_stop"
-
-
 class EvidenceRequest(Message):
     campaign_id: str
     experiment_id: str
     run_id: str
-    execution_result: dict[str, Any]  # RunReply / ExecutionRecord
+    execution_result: dict[str, Any]  # run summary: the ExecutionRecord without its request (see engine._run_summary)
     experiment_spec: dict[str, Any]
     campaign_spec: dict[str, Any]
 

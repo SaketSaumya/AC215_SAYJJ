@@ -33,6 +33,7 @@ async def create(body: CreateCampaign, store: Store = Depends(get_store), user: 
     if not await store.get_flag("launches_enabled", True):
         raise ApiError(409, "LAUNCHES_DISABLED", "the admin kill switch is on")
     record, events = commands.create_campaign(user.id, body.intent, body.spec, body.title, body.target_id)
+    await store.upsert_user(user.id, user.email, user.role)
     record = await store.create(record)
     await store.append_events(record.id, events)
     return await _detail(store, record)

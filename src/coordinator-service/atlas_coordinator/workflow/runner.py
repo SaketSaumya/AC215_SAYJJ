@@ -11,7 +11,7 @@ from datetime import timedelta
 
 from atlas_coordinator.clients.http import ServiceCallError
 from atlas_coordinator.config import Settings
-from atlas_coordinator.store.base import StaleRecord, Store
+from atlas_coordinator.store.base import DocumentStore, StaleRecord, Store
 from atlas_coordinator.util import utcnow
 from atlas_coordinator.workflow.engine import Engine
 
@@ -21,8 +21,17 @@ MAX_TRANSIENT_FAILURES = 3
 
 
 class WorkflowRunner:
-    def __init__(self, store: Store, engine: Engine, settings: Settings, clock: Callable = utcnow) -> None:
+    def __init__(
+        self,
+        store: Store,
+        engine: Engine,
+        settings: Settings,
+        clock: Callable = utcnow,
+        documents: DocumentStore | None = None,
+    ) -> None:
         self.store, self.engine, self.settings, self.clock = store, engine, settings, clock
+        self.documents = documents
+        self._unsynced: set[str] = set()  # campaigns whose evidence-store mirror failed; retried on the next claim
         self._task: asyncio.Task | None = None
         self._stopping = asyncio.Event()
 
@@ -33,6 +42,8 @@ class WorkflowRunner:
         if record is None:
             return False
         version = record.row_version
+        if record.id in self._unsynced:  # the planner's history must not miss the last step
+            await self._sync(record)
         try:
             record, events = await self.engine.step(record)
             record.transient_failures = 0
@@ -45,12 +56,25 @@ class WorkflowRunner:
             return True
         record.lease_owner = record.lease_expires_at = None
         try:
-            await self.store.save(record, expected_version=version)
+            saved = await self.store.save(record, expected_version=version)
             if events:
                 await self.store.append_events(record.id, events)
         except StaleRecord:  # changed by the API meanwhile (approval, stop): drop this step, it will be re-run
             await self.store.release(record.id, self.settings.worker_id)
+            return True
+        await self._sync(saved)
         return True
+
+    async def _sync(self, record) -> None:
+        """Mirror the saved campaign into the evidence store (MongoDB). Failures are retried on the next claim."""
+        if self.documents is None:
+            return
+        try:
+            await self.documents.sync(record)
+            self._unsynced.discard(record.id)
+        except Exception:  # noqa: BLE001 - the campaign state is safe in the Store; only the mirror is behind
+            log.exception("campaign %s: evidence store sync failed; will retry", record.id)
+            self._unsynced.add(record.id)
 
     async def _on_error(self, campaign_id: str, exc: Exception, *, transient: bool):
         fresh = await self.store.get(campaign_id)  # discard the partial step

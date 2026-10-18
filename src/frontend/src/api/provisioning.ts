@@ -1,0 +1,9 @@
+// Owner: Akul. Approved targets and per-round deployments of the service under test
+// (api/routers/targets.py, api/routers/deployments.py).
+import { campaignPath, http } from './client';
+import type { Deployment, Page, TargetEntry } from './types';
+
+export const provisioningApi = {
+  targets: () => http.get<Page<TargetEntry>>('/api/v1/targets'),
+  deployments: (id: string) => http.get<Deployment[]>(`${campaignPath(id)}/deployments`),
+};

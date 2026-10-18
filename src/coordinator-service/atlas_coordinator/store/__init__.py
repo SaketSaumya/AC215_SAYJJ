@@ -1,6 +1,6 @@
-"""Campaign state storage. MemoryStore now; a Postgres store (shared/persistence) implements the same interface."""
+"""Campaign state (Store) and the evidence store (DocumentStore): in memory, or PostgreSQL + MongoDB."""
 
-from atlas_coordinator.store.base import StaleRecord, Store
-from atlas_coordinator.store.memory import MemoryStore
+from atlas_coordinator.store.base import DocumentStore, StaleRecord, Store
+from atlas_coordinator.store.memory import MemoryDocuments, MemoryStore
 
-__all__ = ["MemoryStore", "StaleRecord", "Store"]
+__all__ = ["DocumentStore", "MemoryDocuments", "MemoryStore", "StaleRecord", "Store"]

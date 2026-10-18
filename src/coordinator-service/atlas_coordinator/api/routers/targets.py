@@ -1,22 +1,14 @@
-"""Owner: Akul. Targets that may be tested. Starter: one seeded approved target until the targets table exists."""
+"""Owner: Akul. Targets that may be tested: the `targets` table (PostgreSQL), seeded with QuickPizza by the first
+migration; the in-memory store serves the same seed."""
 
 from fastapi import APIRouter, Depends
 
-from atlas_coordinator.api.deps import User, current_user
-from atlas_coordinator.clients.stubs import DEFAULT_TARGET
+from atlas_coordinator.api.deps import User, current_user, get_store
+from atlas_coordinator.store.base import Store
 
 router = APIRouter(prefix="/api/v1/targets", tags=["targets"])
 
-SEEDED_TARGETS = [
-    {
-        "id": "quickpizza",
-        "name": "QuickPizza",
-        "approved": True,
-        "target": DEFAULT_TARGET,  # atlas_contracts.campaign.Target shape
-    },
-]
-
 
 @router.get("")
-async def list_targets(_: User = Depends(current_user)) -> dict:
-    return {"items": SEEDED_TARGETS, "next_cursor": None}
+async def list_targets(_: User = Depends(current_user), store: Store = Depends(get_store)) -> dict:
+    return {"items": await store.list_targets(), "next_cursor": None}

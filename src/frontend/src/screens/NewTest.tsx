@@ -1,0 +1,862 @@
+// New Test: Source → Describe → Test Plan → Review, driving the real request flow:
+//   POST /campaigns (intent + partial spec) → Request Understanding (NEEDS_INPUT questions answered via /messages)
+//   → Request Validator → AWAITING_APPROVAL (spec + field_sources) → POST /approve → Live Run.
+// The campaign id lives in the URL (#/new/<id>) so a refresh resumes the conversation.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../context/ToastContext';
+import { Skull } from '../components/Skull';
+import { AgentPanel, type AgentQuestion, type AgentState } from '../components/AgentPanel';
+import { ErrorNote, MethodBadge, MockTag, SectionLabel, SourceBadge, chartAxis, type Source } from '../components/ui';
+import { usePoll, useEvents } from '../api/hooks';
+import { campaignsApi } from '../api/campaigns';
+import { clarificationApi } from '../api/clarification';
+import { ApiError } from '../api/client';
+import type { CampaignDetail, CampaignSpec, ChatMessage, Target } from '../api/types';
+import { PlanTable } from '../panels/clarification/PlanTable';
+import { UnderstoodCard } from '../panels/clarification/UnderstoodCard';
+import { ValidationCard } from '../panels/clarification/ValidationCard';
+import { buildPlanParams, deepMerge, editsPatch, userSpecFrom, type PlanParam } from '../panels/clarification/plan';
+import { TargetPicker } from '../panels/provisioning/TargetPicker';
+import { eventsToDecisions } from '../panels/campaigns/events';
+import { MOCK_CALIBRATION } from '../lib/mocks';
+import { isPreApproval, specOf } from '../lib/campaign';
+import { navigate, paths } from '../lib/router';
+import { usd } from '../lib/format';
+
+type Mode = 'atlas' | 'user' | null;
+type SourceTab = 'git' | 'image' | 'endpoint' | 'upload';
+
+const STEPS = ['Source', 'Describe', 'Test Plan', 'Review'];
+
+interface TargetForm {
+  tab: SourceTab;
+  gitUrl: string;
+  branch: string;
+  image: string;
+  tag: string;
+  port: string;
+  healthPath: string;
+  url: string;
+  targetId?: string;
+}
+
+interface UserTargets {
+  objective: 'capacity_estimation' | 'performance_characterization';
+  p95: string;
+  errPct: string;
+  method: string;
+  path: string;
+  targetRps: string;
+  maxRps: string;
+  maxCost: string;
+  maxExperiments: string;
+  headers: string; // JSON object of strings, optional
+  body: string; // JSON, optional
+}
+
+const EMPTY_TARGETS: UserTargets = {
+  objective: 'capacity_estimation', p95: '300', errPct: '1', method: 'GET', path: '/', targetRps: '', maxRps: '', maxCost: '', maxExperiments: '', headers: '', body: '',
+};
+
+// One-click requests for the approved sample target. The token is QuickPizza's public demo token, not a secret.
+const QUICKPIZZA_PRESETS: { label: string; patch: Partial<UserTargets> }[] = [
+  { label: 'Home page · GET /', patch: { method: 'GET', path: '/', headers: '', body: '' } },
+  {
+    label: 'Pizza recommendation · POST /api/pizza',
+    patch: {
+      method: 'POST',
+      path: '/api/pizza',
+      headers: JSON.stringify({ 'Content-Type': 'application/json', Authorization: 'token abcdef0123456789' }, null, 2),
+      body: JSON.stringify({ maxCaloriesPerSlice: 1000, mustBeVegetarian: false, excludedIngredients: [], excludedTools: [], maxNumberOfToppings: 5, minNumberOfToppings: 2 }, null, 2),
+    },
+  },
+];
+
+function parseJson(text: string): { value?: unknown; error?: string } {
+  if (!text.trim()) return {};
+  try {
+    return { value: JSON.parse(text) };
+  } catch {
+    return { error: 'not valid JSON' };
+  }
+}
+
+/** Why the request headers or body cannot be sent, or null. */
+function requestError(t: UserTargets): string | null {
+  const headers = parseJson(t.headers);
+  if (headers.error) return `Headers: ${headers.error}`;
+  const h = headers.value;
+  if (h !== undefined && (typeof h !== 'object' || h === null || Array.isArray(h) || Object.values(h).some(v => typeof v !== 'string')))
+    return 'Headers: must be an object of strings, e.g. {"Content-Type": "application/json"}';
+  const body = parseJson(t.body);
+  return body.error ? `Body: ${body.error}` : null;
+}
+
+function formFromQuery(target: string | null): TargetForm {
+  const base: TargetForm = { tab: 'image', gitUrl: '', branch: 'main', image: '', tag: 'latest', port: '', healthPath: '/', url: '' };
+  if (!target) return base;
+  if (/^https?:\/\//.test(target)) return { ...base, tab: 'endpoint', url: target };
+  const m = target.match(/^(.*?)(?::([^/:]+))?$/);
+  return { ...base, image: m?.[1] ?? target, tag: m?.[2] ?? 'latest' };
+}
+
+function targetFromForm(f: TargetForm): Target | null {
+  if (f.tab === 'image' && f.image.trim()) {
+    const port = Number(f.port);
+    return {
+      type: 'docker_image',
+      image: `${f.image.trim()}:${f.tag.trim() || 'latest'}`,
+      ...(port ? { port } : {}),
+      ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}),
+    };
+  }
+  return null; // MS2: ATLAS provisions the service under test, so only container images can run
+}
+
+function partialFromTargets(t: UserTargets): Record<string, unknown> {
+  const n = (s: string) => (s.trim() === '' || Number.isNaN(Number(s)) ? undefined : Number(s));
+  const clean = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ''));
+  const slo = clean({ p95_latency_ms: n(t.p95), max_error_rate: n(t.errPct) != null ? n(t.errPct)! / 100 : undefined });
+  const workload = clean({
+    method: t.method,
+    path: t.path.trim() || undefined,
+    headers: parseJson(t.headers).value,
+    body: parseJson(t.body).value,
+    target_rps: t.objective === 'performance_characterization' ? n(t.targetRps) : undefined,
+  });
+  const budget = clean({ max_cost_usd: n(t.maxCost), max_experiments: n(t.maxExperiments) });
+  const execution = clean({ max_rps: n(t.maxRps) });
+  return clean({
+    objective: { type: t.objective },
+    slo: Object.keys(slo).length ? slo : undefined,
+    workload: Object.keys(workload).length ? workload : undefined,
+    constraints: Object.keys(budget).length || Object.keys(execution).length ? clean({ budget: Object.keys(budget).length ? budget : undefined, execution: Object.keys(execution).length ? execution : undefined }) : undefined,
+  });
+}
+
+function defaultIntent(target: Target, t: UserTargets, mode: Mode): string {
+  const name = target.image ?? target.url ?? 'my service';
+  if (mode === 'user' && t.objective === 'performance_characterization' && t.targetRps) return `Characterize ${name} at ${t.targetRps} requests per second.`;
+  return `Find the capacity of ${name}: the highest request rate it handles within its latency and error SLOs.`;
+}
+
+// ── Small pieces from the design ─────────────────────────────────────────────
+
+function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  const { colors } = useTheme();
+  return (
+    <div>
+      <label className="atlas-label">{label}</label>
+      {children}
+      {hint && <div style={{ fontSize: 11, color: colors.textMuted, marginTop: 4 }}>{hint}</div>}
+    </div>
+  );
+}
+
+function CompletenessMeter({ items }: { items: { label: string; known: boolean; src: string }[] }) {
+  const { colors } = useTheme();
+  const known = items.filter(i => i.known).length;
+  const pctDone = Math.round((known / items.length) * 100);
+  return (
+    <div className="atlas-card" style={{ padding: '16px 18px', marginTop: 16 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <SectionLabel style={{ fontSize: 10 }}>Plan Completeness</SectionLabel>
+        <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: colors.text }}>{pctDone}%</span>
+      </div>
+      <div style={{ height: 3, background: colors.border, borderRadius: 2, marginBottom: 14, overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${pctDone}%`, background: pctDone === 100 ? '#2FD37A' : pctDone > 50 ? '#F2A93B' : colors.text, borderRadius: 2, transition: 'width 0.4s' }} />
+      </div>
+      {items.map((item, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '5px 0', borderBottom: i < items.length - 1 ? `1px solid ${colors.border}` : 'none', gap: 8 }}>
+          <span style={{ fontSize: 12, color: item.known ? '#2FD37A' : colors.textMuted }}>{item.known ? '✓' : '○'}</span>
+          <span style={{ flex: 1, fontSize: 12, color: item.known ? colors.text : colors.textMuted }}>{item.label}</span>
+          <span style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'JetBrains Mono, monospace' }}>{item.src}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CalibrationPreview() {
+  const { colors } = useTheme();
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="atlas-card" style={{ padding: '20px 22px', marginBottom: 24, borderStyle: 'dashed' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: shown ? 16 : 0 }}>
+        <div>
+          <SectionLabel style={{ marginBottom: 6, display: 'flex', gap: 8, alignItems: 'center' }}>
+            Find the Limits for Me <MockTag label="preview" title="No calibration run exists yet; the Planning Agent finds the limits by bisection during the campaign" />
+          </SectionLabel>
+          <div style={{ fontSize: 13, color: colors.text, lineHeight: 1.55, maxWidth: 520 }}>
+            A gentle capped ramp to measure baseline latency before the campaign. Not built yet: today the Planning Agent finds the limits by bisection during the campaign itself.
+          </div>
+        </div>
+        <button className="btn-ghost" style={{ fontSize: 11, padding: '6px 14px', flexShrink: 0 }} onClick={() => setShown(s => !s)}>
+          {shown ? 'Hide' : 'Show example'}
+        </button>
+      </div>
+      {shown && (
+        <ResponsiveContainer width="100%" height={120}>
+          <LineChart data={MOCK_CALIBRATION} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+            <CartesianGrid strokeDasharray="2 4" stroke={colors.border} />
+            <XAxis dataKey="rps" {...chartAxis(colors)} />
+            <YAxis {...chartAxis(colors)} width={32} domain={[0, 450]} />
+            <ReferenceLine y={300} stroke="#E0303F" strokeDasharray="4 4" strokeWidth={1} />
+            <Line type="monotone" dataKey="p95" stroke={colors.text} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      )}
+    </div>
+  );
+}
+
+// ── Steps ─────────────────────────────────────────────────────────────────────
+
+function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: TargetForm) => void; locked: boolean }) {
+  const { colors } = useTheme();
+  const tabs: { id: SourceTab; label: string }[] = [
+    { id: 'git', label: 'Git Repository' },
+    { id: 'image', label: 'Container Image' },
+    { id: 'endpoint', label: 'Running Endpoint' },
+    { id: 'upload', label: 'Upload Image' },
+  ];
+  const set = (patch: Partial<TargetForm>) => setForm({ ...form, ...patch, targetId: patch.targetId ?? (patch.image || patch.url ? undefined : form.targetId) });
+  const target = targetFromForm(form);
+
+  return (
+    <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
+      <div style={{ display: 'flex', gap: 0, borderBottom: `1px solid ${colors.border}`, marginBottom: 28 }}>
+        {tabs.map(t => (
+          <button key={t.id} className={`tab-btn ${form.tab === t.id ? 'active' : ''}`} onClick={() => set({ tab: t.id })}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {form.tab === 'git' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 200px', gap: 14 }}>
+            <Field label="Repository URL"><input className="atlas-input" value={form.gitUrl} onChange={e => set({ gitUrl: e.target.value })} placeholder="https://github.com/org/repo" /></Field>
+            <Field label="Branch / Commit"><input className="atlas-input" value={form.branch} onChange={e => set({ branch: e.target.value })} /></Field>
+          </div>
+          <div className="atlas-card" style={{ padding: '12px 16px', borderColor: 'rgba(242,169,59,0.3)', fontSize: 12, color: '#F2A93B', lineHeight: 1.6 }}>
+            ⚠ Git repositories are out of scope for now: the Request Validator rejects <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>git_repo</span> targets. Build an image and use Container Image, or test a running endpoint. <MockTag label="placeholder" />
+          </div>
+        </div>
+      )}
+
+      {form.tab === 'image' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <TargetPicker
+            selected={form.targetId}
+            onPick={(t, id) => {
+              const m = (t.image ?? '').match(/^(.*?)(?::([^/:]+))?$/);
+              setForm({ ...form, tab: 'image', image: m?.[1] ?? '', tag: m?.[2] ?? 'latest', port: t.port ? String(t.port) : '', healthPath: t.health_path ?? '/', targetId: id });
+            }}
+          />
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
+            <Field label="Registry Image URL"><input className="atlas-input" value={form.image} onChange={e => set({ image: e.target.value })} placeholder="ghcr.io/grafana/quickpizza-local" /></Field>
+            <Field label="Tag"><input className="atlas-input" value={form.tag} onChange={e => set({ tag: e.target.value })} placeholder="latest" /></Field>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <Field label="Container Port" hint="Optional: the agent asks if it can't tell."><input className="atlas-input" value={form.port} onChange={e => set({ port: e.target.value.replace(/\D/g, '') })} placeholder="3333" /></Field>
+            <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
+          </div>
+          {target && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {[`docker_image`, target.image!, target.port ? `port ${target.port}` : 'port: agent decides', form.targetId ? 'approved target' : 'ownership check: placeholder'].map((label, i) => (
+                <span key={i} style={{ fontSize: 12, color: i === 3 && !form.targetId ? '#F2A93B' : '#2FD37A', background: i === 3 && !form.targetId ? 'rgba(242,169,59,0.08)' : 'rgba(47,211,122,0.08)', border: `1px solid ${i === 3 && !form.targetId ? 'rgba(242,169,59,0.3)' : 'rgba(47,211,122,0.25)'}`, padding: '4px 12px', borderRadius: 3, fontFamily: 'JetBrains Mono, monospace' }}>
+                  ✓ {label}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {form.tab === 'endpoint' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Field label="Endpoint URL">
+            <input className="atlas-input" value={form.url} onChange={e => set({ url: e.target.value })} placeholder="http://quickpizza:3333" />
+          </Field>
+          <div className="atlas-card" style={{ padding: '12px 16px', borderColor: 'rgba(242,169,59,0.3)', fontSize: 12, color: '#F2A93B', lineHeight: 1.6 }}>
+            ⚠ Not in MS2: ATLAS provisions the service under test itself, and the Executor only runs against a deployment it created. Use Container Image. <MockTag label="placeholder" />
+          </div>
+        </div>
+      )}
+
+      {form.tab === 'upload' && (
+        <div style={{ border: `1px dashed ${colors.borderStrong}`, borderRadius: 4, padding: '48px 24px', textAlign: 'center', color: colors.textMuted }}>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>↑</div>
+          <div style={{ fontSize: 14, color: colors.text, marginBottom: 6 }}>Image .tar or Dockerfile .zip upload</div>
+          <div style={{ fontSize: 12, lineHeight: 1.6 }}>
+            The request contract supports uploads (<span style={{ fontFamily: 'JetBrains Mono, monospace' }}>Target.upload</span>), but the coordinator has no upload endpoint yet. <MockTag label="placeholder" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StepDescribe(props: {
+  mode: Mode;
+  setMode: (m: Mode) => void;
+  description: string;
+  setDescription: (s: string) => void;
+  targets: UserTargets;
+  setTargets: (t: UserTargets) => void;
+  locked: boolean;
+  quickPizza: boolean;
+  completeness: { label: string; known: boolean; src: string }[];
+  understood: React.ReactNode;
+}) {
+  const { colors } = useTheme();
+  const { mode, setMode, targets: t, setTargets, locked } = props;
+  const set = (patch: Partial<UserTargets>) => setTargets({ ...t, ...patch });
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
+        <SectionLabel style={{ marginBottom: 12 }}>How would you like to set test parameters?</SectionLabel>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {[
+            { value: 'atlas' as Mode, title: 'Let ATLAS decide', desc: 'The Request Understanding Agent reads your description and proposes targets. You approve or edit each one.' },
+            { value: 'user' as Mode, title: "I'll set the targets", desc: 'Specify the p95 target, error budget, endpoint and limits yourself. The agent fills gaps only.' },
+          ].map(opt => (
+            <button
+              key={opt.value!}
+              onClick={() => setMode(opt.value)}
+              style={{
+                all: 'unset', cursor: 'pointer', padding: '14px 18px', borderRadius: 4,
+                border: `1px solid ${mode === opt.value ? colors.text : colors.border}`,
+                background: mode === opt.value ? `${colors.text}0D` : colors.surface, textAlign: 'left',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 13, color: colors.text, fontFamily: 'Playfair Display, serif', letterSpacing: '0.05em' }}>{opt.title}</span>
+                <span style={{ fontSize: 11, color: mode === opt.value ? '#2FD37A' : colors.textMuted }}>{mode === opt.value ? '●' : '○'}</span>
+              </div>
+              <span style={{ fontSize: 12, color: colors.textMuted, lineHeight: 1.5 }}>{opt.desc}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 24 }}>
+        <div>
+          <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
+            <label className="atlas-label">
+              Describe Your Service <span style={{ fontStyle: 'italic', fontSize: 10, textTransform: 'none' }}>(optional)</span>
+            </label>
+            <textarea
+              className="atlas-input"
+              style={{ height: 130, resize: 'vertical', lineHeight: 1.6 }}
+              value={props.description}
+              onChange={e => props.setDescription(e.target.value)}
+              placeholder="e.g. QuickPizza serves pizza recommendations. Find the highest request rate it handles with p95 under 300 ms."
+            />
+            {mode === 'user' && (
+              <div className="atlas-card" style={{ padding: '16px 18px', marginTop: 14 }}>
+                <SectionLabel style={{ fontSize: 10, marginBottom: 12 }}>Your targets</SectionLabel>
+                {props.quickPizza && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                    <span style={{ fontSize: 11, color: colors.textMuted }}>QuickPizza requests:</span>
+                    {QUICKPIZZA_PRESETS.map(p => (
+                      <button key={p.label} type="button" className="btn-ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => set(p.patch)}>
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+                  <Field label="Objective">
+                    <select className="atlas-input" value={t.objective} onChange={e => set({ objective: e.target.value as UserTargets['objective'] })}>
+                      <option value="capacity_estimation">Capacity search</option>
+                      <option value="performance_characterization">Characterize at a rate</option>
+                    </select>
+                  </Field>
+                  <Field label="p95 target (ms)"><input className="atlas-input" value={t.p95} onChange={e => set({ p95: e.target.value })} /></Field>
+                  <Field label="Error budget (%)"><input className="atlas-input" value={t.errPct} onChange={e => set({ errPct: e.target.value })} /></Field>
+                  <Field label="Method">
+                    <select className="atlas-input" value={t.method} onChange={e => set({ method: e.target.value })}>
+                      {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => <option key={m}>{m}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="Path"><input className="atlas-input" value={t.path} onChange={e => set({ path: e.target.value })} /></Field>
+                  {t.objective === 'performance_characterization' ? (
+                    <Field label="Target req/s"><input className="atlas-input" value={t.targetRps} onChange={e => set({ targetRps: e.target.value })} placeholder="150" /></Field>
+                  ) : (
+                    <Field label="Max req/s"><input className="atlas-input" value={t.maxRps} onChange={e => set({ maxRps: e.target.value })} placeholder="default" /></Field>
+                  )}
+                  <Field label="Budget (USD)"><input className="atlas-input" value={t.maxCost} onChange={e => set({ maxCost: e.target.value })} placeholder="default" /></Field>
+                  <Field label="Max experiments"><input className="atlas-input" value={t.maxExperiments} onChange={e => set({ maxExperiments: e.target.value })} placeholder="default" /></Field>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
+                  <Field label="Request headers (JSON, optional)">
+                    <textarea className="atlas-input" style={{ height: 84, fontSize: 11, fontFamily: 'JetBrains Mono, monospace', resize: 'vertical' }} value={t.headers} onChange={e => set({ headers: e.target.value })} placeholder='{"Content-Type": "application/json"}' />
+                  </Field>
+                  <Field label="Request body (JSON, optional)">
+                    <textarea className="atlas-input" style={{ height: 84, fontSize: 11, fontFamily: 'JetBrains Mono, monospace', resize: 'vertical' }} value={t.body} onChange={e => set({ body: e.target.value })} placeholder='{"key": "value"}' />
+                  </Field>
+                </div>
+                {requestError(t) && <div style={{ fontSize: 11, color: '#E0303F', marginTop: 6 }}>{requestError(t)}</div>}
+              </div>
+            )}
+          </div>
+          <CompletenessMeter items={props.completeness} />
+        </div>
+        {props.understood}
+      </div>
+    </div>
+  );
+}
+
+function StepReview({ params, detail, specIndex }: { params: PlanParam[]; detail: CampaignDetail; specIndex: number }) {
+  const { colors } = useTheme();
+  const groups: { label: string; src: Source }[] = [
+    { label: 'Set by you', src: 'YOU' },
+    { label: 'Measured in calibration', src: 'MEASURED' },
+    { label: 'Detected from the target', src: 'DETECTED' },
+    { label: 'Proposed by agent', src: 'AGENT' },
+    { label: 'Safe defaults', src: 'DEFAULT' },
+  ];
+  const assumptions = params.filter(p => p.confidence === 'low' || (p.source === 'DEFAULT' && p.id !== 'sandbox'));
+  const spec = detail.specs[specIndex];
+  return (
+    <div style={{ maxWidth: 720 }}>
+      <div className="atlas-card" style={{ padding: '22px 26px', marginBottom: 20 }}>
+        <SectionLabel style={{ marginBottom: 18 }}>Plan Summary</SectionLabel>
+        {groups.map(group => {
+          const items = params.filter(p => p.source === group.src);
+          if (!items.length) return null;
+          return (
+            <div key={group.src} style={{ marginBottom: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <span style={{ fontSize: 11, color: colors.textMuted, fontFamily: 'Playfair Display, serif' }}>{group.label}</span>
+                <SourceBadge source={group.src} />
+              </div>
+              {items.map(p => (
+                <div key={p.id} style={{ display: 'flex', padding: '7px 0', borderBottom: `1px solid ${colors.border}` }}>
+                  <span style={{ width: 220, fontSize: 12, color: colors.textMuted, flexShrink: 0 }}>{p.name}</span>
+                  <span style={{ fontSize: 13, color: colors.text, fontFamily: 'JetBrains Mono, monospace', flex: 1, wordBreak: 'break-all' }}>{p.value}</span>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+
+      {assumptions.length > 0 && (
+        <div className="atlas-card" style={{ padding: '16px 20px', marginBottom: 20, borderColor: 'rgba(242,169,59,0.3)' }}>
+          <SectionLabel style={{ color: '#F2A93B', marginBottom: 12 }}>⚠ Assumptions: defaults and low confidence</SectionLabel>
+          {assumptions.map((p, i) => (
+            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0', borderBottom: i < assumptions.length - 1 ? `1px solid ${colors.border}` : 'none' }}>
+              <span style={{ flex: 1, fontSize: 12, color: colors.text }}>
+                {p.name}: <span style={{ fontFamily: 'JetBrains Mono, monospace', color: '#F2A93B' }}>{p.value}</span>
+              </span>
+              <span style={{ fontSize: 11, color: colors.textMuted, flex: 2 }}>{p.issue ?? p.why}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="atlas-card" style={{ padding: '12px 20px', marginBottom: 32, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: 12, color: colors.textMuted }}>Budget cap {detail.specs.length > 1 ? `(this campaign · request total ${usd(detail.total_budget_usd)})` : ''}</span>
+        <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 16, color: colors.text }}>
+          {usd(spec?.constraints?.budget?.max_cost_usd)}
+          <span style={{ fontSize: 11, color: colors.textMuted }}> · ≤ {spec?.constraints?.budget?.max_experiments ?? '—'} experiments</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+
+export function NewTest({ campaignId, initialTarget }: { campaignId?: string; initialTarget?: string | null }) {
+  const { colors } = useTheme();
+  const toast = useToast();
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<TargetForm>(() => formFromQuery(initialTarget ?? null));
+  const [mode, setMode] = useState<Mode>(null);
+  const [description, setDescription] = useState('');
+  const [targets, setTargets] = useState<UserTargets>(EMPTY_TARGETS);
+  const [edits, setEdits] = useState<Record<string, unknown>>({});
+  const [specIndex, setSpecIndex] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<ApiError | null>(null);
+
+  const poll = usePoll<{ detail: CampaignDetail; messages: ChatMessage[] } | null>(
+    async () => {
+      if (!campaignId) return null;
+      const [detail, messages] = await Promise.all([campaignsApi.get(campaignId), clarificationApi.messages(campaignId)]);
+      return { detail, messages };
+    },
+    campaignId ? 1500 : null,
+    [campaignId],
+  );
+  const detail = poll.data?.detail;
+  const events = useEvents(campaignId, !!detail && detail.status === 'ACTIVE' && isPreApproval(detail.phase));
+  const phase = detail?.phase;
+  const ended = !!detail && detail.status !== 'ACTIVE';
+
+  // Resume: put the stepper where the campaign is; leave once it is past approval.
+  const lastPhase = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!detail) return;
+    if (detail.status === 'ACTIVE' && !isPreApproval(detail.phase)) {
+      navigate(paths.live(detail.id), true);
+      return;
+    }
+    if (lastPhase.current === undefined) {
+      setStep(s => (detail.phase === 'AWAITING_APPROVAL' ? Math.max(s, 2) : Math.max(s, 1)));
+      const resolved = specOf(detail);
+      if (resolved) setForm(f => (f.image || f.url ? f : formFromQuery(resolved.target.image ?? resolved.target.url ?? null)));
+      if (!description) setDescription(poll.data?.messages.find(m => m.role === 'user')?.content.replace('(structured spec only)', '') ?? '');
+      if (!mode) setMode('atlas');
+    } else if (lastPhase.current !== 'AWAITING_APPROVAL' && detail.phase === 'AWAITING_APPROVAL') {
+      setStep(s => Math.max(s, 2));
+      toast('Plan ready: the request was validated', '#2FD37A');
+    }
+    lastPhase.current = detail.phase;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail?.phase, detail?.status]);
+
+  // Reset local state when starting a fresh test.
+  useEffect(() => {
+    if (campaignId) return;
+    lastPhase.current = undefined;
+    setStep(0);
+    setEdits({});
+    setSpecIndex(0);
+    setMode(null);
+    setDescription('');
+    setTargets(EMPTY_TARGETS);
+    setActionError(null);
+    setForm(formFromQuery(initialTarget ?? null));
+  }, [campaignId, initialTarget]);
+
+  const target = targetFromForm(form);
+  const userSpec = useMemo(() => userSpecFrom(poll.data?.messages), [poll.data?.messages]);
+  const spec: CampaignSpec | undefined = detail?.specs?.[specIndex] ?? specOf(detail);
+  const params = useMemo(
+    () => (spec && detail ? buildPlanParams({ spec, index: specIndex, fieldSources: detail.field_sources, userSpec, validation: detail.validation, service: undefined, edits }) : []),
+    [spec, detail, specIndex, userSpec, edits],
+  );
+  const sectionSources = useMemo(() => {
+    const src = (id: string) => params.find(p => p.id === id)?.source ?? 'AGENT';
+    return { target: src('target'), slo: src('p95'), workload: src('endpoint'), constraints: src('max-rps') } as Record<string, Source>;
+  }, [params]);
+  const userMessage = poll.data?.messages.find(m => m.role === 'user');
+
+  const completeness = useMemo(() => {
+    if (params.length) {
+      const pick = (id: string, label: string) => {
+        const p = params.find(x => x.id === id);
+        return { label, known: !!p && p.value !== '—', src: p ? p.source.toLowerCase() : 'agent will decide' };
+      };
+      return [pick('target', 'Target'), pick('objective', 'Objective'), pick('p95', 'p95 latency target'), pick('error-budget', 'Error budget'), pick('endpoint', 'Endpoint'), pick('max-rps', 'Load limits'), pick('max-cost', 'Budget')];
+    }
+    const user = mode === 'user';
+    return [
+      { label: 'Target', known: !!target, src: target ? 'you' : 'step 1' },
+      { label: 'Objective', known: user, src: user ? 'you' : 'agent will infer' },
+      { label: 'p95 latency target', known: user && !!targets.p95, src: user && targets.p95 ? 'you' : 'agent or default' },
+      { label: 'Error budget', known: user && !!targets.errPct, src: user && targets.errPct ? 'you' : 'default' },
+      { label: 'Endpoint', known: user && !!targets.path, src: user ? 'you' : 'agent will infer' },
+      { label: 'Load limits', known: user && !!targets.maxRps, src: user && targets.maxRps ? 'you' : 'default' },
+      { label: 'Budget', known: user && !!targets.maxCost, src: user && targets.maxCost ? 'you' : 'default' },
+    ];
+  }, [params, mode, target, targets]);
+
+  const submit = async () => {
+    if (!target) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      const partial = mode === 'user' ? partialFromTargets(targets) : null;
+      const created = await campaignsApi.create({
+        intent: description.trim() || defaultIntent(target, targets, mode),
+        spec: { target, ...(partial ? { specs: [partial] } : {}) },
+        ...(form.targetId ? { target_id: form.targetId } : {}),
+      });
+      navigate(paths.draft(created.id), true);
+    } catch (e) {
+      setActionError(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const answer = async (text: string) => {
+    if (!campaignId) return;
+    setBusy(true);
+    try {
+      await clarificationApi.answer(campaignId, text);
+      await poll.refresh();
+    } catch (e) {
+      setActionError(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const discard = async () => {
+    if (campaignId && detail?.status === 'ACTIVE') {
+      try {
+        if (detail.phase === 'AWAITING_APPROVAL') await campaignsApi.decline(campaignId, 'discarded in New Test');
+        else await campaignsApi.stop(campaignId, 'discarded in New Test');
+      } catch {
+        /* already ended */
+      }
+    }
+    navigate(paths.newTest(), true);
+  };
+
+  /** Edits after validation: decline this spec and resubmit the request with the edited spec. */
+  const revalidate = async () => {
+    if (!detail || !spec) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      // Re-send only what the user decided (earlier answers + these edits); the agent re-fills the rest, so
+      // agent and default values keep their provenance.
+      const patch = editsPatch(spec, params, edits);
+      const previous: Record<string, any>[] = userSpec?.specs ?? [];
+      const specs = detail.specs.map((_, i) => (i === specIndex ? deepMerge(previous[i] ?? {}, patch) : previous[i] ?? {}));
+      if (detail.phase === 'AWAITING_APPROVAL') await campaignsApi.decline(detail.id, 'edited before approval');
+      const created = await campaignsApi.create({
+        intent: userMessage?.content && userMessage.content !== '(structured spec only)' ? userMessage.content : defaultIntent(spec.target, targets, mode),
+        spec: { target: userSpec?.target ?? spec.target, specs },
+      });
+      setEdits({});
+      lastPhase.current = undefined;
+      toast('Edits sent: re-running understanding and validation', '#B9B2A3');
+      navigate(paths.draft(created.id), true);
+    } catch (e) {
+      setActionError(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const launch = async () => {
+    if (!detail?.spec_version) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      const approved = await campaignsApi.approve(detail.id, detail.spec_version);
+      const extra = approved.related_campaign_ids.length;
+      toast(extra ? `Approved: ${extra + 1} linked campaigns started` : 'Approved: provisioning the sandbox', '#2FD37A');
+      navigate(paths.live(detail.id));
+    } catch (e) {
+      setActionError(e as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Agent panel
+  const rejected = ended && (detail?.stop_reason === 'REQUEST_REJECTED' || detail?.status === 'FAILED' || detail?.status === 'CANCELLED');
+  const systemNote = poll.data?.messages.filter(m => m.role === 'system').pop()?.content;
+  let agentState: AgentState = 'idle';
+  let agentLabel: string | undefined = campaignId ? undefined : 'Waiting for your request';
+  let question: AgentQuestion | undefined;
+  if (detail) {
+    if (rejected) {
+      agentState = 'error';
+      agentLabel = detail.stop_reason === 'REQUEST_REJECTED' ? 'Request not accepted' : `Campaign ${detail.status.toLowerCase()}`;
+    } else if (phase === 'UNDERSTANDING') agentState = 'reading';
+    else if (phase === 'VALIDATING') {
+      agentState = 'calibrating';
+      agentLabel = 'Validating the request';
+    } else if (phase === 'NEEDS_INPUT') {
+      agentState = 'needs-input';
+      question = {
+        text: detail.pending_questions.join('\n') || 'The agent needs more information.',
+        freeText: true,
+        busy,
+        chips: detail.pending_questions.some(q => /image|endpoint|target/i.test(q)) ? ['ghcr.io/grafana/quickpizza-local:latest on port 3333'] : undefined,
+        onAnswer: answer,
+      };
+    } else if (phase === 'AWAITING_APPROVAL') {
+      agentState = 'ready';
+      agentLabel = 'Plan ready: review and approve';
+    }
+  }
+  const decisions = eventsToDecisions(events, detail?.created_at);
+
+  // Navigation
+  const working = phase === 'UNDERSTANDING' || phase === 'VALIDATING';
+  const sourceOk = !!target && form.tab === 'image';
+  const hasEdits = Object.keys(edits).length > 0;
+  let next: { label: string; onClick: () => void; disabled?: boolean } | null = null;
+  if (step === 0) next = { label: 'Continue →', onClick: () => setStep(1), disabled: !sourceOk };
+  else if (step === 1) {
+    if (!campaignId) next = { label: busy ? 'Sending…' : 'Ask ATLAS →', onClick: submit, disabled: busy || !sourceOk || !mode || (mode === 'user' && !!requestError(targets)) };
+    else if (rejected) next = { label: 'Start Over', onClick: discard };
+    else if (phase === 'AWAITING_APPROVAL') next = { label: 'Continue →', onClick: () => setStep(2) };
+    else next = { label: working ? 'Working…' : 'Answer the agent →', onClick: () => {}, disabled: true };
+  } else if (step === 2) next = { label: 'Review →', onClick: () => setStep(3), disabled: hasEdits || phase !== 'AWAITING_APPROVAL' };
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100%' }}>
+      <div style={{ flex: 1, padding: '40px 48px', minWidth: 0 }}>
+        <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', gap: 16 }}>
+          <div>
+            <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 26, fontWeight: 600, letterSpacing: '0.2em', color: colors.text, margin: 0, textTransform: 'uppercase' }}>New Test</h1>
+            <p style={{ fontSize: 13, color: colors.textMuted, marginTop: 6, marginBottom: 0 }}>
+              {campaignId ? <>Request <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>{campaignId.slice(0, 8)}</span> · {detail ? detail.phase : 'loading…'}</> : 'Configure a performance test for your service'}
+            </p>
+          </div>
+          {campaignId && (
+            <button className="btn-ghost" style={{ marginLeft: 'auto', fontSize: 11, padding: '6px 14px' }} onClick={discard}>
+              Discard &amp; start over
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 36, flexWrap: 'wrap', rowGap: 12 }}>
+          {STEPS.map((s, i) => {
+            const reachable = i <= step || (i === 2 && phase === 'AWAITING_APPROVAL') || (i === 1 && !!campaignId);
+            return (
+              <div key={s} style={{ display: 'flex', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: reachable ? 'pointer' : 'default' }} onClick={() => reachable && setStep(i)}>
+                  <div
+                    style={{
+                      width: 28, height: 28, borderRadius: '50%',
+                      border: `1px solid ${i < step ? '#2FD37A' : i === step ? colors.text : colors.borderStrong}`,
+                      background: i < step ? '#2FD37A18' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 12, color: i < step ? '#2FD37A' : i === step ? colors.text : colors.textMuted, fontFamily: 'JetBrains Mono, monospace',
+                    }}
+                  >
+                    {i < step ? '✓' : i + 1}
+                  </div>
+                  <span style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif', color: i === step ? colors.text : colors.textMuted }}>{s}</span>
+                </div>
+                {i < STEPS.length - 1 && <div style={{ width: 40, height: 1, background: colors.border, margin: '0 14px' }} />}
+              </div>
+            );
+          })}
+        </div>
+
+        <ErrorNote error={actionError} />
+        <ErrorNote error={poll.error && !poll.data ? poll.error : undefined} prefix="Campaign" />
+
+        <div style={{ marginBottom: 36 }}>
+          {step === 0 && <StepSource form={form} setForm={setForm} locked={!!campaignId} />}
+          {step === 1 && (
+            <>
+              {rejected && (
+                <div className="atlas-card" style={{ padding: '14px 18px', marginBottom: 20, borderColor: 'rgba(224,48,63,0.35)', fontSize: 13, color: '#E0303F', lineHeight: 1.6 }}>
+                  {systemNote ?? detail?.last_error ?? 'The request ended before approval.'}
+                </div>
+              )}
+              <StepDescribe
+                mode={mode}
+                setMode={setMode}
+                description={description}
+                setDescription={setDescription}
+                targets={targets}
+                setTargets={setTargets}
+                locked={!!campaignId}
+                quickPizza={!!target?.image?.includes('quickpizza')}
+                completeness={completeness}
+                understood={<UnderstoodCard spec={phase === 'AWAITING_APPROVAL' || ended ? spec : undefined} sources={sectionSources} pending={working} missing={phase === 'NEEDS_INPUT' ? ['see the agent panel'] : undefined} />}
+              />
+            </>
+          )}
+          {step === 2 && detail && (
+            <div>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 20, flexWrap: 'wrap' }}>
+                <SectionLabel>{mode === 'user' ? 'Your plan, with agent-filled values marked' : 'Agent-proposed plan: review and edit any value'}</SectionLabel>
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+                  <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} disabled={!hasEdits} onClick={() => setEdits({})}>Reset to agent values</button>
+                  <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} disabled={hasEdits || phase !== 'AWAITING_APPROVAL'} onClick={() => setStep(3)}>Accept all</button>
+                </div>
+              </div>
+              {detail.specs.length > 1 && (
+                <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: colors.textMuted }}>This request resolved into {detail.specs.length} campaigns:</span>
+                  {detail.specs.map((s, i) => (
+                    <button key={i} className={`tab-btn ${i === specIndex ? 'active' : ''}`} onClick={() => { setSpecIndex(i); setEdits({}); }}>
+                      {i + 1}. {s.objective.type === 'capacity_estimation' ? 'Capacity' : 'Characterize'}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <ValidationCard validation={detail.validation} />
+              {mode !== 'user' && <CalibrationPreview />}
+              <PlanTable params={params} editable={phase === 'AWAITING_APPROVAL'} onEdit={(id, value) => setEdits(e => ({ ...e, [id]: value }))} />
+              {hasEdits && (
+                <div className="atlas-card" style={{ marginTop: 14, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, borderColor: colors.borderStrong }}>
+                  <span style={{ fontSize: 12, color: colors.textMuted, flex: 1 }}>
+                    {Object.keys(edits).length} edit{Object.keys(edits).length === 1 ? '' : 's'}. Edited values go back through understanding and validation as a new request.
+                  </span>
+                  <button className="btn-primary" style={{ fontSize: 11, padding: '7px 16px' }} disabled={busy} onClick={revalidate}>
+                    {busy ? 'Sending…' : 'Re-validate with my edits'}
+                  </button>
+                </div>
+              )}
+              {spec && (
+                <div style={{ marginTop: 20 }}>
+                  <SectionLabel style={{ marginBottom: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+                    Endpoints <MockTag label="one per campaign" title="Traffic mixes across several endpoints are not in the contract yet" />
+                  </SectionLabel>
+                  <div className="atlas-card" style={{ overflow: 'hidden' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <tbody>
+                        <tr>
+                          <td style={{ padding: '10px 16px', width: 90 }}><MethodBadge method={spec.workload.method} /></td>
+                          <td style={{ padding: '10px 16px', fontFamily: 'JetBrains Mono, monospace', fontSize: 13, color: colors.text }}>{spec.workload.path}</td>
+                          <td style={{ padding: '10px 16px', fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: colors.textMuted }}>100%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          {step === 3 && detail && (
+            <>
+              <StepReview params={params} detail={detail} specIndex={specIndex} />
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+                <Skull status={busy ? 'running' : 'healthy'} size="lg" pulse={busy} />
+                <button
+                  className="btn-primary"
+                  style={{ padding: '14px 64px', fontSize: 15, letterSpacing: '0.2em' }}
+                  disabled={busy || phase !== 'AWAITING_APPROVAL' || detail.validation?.status !== 'ACCEPTED'}
+                  onClick={launch}
+                >
+                  {busy ? 'Approving…' : 'Run Test with This Plan'}
+                </button>
+                <p style={{ fontSize: 12, color: colors.textMuted, textAlign: 'center', margin: 0 }}>
+                  Approves spec v{detail.spec_version}
+                  {detail.specs.length > 1 ? ` (${detail.specs.length} linked campaigns)` : ''}: ATLAS provisions an isolated sandbox each round and starts the load-test loop.
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+
+        {next && step < 3 && (
+          <div style={{ display: 'flex', gap: 12, borderTop: `1px solid ${colors.border}`, paddingTop: 24 }}>
+            {step > 0 && <button className="btn-ghost" onClick={() => setStep(s => s - 1)}>Back</button>}
+            <button className="btn-primary" style={{ marginLeft: 'auto' }} onClick={next.onClick} disabled={next.disabled}>
+              {next.label}
+            </button>
+          </div>
+        )}
+        {step === 3 && (
+          <div style={{ display: 'flex', gap: 12, borderTop: `1px solid ${colors.border}`, paddingTop: 24, marginTop: 24 }}>
+            <button className="btn-ghost" onClick={() => setStep(2)}>Back</button>
+          </div>
+        )}
+      </div>
+
+      {step < 3 && <AgentPanel state={agentState} label={agentLabel} detail={rejected ? systemNote : undefined} decisions={decisions} question={question} />}
+    </div>
+  );
+}

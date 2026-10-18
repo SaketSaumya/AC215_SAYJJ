@@ -65,15 +65,16 @@ class AgentSettings(BaseSettings):
         return self.request_understanding
 
 
-def gemini_client(settings: AgentSettings) -> Any:
-    """The one Gemini client every agent shares, with the timeouts and retries above."""
+def gemini_client(settings: AgentSettings, sdk_retries: bool = True) -> Any:
+    """A Gemini client with the timeout above. `sdk_retries=False` for callers that own their retry loop (the planning
+    backend), so application and SDK retries do not multiply."""
     from google import genai
     from google.genai import types
 
     if settings.gemini_model not in settings.gemini_allowed_models:
         raise ValueError(f"GEMINI_MODEL {settings.gemini_model!r} is not allowed (free-tier models only)")
     retry = types.HttpRetryOptions(
-        attempts=settings.gemini_retry_attempts,
+        attempts=settings.gemini_retry_attempts if sdk_retries else 1,
         initial_delay=settings.gemini_retry_initial_delay_seconds,
         max_delay=settings.gemini_retry_max_delay_seconds,
         http_status_codes=[408, 429, 500, 502, 503, 504],

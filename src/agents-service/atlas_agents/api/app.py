@@ -32,13 +32,9 @@ log = logging.getLogger("atlas_agents")
 
 
 def build_agents(settings: AgentSettings, gemini_problem: str | None = None) -> dict[str, Any]:
-    uses_gemini = (
-        settings.understanding_mode(gemini_problem) == "gemini"
-        or settings.planning == "gemini"
-        or settings.provisioning == "gemini"
-    )
-    # One shared client with generous timeouts and 429/5xx retries; refuses models without a free tier
-    client = gemini_client(settings) if uses_gemini else None
+    shares_client = settings.understanding_mode(gemini_problem) == "gemini" or settings.provisioning == "gemini"
+    # Shared client with generous timeouts and 429/5xx retries; refuses models without a free tier
+    client = gemini_client(settings) if shares_client else None
     model = settings.gemini_model
     if settings.understanding_mode(gemini_problem) == "gemini":
         from atlas_agents.request_understanding.agent import GeminiLLM
@@ -49,7 +45,8 @@ def build_agents(settings: AgentSettings, gemini_problem: str | None = None) -> 
     if settings.planning == "gemini":
         from atlas_agents.planning.agent import GeminiPlanningBackend
 
-        backend = GeminiPlanningBackend(model=model, client=client)
+        # Lareina's backend owns its 429/503 retries: same timeout and model checks, no SDK retries
+        backend = GeminiPlanningBackend(model=model, client=gemini_client(settings, sdk_retries=False))
     else:
         backend = RuleBasedPlanningBackend(
             settings.planner_duration_seconds,

@@ -5,7 +5,7 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from atlas_agents.api.app import create_app  # noqa: E402
+from atlas_agents.api.app import build_agents, create_app  # noqa: E402
 from atlas_agents.runtime.config import AgentSettings, check_gemini  # noqa: E402
 
 SPEC = {
@@ -90,3 +90,11 @@ def test_only_free_tier_models_are_used(monkeypatch):
     assert ready["agents"]["request_understanding"] == "rules" and "not allowed" in ready["gemini_unavailable"]
     monkeypatch.setenv("ATLAS_GEMINI_ALLOWED_MODELS", "gemini-3.1-pro-preview, gemini-3.1-flash-lite")
     assert AgentSettings(_env_file=None).gemini_allowed_models == ("gemini-3.1-pro-preview", "gemini-3.1-flash-lite")
+
+
+def test_the_planning_backend_owns_its_retries(monkeypatch):
+    calls = []
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("atlas_agents.api.app.gemini_client", lambda settings, **kw: calls.append(kw) or object())
+    build_agents(AgentSettings(_env_file=None, request_understanding="rules", planning="gemini"))
+    assert calls == [{"sdk_retries": False}]  # no SDK retries under the backend's own 429/503 loop

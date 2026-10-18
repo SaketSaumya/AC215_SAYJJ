@@ -54,9 +54,10 @@ Unit verification (no Docker or Gemini calls):
 python -m pytest src/harness-service/tests/unit/test_k6_runtime.py -q
 ```
 
-## Fixed local execution demo
+## Local planning-to-execution demo
 
-Start Docker Desktop and explicitly cache both images:
+Start Docker Desktop, set `GEMINI_API_KEY` in the same shell (do not commit it),
+and explicitly cache both images:
 
 ```bash
 docker pull nginx:alpine
@@ -64,12 +65,24 @@ docker pull grafana/k6:1.0.0
 python scripts/demo_execution.py
 ```
 
-This script uses no model: it validates a fixed campaign, proposes Compose with
-`TemplateGenerator`, deploys nginx through the worker, verifies its recorded/live
-ownership, and runs `GET /` at 5 RPS (1 second warm-up plus 5 seconds measurement).
+This script validates a fixed campaign and calls the real Planning Agent with
+Gemini, including its critic/reviser loop. It persists the planning result under
+`planning/<campaign_id>/result.json` and prints it. STOP ends the demo without
+deployment; FAILED or a proposal outside demo limits returns failure without
+deployment. Model errors never fall back to a hand-written experiment.
+
+For an accepted proposal, `TemplateGenerator` proposes Compose without a model,
+the worker deploys nginx, and the demo verifies its recorded/live ownership. The
+exact model-generated `ExperimentSpec` is passed to the Executor; it is not
+clamped or rewritten. The rate remains the user's 5 RPS, with at most 10 seconds
+including warm-up and an independent maximum of 2 generator VUs. The campaign
+notes suggest 1 second warm-up and 5 seconds measurement, but the model chooses
+the actual durations within these bounds. The VU cap is a local demo rule, not
+an inferred mapping from max_concurrency. HTTP sample counts can therefore vary.
 The runtime cleans up its generator; a `finally` block requests target cleanup.
 The demo checks that raw metrics include measurement HTTP 200 samples. This is
 a connectivity/artifact smoke check, not an SLO or statistical-validity decision.
-This explicitly scoped local demo does not implement production policy admission.
+This scoped, sequential local demo does not implement production policy admission
+or the Coordinator's eventual parallel planning/provisioning workflow.
 Results and provisioning records remain under `runtime-artifacts/execution-demo/`;
 override with `--state-dir`. Shared network and cached images remain available.

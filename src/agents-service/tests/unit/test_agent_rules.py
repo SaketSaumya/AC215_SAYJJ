@@ -121,3 +121,23 @@ def test_analysis_names_a_rejected_request():
     feedback = reply["feedback"]
     assert "GET /api/items with HTTP 404" in feedback["findings"][0]
     assert feedback["recommendations"] == ["Check the path against the service's API, then start a new test."]
+
+
+def test_analysis_handles_unevaluated_slo_without_claiming_success():
+    reply = analyze(
+        {
+            "latest_evidence": {
+                "offered_rps": 10,
+                "achieved_rps": 10,
+                "quality": {"status": "PARTIAL"},
+                "slo_results": [
+                    {"slo": "p95_latency_ms", "limit": 300, "observed": None, "status": "NOT_EVALUATED"},
+                    {"slo": "max_error_rate", "limit": 0.01, "observed": 0, "status": "PASS"},
+                ],
+            }
+        }
+    )
+    findings = reply["feedback"]["findings"]
+    assert "not fully evaluated" in findings[0]
+    assert any("p95_latency_ms: not evaluated" in finding for finding in findings)
+    assert not any("within its SLO" in finding for finding in findings)

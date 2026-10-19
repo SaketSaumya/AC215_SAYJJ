@@ -54,6 +54,16 @@ def summarize_experiment(doc: dict[str, Any]) -> ExperimentSummary | None:
         if r.get("status") in ("PASS", "FAIL") and r.get("limit") is not None and r.get("observed") is not None
     ]
     quality = ((evidence.get("quality") or {}).get("status") or "").upper() or None
+    # The compact history keeps numerical PASS/FAIL observations only, but its
+    # overall verdict must still account for NOT_EVALUATED SLOs. Otherwise one
+    # known PASS plus one missing metric incorrectly tells the planner all passed.
+    outcomes = [r.get("status") for r in evidence.get("slo_results") or []]
+    slo_passed = None
+    if quality in ("VALID", "PARTIAL"):
+        if "FAIL" in outcomes:
+            slo_passed = False
+        elif outcomes and all(outcome == "PASS" for outcome in outcomes):
+            slo_passed = True
     feedback = doc.get("feedback") or {}
     return ExperimentSummary(
         experiment_id=str(doc["_id"]),
@@ -67,7 +77,7 @@ def summarize_experiment(doc: dict[str, Any]) -> ExperimentSummary | None:
         p95_latency_ms=_metric(evidence, "p95_latency_ms", "p95"),
         error_rate=_metric(evidence, "max_error_rate", "error_rate"),
         slo_results=slo_results,
-        slo_passed=all(r.status == "PASS" for r in slo_results) if slo_results else None,
+        slo_passed=slo_passed,
         status_codes={str(code): int(n) for code, n in (evidence.get("status_codes") or {}).items()},
         findings=list(feedback.get("findings") or []),
         recommendations=list(feedback.get("recommendations") or []),

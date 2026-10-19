@@ -17,13 +17,26 @@ def analyze(request: dict[str, Any]) -> dict[str, Any]:
 
     findings: list[str] = []
     if offered is not None:
-        verdict = "beyond" if failed else "within"
-        if quality != "VALID" or (achieved is not None and achieved < 0.9 * offered):
-            findings.append(f"Requested {offered:g} rps; measured {achieved or 0:g} rps. "
-                            "Incomplete evidence does not establish performance at the requested rate.")
+        # Preserve mainline's delivery/quality guard as well as explicit unknown
+        # SLOs: neither incomplete delivery nor a missing metric proves success.
+        if failed:
+            verdict = "beyond its evaluated SLO limits"
+        elif slo_results and all(r.get("status") == "PASS" for r in slo_results):
+            verdict = "within its SLO"
         else:
-            findings.append(f"At {offered:g} rps offered ({achieved or 0:g} achieved) the service is {verdict} its SLO.")
+            # No failures does not prove success when a required metric is missing.
+            verdict = "not fully evaluated against its SLO"
+        if quality != "VALID" or (achieved is not None and achieved < 0.9 * offered):
+            findings.append(
+                f"Requested {offered:g} rps; measured {achieved or 0:g} rps. The service is not fully evaluated "
+                "against its SLO. Incomplete evidence does not establish performance at the requested rate."
+            )
+        else:
+            findings.append(f"At {offered:g} rps offered ({achieved or 0:g} achieved) the service is {verdict}.")
     for r in slo_results:
+        if r.get("status") == "NOT_EVALUATED" or r.get("observed") is None:
+            findings.append(f"{r.get('slo')}: not evaluated because measurement evidence is unavailable.")
+            continue
         findings.append(
             f"{r.get('slo')}: observed {r.get('observed'):g} against a limit of {r.get('limit'):g} ({r.get('status')})."
         )
@@ -38,7 +51,9 @@ def analyze(request: dict[str, Any]) -> dict[str, Any]:
 
     recommendations = ["Narrow the interval between the highest passing and the lowest failing rate."]
     if quality == "PARTIAL":
-        recommendations.append("The load generator fell short of the offered rate; treat this measurement with care.")
+        recommendations.append(
+            "The measurement is incomplete or fell short of the offered rate; review its quality issues."
+        )
 
     codes = evidence.get("status_codes") or {}
     if any(not code.startswith("2") for code in codes):

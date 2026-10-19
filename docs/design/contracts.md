@@ -2,6 +2,8 @@
 
 Every component exchanges typed Pydantic models from the shared library `shared/contracts/atlas_contracts/`. Between containers, the same models are the JSON request and response bodies of the internal HTTP APIs ([api.md](api.md#internal-service-apis-draft)). This document is the source of truth for them. It adopts the **names and shapes from the team's design document** and fills in what that document leaves open or marks as TBD. Each addition is marked **(added)**, and the questions it raises are in [open-issues.md](open-issues.md). The scaffolding implements exactly what is written here. Owners refine their own sections in their LLDs, following the change process in section 14.
 
+> **Implemented contracts (2026-10-16).** The request, validation and campaign contracts (Remi) and the provisioning contracts (Akul) now live as code in `shared/contracts/atlas_contracts/` (`campaign.py`, `request.py`, `provisioning.py`, `compose.py`), documented in [lld/request.md](lld/request.md) and [lld/provisioning.md](lld/provisioning.md). **Where they differ from sections 3, 4 and 8 below, the code is the source of truth**: for example `CampaignSpec` has a flat `slo` and a single `workload`, `specs` is a list, and provisioning uses Docker Compose. The other sections remain drafts until their owners publish code.
+
 ## Conventions
 
 | Topic | Rule |

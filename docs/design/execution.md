@@ -12,7 +12,7 @@ Owners:
 
 ## 1. One runtime: Kubernetes, locally and on GKE
 
-The team design generates Kubernetes `Deployment` and `Service` manifests and runs k6 as Kubernetes Jobs. To use the same manifests and client code everywhere, development uses a local Kubernetes cluster, [kind](https://kind.sigs.k8s.io/) ("Kubernetes in Docker"; the course covers local Kubernetes in Lecture 19). The cloud uses GKE. Only the kubeconfig differs ([D8](decisions.md#d8-kubernetes-everywhere-kind-locally-gke-in-the-cloud)).
+The team design generates Kubernetes `Deployment` and `Service` manifests and runs k6 as Kubernetes Jobs. To use the same manifests and client code everywhere, development uses a local Kubernetes cluster, [kind](https://kind.sigs.k8s.io/) ("Kubernetes in Docker"; the course covers local Kubernetes in Lecture 19). The cloud uses GKE. Only the kubeconfig differs ([D8](decisions.md#d8-docker-compose-for-the-local-milestone-kubernetes-later)).
 
 ```mermaid
 flowchart LR

@@ -1,0 +1,209 @@
+"""harness-service internal API, matching coordinator-service's operations.py.
+
+| Route                                                   | Component (owner)                       |
+|---------------------------------------------------------|-----------------------------------------|
+| POST /internal/v1/request-validation                    | Request Validator (Remi)                |
+| POST /internal/v1/policy/decisions                      | Policy Validator (Yuanke; basic)        |
+| POST /internal/v1/provisioning/authorize                | Provisioning Worker authorize (Akul)    |
+| POST /internal/v1/deployments                           | Provisioning Worker deploy (Akul)       |
+| GET/DELETE /internal/v1/deployments/{campaign}/{dep}    | Provisioning Worker status/cleanup      |
+| POST /internal/v1/runs, GET /runs/{id}, POST .../cancel | Experiment Executor, k6 (Lareina)       |
+| POST /internal/v1/evidence                              | Result Processor (Yuanke; basic)        |
+| POST /internal/v1/cleanup/orphans                       | Supervisor hook (not implemented: 0)    |
+
+This container holds the Docker credentials (the socket): it deploys the service under test with Docker Compose and
+runs k6 in throw-away containers on the `atlas-local` network.
+"""
+
+import logging
+from contextlib import asynccontextmanager
+from typing import Any
+
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel
+
+from atlas_contracts.compose import names_for_ids
+from atlas_contracts.execution import TERMINAL_STATUSES, ExecutionInput
+from atlas_contracts.provisioning import (
+    AuthorizedProvisioning,
+    DeploymentStatus,
+    ProvisioningContext,
+    ProvisioningResult,
+    ProvisioningWorkerResult,
+)
+
+from atlas_harness import __version__
+from atlas_harness.config import HarnessSettings
+from atlas_harness.executor.executor import ExperimentExecutor
+from atlas_harness.executor.k6.runtime import K6Runtime, RuntimeSettings
+from atlas_harness.policy_validator.basic import BasicPolicyValidator
+from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerSettings
+from atlas_harness.request_validator.validator import HttpProbe, RequestValidator, no_probe
+from atlas_harness.result_processor.k6 import process
+
+log = logging.getLogger("atlas_harness")
+
+
+class ValidationBody(BaseModel):
+    request_id: str
+    user_id: str
+    specs: list[dict[str, Any]]
+    total_budget_usd: float | None = None
+
+
+class AuthorizeBody(BaseModel):
+    context: ProvisioningContext
+    proposal: ProvisioningResult
+
+
+class CancelBody(BaseModel):
+    reason: str = "user_stop"
+
+
+def create_app(settings: HarnessSettings | None = None) -> FastAPI:
+    settings = settings or HarnessSettings()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    root = settings.runtime_dir.resolve()
+    validator = RequestValidator(probe=HttpProbe() if settings.probe_endpoints else no_probe)
+    worker = ProvisioningWorker(
+        WorkerSettings(
+            state_dir=root / "provisioning",
+            probe_mode=settings.probe_mode,
+            readiness_timeout_seconds=settings.readiness_timeout_seconds,
+            max_cpu=settings.max_service_cpu,
+            max_memory_mb=settings.max_service_memory_mb,
+        )
+    )
+    runtime = K6Runtime(
+        RuntimeSettings(
+            state_dir=root / "executor" / "runs",
+            image=settings.k6_image,
+            cpu=settings.k6_cpu,
+            memory_mb=settings.k6_memory_mb,
+        )
+    )
+    executor: ExperimentExecutor | None = None
+
+    def active_runs() -> int:
+        if executor is None or not executor._started:
+            return 0
+        return sum(1 for entry in executor._entries() if entry.record.status not in TERMINAL_STATUSES)
+
+    policy = BasicPolicyValidator(root / "policy", active_runs, settings.max_concurrent_runs)
+
+    async def verify_execution(request: ExecutionInput) -> None:
+        """The Executor runs k6 only for a policy-authorized plan against this worker's READY deployment."""
+        plan = policy.authorized_plan(request.run_id)
+        if plan is None or plan.get("experiment_id") != request.experiment_id:
+            raise PermissionError("run_id was not authorized by the Policy Validator")
+        if plan.get("experiment_spec") != request.experiment_spec.model_dump(mode="json"):
+            raise PermissionError("experiment spec differs from the authorized plan")
+        deployment = worker.get_status(request.campaign_id, request.deployment.deployment_id)
+        if deployment is None or deployment.status != DeploymentStatus.READY:
+            raise PermissionError("the deployment is not READY in the Provisioning Worker")
+        if deployment.service_endpoint != request.deployment.service_endpoint:
+            raise PermissionError("deployment endpoint differs from the worker's record")
+
+    executor = ExperimentExecutor(verify_execution=verify_execution, state_dir=root / "executor", runtime=runtime)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        await executor.start()  # reconciles any run interrupted by a restart (never replays load)
+        log.info("harness-service %s ready; runtime dir %s", __version__, root)
+        yield
+        await executor.close()
+
+    app = FastAPI(title="ATLAS harness-service (internal)", version=__version__, lifespan=lifespan)
+    app.state.executor, app.state.worker, app.state.policy = executor, worker, policy
+
+    @app.get("/healthz")
+    async def healthz() -> dict:
+        return {"status": "ok"}
+
+    @app.get("/readyz")
+    async def readyz() -> dict:
+        return {
+            "status": "ready",
+            "runtime_dir": str(root),
+            "k6_image": settings.k6_image,
+            "active_runs": active_runs(),
+        }
+
+    @app.post("/internal/v1/request-validation")
+    async def request_validation(body: ValidationBody) -> dict:
+        result = validator.validate(body.request_id, body.user_id, body.specs, body.total_budget_usd or 0.0)
+        return result.model_dump(mode="json")
+
+    @app.post("/internal/v1/policy/decisions")
+    async def policy_decision(body: dict[str, Any]) -> dict:
+        return policy.decide(body)
+
+    @app.post("/internal/v1/provisioning/authorize")
+    async def authorize(body: AuthorizeBody) -> dict:
+        try:
+            return worker.authorize(body.context, body.proposal).model_dump(mode="json")
+        except ValueError as exc:  # the coordinator treats 422 as "manifests rejected"
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/internal/v1/deployments")
+    async def deploy(authorized: AuthorizedProvisioning) -> dict:
+        try:
+            return (await worker.deploy(authorized)).model_dump(mode="json")
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/internal/v1/deployments/{campaign_id}/{deployment_id}")
+    async def deployment_status(campaign_id: str, deployment_id: str) -> dict:
+        result = worker.get_status(campaign_id, deployment_id)
+        if result is None:
+            raise HTTPException(404, "unknown deployment")
+        return result.model_dump(mode="json")
+
+    @app.delete("/internal/v1/deployments/{campaign_id}/{deployment_id}")
+    async def deployment_cleanup(campaign_id: str, deployment_id: str) -> dict:
+        result = await worker.cleanup(campaign_id, deployment_id)
+        if result is None:  # never created here: nothing to remove (DELETE is idempotent)
+            project, service = names_for_ids(campaign_id, deployment_id)
+            result = ProvisioningWorkerResult(
+                campaign_id=campaign_id,
+                deployment_id=deployment_id,
+                status=DeploymentStatus.DELETED,
+                project_name=project,
+                service_name=service,
+                reason="unknown deployment: nothing to clean up",
+            )
+        return result.model_dump(mode="json")
+
+    @app.post("/internal/v1/runs")
+    async def submit_run(request: ExecutionInput, idempotency_key: str | None = Header(default=None)) -> dict:
+        try:
+            handle = await executor.submit(request, idempotency_key or request.run_id)
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return handle.model_dump(mode="json")
+
+    @app.get("/internal/v1/runs/{run_id}")
+    async def run_status(run_id: str) -> dict:
+        try:
+            return executor.get_record(run_id).model_dump(mode="json")
+        except KeyError as exc:
+            raise HTTPException(404, "unknown run") from exc
+
+    @app.post("/internal/v1/runs/{run_id}/cancel")
+    async def cancel_run(run_id: str, body: CancelBody) -> dict:
+        try:
+            return (await executor.cancel(run_id, body.reason or "stop")).model_dump(mode="json")
+        except KeyError as exc:
+            raise HTTPException(404, "unknown run") from exc
+
+    @app.post("/internal/v1/evidence")
+    async def evidence(body: dict[str, Any]) -> dict:
+        return process(body, root)
+
+    @app.post("/internal/v1/cleanup/orphans")
+    async def cleanup_orphans(body: dict[str, Any]) -> dict:
+        return {"deleted": 0}  # Supervisor placement is open (open issue 29)
+
+    return app

@@ -1,0 +1,220 @@
+"""PostgreSQL Store (SQLAlchemy 2.0 Core + asyncpg). Tables: atlas_persistence.schema; migrate first with
+`python -m atlas_persistence.migrate`.
+
+Each campaign is one row: promoted columns the coordinator filters, sorts and locks on, plus the full CampaignRecord
+as JSONB (`state`). The lease and `row_version` live only in columns. Claiming uses `FOR UPDATE SKIP LOCKED` and a
+lease, so several coordinator replicas can share the work (docs/design/decisions.md D5).
+"""
+
+import json
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import and_, exc, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+
+from atlas_persistence.schema import campaign_events, campaigns, platform_settings, targets, users
+
+from atlas_coordinator.store.base import StaleRecord
+from atlas_coordinator.workflow.models import CampaignRecord
+from atlas_coordinator.workflow.phases import Phase, WORKING_PHASES
+
+_COLUMN_ONLY = {"lease_owner", "lease_expires_at", "row_version"}
+
+
+def _json(value: Any) -> str:
+    return json.dumps(value, default=str)
+
+
+def _columns(record: CampaignRecord) -> dict[str, Any]:
+    return {
+        "owner_id": record.owner_id,
+        "session_id": record.session_id,
+        "campaign_index": record.campaign_index,
+        "title": record.title,
+        "target": record.spec_value("target.image") or record.spec_value("target.url"),
+        "objective": record.spec_value("objective.type"),
+        "status": record.status.value,
+        "phase": record.phase.value,
+        "stop_reason": record.stop_reason.value if record.stop_reason else None,
+        "iteration": record.iteration,
+        "stop_requested_at": record.stop_requested_at,
+        "next_run_at": record.next_run_at,
+        "lease_owner": record.lease_owner,
+        "lease_expires_at": record.lease_expires_at,
+        "created_at": record.created_at,
+        "updated_at": record.updated_at,
+        "finished_at": record.finished_at,
+        "state": record.model_dump(mode="json", exclude=_COLUMN_ONLY),
+    }
+
+
+def _record(row: Any) -> CampaignRecord:
+    return CampaignRecord.model_validate(
+        {
+            **row.state,
+            "lease_owner": row.lease_owner,
+            "lease_expires_at": row.lease_expires_at,
+            "row_version": row.row_version,
+        }
+    )
+
+
+class PostgresStore:
+    def __init__(self, url: str, *, engine: AsyncEngine | None = None) -> None:
+        self.engine = engine or create_async_engine(
+            url, pool_pre_ping=True, pool_size=5, max_overflow=5, json_serializer=_json
+        )
+
+    async def create(self, record: CampaignRecord) -> CampaignRecord:
+        async with self.engine.begin() as conn:
+            # Campaigns reference users; development sign-in can introduce new user ids at any time.
+            await conn.execute(
+                insert(users)
+                .values(id=record.owner_id, email=f"{record.owner_id}@atlas.local")
+                .on_conflict_do_nothing()
+            )
+            await conn.execute(
+                insert(campaigns).values(id=record.id, row_version=record.row_version, **_columns(record))
+            )
+        return record.model_copy(deep=True)
+
+    async def get(self, campaign_id: str) -> CampaignRecord | None:
+        async with self.engine.connect() as conn:
+            row = (await conn.execute(select(campaigns).where(campaigns.c.id == campaign_id))).first()
+        return _record(row) if row else None
+
+    async def list_campaigns(self, owner_id: str | None = None, status: str | None = None) -> list[CampaignRecord]:
+        query = select(campaigns).order_by(campaigns.c.created_at.desc())
+        if owner_id is not None:
+            query = query.where(campaigns.c.owner_id == owner_id)
+        if status is not None:
+            query = query.where(campaigns.c.status == status)
+        async with self.engine.connect() as conn:
+            rows = (await conn.execute(query)).all()
+        return [_record(row) for row in rows]
+
+    async def save(self, record: CampaignRecord, expected_version: int) -> CampaignRecord:
+        statement = (
+            update(campaigns)
+            .where(campaigns.c.id == record.id, campaigns.c.row_version == expected_version)
+            .values(row_version=expected_version + 1, **_columns(record))
+            .returning(campaigns.c.row_version)
+        )
+        async with self.engine.begin() as conn:
+            version = (await conn.execute(statement)).scalar_one_or_none()
+        if version is None:
+            raise StaleRecord(record.id)
+        stored = record.model_copy(deep=True)
+        stored.row_version = version
+        return stored
+
+    async def claim_next(self, worker_id: str, now: datetime, lease_seconds: float) -> CampaignRecord | None:
+        candidate = (
+            select(campaigns.c.id)
+            .where(
+                or_(
+                    campaigns.c.phase.in_([phase.value for phase in WORKING_PHASES]),
+                    and_(campaigns.c.stop_requested_at.is_not(None), campaigns.c.phase != Phase.DONE.value),
+                ),
+                campaigns.c.next_run_at <= now,
+                or_(campaigns.c.lease_owner.is_(None), campaigns.c.lease_expires_at < now),
+            )
+            .order_by(campaigns.c.next_run_at)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+            .scalar_subquery()
+        )
+        statement = (
+            update(campaigns)
+            .where(campaigns.c.id == candidate)
+            .values(lease_owner=worker_id, lease_expires_at=now + timedelta(seconds=lease_seconds))
+            .returning(*campaigns.c)
+        )
+        async with self.engine.begin() as conn:
+            row = (await conn.execute(statement)).first()
+        return _record(row) if row else None
+
+    async def release(self, campaign_id: str, worker_id: str) -> None:
+        async with self.engine.begin() as conn:
+            await conn.execute(
+                update(campaigns)
+                .where(campaigns.c.id == campaign_id, campaigns.c.lease_owner == worker_id)
+                .values(lease_owner=None, lease_expires_at=None)
+            )
+
+    async def append_events(self, campaign_id: str, events: list[dict[str, Any]]) -> int:
+        if not events:
+            return 0
+        rows = [
+            {
+                "campaign_id": campaign_id,
+                "type": e["type"],
+                "level": e.get("level", "info"),
+                "message": e.get("message", ""),
+                "data": e.get("data") or {},
+            }
+            for e in events
+        ]
+        async with self.engine.begin() as conn:
+            seqs = (await conn.execute(insert(campaign_events).values(rows).returning(campaign_events.c.seq))).scalars()
+            return max(seqs)
+
+    async def events_after(self, campaign_id: str, after: int = 0, limit: int = 200) -> list[dict[str, Any]]:
+        query = (
+            select(campaign_events)
+            .where(campaign_events.c.campaign_id == campaign_id, campaign_events.c.seq > after)
+            .order_by(campaign_events.c.seq)
+            .limit(limit)
+        )
+        async with self.engine.connect() as conn:
+            rows = (await conn.execute(query)).all()
+        return [
+            {
+                "seq": row.seq,
+                "campaign_id": row.campaign_id,
+                "ts": row.ts.isoformat(),
+                "type": row.type,
+                "level": row.level,
+                "message": row.message,
+                "data": row.data,
+            }
+            for row in rows
+        ]
+
+    async def get_flag(self, key: str, default: Any = None) -> Any:
+        async with self.engine.connect() as conn:
+            value = (
+                await conn.execute(select(platform_settings.c.value).where(platform_settings.c.key == key))
+            ).scalar_one_or_none()
+        return default if value is None else value
+
+    async def set_flag(self, key: str, value: Any) -> None:
+        statement = insert(platform_settings).values(key=key, value=value)
+        statement = statement.on_conflict_do_update(
+            index_elements=[platform_settings.c.key],
+            set_={"value": statement.excluded.value, "updated_at": datetime.now().astimezone()},
+        )
+        async with self.engine.begin() as conn:
+            await conn.execute(statement)
+
+    async def upsert_user(self, user_id: str, email: str, role: str = "user") -> None:
+        statement = insert(users).values(id=user_id, email=email, role=role)
+        statement = statement.on_conflict_do_update(index_elements=[users.c.id], set_={"email": email, "role": role})
+        try:
+            async with self.engine.begin() as conn:
+                await conn.execute(statement)
+        except exc.IntegrityError:  # the email belongs to another development user id; keep the existing row
+            pass
+
+    async def list_targets(self) -> list[dict[str, Any]]:
+        query = select(targets.c.id, targets.c.name, targets.c.approved, targets.c.target).order_by(
+            targets.c.created_at
+        )
+        async with self.engine.connect() as conn:
+            rows = (await conn.execute(query)).all()
+        return [{"id": r.id, "name": r.name, "approved": r.approved, "target": r.target} for r in rows]
+
+    async def close(self) -> None:
+        await self.engine.dispose()

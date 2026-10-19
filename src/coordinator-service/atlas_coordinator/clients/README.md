@@ -1,3 +1,3 @@
 # Service clients
 
-Owner: Saumya with component owners. Add agents_client.py and harness_client.py with typed JSON payloads, timeouts and retry handling. Never import atlas_agents or atlas_harness.
+`gateway.py` is the single entry point: `await gateway.call("<operation>", request, campaign_id=...)`. It looks the operation up in `../operations.py`, adds the standard headers (campaign ID, idempotency key, token allowance) and sends it over HTTP (`http.py`) or to the built-in stubs (`stubs.py`), per service, from `ATLAS_STUB_SERVICES`. Never import atlas_agents or atlas_harness.

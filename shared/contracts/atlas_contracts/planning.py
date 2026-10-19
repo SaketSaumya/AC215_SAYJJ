@@ -23,11 +23,48 @@ class RemainingBudget(_Model):
     cost_usd: float = Field(ge=0, allow_inf_nan=False)
 
 
+class SloOutcome(_Model):
+    """One SLO check of an earlier experiment, as the Result Processor evaluated it."""
+    slo: str = Field(min_length=1)          # e.g. "p95_latency_ms", "max_error_rate"
+    limit: float
+    observed: float
+    status: Literal["PASS", "FAIL"]
+
+
+class ExperimentSummary(_Model):
+    """One earlier experiment of this campaign, read from the evidence store.
+
+    Compact on purpose (engineered context): the proposal, how policy treated it,
+    what was measured and what the Result Analysis Agent concluded.
+    """
+    experiment_id: str = Field(min_length=1)
+    iteration: int = Field(ge=1)
+    status: Literal[
+        "PROPOSED", "AUTHORIZED", "RUNNING", "FINISHED", "FAILED", "REJECTED", "CANCELLED"
+    ]
+    proposal: ExperimentSpec
+    rejection: str | None = None            # Policy Validator reason when REJECTED
+    quality: Literal["VALID", "PARTIAL", "INVALID"] | None = None
+    offered_rps: float | None = None
+    achieved_rps: float | None = None
+    p95_latency_ms: float | None = None
+    error_rate: float | None = None
+    slo_results: list[SloOutcome] = Field(default_factory=list)
+    slo_passed: bool | None = None          # None: not measured or no SLO evaluated
+    # HTTP status -> requests in the measurement phase; mostly 4xx means the request itself is wrong
+    status_codes: dict[str, int] = Field(default_factory=dict)
+    findings: list[str] = Field(default_factory=list)
+    recommendations: list[str] = Field(default_factory=list)
+
+
 class PlanningContext(_Model):
     campaign_id: str = Field(min_length=1)
     campaign_spec: CampaignSpec
     iteration: int = Field(ge=1, strict=True)
     remaining_budget: RemainingBudget
+    # Earlier experiments of this campaign, oldest first, from the evidence store
+    # (MongoDB, written by the Coordinator). Empty in the first round.
+    history: list[ExperimentSummary] = Field(default_factory=list)
 
 
 # ---------- reasoning and review ----------

@@ -1,3 +1,3 @@
 # Campaign workflow
 
-Owner: Saumya. State transitions, leases, parallel round start/join, stop evaluation, reporting and recovery. Clients invoke agents and harness through their internal APIs.
+`phases.py` (phases, statuses, stop reasons), `models.py` (CampaignRecord, RoundState), `engine.py` (one handler per phase, parallel round and join), `commands.py` (user intent from the API), `stop.py`, `estimate.py`, `report.py`, `views.py` (what agents and harness receive) and `runner.py` (background loop with leases). See docs/design/coordinator.md.

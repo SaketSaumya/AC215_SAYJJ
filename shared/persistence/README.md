@@ -1,5 +1,23 @@
 # atlas_persistence
 
-Shared database models, repositories and migrations. Owner: Saumya, with harness owners for operation records. Coordinator owns campaign state; harness owns operation state; agent tools may receive read-only access. This is a library installed into applicable service images, not a container.
+Storage library shared by the services (a library, not a container). Owner: Saumya. Design: [database.md](../../docs/design/database.md), decision [D21](../../docs/design/decisions.md#d21-postgresql--mongodb-history-from-the-evidence-store).
 
-Add packaging metadata here when implementing the library; service Docker builds must install it from the root build context. No executable implementation is supplied yet.
+| Module | What |
+|---|---|
+| `schema.py` | PostgreSQL tables (SQLAlchemy 2.0 Core): `users`, `user_sessions`, `platform_settings`, `targets`, `campaigns`, `campaign_events` |
+| `migrations/` | Alembic history (`versions/0001_initial.py` creates the tables and the development seed) |
+| `migrate.py` | `python -m atlas_persistence.migrate [URL]`: apply migrations (default `$ATLAS_POSTGRES_URL`) |
+| `documents.py` | MongoDB evidence store: collection names (`experiments`, `planning_results`, `deployments`, `reports`), client, indexes |
+| `history.py` | `summarize_experiment()` → `ExperimentSummary`; `HistoryReader` (read-only) → the Planning Agent's `PlanningContext.history` |
+
+Who writes: the coordinator writes both stores in MS2 (`src/coordinator-service/atlas_coordinator/store/`). agents-service must only read, with the MongoDB user `atlas_agent_ro`.
+
+Install as a path dependency (as coordinator-service does):
+
+```toml
+[project]
+dependencies = ["atlas-persistence"]
+
+[tool.uv.sources]
+atlas-persistence = { path = "../../shared/persistence", editable = true }
+```

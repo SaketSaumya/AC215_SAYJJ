@@ -1,10 +1,94 @@
 # Database
 
-PostgreSQL is the **evidence store** for structured data: campaign state, operation records, decisions, summaries and artifact references. GCS (a local folder in development) holds larger artifacts: manifest bundles, raw k6 output, logs and reports. Prometheus (optional) holds resource time series, and ChromaDB holds RAG embeddings ([dataflow.md](dataflow.md#5-where-data-lives)). Access goes through SQLAlchemy 2.0 models and repositories in the shared library `shared/persistence/atlas_persistence/`; the schema is managed with Alembic.
+ATLAS keeps its data in two stores ([D21](decisions.md#d21-postgresql--mongodb-history-from-the-evidence-store)):
 
-Contract objects are stored whole as JSONB. Fields that are filtered, sorted or plotted are also typed columns ([D15](decisions.md#d15-jsonb-plus-promoted-columns)). Owner: Saumya Saket.
+- **PostgreSQL** holds the coordinator's transactional state: users, sessions, platform settings, targets, campaigns and the event log. Access: SQLAlchemy 2.0 Core (asyncpg) in `shared/persistence/atlas_persistence/schema.py`; schema changes are Alembic migrations in `atlas_persistence/migrations/`.
+- **MongoDB** is the **evidence store**: one document per experiment (proposal, policy decisions, runs, evidence, analysis feedback), plus planning results, deployments and final reports (`atlas_persistence/documents.py`). The Planning Agent's history is read from it (`atlas_persistence/history.py`).
 
-## 1. Entity-relationship diagram
+GCS (a local folder in development) will hold large artifacts (raw k6 output, logs), Prometheus (optional) resource time series, and ChromaDB the RAG embeddings ([dataflow.md](dataflow.md#5-where-data-lives)). Owner: Saumya Saket.
+
+## 0. Implemented in MS2
+
+```mermaid
+erDiagram
+    users ||--o{ user_sessions : has
+    users ||--o{ campaigns : owns
+    users ||--o{ targets : registers
+    campaigns ||--o{ campaign_events : logs
+
+    users {
+        text id PK "dev-user in development"
+        text email UK
+        text display_name
+        text role "user | admin"
+        text auth_provider "dev | google"
+        text auth_subject
+        timestamptz created_at
+    }
+    user_sessions {
+        text id PK
+        text user_id FK
+        text token_hash UK "SHA-256 only"
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    platform_settings {
+        text key PK "launches_enabled"
+        jsonb value
+        text updated_by FK
+        timestamptz updated_at
+    }
+    targets {
+        text id PK "quickpizza (seed)"
+        text owner_id FK "null = shared"
+        text name
+        jsonb target "atlas_contracts Target"
+        bool approved
+    }
+    campaigns {
+        text id PK
+        text owner_id FK
+        text session_id "one conversation"
+        int campaign_index
+        text title
+        text target "image or URL"
+        text objective
+        text status
+        text phase
+        text stop_reason
+        int iteration
+        timestamptz stop_requested_at
+        timestamptz next_run_at "claim order"
+        text lease_owner
+        timestamptz lease_expires_at
+        int row_version "optimistic concurrency"
+        jsonb state "CampaignRecord"
+        timestamptz created_at
+        timestamptz finished_at
+    }
+    campaign_events {
+        bigint seq PK "UI polls ?after="
+        text campaign_id FK
+        timestamptz ts
+        text type
+        text level
+        text message
+        jsonb data
+    }
+```
+
+| MongoDB collection (`atlas`) | `_id` | One document per | Written by | Read by |
+|---|---|---|---|---|
+| `experiments` | experiment id | experiment: `spec` (ExperimentSpec), `justification`, `policy_decisions`, `runs` (ExecutionRecord summaries), `evidence`, `feedback`, `analysis` | coordinator (after every step) | `HistoryReader` → `PlanningContext.history`; later agents' tools (user `atlas_agent_ro`) |
+| `planning_results` | `<campaign>:<n>` | planning call: PROPOSE / STOP / FAILED with critique | coordinator | debugging, evaluation |
+| `deployments` | `<deployment>:<attempt>` | round deployment: Compose proposal, authorized bundle, worker result, endpoints | coordinator | debugging, cleanup audits |
+| `reports` | campaign id | final report | coordinator | report downloads |
+
+Indexes: `campaigns (next_run_at) WHERE status='ACTIVE'` (claim), `(owner_id, created_at DESC)` (lists), `(session_id)`; `campaign_events (campaign_id, seq)`; MongoDB `experiments (campaign_id, iteration)`, `planning_results (campaign_id, index)`, `deployments (campaign_id, iteration)`.
+
+The full relational model below is the longer-term target (rounds, runs, policy decisions and budget reservations as their own tables once the Policy Validator and harness services write their own records); in MS2 those live inside `campaigns.state` and the MongoDB documents.
+
+## 1. Target relational model (later milestones)
 
 ```mermaid
 erDiagram
@@ -320,6 +404,6 @@ The Coordinator owns campaign state and writes it from `coordinator-service`. Ha
 
 ## 5. Migrations, seed data and retention
 
-- Every schema change is an Alembic migration in the same PR as the model change; Saumya reviews schema changes. The `migrate` job runs before the other processes.
-- Development seed data: a development user, an admin, QuickPizza as an approved IMAGE target, and `launches_enabled = true`.
+- Every schema change is an Alembic migration in the same PR as the model change; Saumya reviews schema changes. The `migrate` job (Compose service `migrate`, or `python -m atlas_persistence.migrate`) runs before the other processes. MongoDB needs no migrations; indexes are created on first use.
+- Development seed data (migration `0001_initial`): `dev-user`, `admin`, QuickPizza as an approved image target, and `launches_enabled = true`. MongoDB users `atlas` (read/write) and `atlas_agent_ro` (read-only) come from `infra/compose/mongo-init/`.
 - Campaigns and evidence are kept for the life of the project and form the history that agents query. Raw artifacts in GCS move to cheaper storage after 30 days.

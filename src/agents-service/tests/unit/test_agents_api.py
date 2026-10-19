@@ -1,0 +1,100 @@
+"""agents-service internal API (rules mode, no network)."""
+
+import pytest
+
+pytest.importorskip("fastapi")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from atlas_agents.api.app import build_agents, create_app  # noqa: E402
+from atlas_agents.runtime.config import AgentSettings, check_gemini  # noqa: E402
+
+SPEC = {
+    "target": {"type": "docker_image", "image": "ghcr.io/grafana/quickpizza-local:latest", "port": 3333},
+    "objective": {"type": "capacity_estimation"},
+    "slo": {"p95_latency_ms": 300, "max_error_rate": 0.01},
+    "workload": {"method": "GET", "path": "/"},
+    "constraints": {
+        "budget": {"max_experiments": 10, "max_total_runtime_sec": 3600, "max_cost_usd": 5},
+        "execution": {"max_rps": 1000, "max_concurrency": 100, "max_experiment_duration_sec": 300},
+    },
+}
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    return TestClient(create_app(AgentSettings(_env_file=None)))
+
+
+def test_routes_answer_with_the_shared_contracts(client):
+    assert client.get("/readyz").json()["agents"]["request_understanding"] == "rules"
+    understood = client.post(
+        "/internal/v1/request-understanding",
+        json={
+            "request_id": "r",
+            "user_id": "u",
+            "session_id": "s",
+            "intent": "capacity of quickpizza for GET / with p95 under 300 ms",
+        },
+    ).json()
+    assert understood["status"] == "RESOLVED"
+    context = {
+        "campaign_id": "c",
+        "campaign_spec": SPEC,
+        "iteration": 1,
+        "remaining_budget": {"experiments": 3, "runtime_seconds": 600, "cost_usd": 2},
+    }
+    planned = client.post("/internal/v1/planning", json=context).json()
+    assert planned["type"] == "PROPOSE" and planned["proposal"]["load"]["rate_rps"] == 50
+    proposed = client.post(
+        "/internal/v1/provisioning",
+        json={"campaign_id": "c", "deployment_id": "d", "campaign": SPEC, "service": {"cpu": 0.5, "memory_mb": 256}},
+    ).json()
+    assert proposed["status"] == "PROPOSE" and proposed["compose_yaml"].startswith("name: atlas-")
+    evidence = {
+        "experiment_id": "e1",
+        "offered_rps": 50,
+        "achieved_rps": 50,
+        "slo_results": [{"slo": "p95_latency_ms", "limit": 300, "observed": 12, "status": "PASS"}],
+    }
+    analysis = client.post("/internal/v1/analysis", json={"latest_evidence": evidence}).json()
+    assert analysis["referenced_experiment_ids"] == ["e1"] and analysis["feedback"]["findings"]
+
+
+def test_invalid_contracts_are_rejected(client):
+    assert client.post("/internal/v1/planning", json={"campaign_id": "c"}).status_code == 422
+
+
+def test_auto_falls_back_to_rules_when_the_gemini_check_fails(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("atlas_agents.api.app.check_gemini", lambda settings: "ClientError: 402 credits depleted")
+    ready = TestClient(create_app(AgentSettings(_env_file=None))).get("/readyz").json()
+    assert ready["agents"]["request_understanding"] == "rules"
+    assert ready["gemini_unavailable"] == "ClientError: 402 credits depleted"
+
+
+def test_auto_uses_gemini_when_the_check_passes(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("atlas_agents.api.app.check_gemini", lambda settings: None)
+    ready = TestClient(create_app(AgentSettings(_env_file=None))).get("/readyz").json()
+    assert ready["agents"]["request_understanding"] == "gemini" and "gemini_unavailable" not in ready
+    assert ready["gemini_model"] == "gemini-3.1-flash-lite"
+
+
+def test_only_free_tier_models_are_used(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.1-pro-preview")  # no free tier: refused before any network call
+    settings = AgentSettings(_env_file=None)
+    assert "not allowed" in check_gemini(settings)
+    ready = TestClient(create_app(settings)).get("/readyz").json()
+    assert ready["agents"]["request_understanding"] == "rules" and "not allowed" in ready["gemini_unavailable"]
+    monkeypatch.setenv("ATLAS_GEMINI_ALLOWED_MODELS", "gemini-3.1-pro-preview, gemini-3.1-flash-lite")
+    assert AgentSettings(_env_file=None).gemini_allowed_models == ("gemini-3.1-pro-preview", "gemini-3.1-flash-lite")
+
+
+def test_the_planning_backend_owns_its_retries(monkeypatch):
+    calls = []
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("atlas_agents.api.app.gemini_client", lambda settings, **kw: calls.append(kw) or object())
+    build_agents(AgentSettings(_env_file=None, request_understanding="rules", planning="gemini"))
+    assert calls == [{"sdk_retries": False}]  # no SDK retries under the backend's own 429/503 loop

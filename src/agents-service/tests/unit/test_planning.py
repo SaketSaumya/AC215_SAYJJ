@@ -255,7 +255,10 @@ class FakeGeminiClient:
 
     async def generate_content(self, **kwargs):
         self.calls.append(kwargs)
-        return SimpleNamespace(text=next(self.responses))
+        response = next(self.responses)
+        if isinstance(response, Exception):
+            raise response
+        return SimpleNamespace(text=response)
 
 
 @pytest.mark.parametrize("role", ["generate", "review", "revise"])
@@ -313,3 +316,79 @@ def test_invalid_planner_or_critic_output_becomes_failure(context, responses):
     result = asyncio.run(ExperimentPlanningAgent(backend).plan(context))
     assert result.type == "FAILED"
     assert result.reason == "INVALID_MODEL_OUTPUT"
+
+
+class FakeAPIError(Exception):
+    def __init__(self, code):
+        self.code = code
+        super().__init__("private credential and request details")
+
+
+@pytest.mark.parametrize("role", ["generate", "review", "revise"])
+def test_transient_errors_retry_each_role_and_recover(context, role, caplog):
+    expected = Critique(verdict="PASS") if role == "review" else proposal()
+    client = FakeGeminiClient([FakeAPIError(503), FakeAPIError(429), expected.model_dump_json()])
+    delays = []
+
+    async def no_wait(seconds):
+        delays.append(seconds)
+
+    backend = GeminiPlanningBackend(client=client, sleep=no_wait)
+    if role == "generate":
+        result = asyncio.run(backend.generate(context))
+    elif role == "review":
+        result = asyncio.run(backend.review(context, proposal()))
+    else:
+        result = asyncio.run(backend.revise(context, proposal(), Critique(verdict="REVISE")))
+    assert result == expected
+    assert len(client.calls) == 3
+    assert delays == [2, 4]
+    assert "http_status=503" in caplog.text
+    assert "http_status=429" in caplog.text
+    assert "private credential" not in caplog.text
+
+
+def test_transient_failure_stops_after_two_retries(context):
+    client = FakeGeminiClient([FakeAPIError(503) for _ in range(3)])
+    delays = []
+
+    async def no_wait(seconds):
+        delays.append(seconds)
+
+    backend = GeminiPlanningBackend(client=client, sleep=no_wait)
+    result = asyncio.run(ExperimentPlanningAgent(backend).plan(context))
+    assert result.type == "FAILED"
+    assert result.reason == "MODEL_ERROR"
+    assert len(client.calls) == 3
+    assert delays == [2, 4]
+
+
+@pytest.mark.parametrize("code", [400, 401, 403, 404])
+def test_non_retryable_errors_do_not_retry(context, code):
+    client = FakeGeminiClient([FakeAPIError(code)])
+
+    async def forbidden_wait(seconds):
+        raise AssertionError("Permanent errors must not back off")
+
+    result = asyncio.run(ExperimentPlanningAgent(
+        GeminiPlanningBackend(client=client, sleep=forbidden_wait),
+    ).plan(context))
+    assert result.reason == "MODEL_ERROR"
+    assert len(client.calls) == 1
+
+
+def test_total_timeout_cancels_retry_backoff(context):
+    client = FakeGeminiClient([FakeAPIError(503)])
+    cancelled = []
+
+    async def blocked_wait(seconds):
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.append(True)
+
+    backend = GeminiPlanningBackend(client=client, sleep=blocked_wait)
+    result = asyncio.run(ExperimentPlanningAgent(backend, timeout_seconds=0.02).plan(context))
+    assert result.reason == "TIMEOUT"
+    assert len(client.calls) == 1
+    assert cancelled == [True]

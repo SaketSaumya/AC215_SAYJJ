@@ -1,0 +1,22 @@
+"""harness-service settings (environment variables; see .env.example)."""
+
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class HarnessSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="ATLAS_", env_file=".env", extra="ignore")
+
+    # Where deployments, k6 runs and policy decisions are kept. In a container this must be a host directory
+    # mounted at the same absolute path: the k6 container bind-mounts its run folder by path (see Compose).
+    runtime_dir: Path = Path("runtime-artifacts").resolve()
+    k6_image: str = "grafana/k6:1.0.0"
+    k6_cpu: float = 1.0
+    k6_memory_mb: int = 512
+    probe_mode: str = "network"  # readiness checks over the atlas-local network (the harness container joins it)
+    readiness_timeout_seconds: float = 90
+    max_service_cpu: float = 4
+    max_service_memory_mb: int = 4096
+    max_concurrent_runs: int = 1  # one k6 generator at a time on a laptop
+    probe_endpoints: bool = True  # Request Validator: health-check endpoint targets

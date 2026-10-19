@@ -182,6 +182,8 @@ Base path: `/api/v1`.
 
 ## Internal service APIs (draft)
 
+**Update (2026-10-16).** The request and provisioning rows below use the shared contracts that Remi and Akul implemented (`shared/contracts/atlas_contracts`); the coordinator already calls them through these routes, with built-in stubs until the service bootstraps expose them. The other rows are still drafts.
+
 Only the coordinator's public API (above) is reachable from outside. `agents-service` and `harness-service` expose internal APIs that only `coordinator-service` calls, and that the Supervisor calls for cleanup. Request and response bodies are the `shared/contracts` models. These routes are a **draft for the owners to agree** ([open issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)); service-to-service authentication is required before deployment.
 
 **Conventions.**
@@ -195,9 +197,9 @@ Only the coordinator's public API (above) is reachable from outside. `agents-ser
 
 | Method | Path | Body → response | Owner |
 |---|---|---|---|
-| POST | `/internal/v1/request-understanding` | `CampaignRequest` → `RequestUnderstandingResult` | Jiaqing (Remi) |
+| POST | `/internal/v1/request-understanding` | `CampaignRequest` → `RequestUnderstandingResult` (`atlas_contracts.request`) | Jiaqing (Remi) |
 | POST | `/internal/v1/planning` | `PlanningContext` → `PlanningResult` | Lareina (Jiayu) |
-| POST | `/internal/v1/provisioning` | `ProvisioningContext` → `ProvisioningResult` | Akul |
+| POST | `/internal/v1/provisioning` | `ProvisioningContext` → `ProvisioningResult` (`atlas_contracts.provisioning`; Compose) | Akul |
 | POST | `/internal/v1/analysis` | `AnalysisContext` → `AnalysisResult` | Yuanke |
 | GET | `/healthz`, `/readyz` | | integration owner TBD |
 
@@ -205,12 +207,12 @@ Only the coordinator's public API (above) is reachable from outside. `agents-ser
 
 | Method | Path | Body → response | Owner |
 |---|---|---|---|
-| POST | `/internal/v1/request-validation` | `CampaignSpec` (+ owner) → `CampaignValidationResult` | Jiaqing (Remi) |
+| POST | `/internal/v1/request-validation` | `{request_id, user_id, specs, total_budget_usd}` → `CampaignValidationResult` | Jiaqing (Remi) |
 | POST | `/internal/v1/policy/decisions` | `PolicyCheckInput` → `PolicyDecision` (idempotent on `experiment_id` + `attempt`) | Yuanke |
-| POST | `/internal/v1/manifests/validate` | `ProvisioningResult` + `ProvisioningContext` → `DeploymentValidationResult` | TBD (issue 3) |
-| POST | `/internal/v1/deployments` | `AuthorizedProvisioning` → `202` `ProvisioningWorkerResult` (idempotent on `deployment_id`) | Akul |
-| GET | `/internal/v1/deployments/{deployment_id}` | → `ProvisioningWorkerResult` (poll until `READY` or `FAILED`) | Akul |
-| DELETE | `/internal/v1/deployments/{deployment_id}` | → `204` (cleanup; succeeds if already gone) | Akul |
+| POST | `/internal/v1/provisioning/authorize` | `{context, proposal}` → `AuthorizedProvisioning`; `422` when the worker rejects the proposal | Akul |
+| POST | `/internal/v1/deployments` | `AuthorizedProvisioning` → `ProvisioningWorkerResult` (`DEPLOYING` or `READY`; idempotent on `campaign_id` + `deployment_id`) | Akul |
+| GET | `/internal/v1/deployments/{campaign_id}/{deployment_id}` | → `ProvisioningWorkerResult` (`get_status`; poll until `READY` or `FAILED`) | Akul |
+| DELETE | `/internal/v1/deployments/{campaign_id}/{deployment_id}` | → `ProvisioningWorkerResult` with `DELETED` (`cleanup`; safe to repeat) | Akul |
 | POST | `/internal/v1/runs` | `AuthorizedPlan` + `target_endpoint` → `202` `ExecutionHandle` (idempotent on `run_id`) | Lareina (Jiayu) |
 | GET | `/internal/v1/runs/{run_id}` | → `ExecutionRecord` (status, and results when finished) | Lareina (Jiayu) |
 | POST | `/internal/v1/runs/{run_id}/cancel` | `{"reason"}` → `CancellationReceipt` | Lareina (Jiayu) |

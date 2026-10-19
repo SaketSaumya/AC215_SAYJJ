@@ -5,6 +5,8 @@ Status: **draft for team review** (updated 2026-10-13). These documents turn the
 - the team's design document (agents, harness and data schema, 2026-10-12);
 - the team's workflow diagram ([ATLAS_Workflow_Parallel.webp](../reference/ATLAS_Workflow_Parallel.webp)), which supersedes the earlier [workflow PDF](../reference/ATLAS_Complete_Workflow.pdf).
 
+**Implemented so far (2026-10-16):** Request Understanding Agent and Request Validator (Remi, [lld/request.md](lld/request.md)); Provisioning Agent and Worker with Docker Compose (Akul, [lld/provisioning.md](lld/provisioning.md)); coordinator-service integrating both, with stubs for the rest. Their contracts live in `shared/contracts/atlas_contracts` and take precedence over the drafts in [contracts.md](contracts.md).
+
 Conflicts and gaps are collected in [open-issues.md](open-issues.md). Each owner adds a low-level design ([lld/TEMPLATE.md](lld/TEMPLATE.md)).
 
 ## How ATLAS works in one page

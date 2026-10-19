@@ -1,0 +1,25 @@
+# Re-resolve the coordinator on every request (cached 10 s), so a restarted or recreated coordinator (new IP) keeps
+# working without restarting this container. NGINX_LOCAL_RESOLVERS comes from the container's /etc/resolv.conf
+# (the image's 15-local-resolvers.envsh): Docker's DNS 127.0.0.11 under Compose, the host's DNS on the default bridge.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+
+server {
+    listen 3000;
+    root /usr/share/nginx/html;
+    set $atlas_api ${ATLAS_API_URL};
+
+    location /api/ {
+        proxy_pass $atlas_api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+    location = /readyz  { proxy_pass $atlas_api; }
+    location = /healthz { proxy_pass $atlas_api; }
+
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+    location / {
+        try_files $uri /index.html;
+    }
+}

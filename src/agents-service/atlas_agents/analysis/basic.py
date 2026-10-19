@@ -18,7 +18,11 @@ def analyze(request: dict[str, Any]) -> dict[str, Any]:
     findings: list[str] = []
     if offered is not None:
         verdict = "beyond" if failed else "within"
-        findings.append(f"At {offered:g} rps offered ({achieved or 0:g} achieved) the service is {verdict} its SLO.")
+        if quality != "VALID" or (achieved is not None and achieved < 0.9 * offered):
+            findings.append(f"Requested {offered:g} rps; measured {achieved or 0:g} rps. "
+                            "Incomplete evidence does not establish performance at the requested rate.")
+        else:
+            findings.append(f"At {offered:g} rps offered ({achieved or 0:g} achieved) the service is {verdict} its SLO.")
     for r in slo_results:
         findings.append(
             f"{r.get('slo')}: observed {r.get('observed'):g} against a limit of {r.get('limit'):g} ({r.get('status')})."

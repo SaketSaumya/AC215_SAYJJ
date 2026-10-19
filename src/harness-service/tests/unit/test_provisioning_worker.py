@@ -320,3 +320,69 @@ def test_readiness_requires_http_and_distinguishes_health_path(status, expected_
             assert await probe_endpoint(endpoint, "/health", 1) is expected_health
         assert methods == [b"HEAD", b"GET"]
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("operation", ["deploy", "cleanup"])
+def test_total_operation_deadline_bounds_multiple_slow_commands(tmp_path, ctx, operation):
+    worker, docker, authorized = setup(tmp_path, ctx, deploy_timeout_seconds=0.02,
+                                        cleanup_timeout_seconds=0.02)
+    if operation == "cleanup":
+        assert asyncio.run(worker.deploy(authorized)).status.value == "READY"
+    original = docker.run
+    async def slow(args, timeout):
+        await asyncio.sleep(0.015)
+        return await original(args, timeout)
+    docker.run = slow
+    result = asyncio.run(worker.deploy(authorized) if operation == "deploy" else worker.cleanup("c", "d"))
+    assert result.status.value == "FAILED" and "timed out" in result.reason.lower()
+    assert worker.get_status("c", "d").status.value == "FAILED"
+    docker.run = original
+    assert asyncio.run(worker.cleanup("c", "d")).status.value == "DELETED"
+
+
+def test_cleanup_before_delayed_deploy_fences_the_id(tmp_path, ctx):
+    worker, docker, authorized = setup(tmp_path, ctx)
+    assert asyncio.run(worker.cleanup("c", "d")) is None
+    with pytest.raises(ValueError, match="cleaned up"):
+        asyncio.run(worker.deploy(authorized))
+    assert docker.calls == []
+
+
+def test_orphan_sweep_protects_active_and_recent_records(tmp_path, ctx):
+    import os
+    import time
+    from atlas_contracts.provisioning import OrphanCleanupRequest
+    worker, docker, authorized = setup(tmp_path, ctx)
+    asyncio.run(worker.deploy(authorized))
+    request = OrphanCleanupRequest(active_campaign_ids=[], older_than_seconds=300)
+    assert asyncio.run(worker.cleanup_orphans(request)).deleted == 0
+    path = worker.store.directory(deployment_names(ctx)[0]) / "record.json"
+    os.utime(path, (time.time() - 600,) * 2)
+    protected = request.model_copy(update={"active_campaign_ids": ["c"]})
+    assert asyncio.run(worker.cleanup_orphans(protected)).deleted == 0
+    assert docker.exists
+    assert asyncio.run(worker.cleanup_orphans(request)).deleted == 1
+    assert not docker.exists
+    assert asyncio.run(worker.cleanup_orphans(request)).deleted == 0
+
+
+def test_orphan_sweep_preserves_foreign_containers(tmp_path, ctx):
+    import os
+    import time
+    from atlas_contracts.provisioning import OrphanCleanupRequest
+    worker, docker, authorized = setup(tmp_path, ctx)
+    asyncio.run(worker.deploy(authorized))
+    docker.foreign = True
+    path = worker.store.directory(deployment_names(ctx)[0]) / "record.json"
+    os.utime(path, (time.time() - 600,) * 2)
+    result = asyncio.run(worker.cleanup_orphans(OrphanCleanupRequest(active_campaign_ids=[], older_than_seconds=300)))
+    assert result.deleted == 0 and result.failed == 1
+    assert docker.exists and not any("rm" in call for call in docker.calls)
+
+
+def test_orphan_age_is_rechecked_after_lock(tmp_path, ctx):
+    import time
+    worker, docker, authorized = setup(tmp_path, ctx)
+    asyncio.run(worker.deploy(authorized))
+    assert asyncio.run(worker.cleanup("c", "d", older_than=time.time() - 300)) is None
+    assert docker.exists

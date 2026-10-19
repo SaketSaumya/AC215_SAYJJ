@@ -9,6 +9,7 @@ import { Login } from './screens/Login';
 import { Home } from './screens/Home';
 import { NewTest } from './screens/NewTest';
 import { LiveRun } from './screens/LiveRun';
+import { RequestResults } from './screens/RequestResults';
 import { Results } from './screens/Results';
 import { History } from './screens/History';
 import { Secrets } from './screens/Secrets';
@@ -38,6 +39,10 @@ function Routes() {
     case 'live':
       active = 'campaign';
       content = <LiveRun key={route.id} campaignId={route.id!} />;
+      break;
+    case 'group':
+      active = 'campaign';
+      content = <RequestResults key={route.id} campaignId={route.id!} />;
       break;
     case 'results':
       active = 'campaign';

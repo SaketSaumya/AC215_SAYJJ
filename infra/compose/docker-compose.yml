@@ -1,8 +1,8 @@
 # ATLAS on one laptop (MS2): all four application containers + PostgreSQL + MongoDB.
-#   docker compose -f infra/compose/docker-compose.yml up --build -d     (from the repository root) → http://localhost:3000
+#   ./scripts/start_local.sh     (from the repository root) → http://localhost:3000
 # The harness provisions every service under test with Docker Compose and runs k6 in throw-away containers through the
 # host's Docker socket, on the shared `atlas-local` network. Credentials below are local development defaults;
-# override them in infra/compose/.env. A Gemini key is optional: put GEMINI_API_KEY in ../secrets/atlas.env.
+# override them in infra/compose/.env. Gemini provisioning requires GEMINI_API_KEY in ../secrets/atlas.env.
 name: atlas
 
 x-coordinator-image: &coordinator-image
@@ -25,7 +25,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-15432}:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U atlas -d atlas"]
       interval: 3s
@@ -43,7 +43,7 @@ services:
     volumes:
       - mongodata:/data/db
       - ./mongo-init:/docker-entrypoint-initdb.d:ro
-    ports: ["27017:27017"]
+    ports: ["127.0.0.1:${MONGO_HOST_PORT:-27017}:27017"]
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 3s
@@ -66,12 +66,12 @@ services:
       context: ../..
       dockerfile: src/agents-service/Dockerfile
     env_file:
-      - path: ../../../secrets/atlas.env  # optional: GEMINI_API_KEY (never inside the repository)
+      - path: ../../../secrets/atlas.env  # GEMINI_API_KEY for default Gemini provisioning (never inside the repository)
         required: false
     environment:
       ATLAS_REQUEST_UNDERSTANDING: ${ATLAS_REQUEST_UNDERSTANDING:-auto}  # Gemini if a key is present, else rules
       ATLAS_PLANNING: ${ATLAS_PLANNING:-rules}
-      ATLAS_PROVISIONING: ${ATLAS_PROVISIONING:-template}
+      ATLAS_PROVISIONING: ${ATLAS_PROVISIONING:-gemini}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}  # free tier; models without one are refused
       ATLAS_GEMINI_TIMEOUT_SECONDS: ${ATLAS_GEMINI_TIMEOUT_SECONDS:-90}  # per call; 429/5xx retried with backoff
       ATLAS_PLANNER_DURATION_SECONDS: ${ATLAS_PLANNER_DURATION_SECONDS:-20}
@@ -116,6 +116,7 @@ services:
       ATLAS_STUB_SERVICES: ${ATLAS_STUB_SERVICES-}  # empty: real agents-service and harness-service over HTTP
       ATLAS_AGENTS_URL: http://agents-service:9100
       ATLAS_HARNESS_URL: http://harness-service:9200
+      ATLAS_WORKFLOW_CONCURRENCY: ${ATLAS_WORKFLOW_CONCURRENCY:-4}
       ATLAS_READINESS_POLL_SECONDS: ${ATLAS_READINESS_POLL_SECONDS:-2}
       ATLAS_RUN_POLL_SECONDS: ${ATLAS_RUN_POLL_SECONDS:-3}
       ATLAS_CORS_ORIGINS: http://localhost:3000
@@ -149,6 +150,7 @@ services:
 networks:
   atlas-local:  # services under test and k6 generators join it; the harness joins it for readiness checks
     name: atlas-local
+    external: true  # shared with worker-created target projects; initialized by scripts/start_local.sh
 
 volumes:
   pgdata:

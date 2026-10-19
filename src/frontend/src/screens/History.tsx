@@ -12,7 +12,7 @@ import { clarificationApi } from '../api/clarification';
 import { userSpecFrom } from '../panels/clarification/plan';
 import { analysisApi } from '../api/analysis';
 import type { CampaignSummary, Evidence } from '../api/types';
-import { campaignRoute, errorRateOf, imageTag, p95Of, serviceName, skullFor, sloVerdict, specOf, type SkullStatus } from '../lib/campaign';
+import { campaignRoute, evidenceUsable, errorRateOf, imageTag, p95Of, serviceName, skullFor, sloVerdict, specOf, type SkullStatus } from '../lib/campaign';
 import { dateTime, num } from '../lib/format';
 import { navigate } from '../lib/router';
 
@@ -49,7 +49,7 @@ function OriginBadge({ origin }: { origin: Origin }) {
 }
 
 function capAt(evidence: Evidence[]): Evidence | undefined {
-  return evidence.filter(e => sloVerdict(e) === 'PASS').sort((a, b) => (b.offered_rps ?? 0) - (a.offered_rps ?? 0))[0];
+  return evidence.filter(e => evidenceUsable(e) && sloVerdict(e) === 'PASS').sort((a, b) => (b.offered_rps ?? 0) - (a.offered_rps ?? 0))[0];
 }
 
 export function History() {

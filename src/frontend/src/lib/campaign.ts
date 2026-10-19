@@ -16,8 +16,9 @@ export const isPreApproval = (phase: Phase) =>
   phase === 'UNDERSTANDING' || phase === 'NEEDS_INPUT' || phase === 'VALIDATING' || phase === 'AWAITING_APPROVAL';
 
 /** Route for a campaign: drafts continue in New Test, running ones in Live Run, ended ones in Results. */
-export function campaignRoute(c: Pick<CampaignSummary, 'id' | 'status' | 'phase'>): string {
+export function campaignRoute(c: Pick<CampaignSummary, 'id' | 'status' | 'phase'> & { related_campaign_ids?: string[] }): string {
   if (c.status === 'ACTIVE' && isPreApproval(c.phase)) return `/new/${c.id}`;
+  if (c.related_campaign_ids?.length) return `/requests/${c.id}`;
   if (c.status === 'ACTIVE') return `/campaigns/${c.id}/live`;
   return `/campaigns/${c.id}`;
 }
@@ -100,6 +101,11 @@ export function sloObserved(e: Evidence | null | undefined, name: string): numbe
 export const p95Of = (e: Evidence | null | undefined) => sloObserved(e, 'p95_latency_ms');
 export const errorRateOf = (e: Evidence | null | undefined) => sloObserved(e, 'max_error_rate');
 
+export function evidenceUsable(e: Evidence | null | undefined): boolean {
+  return e?.quality?.status === 'VALID' && (e.achieved_rps == null ||
+    (e.offered_rps != null && e.offered_rps > 0 && e.achieved_rps >= 0.9 * e.offered_rps));
+}
+
 export function sloVerdict(e: Evidence | null | undefined): 'PASS' | 'FAIL' | null {
   const slos = e?.slo_results ?? [];
   if (!slos.length) return null;
@@ -109,7 +115,7 @@ export function sloVerdict(e: Evidence | null | undefined): 'PASS' | 'FAIL' | nu
 /** The highest-rate experiment that passed every SLO (the "at capacity" reading). */
 export function atCapacity(experiments: Experiment[] | undefined): Experiment | undefined {
   return (experiments ?? [])
-    .filter(x => x.evidence && sloVerdict(x.evidence) === 'PASS')
+    .filter(x => evidenceUsable(x.evidence) && sloVerdict(x.evidence) === 'PASS')
     .sort((a, b) => (b.evidence?.offered_rps ?? 0) - (a.evidence?.offered_rps ?? 0))[0];
 }
 

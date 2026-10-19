@@ -122,7 +122,7 @@ def rejected_request(status_codes: dict[str, int]) -> tuple[str, float] | None:
 def _bounds(history: list[ExperimentSummary]) -> tuple[list[float], list[float]]:
     passes, fails = [], []
     for item in history:
-        if item.quality in ("VALID", "PARTIAL") and item.offered_rps is not None and item.slo_passed is not None:
+        if item.quality == "VALID" and item.offered_rps is not None and item.slo_passed is not None:
             (passes if item.slo_passed else fails).append(float(item.offered_rps))
     return passes, fails
 

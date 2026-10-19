@@ -14,3 +14,6 @@ latex
 notes
 .claude
 **/.DS_Store
+
+# Never include local credential directories in service image build contexts.
+**/secrets

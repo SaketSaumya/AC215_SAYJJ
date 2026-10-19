@@ -134,3 +134,60 @@ async def test_users_are_recorded_on_sign_in(settings, client, app):
     async with app.state.store.engine.connect() as conn:
         row = (await conn.execute(select(users).where(users.c.id == "remi"))).first()
     assert row.email == "remi@atlas.local"
+
+
+async def test_lease_renewal_protects_long_step_and_cancels_on_changed_record(app, runner, monkeypatch):
+    from datetime import timedelta
+    from atlas_coordinator.util import utcnow
+    store = app.state.store
+    record = await store.create(CampaignRecord(owner_id="dev-user"))
+    runner.settings.lease_seconds = 0.6
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+    async def slow_step(record):
+        started.set()
+        try:
+            await asyncio.sleep(10)
+        finally:
+            cancelled.set()
+    monkeypatch.setattr(runner.engine, "step", slow_step)
+    task = asyncio.create_task(runner.tick())
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        await asyncio.sleep(0.9)  # longer than the original lease
+        assert await store.claim_next("other-worker", utcnow(), 1) is None
+        current = await store.get(record.id)
+        current.stop_requested_at = utcnow()
+        await store.save(current, expected_version=current.row_version)
+        await asyncio.wait_for(task, 2)
+        assert cancelled.is_set()
+        assert (await store.get(record.id)).stop_requested_at is not None
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+async def test_lease_cannot_be_renewed_by_another_owner_or_after_expiry(app):
+    from datetime import timedelta
+    from atlas_coordinator.util import utcnow
+    store = app.state.store
+    record = await store.create(CampaignRecord(owner_id="dev-user"))
+    now = utcnow()
+    claimed = await store.claim_next("first", now, 1)
+    assert not await store.renew(record.id, "other", claimed.row_version, now, 1)
+    assert not await store.renew(record.id, "first", claimed.row_version, now + timedelta(seconds=2), 1)
+    assert await store.renew(record.id, "first", claimed.row_version, now, 1)
+
+
+async def test_expired_claimant_cannot_overwrite_new_claim(app):
+    from datetime import timedelta
+    from atlas_coordinator.util import utcnow
+    store = app.state.store
+    await store.create(CampaignRecord(owner_id="dev-user"))
+    now = utcnow()
+    first = await store.claim_next("first", now, 1)
+    second = await store.claim_next("second", now + timedelta(seconds=2), 1)
+    assert second.id == first.id and second.row_version > first.row_version
+    with pytest.raises(StaleRecord):
+        await store.save(first, expected_version=first.row_version)
+    assert (await store.get(second.id)).lease_owner == "second"

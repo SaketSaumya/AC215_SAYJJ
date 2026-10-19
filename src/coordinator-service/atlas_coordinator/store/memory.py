@@ -80,9 +80,21 @@ class MemoryStore:
             if not candidates:
                 return None
             record = min(candidates, key=lambda r: r.next_run_at)
+            # Fence a previous claimant even if it finishes after its lease has expired.
+            record.row_version += 1
             record.lease_owner = worker_id
             record.lease_expires_at = now + timedelta(seconds=lease_seconds)
             return record.model_copy(deep=True)
+
+    async def renew(self, campaign_id: str, worker_id: str, expected_version: int,
+                    now: datetime, lease_seconds: float) -> bool:
+        async with self._lock:
+            record = self._records.get(campaign_id)
+            if (record is None or record.lease_owner != worker_id or record.row_version != expected_version
+                    or record.lease_expires_at is None or record.lease_expires_at <= now):
+                return False
+            record.lease_expires_at = now + timedelta(seconds=lease_seconds)
+            return True
 
     async def release(self, campaign_id: str, worker_id: str) -> None:
         async with self._lock:

@@ -229,7 +229,8 @@ class StubServices:
         key = (params["campaign_id"], params["deployment_id"])
         record = self.deployments.get(key)
         if record is None:
-            return self._worker_result(*key, DeploymentStatus.FAILED, reason="unknown deployment")
+            from atlas_coordinator.clients.http import ServiceCallError
+            raise ServiceCallError("get_deployment", "unknown deployment", status=404)
         record["status"] = DeploymentStatus.READY  # ready on the first status check
         return self._worker_result(*key, DeploymentStatus.READY)
 

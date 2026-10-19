@@ -11,6 +11,7 @@ import { AgentPanel, type AgentQuestion, type AgentState } from '../components/A
 import { ErrorNote, MethodBadge, MockTag, SectionLabel, SourceBadge, chartAxis, type Source } from '../components/ui';
 import { usePoll, useEvents } from '../api/hooks';
 import { campaignsApi } from '../api/campaigns';
+import { EMPTY_TARGETS, FIELD_PATHS, descriptionTargets, mergeDescription, reviewedRequest, type UserTargets, type PreviewSpec } from '../panels/clarification/descriptionForm';
 import { clarificationApi } from '../api/clarification';
 import { ApiError } from '../api/client';
 import type { CampaignDetail, CampaignSpec, ChatMessage, Target } from '../api/types';
@@ -41,24 +42,6 @@ interface TargetForm {
   url: string;
   targetId?: string;
 }
-
-interface UserTargets {
-  objective: 'capacity_estimation' | 'performance_characterization';
-  p95: string;
-  errPct: string;
-  method: string;
-  path: string;
-  targetRps: string;
-  maxRps: string;
-  maxCost: string;
-  maxExperiments: string;
-  headers: string; // JSON object of strings, optional
-  body: string; // JSON, optional
-}
-
-const EMPTY_TARGETS: UserTargets = {
-  objective: 'capacity_estimation', p95: '300', errPct: '1', method: 'GET', path: '/', targetRps: '', maxRps: '', maxCost: '', maxExperiments: '', headers: '', body: '',
-};
 
 // One-click requests for the approved sample target. The token is QuickPizza's public demo token, not a secret.
 const QUICKPIZZA_PRESETS: { label: string; patch: Partial<UserTargets> }[] = [
@@ -126,10 +109,10 @@ function partialFromTargets(t: UserTargets): Record<string, unknown> {
     body: parseJson(t.body).value,
     target_rps: t.objective === 'performance_characterization' ? n(t.targetRps) : undefined,
   });
-  const budget = clean({ max_cost_usd: n(t.maxCost), max_experiments: n(t.maxExperiments) });
+  const budget = clean({ max_experiments: n(t.maxExperiments) });
   const execution = clean({ max_rps: n(t.maxRps) });
   return clean({
-    objective: { type: t.objective },
+    objective: t.objective ? { type: t.objective } : undefined,
     slo: Object.keys(slo).length ? slo : undefined,
     workload: Object.keys(workload).length ? workload : undefined,
     constraints: Object.keys(budget).length || Object.keys(execution).length ? clean({ budget: Object.keys(budget).length ? budget : undefined, execution: Object.keys(execution).length ? execution : undefined }) : undefined,
@@ -311,6 +294,10 @@ function StepDescribe(props: {
   quickPizza: boolean;
   completeness: { label: string; known: boolean; src: string }[];
   understood: React.ReactNode;
+  fillDescription: () => void;
+  filling: boolean;
+  previewContent: React.ReactNode;
+  multipleCampaigns: boolean;
 }) {
   const { colors } = useTheme();
   const { mode, setMode, targets: t, setTargets, locked } = props;
@@ -322,7 +309,7 @@ function StepDescribe(props: {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           {[
             { value: 'atlas' as Mode, title: 'Let ATLAS decide', desc: 'The Request Understanding Agent reads your description and proposes targets. You approve or edit each one.' },
-            { value: 'user' as Mode, title: "I'll set the targets", desc: 'Specify the p95 target, error budget, endpoint and limits yourself. The agent fills gaps only.' },
+            { value: 'user' as Mode, title: "I'll set the targets", desc: 'Fill the form from your description, then review and edit the targets before continuing.' },
           ].map(opt => (
             <button
               key={opt.value!}
@@ -343,7 +330,7 @@ function StepDescribe(props: {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 24 }}>
         <div>
           <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
             <label className="atlas-label">
@@ -356,9 +343,13 @@ function StepDescribe(props: {
               onChange={e => props.setDescription(e.target.value)}
               placeholder="e.g. QuickPizza serves pizza recommendations. Find the highest request rate it handles with p95 under 300 ms."
             />
+            <button type="button" className="btn-ghost" style={{ marginTop: 10 }} onClick={props.fillDescription} disabled={locked || props.filling || !props.description.trim()}>
+              {props.filling ? 'Reading description…' : 'Fill from description'}
+            </button>
+            {props.previewContent}
             {mode === 'user' && (
               <div className="atlas-card" style={{ padding: '16px 18px', marginTop: 14 }}>
-                <SectionLabel style={{ fontSize: 10, marginBottom: 12 }}>Your targets</SectionLabel>
+                <SectionLabel style={{ fontSize: 10, marginBottom: 12 }}>Shared targets — apply to every campaign</SectionLabel>
                 {props.quickPizza && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                     <span style={{ fontSize: 11, color: colors.textMuted }}>QuickPizza requests:</span>
@@ -369,9 +360,10 @@ function StepDescribe(props: {
                     ))}
                   </div>
                 )}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
                   <Field label="Objective">
                     <select className="atlas-input" value={t.objective} onChange={e => set({ objective: e.target.value as UserTargets['objective'] })}>
+                      <option value="">Per campaign / not specified</option>
                       <option value="capacity_estimation">Capacity search</option>
                       <option value="performance_characterization">Characterize at a rate</option>
                     </select>
@@ -380,17 +372,17 @@ function StepDescribe(props: {
                   <Field label="Error budget (%)"><input className="atlas-input" value={t.errPct} onChange={e => set({ errPct: e.target.value })} /></Field>
                   <Field label="Method">
                     <select className="atlas-input" value={t.method} onChange={e => set({ method: e.target.value })}>
+                      <option value="">Per campaign / not specified</option>
                       {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => <option key={m}>{m}</option>)}
                     </select>
                   </Field>
                   <Field label="Path"><input className="atlas-input" value={t.path} onChange={e => set({ path: e.target.value })} /></Field>
-                  {t.objective === 'performance_characterization' ? (
-                    <Field label="Target req/s"><input className="atlas-input" value={t.targetRps} onChange={e => set({ targetRps: e.target.value })} placeholder="150" /></Field>
-                  ) : (
-                    <Field label="Max req/s"><input className="atlas-input" value={t.maxRps} onChange={e => set({ maxRps: e.target.value })} placeholder="default" /></Field>
+                  {t.objective === 'performance_characterization' && !props.multipleCampaigns && (
+                    <Field label="Target requests / second"><input className="atlas-input" value={t.targetRps} onChange={e => set({ targetRps: e.target.value })} placeholder="150" /></Field>
                   )}
-                  <Field label="Budget (USD)"><input className="atlas-input" value={t.maxCost} onChange={e => set({ maxCost: e.target.value })} placeholder="default" /></Field>
-                  <Field label="Max experiments"><input className="atlas-input" value={t.maxExperiments} onChange={e => set({ maxExperiments: e.target.value })} placeholder="default" /></Field>
+                  <Field label="Max req/s"><input className="atlas-input" value={t.maxRps} onChange={e => set({ maxRps: e.target.value })} placeholder="default" /></Field>
+                  <Field label="Total request budget (USD)"><input className="atlas-input" value={t.maxCost} onChange={e => set({ maxCost: e.target.value })} placeholder="default" /></Field>
+                  <Field label="Max experiments per campaign"><input className="atlas-input" value={t.maxExperiments} onChange={e => set({ maxExperiments: e.target.value })} placeholder="default" /></Field>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
                   <Field label="Request headers (JSON, optional)">
@@ -482,6 +474,12 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   const [mode, setMode] = useState<Mode>(null);
   const [description, setDescription] = useState('');
   const [targets, setTargets] = useState<UserTargets>(EMPTY_TARGETS);
+  const [preview, setPreview] = useState<{ specs: PreviewSpec[]; description: string; target: string; questions: string[] } | null>(null);
+  const [rates, setRates] = useState<string[]>([]);
+  const [touched, setTouched] = useState<Set<keyof UserTargets>>(new Set());
+  const [fillConflicts, setFillConflicts] = useState<{ fields: (keyof UserTargets)[]; incoming: UserTargets; descriptionRates?: string[] } | null>(null);
+  const latestDescription = useRef(description);
+  latestDescription.current = description;
   const [edits, setEdits] = useState<Record<string, unknown>>({});
   const [specIndex, setSpecIndex] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -533,6 +531,10 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     setMode(null);
     setDescription('');
     setTargets(EMPTY_TARGETS);
+    setPreview(null);
+    setRates([]);
+    setTouched(new Set());
+    setFillConflicts(null);
     setActionError(null);
     setForm(formFromQuery(initialTarget ?? null));
   }, [campaignId, initialTarget]);
@@ -548,7 +550,6 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     const src = (id: string) => params.find(p => p.id === id)?.source ?? 'AGENT';
     return { target: src('target'), slo: src('p95'), workload: src('endpoint'), constraints: src('max-rps') } as Record<string, Source>;
   }, [params]);
-  const userMessage = poll.data?.messages.find(m => m.role === 'user');
 
   const completeness = useMemo(() => {
     if (params.length) {
@@ -570,15 +571,49 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     ];
   }, [params, mode, target, targets]);
 
+  const previewStale = !!preview && (description !== preview.description || JSON.stringify(target) !== preview.target);
+  const editTargets = (value: UserTargets) => {
+    setTouched(previous => new Set([...previous, ...Object.keys(value).filter(k => value[k as keyof UserTargets] !== targets[k as keyof UserTargets]) as (keyof UserTargets)[]]));
+    setTargets(value);
+  };
+  const fillDescription = async () => {
+    if (!target || !description.trim()) return;
+    setBusy(true);
+    setActionError(null);
+    const text = description;
+    try {
+      const reply = await campaignsApi.preview(text, target);
+      if (latestDescription.current !== text) return;
+      if (reply.status === 'UNSUPPORTED') throw new ApiError(422, 'UNSUPPORTED', reply.reason || 'Please clarify your description.');
+      const specs: PreviewSpec[] = reply.status === 'RESOLVED' ? reply.specs : reply.draft?.specs ?? [];
+      if (!specs.length) specs.push({});
+      const incoming = descriptionTargets(specs, reply.total_budget_usd ?? reply.draft?.total_budget_usd);
+      const { merged, conflicts } = mergeDescription(targets, incoming, touched);
+      setTargets(merged);
+      const sources = reply.status === 'RESOLVED' ? reply.field_sources : reply.draft?.field_sources ?? {};
+      const explicitConflicts = conflicts.filter(k => k === 'maxCost'
+        ? sources.total_budget_usd !== 'default' && incoming.maxCost !== ''
+        : specs.some((_, i) => sources[`specs[${i}].${FIELD_PATHS[k]}`] && sources[`specs[${i}].${FIELD_PATHS[k]}`] !== 'default'));
+      const descriptionRates = specs.map(s => String(s.workload?.target_rps ?? ''));
+      const manualSharedRate = specs.length > 1 && touched.has('targetRps') && targets.targetRps.trim() !== '';
+      if (manualSharedRate && descriptionRates.some(r => r !== targets.targetRps)) explicitConflicts.push('targetRps');
+      setFillConflicts(explicitConflicts.length ? { fields: explicitConflicts, incoming, descriptionRates } : null);
+      setRates(manualSharedRate ? specs.map(() => targets.targetRps) : descriptionRates);
+      setPreview({ specs, description: text, target: JSON.stringify(target), questions: reply.clarification_questions });
+      setMode('user');
+    } catch (e) { setActionError(e as ApiError); }
+    finally { setBusy(false); }
+  };
+
   const submit = async () => {
-    if (!target) return;
+    if (!target || previewStale || fillConflicts) return;
     setBusy(true);
     setActionError(null);
     try {
       const partial = mode === 'user' ? partialFromTargets(targets) : null;
       const created = await campaignsApi.create({
-        intent: description.trim() || defaultIntent(target, targets, mode),
-        spec: { target, ...(partial ? { specs: [partial] } : {}) },
+        intent: preview ? '' : description.trim() || defaultIntent(target, targets, mode),
+        spec: preview ? reviewedRequest(preview.specs, targets, rates, target) : { target, ...(partial ? { shared_settings: partial, ...(targets.maxCost.trim() ? { total_budget_usd: Number(targets.maxCost.replace(/,/g, '')) } : {}) } : {}) },
         ...(form.targetId ? { target_id: form.targetId } : {}),
       });
       navigate(paths.draft(created.id), true);
@@ -620,15 +655,19 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     setBusy(true);
     setActionError(null);
     try {
-      // Re-send only what the user decided (earlier answers + these edits); the agent re-fills the rest, so
-      // agent and default values keep their provenance.
+      // Submit the reviewed plan with explicit edits. Re-parsing the original prose would
+      // reintroduce conflicts that the user has already resolved.
       const patch = editsPatch(spec, params, edits);
-      const previous: Record<string, any>[] = userSpec?.specs ?? [];
-      const specs = detail.specs.map((_, i) => (i === specIndex ? deepMerge(previous[i] ?? {}, patch) : previous[i] ?? {}));
+      const specs = detail.specs.map((value, i) => {
+        const { target: _target, ...campaign } = value;
+        return i === specIndex ? deepMerge(campaign, patch) : campaign;
+      });
       if (detail.phase === 'AWAITING_APPROVAL') await campaignsApi.decline(detail.id, 'edited before approval');
       const created = await campaignsApi.create({
-        intent: userMessage?.content && userMessage.content !== '(structured spec only)' ? userMessage.content : defaultIntent(spec.target, targets, mode),
-        spec: { target: userSpec?.target ?? spec.target, specs },
+        intent: '',
+        spec: { target: userSpec?.target ?? spec.target, specs,
+          ...(detail.total_budget_usd != null ? { total_budget_usd: detail.total_budget_usd } : {}),
+        },
       });
       setEdits({});
       lastPhase.current = undefined;
@@ -649,7 +688,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       const approved = await campaignsApi.approve(detail.id, detail.spec_version);
       const extra = approved.related_campaign_ids.length;
       toast(extra ? `Approved: ${extra + 1} linked campaigns started` : 'Approved: provisioning the sandbox', '#2FD37A');
-      navigate(paths.live(detail.id));
+      navigate(extra ? paths.group(detail.id) : paths.live(detail.id));
     } catch (e) {
       setActionError(e as ApiError);
     } finally {
@@ -661,7 +700,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   const rejected = ended && (detail?.stop_reason === 'REQUEST_REJECTED' || detail?.status === 'FAILED' || detail?.status === 'CANCELLED');
   const systemNote = poll.data?.messages.filter(m => m.role === 'system').pop()?.content;
   let agentState: AgentState = 'idle';
-  let agentLabel: string | undefined = campaignId ? undefined : 'Waiting for your request';
+  let agentLabel: string | undefined = campaignId ? undefined : busy ? 'Reading your description' : preview ? 'Targets filled — review and edit' : 'Waiting for your request';
+  if (!detail && busy) agentState = 'reading';
+  else if (!detail && preview) agentState = 'ready';
   let question: AgentQuestion | undefined;
   if (detail) {
     if (rejected) {
@@ -694,7 +735,15 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   let next: { label: string; onClick: () => void; disabled?: boolean } | null = null;
   if (step === 0) next = { label: 'Continue →', onClick: () => setStep(1), disabled: !sourceOk };
   else if (step === 1) {
-    if (!campaignId) next = { label: busy ? 'Sending…' : 'Ask ATLAS →', onClick: submit, disabled: busy || !sourceOk || !mode || (mode === 'user' && !!requestError(targets)) };
+    if (!campaignId) {
+      const needsFill = !!description.trim() && (!preview || previewStale);
+      const invalidRates = preview && preview.specs.some((s, i) =>
+        (targets.objective || s.objective?.type) === 'performance_characterization' &&
+        (!Number.isInteger(Number(preview.specs.length === 1 ? targets.targetRps : rates[i])) || Number(preview.specs.length === 1 ? targets.targetRps : rates[i]) <= 0));
+      next = { label: busy ? 'Working…' : needsFill ? 'Fill from description →' : preview ? 'Validate reviewed targets →' : 'Ask ATLAS →',
+        onClick: needsFill ? fillDescription : submit,
+        disabled: busy || !sourceOk || (!needsFill && (!mode || previewStale || !!fillConflicts || !!invalidRates || (mode === 'user' && !!requestError(targets)))) };
+    }
     else if (rejected) next = { label: 'Start Over', onClick: discard };
     else if (phase === 'AWAITING_APPROVAL') next = { label: 'Continue →', onClick: () => setStep(2) };
     else next = { label: working ? 'Working…' : 'Answer the agent →', onClick: () => {}, disabled: true };
@@ -759,11 +808,44 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 description={description}
                 setDescription={setDescription}
                 targets={targets}
-                setTargets={setTargets}
-                locked={!!campaignId}
+                setTargets={editTargets}
+                locked={!!campaignId || busy}
+                fillDescription={fillDescription}
+                filling={busy}
+                multipleCampaigns={(preview?.specs.length ?? 0) > 1}
+                previewContent={preview && <div className="atlas-card" style={{ marginTop: 12, padding: 16 }}>
+                  <strong>{previewStale ? 'Description changed — fill the form again before continuing.' : 'Form populated — review and edit below.'}</strong>
+                  <p style={{ fontSize: 12 }}>Common values apply to every campaign. Blank shared fields retain each campaign’s own value. Unspecified settings use platform defaults. Filling again refreshes the campaign list.</p>
+                  {preview.questions.length > 0 && <div role="status">{preview.questions.map((q, i) => <p key={i}>{q}</p>)}</div>}
+                  {fillConflicts && <div role="alert" style={{ border: '1px solid #F2A93B', padding: 12, marginBottom: 12 }}>
+                    <p>Your manual edits differ from the description for: {fillConflicts.fields.join(', ')}. Your edits have been kept until you choose.</p>
+                    <button type="button" className="btn-ghost" onClick={() => setFillConflicts(null)}>Keep my edits</button>{' '}
+                    <button type="button" className="btn-ghost" onClick={() => {
+                      const incoming = fillConflicts.incoming;
+                      if (fillConflicts.fields.includes('targetRps') && fillConflicts.descriptionRates) setRates(fillConflicts.descriptionRates);
+                      setTargets(t => ({ ...t, ...Object.fromEntries(fillConflicts.fields.map(k => [k, incoming[k]])) }));
+                      setTouched(t => new Set([...t].filter(k => !fillConflicts.fields.includes(k))));
+                      setFillConflicts(null);
+                    }}>Use description for these fields</button>
+                  </div>}
+                  {preview.specs.length > 1 && <div>
+                    <SectionLabel>Campaigns ({preview.specs.length})</SectionLabel>
+                    {preview.specs.map((s, i) => <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginTop: 8 }}>
+                      <span>Campaign {i + 1} · {targets.method || s.workload?.method || 'GET'} {targets.path || s.workload?.path || 'endpoint needed'}</span>
+                      {(targets.objective || s.objective?.type) === 'performance_characterization'
+                        ? <label style={{ marginLeft: 'auto' }}>Requests / second <input className="atlas-input" aria-label={`Campaign ${i + 1} requests per second`} style={{ width: 130, marginLeft: 10 }} value={rates[i] ?? ''} onChange={e => setRates(r => r.map((v, j) => j === i ? e.target.value : v))} /></label>
+                        : <span>{s.objective?.type || 'Objective needed'}</span>}
+                    </div>)}
+                  </div>}
+                </div>}
+
                 quickPizza={!!target?.image?.includes('quickpizza')}
                 completeness={completeness}
-                understood={<UnderstoodCard spec={phase === 'AWAITING_APPROVAL' || ended ? spec : undefined} sources={sectionSources} pending={working} missing={phase === 'NEEDS_INPUT' ? ['see the agent panel'] : undefined} />}
+                understood={preview && !campaignId ? <div className="atlas-card" style={{ padding: 18, alignSelf: 'start' }}>
+                  <SectionLabel>What ATLAS understood</SectionLabel>
+                  <p>{preview.specs.length} campaign{preview.specs.length === 1 ? '' : 's'} extracted. Review the populated fields and rates, then validate your targets.</p>
+                  <p style={{ fontSize: 12 }}>No campaigns or containers have been created by this preview.</p>
+                </div> : <UnderstoodCard spec={phase === 'AWAITING_APPROVAL' || ended ? spec : undefined} sources={sectionSources} pending={working} missing={phase === 'NEEDS_INPUT' ? ['see the agent panel'] : undefined} />}
               />
             </>
           )}
@@ -781,7 +863,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                   <span style={{ fontSize: 12, color: colors.textMuted }}>This request resolved into {detail.specs.length} campaigns:</span>
                   {detail.specs.map((s, i) => (
                     <button key={i} className={`tab-btn ${i === specIndex ? 'active' : ''}`} onClick={() => { setSpecIndex(i); setEdits({}); }}>
-                      {i + 1}. {s.objective.type === 'capacity_estimation' ? 'Capacity' : 'Characterize'}
+                      {i + 1}. {s.objective.type === 'capacity_estimation' ? 'Capacity' : `${s.workload.target_rps?.toLocaleString() ?? '—'} req/s`}
                     </button>
                   ))}
                 </div>

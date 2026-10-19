@@ -36,6 +36,7 @@ from atlas_contracts.planning import (
     StopResult,
 )
 from atlas_contracts.provisioning import (
+    OrphanCleanupRequest, OrphanCleanupReply,
     AuthorizedProvisioning,
     DeploymentStatus,
     ProvisioningContext,
@@ -181,11 +182,3 @@ class EvidenceReply(Message):
     offered_rps: float | None = None
     achieved_rps: float | None = None
     metrics: list[dict[str, Any]] = Field(default_factory=list)
-
-
-class OrphanCleanupRequest(Message):
-    active_campaign_ids: list[str] = Field(default_factory=list)
-
-
-class OrphanCleanupReply(Message):
-    deleted: int = 0

@@ -2,3 +2,6 @@ node_modules
 dist
 .env
 .env.*
+
+# Keep local credential directories out of the frontend build context.
+**/secrets

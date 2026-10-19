@@ -18,6 +18,7 @@ from atlas_coordinator.config import Settings
 from atlas_coordinator.store.base import Store
 from atlas_coordinator.workflow import commands
 from atlas_coordinator.workflow.models import CampaignRecord
+from atlas_coordinator.workflow.report import build_report
 from atlas_coordinator.workflow.phases import Status
 
 router = APIRouter(prefix="/api/v1/campaigns", tags=["campaigns"])
@@ -115,4 +116,17 @@ async def events(
 async def report(record: CampaignRecord = Depends(load_campaign)) -> dict:
     if record.status == Status.ACTIVE or record.report is None:
         raise ApiError(409, "INVALID_STATE", "the report is available once the campaign has ended")
-    return record.report
+    # Recompute derived conclusions so pre-fix reports do not retain false bounds.
+    return {**build_report(record), "generated_at": record.report.get("generated_at")}
+
+
+@router.get("/{campaign_id}/group")
+async def campaign_group(record: CampaignRecord = Depends(load_campaign), store: Store = Depends(get_store)):
+    """All campaigns in this request, owner-scoped and without the list page limit."""
+    records = await store.list_campaigns(owner_id=record.owner_id)
+    members = sorted((r for r in records if r.session_id == record.session_id), key=lambda r: r.campaign_index)
+    return {"session_id": record.session_id, "items": [
+        {"campaign": campaign_detail(r),
+         "experiments": [e.model_dump(mode="json") for e in sorted(r.experiments.values(), key=lambda e: e.iteration)]}
+        for r in members
+    ]}

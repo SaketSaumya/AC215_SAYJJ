@@ -85,6 +85,7 @@ export function LiveRun({ campaignId }: { campaignId: string }) {
   return (
     <div style={{ display: 'flex', minHeight: '100%' }}>
       <div style={{ flex: 1, padding: '32px 48px', maxWidth: 960, minWidth: 0 }}>
+        {detail.related_campaign_ids.length > 0 && <button className="btn-ghost" style={{ marginBottom: 16 }} onClick={() => navigate(paths.group(detail.id))}>All campaigns & progress</button>}
         {!ended && <KillSwitch campaignId={detail.id} disabled={detail.stop_requested} onStopped={detailPoll.refresh} />}
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 32 }}>

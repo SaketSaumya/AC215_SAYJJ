@@ -22,7 +22,7 @@ import { PolicyDecisionsTable, StopDecisionsList } from '../panels/analysis/Deci
 import { EstimateCard } from '../panels/analysis/EstimateCard';
 import { EventLog } from '../panels/campaigns/EventLog';
 import { buildPlanParams, userSpecFrom } from '../panels/clarification/plan';
-import { STOP_REASON_TEXT, atCapacity, errorRateOf, imageTag, isPreApproval, p95Of, parseCapacity, serviceName, skullFor, sloVerdict, specOf, type SkullStatus } from '../lib/campaign';
+import { STOP_REASON_TEXT, atCapacity, evidenceUsable, errorRateOf, imageTag, isPreApproval, p95Of, parseCapacity, serviceName, skullFor, sloVerdict, specOf, type SkullStatus } from '../lib/campaign';
 import { duration, num, pct, shortId, usd } from '../lib/format';
 import { navigate, paths } from '../lib/router';
 
@@ -45,6 +45,13 @@ function verdictFor(d: CampaignDetail, experiments: Experiment[]): Verdict {
   if (d.status === 'FAILED') return { status: 'failure', color: '#E0303F', title: 'Campaign failed', body: d.last_error ?? 'An unrecoverable error ended the campaign; the sandbox was cleaned up.' };
   if (spec?.objective.type === 'performance_characterization') {
     const at = experiments.find(x => x.evidence && x.evidence.offered_rps === spec.workload.target_rps) ?? experiments.find(x => x.evidence);
+    if (at?.evidence && !evidenceUsable(at.evidence)) {
+      const e = at.evidence;
+      const shortfall = e.achieved_rps != null && e.offered_rps != null && e.achieved_rps < 0.9 * e.offered_rps;
+      return { status: 'warning', color: '#F2A93B',
+        title: shortfall ? 'Target load not achieved' : 'Measurement incomplete',
+        body: `Requested ${num(e.offered_rps)} req/s; measured ${num(e.achieved_rps, 1)} req/s, p95 ${num(p95Of(e), 2)} ms and ${pct(errorRateOf(e), 2)} HTTP errors. This does not establish performance at the requested rate.` };
+    }
     const v = sloVerdict(at?.evidence);
     return {
       status: v === 'PASS' ? 'healthy' : v === 'FAIL' ? 'failure' : 'warning',
@@ -165,7 +172,7 @@ export function Results({ campaignId }: { campaignId: string }) {
           </div>
           {detail.related_campaign_ids.length > 0 && (
             <div style={{ marginTop: 8, fontSize: 12, color: colors.textMuted }}>
-              Linked campaigns from the same request:{' '}
+              <button className="btn-ghost" onClick={() => navigate(paths.group(detail.id))}>All campaigns & progress</button>{' '}
               {detail.related_campaign_ids.map(id => (
                 <a key={id} className="atlas-link" style={{ marginRight: 8, fontFamily: MONO }} onClick={() => navigate(paths.results(id))}>{shortId(id)}</a>
               ))}

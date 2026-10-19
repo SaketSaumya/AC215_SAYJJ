@@ -2,7 +2,7 @@
 // Hash URLs keep deep links working behind any static file server (nginx, vite preview) without rewrite rules.
 import { useEffect, useMemo, useState } from 'react';
 
-export type RouteName = 'home' | 'new' | 'live' | 'results' | 'history' | 'secrets' | 'settings' | 'notfound';
+export type RouteName = 'home' | 'new' | 'group' | 'live' | 'results' | 'history' | 'secrets' | 'settings' | 'notfound';
 
 export interface Route {
   name: RouteName;
@@ -19,6 +19,8 @@ export function parseHash(hash: string): Route {
   switch (parts[0]) {
     case 'new':
       return { name: 'new', id: parts[1], query };
+    case 'requests':
+      return { name: 'group', id: parts[1], query };
     case 'campaigns':
       if (!parts[1]) return { name: 'history', query };
       return { name: parts[2] === 'live' ? 'live' : 'results', id: parts[1], query };
@@ -42,6 +44,7 @@ export const paths = {
   home: '/',
   newTest: (target?: string) => (target ? `/new?target=${encodeURIComponent(target)}` : '/new'),
   draft: (id: string) => `/new/${id}`,
+  group: (id: string) => `/requests/${id}`,
   live: (id: string) => `/campaigns/${id}/live`,
   results: (id: string) => `/campaigns/${id}`,
   history: '/history',

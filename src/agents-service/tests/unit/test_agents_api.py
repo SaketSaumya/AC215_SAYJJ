@@ -23,7 +23,7 @@ SPEC = {
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    return TestClient(create_app(AgentSettings(_env_file=None)))
+    return TestClient(create_app(AgentSettings(_env_file=None, provisioning="template")))
 
 
 def test_routes_answer_with_the_shared_contracts(client):
@@ -68,7 +68,7 @@ def test_invalid_contracts_are_rejected(client):
 def test_auto_falls_back_to_rules_when_the_gemini_check_fails(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr("atlas_agents.api.app.check_gemini", lambda settings: "ClientError: 402 credits depleted")
-    ready = TestClient(create_app(AgentSettings(_env_file=None))).get("/readyz").json()
+    ready = TestClient(create_app(AgentSettings(_env_file=None, provisioning="template"))).get("/readyz").json()
     assert ready["agents"]["request_understanding"] == "rules"
     assert ready["gemini_unavailable"] == "ClientError: 402 credits depleted"
 
@@ -76,7 +76,7 @@ def test_auto_falls_back_to_rules_when_the_gemini_check_fails(monkeypatch):
 def test_auto_uses_gemini_when_the_check_passes(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr("atlas_agents.api.app.check_gemini", lambda settings: None)
-    ready = TestClient(create_app(AgentSettings(_env_file=None))).get("/readyz").json()
+    ready = TestClient(create_app(AgentSettings(_env_file=None, provisioning="template"))).get("/readyz").json()
     assert ready["agents"]["request_understanding"] == "gemini" and "gemini_unavailable" not in ready
     assert ready["gemini_model"] == "gemini-3.1-flash-lite"
 
@@ -84,17 +84,35 @@ def test_auto_uses_gemini_when_the_check_passes(monkeypatch):
 def test_only_free_tier_models_are_used(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-3.1-pro-preview")  # no free tier: refused before any network call
-    settings = AgentSettings(_env_file=None)
+    settings = AgentSettings(_env_file=None, provisioning="template")
     assert "not allowed" in check_gemini(settings)
     ready = TestClient(create_app(settings)).get("/readyz").json()
     assert ready["agents"]["request_understanding"] == "rules" and "not allowed" in ready["gemini_unavailable"]
     monkeypatch.setenv("ATLAS_GEMINI_ALLOWED_MODELS", "gemini-3.1-pro-preview, gemini-3.1-flash-lite")
-    assert AgentSettings(_env_file=None).gemini_allowed_models == ("gemini-3.1-pro-preview", "gemini-3.1-flash-lite")
+    assert AgentSettings(_env_file=None, provisioning="template").gemini_allowed_models == ("gemini-3.1-pro-preview", "gemini-3.1-flash-lite")
 
 
 def test_the_planning_backend_owns_its_retries(monkeypatch):
     calls = []
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr("atlas_agents.api.app.gemini_client", lambda settings, **kw: calls.append(kw) or object())
-    build_agents(AgentSettings(_env_file=None, request_understanding="rules", planning="gemini"))
+    build_agents(AgentSettings(_env_file=None, request_understanding="rules", planning="gemini", provisioning="template"))
     assert calls == [{"sdk_retries": False}]  # no SDK retries under the backend's own 429/503 loop
+
+
+
+def test_provisioning_defaults_to_gemini_without_nested_sdk_retries(monkeypatch):
+    from atlas_agents.provisioning.agent import GeminiGenerator
+    calls = []
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("atlas_agents.api.app.gemini_client", lambda settings, **kw: calls.append(kw) or object())
+    agents = build_agents(AgentSettings(_env_file=None, request_understanding="rules"))
+    assert isinstance(agents["provisioning"].generator, GeminiGenerator)
+    assert agents["provisioning"].timeout_seconds == 240
+    assert calls == [{"sdk_retries": False}]
+
+
+def test_default_provisioning_requires_key_without_silent_template_fallback(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="GEMINI_API_KEY"):
+        build_agents(AgentSettings(_env_file=None, request_understanding="rules"))

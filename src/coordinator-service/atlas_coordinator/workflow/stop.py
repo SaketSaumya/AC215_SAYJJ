@@ -3,7 +3,7 @@
 from typing import Any
 
 from atlas_coordinator.config import Settings
-from atlas_coordinator.workflow.estimate import compute_estimate
+from atlas_coordinator.workflow.estimate import compute_estimate, characterization_covered
 from atlas_coordinator.workflow.models import CampaignRecord
 from atlas_coordinator.workflow.phases import StopReason
 
@@ -52,17 +52,22 @@ def evaluate_stop(record: CampaignRecord, settings: Settings) -> dict[str, Any]:
     # 4. characterization coverage
     if objective == "performance_characterization":
         wanted = record.spec_value("workload.target_rps")
-        covered = {
-            e.evidence.get("offered_rps")
-            for e in record.experiments.values()
-            if e.evidence and (e.evidence.get("quality") or {}).get("status") in ("VALID", "PARTIAL")
-        }
-        if wanted is not None and float(wanted) in {float(c) for c in covered if c is not None}:
+        if characterization_covered(record):
             return decide(StopReason.OBJECTIVE_REACHED, f"valid evidence at the requested {wanted} rps")
+        attempted = [e.evidence for e in record.experiments.values()
+                     if e.evidence and e.evidence.get("offered_rps") == wanted]
+        if attempted:
+            achieved = attempted[-1].get("achieved_rps")
+            return decide(StopReason.INSUFFICIENT_INFORMATION,
+                          f"requested {wanted} rps was not validated; measured {achieved} rps; "
+                          "measurement quality is insufficient to establish performance at the target load")
     # 5. planner STOP (advisory: for capacity, OBJECTIVE_REACHED needs the precision rule)
     if rnd and rnd.planning == "STOPPED":
         reason = PLANNER_STOP_REASONS.get((rnd.planner_stop_reason or "").upper(), StopReason.INSUFFICIENT_INFORMATION)
-        if reason is StopReason.OBJECTIVE_REACHED and objective == "capacity_estimation" and not precision_met:
+        if reason is StopReason.OBJECTIVE_REACHED and (
+            (objective == "capacity_estimation" and not precision_met)
+            or (objective == "performance_characterization" and not characterization_covered(record))
+        ):
             reason = StopReason.INSUFFICIENT_INFORMATION
         return decide(reason, f"planner stopped: {rnd.planner_stop_reason}")
     # 6. budget

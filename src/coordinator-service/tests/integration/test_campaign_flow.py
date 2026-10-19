@@ -198,7 +198,10 @@ async def test_blocked_request_goes_back_to_the_user(client, runner, app):
 async def test_stop_during_a_round_cleans_up_and_reports(client, runner, app):
     campaign_id = await _create(client, intent="capacity of quickpizza")
     await _approve(client, runner, campaign_id)
-    await runner.tick()  # start the round: planning + provisioning, deployment applied
+    for _ in range(10):
+        await runner.tick()
+        if app.state.gateway.stubs.deployments:
+            break
     assert app.state.gateway.stubs.deployments  # something is deployed
 
     response = await client.post(f"{API}/{campaign_id}/stop", json={"reason": "test stop"})

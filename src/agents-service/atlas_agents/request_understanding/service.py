@@ -8,6 +8,7 @@ State is handled as flat leaves keyed by path, e.g. "target.port",
 "specs[1].slo.p99_latency_ms", "total_budget_usd", the same paths as field_sources.
 """
 
+import json
 import math
 import re
 from typing import Any, get_args
@@ -90,15 +91,45 @@ class RequestUnderstandingAgent:
         old, old_count = _draft_leaves(draft)
 
         # This round's text, read by the LLM as the complete updated state, then this round's JSON on top.
-        if request.intent and request.intent.strip():
+        choice = (request.spec or {}).get("conflict_resolution")
+        answer = (request.intent or "").strip().lower().rstrip(".! ")
+        if draft.conflicts and answer in ("use form values", "use description values"):
+            choice = "form" if answer == "use form values" else "description"
+        if draft.conflicts and choice in ("form", "description"):
+            leaves, count = dict(old), old_count
+        elif request.intent and request.intent.strip():
             leaves, count = _leaves_of(await self.llm.extract(build_extract_prompt(draft, request.intent)))
         else:
             leaves, count = dict(old), old_count
         if request.spec:
             spec_leaves, spec_count = _leaves_of(request.spec)
+            if "shared_settings" in request.spec:
+                spec_leaves = {p: v for p, v in spec_leaves.items() if p.startswith("specs[")}
             leaves.update(spec_leaves)
             count = max(count, spec_count)
         _apply_upload(leaves, request, old)
+        shared, form, conflicts = _shared_form(request, draft, leaves, max(count, 1), choice)
+        count = max(count, 1) if form else count
+        if conflicts:
+            round_ = draft.round + 1
+            if round_ > MAX_CLARIFICATION_ROUNDS:
+                return _unsupported(request, UNSUPPORTED_ROUNDS)
+            questions = []
+            for field, alternatives in conflicts.items():
+                if field.endswith(("headers", "body")):
+                    text = "the form and description contain different values"
+                else:
+                    text = f"form says {json.dumps(alternatives['form'])}; description says {json.dumps(alternatives['description'])}"
+                questions.append(f"Conflict in {field}: {text}.")
+            questions.append("Reply 'Use form values' or 'Use description values' to resolve these conflicts. "
+                             "Only conflicting fields change; other form settings apply to every campaign.")
+            target, specs, total = _unflatten(leaves, count)
+            pending = RequestDraft(session_id=request.session_id, target=target, specs=specs,
+                total_budget_usd=total, shared_settings=shared, form_values=form, conflicts=conflicts,
+                field_sources={p: FieldSource.USER for p in leaves}, questions=questions,
+                missing_fields=list(conflicts), round=round_)
+            return RequestUnderstandingResult(request_id=request.request_id, status=UnderstandingStatus.INCOMPLETE,
+                missing_fields=list(conflicts), clarification_questions=questions, draft=pending)
 
         # Unchanged values keep their old source; new or changed ones come from the user.
         # Known gap: a user who restates an old default (e.g. "max RPS 1000") keeps it marked default.
@@ -117,11 +148,12 @@ class RequestUnderstandingAgent:
         missing = _missing(leaves, max(count, 1))
         invalid: list[str] = []
         if not missing:
-            specs, total, invalid = _resolve(leaves, sources, count)
+            specs, total, invalid = _resolve(leaves, sources, count, split_remainder=bool(form))
             if not invalid:
                 return RequestUnderstandingResult(
                     request_id=request.request_id, status=UnderstandingStatus.RESOLVED,
                     specs=specs, total_budget_usd=total, field_sources=sources,
+                    draft=RequestDraft(session_id=request.session_id, shared_settings=shared, form_values=form),
                 )
             # Drop the bad values so the next round does not copy them, and ask again.
             for path in invalid:
@@ -141,6 +173,7 @@ class RequestUnderstandingAgent:
         new_draft = RequestDraft(
             session_id=request.session_id, target=target, specs=specs, total_budget_usd=total,
             field_sources=sources, missing_fields=list(missing), questions=questions, round=round_,
+            shared_settings=shared, form_values=form,
         )
         return RequestUnderstandingResult(
             request_id=request.request_id, status=UnderstandingStatus.INCOMPLETE,
@@ -227,7 +260,7 @@ def _questions(missing: list[str], count: int, invalid: list[str]) -> list[str]:
 
 # ---------- defaults and building the specs ----------
 
-def _resolve(leaves: dict[str, Any], sources: dict[str, FieldSource], count: int):
+def _resolve(leaves: dict[str, Any], sources: dict[str, FieldSource], count: int, split_remainder: bool = False):
     """Fill defaults into leaves and sources, then build the specs.
     Returns (specs, total_budget_usd, invalid_paths)."""
     def default(path: str, value: Any) -> None:
@@ -260,9 +293,14 @@ def _resolve(leaves: dict[str, Any], sources: dict[str, FieldSource], count: int
     # Split what is left of the total evenly over the campaigns without their own budget,
     # rounded down to the cent so the shares never add up to more than the total ($2 / 3 -> $0.66).
     open_paths = [c for c in cost_paths if c not in leaves]
-    for c in open_paths:
-        share = max(total - given, 0) / len(open_paths)
-        default(c, math.floor(share * 100 + 1e-9) / 100)  # tolerance: 0.29 * 100 is 28.999999999999996
+    cents = math.floor(max(total - given, 0) * 100 + 1e-9)
+    for i, c in enumerate(open_paths):
+        if split_remainder:
+            whole, remainder = divmod(cents, len(open_paths))
+            default(c, (whole + (i < remainder)) / 100)
+        else:
+            share = max(total - given, 0) / len(open_paths)
+            default(c, math.floor(share * 100 + 1e-9) / 100)
 
     for i in range(count):
         p = f"specs[{i}]."
@@ -406,3 +444,62 @@ def _set(data: dict[str, Any], dotted: str, value: Any) -> None:
     for key in parents:
         data = data.setdefault(key, {})
     data[last] = value
+
+
+def _shared_form(request, draft, leaves, count, choice):
+    """Broadcast trusted form settings after extracting text, but never silently hide a conflict.
+
+    Legacy `specs` remains a per-campaign patch. New UI sends `shared_settings` and
+    a request-wide budget. The model cannot create or change the trusted form map.
+    """
+    payload = request.spec or {}
+    shared = dict(draft.shared_settings)
+    form = dict(draft.form_values)
+    if "shared_settings" in payload:
+        shared = payload["shared_settings"] or {}
+        flat = {}
+        _flatten(shared, SPEC_SCHEMA, "", flat)
+        # Cost is request-wide in this mode, not a setting copied into each budget.
+        flat.pop("constraints.budget.max_cost_usd", None)
+        form.update({"shared." + k: v for k, v in flat.items()})
+        _flatten(payload.get("target"), TARGET_SCHEMA, "target.", form)
+        form.pop("target.upload", None)
+        if payload.get("total_budget_usd") is not None:
+            form["total_budget_usd"] = payload["total_budget_usd"]
+    if not form:
+        return shared, form, {}
+
+    # Normalise shared fields with the same rules as extracted spec leaves.
+    normalized = {("specs[0]." + k[7:] if k.startswith("shared.") else k): v for k, v in form.items()}
+    _normalize(normalized)
+    form = {("shared." + k[len("specs[0]."):] if k.startswith("specs[0].") else k): v for k, v in normalized.items()}
+    overrides, origins = {}, {}
+    for key, value in form.items():
+        paths = [f"specs[{i}].{key[7:]}" for i in range(count)] if key.startswith("shared.") else [key]
+        for path in paths:
+            overrides[path], origins[path] = value, key
+    conflicts = dict(draft.conflicts)
+    for path, value in overrides.items():
+        if path in leaves and leaves[path] != value:
+            conflicts[path] = {"form": value, "description": leaves[path]}
+    if conflicts and choice not in ("form", "description"):
+        return shared, form, conflicts
+    if choice == "description":
+        # Remove only conflicting shared constraints. Preserve the per-campaign
+        # extracted alternatives (e.g. distinct rates) in the saved draft.
+        removed = {origins[p] for p in conflicts if p in origins}
+        form = {k: v for k, v in form.items() if k not in removed}
+        overrides = {p: v for p, v in overrides.items() if origins[p] not in removed}
+        for path, alternatives in conflicts.items():
+            leaves[path] = alternatives["description"]
+    shared = {}
+    for key, value in form.items():
+        if key.startswith("shared."):
+            _set(shared, key[7:], value)
+    leaves.update(overrides)
+    if "total_budget_usd" in form or ("shared_settings" in payload and "total_budget_usd" in leaves):
+        # Split total equally in _resolve; model-generated per-campaign budgets
+        # must not reserve all funds for the first campaign.
+        for i in range(count):
+            leaves.pop(f"specs[{i}].constraints.budget.max_cost_usd", None)
+    return shared, form, {}

@@ -473,3 +473,95 @@ def test_docker_image_without_image_or_upload_asks_for_the_upload():
     r = ask(FakeLLM({"target": {"type": "docker_image", "port": 8080}, "specs": [CAPACITY]}))
     assert r.missing_fields == ["target.upload"]
     assert r.clarification_questions[0].startswith("Please upload your service as an image tar")
+
+
+# Shared form values are separate from explicit per-campaign API patches.
+def shared_form():
+    return {"target": QUICKPIZZA, "total_budget_usd": 20, "shared_settings": {
+        "objective": {"type": "performance_characterization"},
+        "slo": {"p95_latency_ms": 100, "max_error_rate": 0.01},
+        "workload": {"method": "GET", "path": "/api/doughs", "headers": {"Authorization": "token demo"}},
+        "constraints": {"execution": {"max_rps": 10000}, "budget": {"max_experiments": 1}},
+    }}
+
+
+def three_rates():
+    return {"specs": [{"workload": {"target_rps": n}} for n in (1000, 5000, 10000)]}
+
+
+def test_shared_settings_apply_to_all_campaigns_and_split_total():
+    result = ask(FakeLLM(three_rates()), spec=shared_form())
+    assert result.status == UnderstandingStatus.RESOLVED
+    assert [s.workload.target_rps for s in result.specs] == [1000, 5000, 10000]
+    assert result.total_budget_usd == 20
+    for s in result.specs:
+        assert s.workload.path == "/api/doughs"
+        assert s.workload.headers == {"Authorization": "token demo"}
+        assert s.slo.p95_latency_ms == 100
+        assert s.constraints.execution.max_rps == 10000
+        assert s.constraints.budget.max_experiments == 1
+        assert s.constraints.budget.max_cost_usd in (6.66, 6.67)
+    assert sum(s.constraints.budget.max_cost_usd for s in result.specs) == 20
+
+
+def test_conflicting_description_requires_an_explicit_choice():
+    text = three_rates()
+    for spec in text["specs"]:
+        spec["workload"]["path"] = "/api/pizza"
+    first = ask(FakeLLM(text), spec=shared_form())
+    assert first.status == UnderstandingStatus.INCOMPLETE
+    assert "Conflict" in first.clarification_questions[0]
+    assert len(first.draft.conflicts) == 3
+    unrelated = ask(FakeLLM(text), intent="hello", draft=first.draft)
+    assert unrelated.status == UnderstandingStatus.INCOMPLETE
+    form = ask(FakeLLM(), intent="Use form values", draft=first.draft)
+    assert form.status == UnderstandingStatus.RESOLVED
+    assert all(s.workload.path == "/api/doughs" for s in form.specs)
+    description = ask(FakeLLM(), intent="Use description values", draft=first.draft)
+    assert description.status == UnderstandingStatus.RESOLVED
+    assert all(s.workload.path == "/api/pizza" for s in description.specs)
+    assert all(s.slo.p95_latency_ms == 100 for s in description.specs)
+    assert [s.workload.target_rps for s in description.specs] == [1000, 5000, 10000]
+
+
+def test_form_single_rate_does_not_silently_erase_description_load_levels():
+    form = shared_form()
+    form["shared_settings"]["workload"]["target_rps"] = 1000
+    first = ask(FakeLLM(three_rates()), spec=form)
+    assert first.status == UnderstandingStatus.INCOMPLETE
+    result = ask(FakeLLM(), intent="Use description values", draft=first.draft)
+    assert [s.workload.target_rps for s in result.specs] == [1000, 5000, 10000]
+
+
+def test_shared_fields_survive_missing_fields_round_and_extra_campaign():
+    first = ask(FakeLLM({"specs": [{}, {}]}), spec=shared_form())
+    assert first.status == UnderstandingStatus.INCOMPLETE
+    result = ask(FakeLLM(three_rates()), draft=first.draft, intent="1000, 5000 and 10000 rps")
+    assert result.status == UnderstandingStatus.RESOLVED
+    assert all(s.constraints.execution.max_rps == 10000 for s in result.specs)
+    assert [s.constraints.budget.max_cost_usd for s in result.specs] == [6.67, 6.67, 6.66]
+
+
+def test_request_total_cannot_be_allocated_only_to_first_by_model():
+    text = three_rates()
+    text["specs"][0]["constraints"] = {"budget": {"max_cost_usd": 20}}
+    result = ask(FakeLLM(text), spec=shared_form())
+    assert result.status == UnderstandingStatus.RESOLVED
+    assert [s.constraints.budget.max_cost_usd for s in result.specs] == [6.67, 6.67, 6.66]
+
+
+def test_header_conflicts_do_not_echo_credentials_in_questions():
+    text = three_rates()
+    text["specs"][0]["workload"]["headers"] = {"Authorization": "private-other-token"}
+    result = ask(FakeLLM(text), spec=shared_form())
+    assert result.status == UnderstandingStatus.INCOMPLETE
+    assert "private-other-token" not in " ".join(result.clarification_questions)
+
+
+def test_structured_only_shared_form_supports_single_campaign():
+    form = shared_form()
+    form["shared_settings"]["workload"]["target_rps"] = 1000
+    result = ask(FakeLLM(), intent=None, spec=form)
+    assert result.status == UnderstandingStatus.RESOLVED
+    assert len(result.specs) == 1
+    assert result.specs[0].constraints.budget.max_cost_usd == 20

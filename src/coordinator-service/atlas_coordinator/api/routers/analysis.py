@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Query
 
 from atlas_coordinator.api.deps import load_campaign
-from atlas_coordinator.workflow.estimate import compute_estimate
+from atlas_coordinator.workflow.estimate import compute_estimate, evidence_is_usable, reported_stop_decisions
 from atlas_coordinator.workflow.models import CampaignRecord
 
 router = APIRouter(prefix="/api/v1/campaigns/{campaign_id}", tags=["analysis"])
@@ -25,9 +25,20 @@ async def estimate(record: CampaignRecord = Depends(load_campaign)) -> dict:
 @router.get("/feedback")
 async def feedback(record: CampaignRecord = Depends(load_campaign)) -> list[dict]:
     ordered = sorted(record.experiments.values(), key=lambda e: e.iteration)
-    return [{"experiment_id": e.id, "iteration": e.iteration, **(e.analysis or {})} for e in ordered if e.analysis]
+    items = []
+    for e in ordered:
+        if not e.analysis:
+            continue
+        item = {"experiment_id": e.id, "iteration": e.iteration, **e.analysis}
+        if e.evidence and not evidence_is_usable(e.evidence):
+            item["feedback"] = {**(item.get("feedback") or {}), "findings": [
+                f"Requested {e.evidence.get('offered_rps')} rps; measured {e.evidence.get('achieved_rps')} rps. "
+                "Incomplete evidence does not establish performance at the requested rate."
+            ], "recommendations": ["Check load-generator limits and shared host resources before retesting the requested rate."]}
+        items.append(item)
+    return items
 
 
 @router.get("/stop-decisions")
 async def stop_decisions(record: CampaignRecord = Depends(load_campaign)) -> list[dict]:
-    return record.stop_decisions
+    return reported_stop_decisions(record)

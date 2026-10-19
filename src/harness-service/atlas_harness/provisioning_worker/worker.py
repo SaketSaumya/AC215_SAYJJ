@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from atlas_contracts.compose import NETWORK, bundle_hash, check_manifests, deployment_names, names_for_ids
 from atlas_contracts.provisioning import (
+    OrphanCleanupRequest, OrphanCleanupReply,
     AuthorizedProvisioning, DeploymentStatus, ProvisioningContext, ProvisioningResult,
     ProvisioningStatus, ProvisioningWorkerResult,
 )
@@ -26,7 +27,9 @@ class WorkerSettings(BaseModel):
     readiness_timeout_seconds: float = Field(default=60, gt=0, allow_inf_nan=False)
     probe_timeout_seconds: float = Field(default=2, gt=0, allow_inf_nan=False)
     poll_interval_seconds: float = Field(default=0.5, gt=0, allow_inf_nan=False)
-    lock_timeout_seconds: float = Field(default=300, gt=0, allow_inf_nan=False)
+    lock_timeout_seconds: float = Field(default=10, gt=0, allow_inf_nan=False)
+    deploy_timeout_seconds: float = Field(default=240, gt=0, allow_inf_nan=False)
+    cleanup_timeout_seconds: float = Field(default=45, gt=0, allow_inf_nan=False)
     probe_mode: Literal["host", "network"] = "host"
 
 
@@ -146,6 +149,8 @@ class ProvisioningWorker:
         context = authorized.context
         project, service = deployment_names(context)
         async with self.store.lock(project, self.settings.lock_timeout_seconds):
+            if (self.store.directory(project) / ".deleted").exists():
+                raise ValueError("Deployment was cleaned up; use a new deployment id")
             previous = self.store.read(project)
             if previous is not None and previous.authorized != authorized:
                 raise ValueError("Deployment id already belongs to another bundle/context; use a new id")
@@ -154,17 +159,18 @@ class ProvisioningWorker:
             atomic_write(self.store.directory(project) / "compose.yaml", authorized.compose_yaml)
             self._save(authorized, self._result(context, DeploymentStatus.DEPLOYING))
             try:
-                await self._run(self._compose(context) + ["config", "--quiet"])
-                await self._ensure_network()
-                # Check existing container ownership before reconciling a retry.
-                await self._inspect(context)
-                await self._run(self._compose(context) + ["up", "--detach", "--no-build", "--no-deps",
-                                                         "--pull", "missing", service])
-                ids, endpoint, host = await asyncio.wait_for(
-                    self._ready(context), self.settings.readiness_timeout_seconds
-                )
-                result = self._result(context, DeploymentStatus.READY, container_ids=ids,
-                                      service_endpoint=endpoint, host_endpoint=host)
+                async with asyncio.timeout(self.settings.deploy_timeout_seconds):
+                    await self._run(self._compose(context) + ["config", "--quiet"])
+                    await self._ensure_network()
+                    # Check existing container ownership before reconciling a retry.
+                    await self._inspect(context)
+                    await self._run(self._compose(context) + ["up", "--detach", "--no-build", "--no-deps",
+                                                             "--pull", "missing", service])
+                    ids, endpoint, host = await asyncio.wait_for(
+                        self._ready(context), self.settings.readiness_timeout_seconds
+                    )
+                    result = self._result(context, DeploymentStatus.READY, container_ids=ids,
+                                          service_endpoint=endpoint, host_endpoint=host)
             except asyncio.CancelledError:
                 self._save(authorized, self._result(context, DeploymentStatus.FAILED,
                            reason="Deployment cancelled; request cleanup before retrying"))
@@ -185,31 +191,75 @@ class ProvisioningWorker:
     def _project(campaign_id: str, deployment_id: str) -> str:
         return names_for_ids(campaign_id, deployment_id)[0]
 
-    async def cleanup(self, campaign_id: str, deployment_id: str) -> ProvisioningWorkerResult | None:
+    async def cleanup(self, campaign_id: str, deployment_id: str, *,
+                      older_than: float | None = None) -> ProvisioningWorkerResult | None:
         project = self._project(campaign_id, deployment_id)
         async with self.store.lock(project, self.settings.lock_timeout_seconds):
+            if older_than is not None:
+                path = self.store.directory(project) / "record.json"
+                if not path.exists() or path.stat().st_mtime > older_than:
+                    return None  # recheck under lock: a concurrent deployment may have refreshed the record
             record = self.store.read(project)
             if record is None:
-                return None  # never infer or delete objects for an unknown deployment
+                # Fence delayed deploy requests even when DELETE arrived before the original POST.
+                atomic_write(self.store.directory(project) / ".deleted", "deleted\n")
+                return None  # never infer or delete Docker objects for an unknown deployment
             if record.result.status == DeploymentStatus.DELETED:
                 return record.result
             authorized = record.authorized
             context = authorized.context
             try:
-                # Cleanup keeps working if the operator subsequently lowers resource caps.
-                if bundle_hash(authorized.compose_yaml) != authorized.bundle_sha256:
-                    raise ValueError("Stored bundle hash mismatch")
-                check_manifests(context, authorized.compose_yaml)
-                atomic_write(self.store.directory(project) / "compose.yaml", authorized.compose_yaml)
-                await self._inspect(context)
-                await self._run(self._compose(context) + ["rm", "--stop", "--force", "--volumes",
-                                                        deployment_names(context)[1]])
-                if await self._inspect(context):
-                    raise RuntimeError("Target containers remain after cleanup")
-                result = self._result(context, DeploymentStatus.DELETED)
+                async with asyncio.timeout(self.settings.cleanup_timeout_seconds):
+                    # Cleanup keeps working if the operator subsequently lowers resource caps.
+                    if bundle_hash(authorized.compose_yaml) != authorized.bundle_sha256:
+                        raise ValueError("Stored bundle hash mismatch")
+                    check_manifests(context, authorized.compose_yaml)
+                    atomic_write(self.store.directory(project) / "compose.yaml", authorized.compose_yaml)
+                    await self._inspect(context)
+                    await self._run(self._compose(context) + ["rm", "--stop", "--force", "--volumes",
+                                                            deployment_names(context)[1]])
+                    if await self._inspect(context):
+                        raise RuntimeError("Target containers remain after cleanup")
+                    result = self._result(context, DeploymentStatus.DELETED)
+                    atomic_write(self.store.directory(project) / ".deleted", "deleted\n")
             except Exception as exc:
                 reason = "Cleanup timed out" if isinstance(exc, TimeoutError) else str(exc)
                 result = self._result(context, DeploymentStatus.FAILED,
                                       reason=reason or type(exc).__name__, container_ids=await self._known_ids(context))
             self._save(authorized, result)
             return result
+
+
+    async def cleanup_orphans(self, request: OrphanCleanupRequest) -> OrphanCleanupReply:
+        """Sweep at most one stale, inactive deployment per call, using normal ownership-checked cleanup.
+
+        Active campaigns are always protected. Fresh records are protected against inventory/deploy races.
+        No Docker-wide prune or deletion of containers lacking a durable ATLAS record is performed.
+        """
+        cutoff = time.time() - request.older_than_seconds
+        active = set(request.active_campaign_ids)
+        skipped = failed = 0
+        paths = sorted(self.store.root.glob("*/record.json"), key=lambda p: p.stat().st_mtime)
+        for path in paths:
+            try:
+                record = self.store.read(path.parent.name)
+                context = record.authorized.context
+                if path.parent.name != self._project(context.campaign_id, context.deployment_id):
+                    raise ValueError("Stored deployment identity does not match its directory")
+                if (record.result.status == DeploymentStatus.DELETED or context.campaign_id in active
+                        or path.stat().st_mtime > cutoff):
+                    skipped += 1
+                    continue
+            except Exception:
+                failed += 1  # malformed records are never treated as successful deletion
+                continue
+            try:
+                result = await self.cleanup(context.campaign_id, context.deployment_id, older_than=cutoff)
+            except Exception:
+                return OrphanCleanupReply(failed=failed + 1, skipped=skipped)
+            return OrphanCleanupReply(
+                deleted=int(result is not None and result.status == DeploymentStatus.DELETED),
+                failed=failed + int(result is not None and result.status != DeploymentStatus.DELETED),
+                skipped=skipped + int(result is None),
+            )
+        return OrphanCleanupReply(failed=failed, skipped=skipped)

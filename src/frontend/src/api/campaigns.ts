@@ -1,6 +1,6 @@
 // Owner: Saumya. Campaign lifecycle, events, final report (api/routers/campaigns.py), sign-in, health, kill switch.
 import { campaignPath, http } from './client';
-import type { CampaignDetail, CampaignSummary, EventPage, Page, Readiness, Report, User } from './types';
+import type { CampaignDetail, Experiment, CampaignSummary, EventPage, Page, Readiness, Report, User } from './types';
 
 export interface CreateCampaignBody {
   intent: string;
@@ -9,7 +9,20 @@ export interface CreateCampaignBody {
   target_id?: string;
 }
 
+export interface DescriptionPreview {
+  status: 'RESOLVED' | 'INCOMPLETE' | 'UNSUPPORTED';
+  specs: import('./types').CampaignSpec[];
+  draft?: import('./types').RequestDraft | null;
+  total_budget_usd?: number | null;
+  field_sources: Record<string, string>;
+  clarification_questions: string[];
+  reason?: string | null;
+}
+
 export const campaignsApi = {
+  preview: (description: string, target: import('./types').Target) =>
+    http.post<DescriptionPreview>('/api/v1/requests/preview', { description, target }),
+  group: (id: string) => http.get<{ session_id: string; items: { campaign: CampaignDetail; experiments: Experiment[] }[] }>(`${campaignPath(id)}/group`),
   list: (status?: string) =>
     http.get<Page<CampaignSummary>>(`/api/v1/campaigns?limit=100${status ? `&status=${status}` : ''}`),
   get: (id: string) => http.get<CampaignDetail>(campaignPath(id)),

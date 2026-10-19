@@ -2,13 +2,13 @@
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useTheme } from '../../context/ThemeContext';
 import { SectionLabel, chartAxis, chartTooltip } from '../../components/ui';
-import { p95Of, sloVerdict } from '../../lib/campaign';
+import { p95Of, sloVerdict, evidenceUsable } from '../../lib/campaign';
 import type { Experiment } from '../../api/types';
 
 export function LatencyVsLoad({ experiments, target, breakingRps }: { experiments: Experiment[]; target?: number | null; breakingRps?: number | null }) {
   const { colors } = useTheme();
   const data = experiments
-    .filter(x => x.evidence?.offered_rps != null && p95Of(x.evidence) != null)
+    .filter(x => evidenceUsable(x.evidence) && x.evidence?.offered_rps != null && p95Of(x.evidence) != null)
     .map(x => ({ rps: x.evidence!.offered_rps!, p95: p95Of(x.evidence)!, verdict: sloVerdict(x.evidence) }))
     .sort((a, b) => a.rps - b.rps);
   const maxY = Math.max(target ?? 0, ...data.map(d => d.p95));

@@ -84,3 +84,14 @@ class ProvisioningWorkerResult(_Model):
         if self.status == DeploymentStatus.DELETED and self.container_ids:
             raise ValueError("DELETED cannot contain live container ids")
         return self
+
+
+class OrphanCleanupRequest(_Model):
+    active_campaign_ids: list[str]  # authoritative coordinator inventory; required even when empty
+    older_than_seconds: float = Field(default=3600, ge=300, allow_inf_nan=False)
+
+
+class OrphanCleanupReply(_Model):
+    deleted: int = 0
+    failed: int = 0
+    skipped: int = 0

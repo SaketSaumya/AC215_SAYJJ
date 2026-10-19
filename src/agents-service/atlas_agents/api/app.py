@@ -32,7 +32,7 @@ log = logging.getLogger("atlas_agents")
 
 
 def build_agents(settings: AgentSettings, gemini_problem: str | None = None) -> dict[str, Any]:
-    shares_client = settings.understanding_mode(gemini_problem) == "gemini" or settings.provisioning == "gemini"
+    shares_client = settings.understanding_mode(gemini_problem) == "gemini"
     # Shared client with generous timeouts and 429/5xx retries; refuses models without a free tier
     client = gemini_client(settings) if shares_client else None
     model = settings.gemini_model
@@ -57,13 +57,14 @@ def build_agents(settings: AgentSettings, gemini_problem: str | None = None) -> 
     if settings.provisioning == "gemini":
         from atlas_agents.request_understanding.agent import GeminiLLM
 
-        generator = GeminiGenerator(llm=GeminiLLM(model=model, client=client))
+        # GeminiLLM owns retries; do not multiply them inside the SDK.
+        generator = GeminiGenerator(llm=GeminiLLM(model=model, client=gemini_client(settings, sdk_retries=False)))
     else:
         generator = TemplateGenerator()
     return {
         "understanding": understanding,
         "planning": ExperimentPlanningAgent(backend),
-        "provisioning": ProvisioningAgent(generator),
+        "provisioning": ProvisioningAgent(generator, timeout_seconds=settings.provisioning_timeout_seconds),
     }
 
 

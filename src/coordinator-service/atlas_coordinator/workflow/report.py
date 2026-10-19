@@ -3,7 +3,7 @@
 from typing import Any
 
 from atlas_coordinator.util import utcnow
-from atlas_coordinator.workflow.estimate import compute_estimate, evidence_rows
+from atlas_coordinator.workflow.estimate import compute_estimate, evidence_rows, reported_stop_reason, evidence_is_usable
 from atlas_coordinator.workflow.models import CampaignRecord
 
 
@@ -13,15 +13,20 @@ def build_report(record: CampaignRecord) -> dict[str, Any]:
     findings, hypotheses, uncertainties = [], [], []
     for experiment in sorted(record.experiments.values(), key=lambda e: e.iteration):
         feedback = experiment.feedback or {}
-        findings += feedback.get("findings", [])
+        if experiment.evidence and not evidence_is_usable(experiment.evidence):
+            e = experiment.evidence
+            findings.append(f"Requested {e.get('offered_rps')} rps; measured {e.get('achieved_rps')} rps. "
+                            "Incomplete evidence does not establish performance at the requested rate.")
+        else:
+            findings += feedback.get("findings", [])
         hypotheses += feedback.get("hypotheses", [])
         uncertainties += (experiment.analysis or {}).get("uncertainties", [])
     rows = evidence_rows(record)
-    invalid = [r for r in rows if r["quality"] not in ("VALID", "PARTIAL")]
+    invalid = [r for r in rows if not r["usable"]]
     if capacity["relative_width"] is not None:
         uncertainties.insert(0, f"capacity interval width {capacity['relative_width']:.0%}")
     if invalid:
-        uncertainties.append(f"{len(invalid)} experiment(s) had invalid measurements")
+        uncertainties.append(f"{len(invalid)} experiment(s) had incomplete or invalid measurements; requested load is not established")
     limits = []
     if record.stop_reason and record.stop_reason.value == "BUDGET_EXHAUSTED":
         limits.append("the campaign budget ended the investigation")
@@ -31,7 +36,7 @@ def build_report(record: CampaignRecord) -> dict[str, Any]:
     return {
         "campaign_id": record.id,
         "status": record.status.value,
-        "stop_reason": record.stop_reason.value if record.stop_reason else None,
+        "stop_reason": reported_stop_reason(record),
         "objective": record.spec_value("objective"),
         "estimate": estimate,
         "uncertainty": list(dict.fromkeys(uncertainties)),

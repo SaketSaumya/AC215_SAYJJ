@@ -42,6 +42,10 @@ class RequestDraft(_Model):
     missing_fields: list[str] = []
     questions: list[str] = []                     # questions asked in the latest round
     round: int = 0
+    # Trusted form values, applied to every campaign; never populated by model output.
+    shared_settings: dict[str, Any] = {}
+    form_values: dict[str, Any] = {}  # normalized flat values, including target and request budget
+    conflicts: dict[str, Any] = {}   # field -> form and description alternatives
 
 
 class CampaignRequest(_Model):
@@ -52,7 +56,9 @@ class CampaignRequest(_Model):
     # one request can become several campaigns, and the Coordinator gives each its own campaign_id.
     session_id: str
     intent: str | None = None          # natural-language goal or answer to a question
-    spec: dict[str, Any] | None = None # partial JSON shaped like the draft; wins on conflict
+    spec: dict[str, Any] | None = None # legacy specs: per-campaign patches; new form: shared_settings + total_budget_usd
+    # shared_settings are broadcast only after description conflicts are clarified.
+    # conflict_resolution may be "form" or "description" for explicit API answers.
     draft: RequestDraft | None = None  # loaded by the Coordinator; None in the first round
     # Set only by the Coordinator after it stores the user's uploaded file. target.upload is never
     # taken from spec (user input) or from the model, so no one can point at an arbitrary path.

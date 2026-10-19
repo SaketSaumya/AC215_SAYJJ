@@ -2,9 +2,9 @@
 
 from typing import Any
 
-from atlas_coordinator.workflow.estimate import compute_estimate
+from atlas_coordinator.workflow.estimate import compute_estimate, reported_stop_reason, reported_stop_decisions
 from atlas_coordinator.workflow.models import CampaignRecord
-from atlas_coordinator.workflow.phases import WAITING_PHASES, Status, StopReason
+from atlas_coordinator.workflow.phases import WAITING_PHASES, Status
 
 
 def health(record: CampaignRecord) -> str:
@@ -12,7 +12,7 @@ def health(record: CampaignRecord) -> str:
     if record.status in (Status.FAILED, Status.CANCELLED):
         return "red"
     if record.status == Status.FINISHED:
-        return "green" if record.stop_reason == StopReason.OBJECTIVE_REACHED else "amber"
+        return "green" if reported_stop_reason(record) == "OBJECTIVE_REACHED" else "amber"
     rnd = record.round
     last = max(record.experiments.values(), key=lambda e: e.iteration, default=None)
     if rnd and rnd.provisioning == "FAILED":
@@ -43,7 +43,7 @@ def campaign_summary(record: CampaignRecord) -> dict[str, Any]:
         "title": record.title,
         "status": record.status.value,
         "phase": record.phase.value,
-        "stop_reason": record.stop_reason.value if record.stop_reason else None,
+        "stop_reason": reported_stop_reason(record),
         "objective": record.spec_value("objective.type"),
         "target": record.spec_value("target.image") or record.spec_value("target.url"),
         "endpoint": f"{method} {path}" if method and path else None,  # runs are comparable only for the same request
@@ -75,7 +75,7 @@ def campaign_detail(record: CampaignRecord, last_event_seq: int = 0) -> dict[str
         "remaining_budget": record.remaining_budget,
         "round": record.round.model_dump(mode="json") if record.round else None,
         "estimate": compute_estimate(record),
-        "last_stop_decision": record.stop_decisions[-1] if record.stop_decisions else None,
+        "last_stop_decision": reported_stop_decisions(record)[-1] if record.stop_decisions else None,
         "stop_requested": record.stop_requested_at is not None,
         "last_error": record.last_error,
         "last_event_seq": last_event_seq,

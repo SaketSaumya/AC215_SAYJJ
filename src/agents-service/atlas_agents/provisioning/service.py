@@ -9,7 +9,7 @@ from .agent import GeminiGenerator, ManifestGenerator
 
 
 class ProvisioningAgent:
-    def __init__(self, generator: ManifestGenerator | None = None, timeout_seconds: float = 30):
+    def __init__(self, generator: ManifestGenerator | None = None, timeout_seconds: float = 240):
         if timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be positive")
         self.generator = generator if generator is not None else GeminiGenerator()

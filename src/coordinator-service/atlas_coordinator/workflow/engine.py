@@ -146,9 +146,13 @@ class Engine:
         if rnd.deployment_created and not rnd.deployment_cleaned:
             params = {"campaign_id": ctx.record.id, "deployment_id": rnd.deployment_id}
             result = await self._call(ctx, "delete_deployment", path_params=params)
+            if result is None or result.status != m.DeploymentStatus.DELETED:
+                raise ServiceCallError(
+                    "delete_deployment", getattr(result, "reason", None) or "cleanup was not confirmed",
+                    retryable=True,
+                )
             rnd.deployment_cleaned = True
-            if result is not None:
-                rnd.deployment = result.model_dump(mode="json")
+            rnd.deployment = result.model_dump(mode="json")
             ctx.emit(
                 "cleanup.done", f"deployment {short_id(rnd.deployment_id)} removed", deployment_id=rnd.deployment_id
             )
@@ -183,7 +187,8 @@ class Engine:
                     field_sources={k: getattr(v, "value", v) for k, v in reply.field_sources.items()},
                 )
             )
-            record.pending_questions, record.draft = [], None
+            record.pending_questions = []
+            record.draft = reply.draft.model_dump(mode="json") if reply.draft else None
             if not record.title:
                 record.title = _title(specs[0])
             ctx.emit("request.resolved", f"request resolved into {len(specs)} campaign spec(s)", campaigns=len(specs))
@@ -236,8 +241,20 @@ class Engine:
             record.last_error, record.stop_reason = reason, StopReason.FAILURE
             ctx.emit("campaign.unsupported_target", reason, level="error", target_type=record.spec_value("target.type"))
             return StepResult(Phase.REPORTING)
-        rnd = record.round or self._start_round(ctx)
-        await asyncio.gather(self._branch_a(ctx, rnd), self._branch_b(ctx, rnd))
+        if record.round is None:
+            # Commit the identity before either branch can perform external work.
+            self._start_round(ctx)
+            return StepResult(Phase.PREPARING)
+        rnd = record.round
+        branches = [asyncio.create_task(self._branch_a(ctx, rnd)), asyncio.create_task(self._branch_b(ctx, rnd))]
+        try:
+            await asyncio.gather(*branches)
+        except BaseException:
+            # gather alone leaves the sibling running after an error (including during stop/retry).
+            for branch in branches:
+                branch.cancel()
+            await asyncio.gather(*branches, return_exceptions=True)
+            raise
 
         if rnd.planning in ("STOPPED", "FAILED"):
             if rnd.provisioning != "READY":
@@ -392,12 +409,25 @@ class Engine:
                     return await self._provisioning_failed(ctx, rnd, f"manifests rejected: {exc.detail or exc}")
                 rnd.authorized_provisioning = authorized.model_dump(mode="json")
                 ctx.emit("manifests.approved", "Compose file authorized", deployment_id=rnd.deployment_id)
-                rnd.deployment_created = True  # the worker records the deployment before touching Docker
-                result = await self._call(ctx, "deploy", authorized)
-                return await self._deployment_update(ctx, rnd, result)
+                # Return so the runner durably saves the exact bundle and identity before deployment.
+                # This flag means "may exist", including a lost response or a stop during the call.
+                rnd.deployment_created = True
+                rnd.provisioning = "DEPLOYING"
+                return
             if rnd.provisioning == "DEPLOYING":
                 params = {"campaign_id": record.id, "deployment_id": rnd.deployment_id}
-                result = await self._call(ctx, "get_deployment", path_params=params)
+                try:
+                    result = await self._call(ctx, "get_deployment", path_params=params)
+                except ServiceCallError as exc:
+                    if exc.status != 404:
+                        raise
+                    result = None
+                if result is None or result.status == m.DeploymentStatus.DEPLOYING:
+                    # Reconcile the saved bundle after a lost response or worker restart.
+                    # The worker serializes identical retries using its deployment lock.
+                    result = await self._call(ctx, "deploy", m.AuthorizedProvisioning.model_validate(
+                        rnd.authorized_provisioning
+                    ))
                 return await self._deployment_update(ctx, rnd, result)
         except ServiceCallError as exc:
             if exc.retryable:
@@ -637,4 +667,6 @@ def _draft_from(record: CampaignRecord, version: SpecVersion) -> m.RequestDraft:
         total_budget_usd=version.total_budget_usd if "total_budget_usd" in user_paths else None,
         field_sources={p: s for p, s in version.field_sources.items() if s == "user"},
         round=record.understanding_round,
+        shared_settings=(record.draft or {}).get("shared_settings", {}),
+        form_values=(record.draft or {}).get("form_values", {}),
     )

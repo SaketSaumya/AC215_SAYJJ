@@ -30,7 +30,7 @@ ATLAS takes a question about an HTTP service ("how many requests per second can 
 
 At the end it writes a report with the capacity estimate and its uncertainty.
 
-In Milestone 2 **everything runs in containers from one Compose file**: the frontend, the coordinator, agents-service, harness-service and the two databases. The harness deploys the service under test as its own Docker Compose project and runs k6 in a throw-away container, through the host's Docker Engine. A round takes about 25 to 30 seconds (5 s warm-up, 20 s measurement, deploy and clean-up), so a capacity search on the sample service takes 3 to 4 minutes. A Gemini key is optional: without one the agents use rule-based stand-ins inside the teammates' agent code (section 12).
+In Milestone 2 **everything runs in containers from one Compose file**: the frontend, the coordinator, agents-service, harness-service and the two databases. The harness deploys the service under test as its own Docker Compose project and runs k6 in a throw-away container, through the host's Docker Engine. A round takes about 25 to 30 seconds (5 s warm-up, 20 s measurement, deploy and clean-up), so a capacity search on the sample service takes 3 to 4 minutes. Provisioning uses Gemini by default and requires a key. Explicit offline testing can select `ATLAS_PROVISIONING=template`; there is no automatic provisioning fallback.
 
 ## 2. Services and containers
 
@@ -57,17 +57,17 @@ flowchart LR
   DE --> T
   DE --> K
   HA -. "readiness check" .-> T
-  AI["Gemini (optional)"] -.-> AG
+  AI["Gemini (default provisioning)"] -.-> AG
 ```
 
 | Container | Image | Port | What it does | Owner |
 |---|---|---|---|---|
 | `frontend` | `atlas-frontend:dev`, built from `src/frontend` (node build, served by nginx 1.27) | 3000 | The React app from the team's Figma design. nginx serves the built files and proxies `/api`, `/readyz` and `/healthz` to the coordinator, so the browser only talks to this container. | everyone (panels per owner) |
 | `coordinator` | `atlas-coordinator:dev`, built from `src/coordinator-service` (python 3.12, uv) | 9000 | **coordinator-service.** The public REST API (`/api/v1/...`, interactive docs at `/docs`) and the background **workflow runner** that moves every campaign through its phases. It is the only component that calls the agents and the harness, and the only writer of both databases. | Saumya |
-| `agents-service` | `atlas-agents:dev`, built from `src/agents-service` | 9100 | The four reasoning agents behind an internal API: Request Understanding, Experiment Planning, Provisioning (writes the Compose file for the service under test), Result Analysis. No Docker access, no database writes. Uses Gemini when a key is provided. | Remi, Lareina, Akul, Yuanke |
+| `agents-service` | `atlas-agents:dev`, built from `src/agents-service` | 9100 | The four reasoning agents behind an internal API: Request Understanding, Experiment Planning, Provisioning (writes the Compose file for the service under test), Result Analysis. No Docker access, no database writes. Provisioning uses Gemini by default; the other agents have separately configured backends. | Remi, Lareina, Akul, Yuanke |
 | `harness-service` | `atlas-harness:dev`, built from `src/harness-service` (adds the Docker CLI and Compose plugin) | 9200 | The rule-enforced side: Request Validator, Policy Validator, Provisioning Worker (deploys and removes the service under test), Experiment Executor (k6) and Result Processor. It reaches the host's Docker Engine through the mounted `/var/run/docker.sock` and keeps its run state in `runtime-artifacts/`. | Remi, Akul, Lareina, Yuanke |
 | `migrate` | same image as the coordinator | | One-shot job: applies the PostgreSQL schema (Alembic) and the seed data, then exits. The coordinator starts only after it succeeds. | Saumya |
-| `postgres` | `postgres:16.4-alpine` | 5432 | **Campaign state.** Users, sessions, platform settings (the kill switch), targets, campaigns and the event log. Transactional: the coordinator claims campaigns with row locks and leases. Volume `pgdata`. | Saumya |
+| `postgres` | `postgres:16.4-alpine` | 15432 host / 5432 internal | **Campaign state.** Users, sessions, platform settings (the kill switch), targets, campaigns and the event log. Transactional: the coordinator claims campaigns with row locks and leases. Volume `pgdata`. | Saumya |
 | `mongo` | `mongo:7.0.14` | 27017 | **Evidence store.** One document per experiment (proposal, policy decisions, runs, evidence, analysis feedback), planning results, deployments and final reports. The planner's history is read from here. Volume `mongodata`. | Saumya |
 
 Containers the harness starts and removes on its own, every round, on the `atlas-local` network:
@@ -128,16 +128,16 @@ sequenceDiagram
 
 | For | You need |
 |---|---|
-| Running everything (section 4) | Docker Desktop 4.x (or Docker Engine with the Compose plugin) with about 4 GB of memory and 6 GB of free disk for images. On first start Docker Desktop may ask for your Mac password to set up port mapping. Free ports 3000, 9000, 9100, 9200, 5432 and 27017. Internet access on first start, to pull the base images, QuickPizza and k6. |
+| Running everything (section 4) | Docker Desktop 4.x (or Docker Engine with the Compose plugin) with about 4 GB of memory and 6 GB of free disk for images. On first start Docker Desktop may ask for your Mac password to set up port mapping. Free ports 3000, 9000, 9100, 9200, 15432 and 27017. Internet access on first start, to pull the base images, QuickPizza and k6. |
 | Development (section 8) | Also: [uv](https://docs.astral.sh/uv/) (installs Python 3.12 for you), Node.js 22 or newer with npm. |
-| Gemini-backed agents (optional) | A Gemini API key in `../secrets/atlas.env` (a `secrets` folder next to the repository folder, never inside it), as `GEMINI_API_KEY=...`. ATLAS uses only free-tier models (default `gemini-3.1-flash-lite`); free-tier prompts may be used by Google to improve its products, so describe services accordingly. Without a working key the agents use their rule-based stand-ins. |
+| Default Gemini provisioning | A Gemini API key in `../secrets/atlas.env` (a `secrets` folder next to the repository folder, never inside it), as `GEMINI_API_KEY=...`. ATLAS uses only free-tier models (default `gemini-3.1-flash-lite`); free-tier prompts may be used by Google to improve its products, so describe services accordingly. Provisioning requires this key; `ATLAS_PROVISIONING=template` is an explicit offline alternative. |
 
 ## 4. Quick start: everything in Docker
 
 From the **repository root**:
 
 ```bash
-docker compose -f infra/compose/docker-compose.yml up --build -d
+./scripts/start_local.sh
 ```
 
 The first build takes a few minutes. Compose starts `postgres` and `mongo`, waits until they are healthy, runs `migrate`, starts `agents-service` and `harness-service`, then `coordinator` and, when it reports ready, `frontend`. The harness pulls the QuickPizza and k6 images in the background as soon as it starts. Check the state:
@@ -153,7 +153,7 @@ curl -s localhost:3000/readyz      # {"status":"ready","stubbed_services":[],"wo
 curl -s localhost:9100/readyz      # which implementation each agent uses (gemini or rules)
 ```
 
-With a key in `../secrets/atlas.env`, the second command shows `"request_understanding":"gemini"` and the model in use; without one (or if the start-up check fails) it shows `rules`, and everything still works.
+With a key in `../secrets/atlas.env`, the second command shows `"request_understanding":"gemini"` and the model in use; Request Understanding may fall back to `rules` if its check fails. Provisioning stays on Gemini and reports generation failures; a missing key prevents agents-service startup unless template mode is explicitly selected.
 
 Open **http://localhost:3000**, keep the email `dev@atlas.local` (any password; it is not checked in MS2) and press **Continue**. Then run a first test:
 
@@ -278,6 +278,7 @@ docker compose -f infra/compose/docker-compose.yml up -d postgres mongo
 
 cd src/coordinator-service
 uv sync
+export ATLAS_POSTGRES_URL=postgresql+asyncpg://atlas:atlas@localhost:15432/atlas
 uv run python -m atlas_persistence.migrate                 # schema + seed data
 ATLAS_STORE=database uv run python -m atlas_coordinator    # http://localhost:9000, agents and harness stubbed
 
@@ -315,10 +316,10 @@ agents-service (details in [its README](../src/agents-service/README.md)):
 |---|---|---|
 | `ATLAS_REQUEST_UNDERSTANDING` | `auto` | Gemini when `GEMINI_API_KEY` is set and a test call at start-up succeeds, rules otherwise (`gemini` / `rules` to force) |
 | `ATLAS_PLANNING` | `rules` | `gemini` uses Lareina's model planner (characterization objectives only, for now) |
-| `ATLAS_PROVISIONING` | `template` | `gemini` uses Akul's model-generated Compose file |
+| `ATLAS_PROVISIONING` | `gemini` | Gemini-generated Compose; `template` explicitly selects offline test generation |
 | `ATLAS_PLANNER_DURATION_SECONDS`, `ATLAS_PLANNER_WARMUP_SECONDS` | `20`, `5` | length of each experiment; shorter makes demos faster, longer makes measurements steadier |
 | `GEMINI_API_KEY` | unset | read from `../secrets/atlas.env` if that file exists |
-| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | free-tier models only (`ATLAS_GEMINI_ALLOWED_MODELS`); a model without a free tier is refused and the agents stay on rules |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | free-tier models only (`ATLAS_GEMINI_ALLOWED_MODELS`); a model outside the configured allowlist is refused |
 | `ATLAS_GEMINI_TIMEOUT_SECONDS` | `90` | per model call; rate limits (429) and server errors are retried with backoff. The coordinator waits up to 300 s for an agent that may call Gemini |
 
 harness-service (details in [its README](../src/harness-service/README.md)): `ATLAS_RUNTIME_DIR` (Compose: `${PWD}/runtime-artifacts`, mounted at the same path), `ATLAS_K6_IMAGE` (`grafana/k6:1.0.0`), `ATLAS_K6_CPU` / `ATLAS_K6_MEMORY_MB` (`1.0` / `512`), `ATLAS_PROBE_MODE` (Compose: `network`), `ATLAS_READINESS_TIMEOUT_SECONDS` (`90`), `ATLAS_MAX_CONCURRENT_RUNS` (`1`), `ATLAS_PREPULL_IMAGES`.
@@ -332,7 +333,7 @@ Compose: `infra/compose/.env` (copy `.env.example`) overrides the local database
 | Check | Command | Expect |
 |---|---|---|
 | Coordinator unit + integration tests, in-memory | `cd src/coordinator-service && uv run pytest` | all pass; database variants skipped |
-| The same tests on PostgreSQL + MongoDB | start the databases (`... up -d postgres mongo`), then `ATLAS_TEST_POSTGRES_URL=postgresql+asyncpg://atlas:atlas@localhost:5432/atlas_test ATLAS_TEST_MONGO_URL='mongodb://root:atlas-root@localhost:27017/?authSource=admin' uv run pytest` | every integration test runs twice (memory and database), plus restart, concurrency and storage tests |
+| The same tests on PostgreSQL + MongoDB | start the databases (`... up -d postgres mongo`), then `ATLAS_TEST_POSTGRES_URL=postgresql+asyncpg://atlas:atlas@localhost:15432/atlas_test ATLAS_TEST_MONGO_URL='mongodb://root:atlas-root@localhost:27017/?authSource=admin' uv run pytest` | every integration test runs twice (memory and database), plus restart, concurrency and storage tests |
 | Coordinator lint | `uv run black --check --line-length 120 atlas_coordinator tests && uv run flake8 --max-line-length 120 atlas_coordinator tests` | clean |
 | agents-service tests | `cd src/agents-service && uv run pytest` | all pass |
 | harness-service API, policy and result-processor tests | `cd src/harness-service && uv run pytest tests/unit/test_basic_policy.py tests/unit/test_k6_result_processor.py tests/unit/test_harness_api.py` | all pass |
@@ -377,7 +378,7 @@ Compose: `infra/compose/.env` (copy `.env.example`) overrides the local database
 | Request Validator | Remi | `src/harness-service/atlas_harness/request_validator` | real |
 | Experiment Planning Agent (uses `PlanningContext.history`) | Lareina | `src/agents-service/atlas_agents/planning` | real agent with its critic loop and checks; rule-based bisection backend by default, Gemini backend with `ATLAS_PLANNING=gemini` |
 | Experiment Executor (k6) | Lareina | `src/harness-service/atlas_harness/executor` | real, k6 in containers |
-| Provisioning Agent | Akul | `src/agents-service/atlas_agents/provisioning` | real agent; template Compose file by default, Gemini with `ATLAS_PROVISIONING=gemini` |
+| Provisioning Agent | Akul | `src/agents-service/atlas_agents/provisioning` | real agent; Gemini-generated Compose by default, explicit offline mode with `ATLAS_PROVISIONING=template` |
 | Provisioning Worker (Docker Compose) | Akul | `src/harness-service/atlas_harness/provisioning_worker` | real |
 | Policy Validator | Yuanke | `src/harness-service/atlas_harness/policy_validator/basic.py` | placeholder: limits, budget and one run slot |
 | Result Processor | Yuanke | `src/harness-service/atlas_harness/result_processor/k6.py` | placeholder: measurement-phase latency percentiles, error rate, achieved rate and evidence quality |
@@ -386,3 +387,42 @@ Compose: `infra/compose/.env` (copy `.env.example`) overrides the local database
 The placeholders speak the shared contracts (`shared/contracts`), so the owners' implementations replace them file for file without changes to the coordinator. Not in MS2: endpoint targets (ATLAS always deploys the service under test itself), Kubernetes sandboxes, real sign-in, and the secrets and members screens.
 
 Further reading: [docs/design/README.md](design/README.md) (design index), [database.md](design/database.md), [decisions.md](design/decisions.md), [src/coordinator-service/README.md](../src/coordinator-service/README.md), [src/agents-service/README.md](../src/agents-service/README.md), [src/harness-service/README.md](../src/harness-service/README.md), [src/frontend/README.md](../src/frontend/README.md).
+
+
+### Multiple campaigns and incomplete load delivery
+
+A request containing multiple tests opens **Request overview** after approval. It shows every campaign in the
+request, its current phase, requested and achieved requests per second, p95 latency, HTTP errors and measurement
+quality. Click a test name to open its live view or results. **All campaigns & progress** returns to the group.
+Existing linked campaigns are grouped too, including when opened from History.
+
+Only VALID evidence contributes to capacity bounds or completes a characterization objective. The existing
+processor marks achieved throughput below 90% of the requested rate as PARTIAL; the coordinator also checks this
+floor when achieved throughput is supplied. Incomplete measurements remain visible but cannot establish capacity
+at the requested rate. Successful HTTP responses alone do not prove that the target load was delivered.
+Historical summaries and downloaded reports are recalculated using these rules; original stored events remain
+an audit trail of what happened at the time. Parallel campaigns share the laptop's resources.
+
+
+### Shared form settings and conflicts
+
+In **I'll set the targets**, objective, endpoint, headers, SLOs and execution limits apply to every campaign
+extracted from the description. Distinct rates in the description stay per campaign (leave the form's single
+Target req/s blank for a multi-rate request). **Total request budget (USD)** is divided evenly among campaigns,
+with leftover cents allocated in campaign order; $20 over three campaigns becomes $6.67, $6.67 and $6.66.
+Max experiments is a per-campaign cap. Platform limits still apply.
+
+If an extracted description value conflicts with the form, ATLAS pauses before validation/approval and lists
+conflicting fields. Reply **Use form values** or **Use description values**. Only conflicting fields are resolved;
+other shared settings remain in force. These choices persist through clarification rounds. Review edits submit
+the reviewed campaign specs rather than reinterpreting the original conflicting description.
+
+### Parallel campaign setup
+
+The coordinator advances up to four campaigns concurrently by default, including planning and provisioning. A slow model call occupies one slot; other campaigns continue and queued campaigns take the next available slot. Each campaign still follows its own ordered workflow, with planning and provisioning running together within a round. Set `ATLAS_WORKFLOW_CONCURRENCY` (1–32) in the Compose environment to change the number of slots per coordinator. This controls orchestration concurrency, not the number of running load-test containers. Parallel load tests still share the laptop’s resources.
+
+### Fill targets from a description
+
+On New Test → Describe, enter the endpoint, SLO, and load levels, then choose **Fill from description**. This previews the Request Understanding Agent’s interpretation without creating campaigns or starting containers. Shared fields fill with common values; multiple fixed-rate campaigns have separate editable requests-per-second inputs. Values not specified in the description can use platform defaults.
+
+Manual form edits are preserved. If explicit description values conflict with them, choose **Keep my edits** or **Use description for these fields**. After changing the description, fill the form again to refresh the preview. Use explicit rate units, such as “1k, 3k, and 7k requests per second.” Then choose **Validate reviewed targets**, review the validated plan, and approve it to launch. The total request budget is divided across campaigns.

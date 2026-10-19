@@ -34,6 +34,12 @@ Start from the current draft and output the complete updated request: keep every
 
 ## Rules
 
+The structured form is merged separately by code. Extract description values faithfully, even if they might
+conflict with a form. Do not invent matching form values or change concurrency into requests per second.
+When multiple rates are stated, produce one campaign per rate; do not add a separate capacity campaign unless
+explicitly requested. A clarification answer must retain existing campaigns and their order.
+
+
 1. Only include values the user stated. Leave out every field they did not mention. Never guess, never fill a default, never output `null`. For example, if the user names a path but no method, leave `method` out.
 2. One campaign per distinct goal or load level:
    - "test at 10 RPS and 100 RPS" is two performance_characterization campaigns.

@@ -88,3 +88,27 @@ state directory. Host access to a published random port is separate from executo
 The component libraries and demo are implemented here. Shared HTTP server bootstraps, the full
 four-service Compose stack, coordinator scheduling, and the experiment execution loop remain
 separate integration work; no pretend endpoints or dummy success results are supplied.
+
+
+## Coordinator integration and recovery
+
+The full application now defaults to `ATLAS_PROVISIONING=gemini`, matching the standalone demo. A missing key is a startup error; the explicit `template` mode is for offline tests. Gemini generates Compose for the supplied image. It does not build a Dockerfile. Planning and provisioning generation still start concurrently, using the campaign's current service configuration.
+
+Before calling the worker's deploy endpoint, the coordinator commits the round's deployment ID, exact authorized Compose bundle, and a flag indicating that the deployment may exist. On retry, it looks up the same ID and reconciles that saved bundle if the worker has no record or is still `DEPLOYING`. A lost response never requires a fresh deployment ID. A stop can therefore find and clean up the deployment even if the latest step's save was rejected. The worker records deletion tombstones to reject delayed deploy requests after cleanup.
+
+Cleanup completes only when the worker returns `DELETED`. A `FAILED` result leaves cleanup pending. After three transient retries the campaign takes the failure path, but deletion is still retried every 60 seconds until confirmed; no success event or finished report is produced while resources may remain.
+
+Default deadlines are 90 seconds per Gemini call, 240 seconds for provisioning generation including adapter retries, and 300 seconds for the coordinator's agent request. Provisioning disables nested SDK retries. Worker deployment has a 240-second overall operation deadline; cleanup has 45 seconds. Both allow up to 10 seconds to acquire the deployment lock and up to 10 seconds for failure inspection. Coordinator HTTP deadlines are 300 seconds for deployment and 90 seconds for cleanup. The coordinator renews its campaign lease every third of the lease period while a step is running.
+
+Every 60 seconds, between workflow steps, the existing coordinator runner supplies a complete list of unfinished campaign IDs to the existing harness `/internal/v1/cleanup/orphans` endpoint. A failed inventory read prevents the sweep. The worker removes at most one inactive deployment per call, only if its durable record is at least an hour old (the endpoint accepts a minimum age of five minutes). It rechecks record age under the deployment lock and uses normal manifest, hash and Docker ownership checks. Fresh deployments and every active campaign are protected. It does not prune Docker, remove unrelated containers, or recover containers whose durable records have been lost. Retain the harness runtime directory and use the coordinator's database storage for restart recovery.
+
+
+To run the combined regression suite from a root virtual environment, install all three service packages and the persistence package:
+
+```bash
+python -m pip install -e shared/contracts -e shared/persistence -e src/agents-service -e src/harness-service -e src/coordinator-service pytest-asyncio
+python -m pytest -o asyncio_mode=auto tests src/agents-service/tests src/harness-service/tests src/coordinator-service/tests
+ATLAS_DOCKER_TESTS=1 python -m pytest -o asyncio_mode=auto src/harness-service/tests/integration/test_provisioning_docker.py src/coordinator-service/tests/integration/test_provisioning_services.py
+```
+
+The Docker service-integration test uses the real HTTP contracts and real containers with explicit template generation. It simulates a lost deployment response, checks that the coordinator recovers the same deployment, then stops and removes it. It does not call Gemini or run a k6 experiment. PostgreSQL/MongoDB tests require the test database URLs described in `src/coordinator-service/tests/conftest.py`.

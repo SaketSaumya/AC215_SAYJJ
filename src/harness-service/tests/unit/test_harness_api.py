@@ -52,3 +52,13 @@ def test_executor_refuses_runs_the_policy_did_not_authorize(client):
     }
     response = client.post("/internal/v1/runs", json=run)
     assert response.status_code == 403 and "not authorized" in response.json()["detail"]
+
+
+
+def test_orphan_endpoint_requires_inventory_and_safe_age(client):
+    assert client.post("/internal/v1/cleanup/orphans", json={}).status_code == 422
+    assert client.post("/internal/v1/cleanup/orphans", json={
+        "active_campaign_ids": [], "older_than_seconds": 0,
+    }).status_code == 422
+    response = client.post("/internal/v1/cleanup/orphans", json={"active_campaign_ids": []})
+    assert response.status_code == 200 and response.json() == {"deleted": 0, "failed": 0, "skipped": 0}

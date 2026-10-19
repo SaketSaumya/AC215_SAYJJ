@@ -9,7 +9,7 @@
 | GET/DELETE /internal/v1/deployments/{campaign}/{dep}    | Provisioning Worker status/cleanup      |
 | POST /internal/v1/runs, GET /runs/{id}, POST .../cancel | Experiment Executor, k6 (Lareina)       |
 | POST /internal/v1/evidence                              | Result Processor (Yuanke; basic)        |
-| POST /internal/v1/cleanup/orphans                       | Supervisor hook (not implemented: 0)    |
+| POST /internal/v1/cleanup/orphans                       | Provisioning Worker orphan recovery    |
 
 This container holds the Docker credentials (the socket): it deploys the service under test with Docker Compose and
 runs k6 in throw-away containers on the `atlas-local` network.
@@ -25,6 +25,7 @@ from pydantic import BaseModel
 from atlas_contracts.compose import names_for_ids
 from atlas_contracts.execution import TERMINAL_STATUSES, ExecutionInput
 from atlas_contracts.provisioning import (
+    OrphanCleanupRequest,
     AuthorizedProvisioning,
     DeploymentStatus,
     ProvisioningContext,
@@ -203,7 +204,7 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
         return process(body, root)
 
     @app.post("/internal/v1/cleanup/orphans")
-    async def cleanup_orphans(body: dict[str, Any]) -> dict:
-        return {"deleted": 0}  # Supervisor placement is open (open issue 29)
+    async def cleanup_orphans(body: OrphanCleanupRequest) -> dict:
+        return (await worker.cleanup_orphans(body)).model_dump(mode="json")
 
     return app

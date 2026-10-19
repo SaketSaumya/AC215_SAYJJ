@@ -129,12 +129,25 @@ class PostgresStore:
         statement = (
             update(campaigns)
             .where(campaigns.c.id == candidate)
-            .values(lease_owner=worker_id, lease_expires_at=now + timedelta(seconds=lease_seconds))
+            .values(lease_owner=worker_id, lease_expires_at=now + timedelta(seconds=lease_seconds),
+                    row_version=campaigns.c.row_version + 1)
             .returning(*campaigns.c)
         )
         async with self.engine.begin() as conn:
             row = (await conn.execute(statement)).first()
         return _record(row) if row else None
+
+    async def renew(self, campaign_id: str, worker_id: str, expected_version: int,
+                    now: datetime, lease_seconds: float) -> bool:
+        statement = (
+            update(campaigns)
+            .where(campaigns.c.id == campaign_id, campaigns.c.lease_owner == worker_id,
+                   campaigns.c.row_version == expected_version, campaigns.c.lease_expires_at > now)
+            .values(lease_expires_at=now + timedelta(seconds=lease_seconds))
+            .returning(campaigns.c.id)
+        )
+        async with self.engine.begin() as conn:
+            return (await conn.execute(statement)).scalar_one_or_none() is not None
 
     async def release(self, campaign_id: str, worker_id: str) -> None:
         async with self.engine.begin() as conn:

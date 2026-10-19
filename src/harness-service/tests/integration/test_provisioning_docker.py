@@ -133,3 +133,27 @@ def test_two_real_campaigns_have_isolated_ports_and_cleanup(tmp_path, demo_modul
                 removed = await worker.cleanup(ctx.campaign_id, ctx.deployment_id)
                 assert removed is not None and removed.status.value == "DELETED", removed
     asyncio.run(scenario())
+
+
+def test_real_orphan_cleanup_protects_active_campaign_then_removes_stale_target(tmp_path, demo_module):
+    import time
+    from atlas_contracts.provisioning import OrphanCleanupRequest
+    async def scenario():
+        context = await demo_module.build_context("nginx:alpine", 80, "/", "orphan-test", uuid.uuid4().hex)
+        worker = ProvisioningWorker(WorkerSettings(state_dir=tmp_path))
+        authorized = worker.authorize(context, await ProvisioningAgent(TemplateGenerator()).propose(context))
+        try:
+            deployed = await worker.deploy(authorized)
+            assert deployed.status.value == "READY", deployed.reason
+            path = worker.store.directory(deployed.project_name) / "record.json"
+            os.utime(path, (time.time() - 7200,) * 2)
+            protected = await worker.cleanup_orphans(OrphanCleanupRequest(active_campaign_ids=[context.campaign_id]))
+            assert protected.deleted == 0
+            assert await probe_endpoint(deployed.host_endpoint, "/", 2)
+            removed = await worker.cleanup_orphans(OrphanCleanupRequest(active_campaign_ids=[]))
+            assert removed.deleted == 1 and removed.failed == 0
+            assert worker.get_status(context.campaign_id, context.deployment_id).status.value == "DELETED"
+        finally:
+            result = await worker.cleanup(context.campaign_id, context.deployment_id)
+            assert result is not None and result.status.value == "DELETED"
+    asyncio.run(scenario())

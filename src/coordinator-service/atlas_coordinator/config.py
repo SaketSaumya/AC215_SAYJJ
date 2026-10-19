@@ -3,6 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,8 +27,9 @@ class Settings(BaseSettings):
     # Workflow runtime
     workflow_enabled: bool = True  # run the background workflow loop inside this container
     worker_id: str = "coordinator-1"
+    workflow_concurrency: int = Field(default=4, ge=1, le=32)  # campaign steps per coordinator
     poll_interval_seconds: float = 1.0
-    lease_seconds: float = 60.0
+    lease_seconds: float = Field(default=60.0, gt=0, allow_inf_nan=False)
     readiness_poll_seconds: float = 5.0
     run_poll_seconds: float = 5.0
     default_retry_after_seconds: float = 30.0

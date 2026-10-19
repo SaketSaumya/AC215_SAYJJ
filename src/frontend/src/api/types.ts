@@ -329,7 +329,7 @@ export interface Experiment {
 export interface SloResult {
   slo: string;
   limit: number;
-  observed: number;
+  observed: number | null; // Missing measurements yield NOT_EVALUATED, not zero.
   status: 'PASS' | 'FAIL' | string;
 }
 

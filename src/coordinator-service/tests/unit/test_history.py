@@ -1,5 +1,7 @@
 """Planning history built from evidence-store documents (atlas_persistence.history)."""
 
+import pytest
+
 from atlas_persistence.history import summarize_all, summarize_experiment
 
 PROPOSAL = {
@@ -53,3 +55,17 @@ def test_documents_that_break_the_contract_are_left_out_and_order_is_by_iteratio
 def test_status_codes_reach_the_planner():
     evidence = {"quality": {"status": "VALID"}, "offered_rps": 50.0, "status_codes": {"404": 1000}}
     assert summarize_experiment(_doc(evidence=evidence)).status_codes == {"404": 1000}
+
+
+@pytest.mark.parametrize("known_status, expected", [("PASS", None), ("FAIL", False)])
+def test_unevaluated_slo_cannot_become_an_overall_pass(known_status, expected):
+    evidence = {
+        "quality": {"status": "PARTIAL"},
+        "slo_results": [
+            {"slo": "p95_latency_ms", "limit": 300, "observed": None, "status": "NOT_EVALUATED"},
+            {"slo": "max_error_rate", "limit": 0.01, "observed": 0.02, "status": known_status},
+        ],
+    }
+    summary = summarize_experiment(_doc(evidence=evidence))
+    assert summary.slo_passed is expected
+    assert len(summary.slo_results) == 1  # Only numerical results fit the compact history schema.

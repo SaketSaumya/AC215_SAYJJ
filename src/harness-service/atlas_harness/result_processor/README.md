@@ -16,7 +16,7 @@
 
 The current Python entry point is `process(request, artifacts_root)`. The request includes campaign/experiment/run identifiers, an execution-result summary with artifact paths, and the experiment and campaign specifications. The returned evidence includes quality issues, SLO results, offered/achieved rates, and available metrics. Early failures return a smaller `INVALID` result without the optional measurement details.
 
-The current integration uses the Coordinator's draft evidence messages. The Processor writes its local evidence cache; the Coordinator currently persists campaign state to PostgreSQL and experiment/evidence documents to MongoDB. Final evidence-write ownership remains to be confirmed with Saumya against the team's agreed responsibilities.
+The current integration uses the Coordinator's draft evidence messages. The Processor writes its local evidence cache; the Coordinator currently persists campaign state to PostgreSQL and experiment/evidence documents to MongoDB.
 
 ## Verification
 
@@ -35,11 +35,3 @@ With the Compose stack running, repeat the end-to-end check from the repository 
 ```bash
 python3 scripts/smoke_e2e.py
 ```
-
-## Remaining integration work
-
-- Agree on shared Pydantic input/evidence models, required fields, and downstream support for `NOT_EVALUATED` and nullable observations with Saumya and Lareina.
-- Confirm evidence database-write ownership and the repository interface, including idempotent writes keyed by `run_id`.
-- Agree with Lareina on measurement-window boundaries and phase-specific dropped-iteration accounting. The current dropped count covers the whole artifact, including warm-up.
-- Define sample-size requirements and generator-limitation checks before introducing additional numerical quality thresholds. Resource metrics are not collected here yet.
-- Coordinate the Coordinator's failure path if evidence must be recorded for every failed or cancelled run; it currently sends successful runs to processing.

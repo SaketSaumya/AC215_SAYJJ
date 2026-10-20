@@ -1,6 +1,6 @@
 # SAYJJ: ATLAS, a Guarded Agentic AI Platform for Systems Experimentation
 
-AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate about an HTTP service and the constraints; ATLAS plans, runs and analyzes budget-constrained load-testing experiments to characterize performance, estimate SLO-limited capacity and diagnose bottlenecks. A deterministic Coordinator orchestrates four reasoning agents (request understanding, experiment planning, provisioning, result analysis) and a rule-enforced Harness that validates, deploys and executes every experiment in isolated Kubernetes sandboxes.
+AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate about an HTTP service and the constraints; ATLAS plans, runs and analyzes budget-constrained load-testing experiments to characterize performance, estimate SLO-limited capacity and diagnose bottlenecks. A deterministic Coordinator orchestrates four reasoning agents (request understanding, experiment planning, provisioning, result analysis) and a rule-enforced Harness that validates, deploys and executes every experiment using local Docker Compose deployments and k6 containers. Kubernetes/cloud deployment remains a later target.
 
 - `docs/architecture.md`: agreed system architecture, request contract, components, rules and Milestone 2 job split.
 - `docs/reference/ATLAS_Complete_Workflow.pdf`: the team's decided end-to-end campaign workflow (rendered as Markdown in `docs/design/workflow.md`).
@@ -15,7 +15,7 @@ Build: `cd latex && latexmk -pdf proposal.tex sow.tex`
 ## Run it
 
 ```bash
-docker compose -f infra/compose/docker-compose.yml up --build -d     # from the repository root → http://localhost:3000
+./scripts/start_local.sh     # from the repository root → http://localhost:3000
 ```
 
 One command starts all seven containers: the frontend, the coordinator, agents-service, harness-service, PostgreSQL, MongoDB and a one-shot migration. Campaigns run real load tests: the harness deploys the service under test and runs k6 against it through the host's Docker Engine. [docs/user-manual.md](docs/user-manual.md) explains what each service and container does, how to use the app and the API, and how to run the checks.
@@ -23,3 +23,5 @@ One command starts all seven containers: the frontend, the coordinator, agents-s
 ## Code layout
 
 Four application containers, one folder each ([layout guide](docs/design/code-structure.md)): `src/frontend/`, `src/coordinator-service/`, `src/agents-service/` and `src/harness-service/`, each with its own README, Dockerfile and tests. Shared contracts, persistence and artifact helpers live under `shared/`; the Compose file is in `infra/compose/`. Component ownership is listed in the layout guide.
+
+Component guides: [Policy Validator](src/harness-service/atlas_harness/policy_validator/README.md), [Result Processor](src/harness-service/atlas_harness/result_processor/README.md), and [Result Analysis Agent](src/agents-service/atlas_agents/analysis/README.md). Analysis defaults to rules mode; its guide explains how to enable Gemini and check feedback.

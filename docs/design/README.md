@@ -1,11 +1,13 @@
 # ATLAS Design Documentation
 
-Status: **draft for team review** (updated 2026-10-13). These documents turn the team's design into the contracts, decisions and conventions every developer needs before building a component. They follow:
+These documents record the architecture and design decisions. Some detailed sections describe future cloud deployment; for the current local implementation, use the service and component README guides linked below. The design follows:
 
 - the team's design document (agents, harness and data schema, 2026-10-12);
 - the team's workflow diagram ([ATLAS_Workflow_Parallel.webp](../reference/ATLAS_Workflow_Parallel.webp)), which supersedes the earlier [workflow PDF](../reference/ATLAS_Complete_Workflow.pdf).
 
-**Implemented so far (2026-10-16):** Request Understanding Agent and Request Validator (Remi, [lld/request.md](lld/request.md)); Provisioning Agent and Worker with Docker Compose (Akul, [lld/provisioning.md](lld/provisioning.md)); coordinator-service integrating both, with stubs for the rest. Their contracts live in `shared/contracts/atlas_contracts` and take precedence over the drafts in [contracts.md](contracts.md).
+**Current local workflow:** the Coordinator integrates request understanding/validation, planning, policy decisions, Compose provisioning, real k6 execution, evidence processing, analysis, and reporting. Agent modes can be selected independently for offline or Gemini runs.
+
+Component guides: [Policy Validator](../../src/harness-service/atlas_harness/policy_validator/README.md), [Result Processor](../../src/harness-service/atlas_harness/result_processor/README.md), and [Result Analysis Agent](../../src/agents-service/atlas_agents/analysis/README.md). Active shared models live in `shared/contracts/atlas_contracts`; policy/evidence HTTP messages currently live in `atlas_coordinator.messages`. These implementations take precedence over draft schemas in [contracts.md](contracts.md).
 
 Conflicts and gaps are collected in [open-issues.md](open-issues.md). Each owner adds a low-level design ([lld/TEMPLATE.md](lld/TEMPLATE.md)).
 
@@ -18,14 +20,14 @@ The user specifies **what** to investigate about an HTTP service, and the constr
 3. The **Request Validator** returns `ACCEPTED`, `BLOCKED` (ask the user) or `REJECTED`. The user approves an accepted spec.
 4. Each round, the Coordinator starts **two branches in parallel** and waits for both:
    - **Branch A, experiment:** the **Experiment Planning Agent** (planner → critic → reviser) designs the workload and experiment, and the **Policy Validator** authorizes it.
-   - **Branch B, service under test:** the **Provisioning Agent** writes Kubernetes manifests for the campaign's current CPU and memory configuration, **manifest validation** (owner TBD) authorizes them, and the **Provisioning Worker** deploys them and waits for readiness.
+   - **Branch B, service under test:** the **Provisioning Agent** proposes a Compose configuration for the campaign's current service settings. The **Provisioning Worker** validates it through `authorize()`, deploys it, and waits for readiness.
 
    Then the **Experiment Executor** runs the k6 workload against the ready service, and the deployment is cleaned up. The **Result Processor** produces `ExperimentEvidence`, with execution status, quality and SLO results kept separate. The **Result Analysis Agent** returns findings, hypotheses and recommendations.
 5. The deterministic **Stop Evaluator** decides to continue or stop (budget, precision, cancellation, failure). A **final report** gives evidence, estimate, uncertainty and limits.
 
-A separate **Supervisor** process enforces the kill switch, deadlines and cleanup.
+The Coordinator workflow runner handles campaign work and maintenance; execution and deployment operations also enforce their own checks and timeouts.
 
-ATLAS runs as **four application containers** ([D1](decisions.md#d1-four-application-containers), [code-structure.md](code-structure.md)): `frontend` (Reflex), `coordinator-service` (public API and campaign workflow), `agents-service` (all four agents, Gemini) and `harness-service` (all harness components, Kubernetes). The coordinator calls agents and harness over internal HTTP, with the shared contracts as request bodies. Shared libraries (`shared/contracts`, `shared/persistence`, `shared/storage`) are not containers. The service under test and k6 run as short-lived Kubernetes objects: on `kind` locally and on GKE in the cloud. Where the independent Supervisor runs is still open ([open issue 29](open-issues.md#29-four-container-runtime-integration-2026-10-13)).
+ATLAS runs as **four application containers** ([D1](decisions.md#d1-four-application-containers), [code-structure.md](code-structure.md)): `frontend` (React/Vite), `coordinator-service` (public API and campaign workflow), `agents-service` (all four agents, Gemini) and `harness-service` (validators, Compose worker, k6 executor and evidence processing). The coordinator calls agents and harness over internal HTTP, with the shared contracts as request bodies. Shared libraries (`shared/contracts`, `shared/persistence`, `shared/storage`) are not containers. The current local workflow deploys the service under test using Docker Compose and runs k6 in temporary containers on `atlas-local`. Kubernetes/GKE describes a future deployment target.
 
 ## Documents
 

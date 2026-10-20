@@ -2,40 +2,51 @@
 
 **Owner:** Yuanke.
 
-## Integration status
+This component turns k6's raw measurements into a result the rest of ATLAS can use: how fast the service responded, how many requests failed, whether the requested load was delivered, and whether the measured SLOs passed.
 
-The current version is available on `main` for team end-to-end testing. Core processing and missing-data handling are implemented; this is an initial integration version. Follow-up updates will refine measurement-quality checks, including sample-size requirements and generator-limitation detection, while the team tests the existing workflow.
+The Coordinator calls `POST /internal/v1/evidence` after execution. Processing is deterministic Python code; Gemini interprets the result later in the [Analysis Agent](../../../agents-service/atlas_agents/analysis/README.md).
 
-## Current implementation
+## From raw data to evidence
 
-`k6.py` processes raw k6 artifacts deterministically, without an LLM. The harness exposes it through `POST /internal/v1/evidence`, called by the Coordinator.
+`k6.py` reads plain or gzip-compressed k6 NDJSON. HTTP measurements must have `phase=measurement`, so warm-up requests do not affect latency, error rate, achieved RPS, or HTTP status counts.
 
-- Read plain or gzip-compressed k6 NDJSON. Use `phase=measurement` HTTP samples, excluding warm-up, to compute p95/p99 latency, error rate, achieved RPS, and HTTP status counts. Achieved RPS uses the configured measurement duration.
-- Keep execution status, evidence quality (`VALID`, `PARTIAL`, `INVALID`), and SLO outcomes separate. Missing, unreadable, or malformed artifacts produce `INVALID` evidence. Missing or incomplete metric samples make the affected SLO `NOT_EVALUATED`, with `observed: null`, rather than assuming zero or declaring PASS/FAIL.
-- Preserve usable metrics when another metric is unavailable. Runs with incomplete metric streams or achieved RPS below 90% of offered RPS are marked `PARTIAL`; this is a basic quality check, not a complete statistical validity guarantee.
-- Restrict input paths to the configured artifact root. Cache processed evidence in `evidence.json`, compress successfully processed raw JSON, and leave damaged input untouched for investigation or retry.
-- Retain experiment/run identifiers, artifact-derived status counts, and measurement details. Downstream analysis handles unknown SLO values, and planning history does not turn a partial set of passing SLOs into an overall pass.
+It computes p95/p99 latency using nearest rank, the error rate, and achieved RPS over the configured measurement duration. Dropped iterations are reported across the whole artifact, including warm-up.
 
-## Input, output, and persistence
+Execution status, evidence quality, and SLO outcomes are separate:
 
-The current Python entry point is `process(request, artifacts_root)`. The request includes campaign/experiment/run identifiers, an execution-result summary with artifact paths, and the experiment and campaign specifications. The returned evidence includes quality issues, SLO results, offered/achieved rates, and available metrics. Early failures return a smaller `INVALID` result without the optional measurement details.
+- `VALID`: usable, complete metric streams with at least 90% of the offered RPS delivered.
+- `PARTIAL`: requests were measured, but metric streams are incomplete or achieved RPS is below 90% of offered RPS. Available observations are retained; this does not prove capacity at the offered rate.
+- `INVALID`: the execution was unsuccessful, artifacts could not be read, or no measurement requests were found.
 
-The current integration uses the Coordinator's draft evidence messages. The Processor writes its local evidence cache; the Coordinator currently persists campaign state to PostgreSQL and experiment/evidence documents to MongoDB.
+A configured SLO gets `PASS`, `FAIL`, or `NOT_EVALUATED`. Missing or incomplete samples leave the affected observation as `null`, rather than treating it as zero or success. INVALID evidence does not support a numerical pass/fail verdict. Other complete metrics remain usable when one metric is missing.
 
-## Verification
+These quality checks describe data completeness and load delivery; they are not a statistical confidence guarantee or a diagnosis of generator versus service limitations.
+
+## Input, output, and storage
+
+The Python entry point is `process(request, artifacts_root)`. The request supplies campaign/experiment/run IDs, the execution result and raw artifact path, and the experiment and campaign specifications. Current evidence request/reply models live in `atlas_coordinator.messages`.
+
+The response includes quality and issues, SLO results, offered/achieved RPS, and available measurements. Successful parsing also adds request counts, HTTP status counts, dropped iterations, and measurement duration. Early INVALID responses have fewer measurement fields.
+
+Only paths inside the artifact root are read. Results are cached in `evidence.json`; successfully processed raw JSON is compressed to gzip. Corrupt caches can be rebuilt from raw data, and damaged input is retained for investigation. A cache cannot override an unsuccessful execution status.
+
+The Processor returns evidence to the Coordinator, which writes campaign state to PostgreSQL and experiment/evidence documents to MongoDB. The local cache is not a separate database writer.
+
+## Checks you can run
 
 From `src/harness-service`:
 
 ```bash
+uv sync
 uv run pytest tests/unit/test_k6_result_processor.py -v
 ```
 
-Processor tests cover warm-up exclusion, SLO boundaries, zero versus missing error samples, incomplete sample populations, missing/malformed/unreadable artifacts, damaged gzip input, invalid values, cache recovery, and unsuccessful runs. Related compatibility tests are in `src/agents-service/tests/unit/test_agent_rules.py` and `src/coordinator-service/tests/unit/test_history.py`.
+Tests cover warm-up exclusion, SLO boundaries, missing versus zero error samples, incomplete streams, malformed artifacts, invalid sample values, path restrictions, gzip input, cache recovery, and unsuccessful runs. Compatibility checks also live in `tests/unit/test_agent_rules.py` under agents-service and `tests/unit/test_history.py` under coordinator-service.
 
-The latest local real-k6 Compose smoke test passed after integration with `main`, using rule-based agents and template provisioning: ten experiment rounds completed, with report, planner history, and event-log checks passing. The campaign exhausted its budget and reported a lower bound of 100 RPS, rather than a converged capacity interval. Gemini mode was not exercised. The smoke test covers the successful end-to-end path; malformed-data cases are covered by unit tests.
-
-With the Compose stack running, repeat the end-to-end check from the repository root:
+With the stack running, start a real-k6 campaign from the repository root:
 
 ```bash
 python3 scripts/smoke_e2e.py
 ```
+
+A local ten-round campaign with Gemini analysis completed with the report, history, and event-log checks passing. Nine analysis calls succeeded and one timed out; the campaign continued. The final report recorded a capacity lower bound of 100 RPS after the budget was exhausted, rather than a converged estimate. Policy rejection and missing-metric regression checks also passed.

@@ -62,3 +62,5 @@ PYTHONPATH=../agents-service uv run pytest tests/integration/test_analysis_servi
 ```
 
 Integration verification: a two-round Docker Compose campaign in rules mode with real k6 traffic. Both rounds returned analysis feedback; the second read the first round's evidence, and the Coordinator saved feedback in planning history.
+
+A ten-round local campaign was also run with real Gemini analysis and k6 traffic. Nine analysis calls succeeded; one returned `TIMEOUT`, and the campaign continued. The second round cited the first round's experiment, and successful feedback matched the stored planning history. The planner used rules mode in this check, so it received the feedback but did not use the text recommendations to select rates.

@@ -189,3 +189,19 @@ The coordinator now uses the shared contracts for request understanding, validat
 - **Total budget across linked campaigns.** Each linked campaign enforces its own `max_cost_usd`; the shared `total_budget_usd` is checked only at validation.
 - **BLOCKED requests.** The coordinator rebuilds a `RequestDraft` from the user's values (defaults are dropped) so the agent can apply the user's fix in the next round (Remi to confirm this is the intended use).
 
+## 31. Rules planner repeats the same load after PARTIAL results (2026-10-20)
+
+**Status:** Open. The response to repeated PARTIAL runs needs agreement.
+
+**Implementation area:** Experiment Planning, owned by Lareina. The affected backend is `RuleBasedPlanningBackend` in [runtime/rules.py](../../src/agents-service/atlas_agents/runtime/rules.py). This is a planning-strategy issue, not a missing Analysis-to-Planner interface.
+
+**Observed.** In campaign `398f22ec-7383-48a8-8eb7-55828d8e9580`, with rules planning and Gemini analysis enabled, 100 offered RPS produced VALID evidence and passed the SLOs. At 200 offered RPS, only about 112 RPS was achieved, so the Processor marked the evidence PARTIAL. Analysis compared the runs and recommended trying 125 RPS. Its findings and recommendations were saved in planning history, but the planner continued proposing 200 RPS until the campaign exhausted its budget.
+
+**Current behavior.** The rules planner derives capacity bounds only from VALID evidence with known SLO outcomes. It does not use the text recommendations. With a passing observation at 100 RPS and no qualifying upper bound, its doubling strategy keeps selecting 200 RPS. PARTIAL is already supported by the shared history schema; no new status or feedback transport is needed.
+
+**Proposed handling in Planner.** Track repeated PARTIAL outcomes at the same load and comparable configuration. After a bounded number of attempts, choose an alternative feasible load or return a supported STOP result with an explanation. The retry limit, alternative-load strategy, and stop reason remain to be agreed. The rules backend should implement an explicit policy rather than parse free-form model recommendations.
+
+**Evidence boundary.** Failure to deliver 200 RPS does not establish a service-capacity upper bound: the load generator may be the limitation. Keep the Processor's PARTIAL classification and do not silently convert it into a numerical failure bound. Analysis recommendations remain advisory; the Coordinator retains final stop/continue decisions.
+
+**Verification for the fix.** Add planner tests with a VALID passing 100-RPS run followed by repeated PARTIAL 200-RPS runs. Check that retries are bounded, subsequent proposals obey campaign limits, and no unsupported capacity upper bound or objective-reached claim is introduced. Repeat an E2E campaign to confirm it no longer spends all remaining experiments on the unchanged load.
+

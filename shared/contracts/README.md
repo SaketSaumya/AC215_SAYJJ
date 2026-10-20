@@ -7,7 +7,11 @@ Shared Pydantic request/response schemas and identifiers. Owner: Saumya with eac
 | `campaign.py` | `CampaignSpec` (target, objective, SLO, workload, constraints) | Jiaqing (Remi) |
 | `request.py` | `CampaignRequest`, `RequestDraft`, `RequestUnderstandingResult`, `CampaignValidationResult` | Jiaqing (Remi) |
 | `provisioning.py`, `compose.py` | `ProvisioningContext`, `ProvisioningResult`, `AuthorizedProvisioning`, `ProvisioningWorkerResult`; Compose rendering and checks | Akul |
-| others | placeholders until their owners publish them (the coordinator uses draft messages meanwhile) | |
+| `experiment.py`, `planning.py`, `execution.py` | Experiment specifications, planning context/history/results, execution requests and lifecycle records | Lareina / service integration |
+| `analysis.py` | `AnalysisContext`, `ExperimentFeedback`, structured model output, and `AnalysisResult` | Yuanke |
+| `image_archive.py` | Docker image archive validation | Akul |
+
+Policy and evidence HTTP models currently live in `src/coordinator-service/atlas_coordinator/messages.py` (`PolicyRequest`/`PolicyReply`, `EvidenceRequest`/`EvidenceReply`). `policy.py` is a placeholder, not the active policy interface. Analysis uses the shared models above; its evidence field accepts the existing evidence dictionary.
 
 **Installing.** The library is a small package (`pyproject.toml`), so a service can depend on it as a path dependency, as `coordinator-service` does:
 

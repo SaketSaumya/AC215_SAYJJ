@@ -2,6 +2,10 @@
 
 **Owner:** Yuanke.
 
+## Integration status
+
+The current version is available on `main` for team end-to-end testing. Core processing and missing-data handling are implemented; this is an initial integration version. Follow-up updates will refine measurement-quality checks, including sample-size requirements and generator-limitation detection, while the team tests the existing workflow.
+
 ## Current implementation
 
 `k6.py` processes raw k6 artifacts deterministically, without an LLM. The harness exposes it through `POST /internal/v1/evidence`, called by the Coordinator.
@@ -28,7 +32,7 @@ uv run pytest tests/unit/test_k6_result_processor.py -v
 
 Processor tests cover warm-up exclusion, SLO boundaries, zero versus missing error samples, incomplete sample populations, missing/malformed/unreadable artifacts, damaged gzip input, invalid values, cache recovery, and unsuccessful runs. Related compatibility tests are in `src/agents-service/tests/unit/test_agent_rules.py` and `src/coordinator-service/tests/unit/test_history.py`.
 
-A local real-k6 Compose smoke test passed on this implementation using rule-based agents and template provisioning: seven experiment rounds completed, with report, planner history, and event-log checks passing. Gemini mode was not exercised. The smoke test covers the successful end-to-end path; malformed-data cases are covered by unit tests.
+The latest local real-k6 Compose smoke test passed after integration with `main`, using rule-based agents and template provisioning: ten experiment rounds completed, with report, planner history, and event-log checks passing. The campaign exhausted its budget and reported a lower bound of 100 RPS, rather than a converged capacity interval. Gemini mode was not exercised. The smoke test covers the successful end-to-end path; malformed-data cases are covered by unit tests.
 
 With the Compose stack running, repeat the end-to-end check from the repository root:
 

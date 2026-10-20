@@ -86,7 +86,14 @@ OPERATIONS: dict[str, Operation] = {
             idempotency_key=_paths("campaign_id", "deployment_id"),
         ),
         Operation(
-            "analysis", "agents", "POST", "/internal/v1/analysis", m.AnalysisRequest, m.AnalysisReply, _AGENT_TIMEOUT
+            "analysis",
+            "agents",
+            "POST",
+            "/internal/v1/analysis",
+            m.AnalysisRequest,
+            m.AnalysisReply,
+            _MODEL_TIMEOUT,
+            retries=0,
         ),
         # --- harness-service ---
         # RequestValidator.validate(request_id, user_id, specs, total_budget_usd) -> CampaignValidationResult (Remi)

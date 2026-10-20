@@ -53,11 +53,14 @@ def test_routes_answer_with_the_shared_contracts(client):
     assert proposed["status"] == "PROPOSE" and proposed["compose_yaml"].startswith("name: atlas-")
     evidence = {
         "experiment_id": "e1",
+        "quality": {"status": "VALID"},
         "offered_rps": 50,
         "achieved_rps": 50,
         "slo_results": [{"slo": "p95_latency_ms", "limit": 300, "observed": 12, "status": "PASS"}],
     }
-    analysis = client.post("/internal/v1/analysis", json={"latest_evidence": evidence}).json()
+    analysis = client.post(
+        "/internal/v1/analysis", json={"campaign_id": "c", "campaign_spec": SPEC, "latest_evidence": evidence}
+    ).json()
     assert analysis["referenced_experiment_ids"] == ["e1"] and analysis["feedback"]["findings"]
 
 
@@ -89,20 +92,25 @@ def test_only_free_tier_models_are_used(monkeypatch):
     ready = TestClient(create_app(settings)).get("/readyz").json()
     assert ready["agents"]["request_understanding"] == "rules" and "not allowed" in ready["gemini_unavailable"]
     monkeypatch.setenv("ATLAS_GEMINI_ALLOWED_MODELS", "gemini-3.1-pro-preview, gemini-3.1-flash-lite")
-    assert AgentSettings(_env_file=None, provisioning="template").gemini_allowed_models == ("gemini-3.1-pro-preview", "gemini-3.1-flash-lite")
+    assert AgentSettings(_env_file=None, provisioning="template").gemini_allowed_models == (
+        "gemini-3.1-pro-preview",
+        "gemini-3.1-flash-lite",
+    )
 
 
 def test_the_planning_backend_owns_its_retries(monkeypatch):
     calls = []
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr("atlas_agents.api.app.gemini_client", lambda settings, **kw: calls.append(kw) or object())
-    build_agents(AgentSettings(_env_file=None, request_understanding="rules", planning="gemini", provisioning="template"))
+    build_agents(
+        AgentSettings(_env_file=None, request_understanding="rules", planning="gemini", provisioning="template")
+    )
     assert calls == [{"sdk_retries": False}]  # no SDK retries under the backend's own 429/503 loop
-
 
 
 def test_provisioning_defaults_to_gemini_without_nested_sdk_retries(monkeypatch):
     from atlas_agents.provisioning.agent import GeminiGenerator
+
     calls = []
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr("atlas_agents.api.app.gemini_client", lambda settings, **kw: calls.append(kw) or object())

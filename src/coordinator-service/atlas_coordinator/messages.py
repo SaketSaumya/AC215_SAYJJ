@@ -2,10 +2,10 @@
 
 Two kinds:
 
-- **Agreed contracts** (Request Understanding, Request Validator, Provisioning, Planning, Executor) are imported from
+- **Shared contracts** (Request Understanding, Request Validator, Provisioning, Planning, Executor, Analysis) come from
   the shared library `shared/contracts/atlas_contracts` and used exactly as their owners defined them. Change those in
   the shared library together with the owner, never here.
-- **Drafts** (policy, evidence, analysis) are still defined here and deliberately lenient:
+- **Drafts** (policy, evidence) are still defined here and deliberately lenient:
   extra fields are accepted and kept, and most fields are optional, so the owners can change shapes freely. When an
   owner publishes the contract in shared/contracts, import it here and delete the draft.
 
@@ -15,6 +15,7 @@ stub reply, edit clients/stubs.py.
 
 from typing import Any
 
+from atlas_contracts.analysis import AnalysisContext as AnalysisRequest, AnalysisResult as AnalysisReply
 from atlas_contracts.campaign import CampaignSpec
 from atlas_contracts.execution import (
     TERMINAL_STATUSES,
@@ -36,7 +37,8 @@ from atlas_contracts.planning import (
     StopResult,
 )
 from atlas_contracts.provisioning import (
-    OrphanCleanupRequest, OrphanCleanupReply,
+    OrphanCleanupRequest,
+    OrphanCleanupReply,
     AuthorizedProvisioning,
     DeploymentStatus,
     ProvisioningContext,
@@ -58,6 +60,8 @@ from pydantic import BaseModel, ConfigDict, Field
 __all__ = [
     # agreed (shared/contracts)
     "AuthorizedProvisioning",
+    "AnalysisRequest",
+    "AnalysisReply",
     "CampaignRequest",
     "CampaignSpec",
     "CampaignValidationResult",
@@ -128,18 +132,6 @@ class CancelRequest(Message):
 
 
 # --- DRAFT: agents-service ---------------------------------------------------------------------------------------
-
-
-class AnalysisRequest(Message):
-    campaign_id: str
-    campaign_spec: dict[str, Any]
-    latest_evidence: dict[str, Any] | None = None
-
-
-class AnalysisReply(AgentReply):
-    feedback: dict[str, Any] = Field(default_factory=dict)  # findings, hypotheses, recommendations
-    referenced_experiment_ids: list[str] = Field(default_factory=list)
-    uncertainties: list[str] = Field(default_factory=list)
 
 
 # --- DRAFT: harness-service --------------------------------------------------------------------------------------

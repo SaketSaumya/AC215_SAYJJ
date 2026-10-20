@@ -98,7 +98,7 @@ class ServiceGateway:
         try:
             return op.reply.model_validate(data)
         except ValidationError as exc:
-            if self.settings.strict_contracts:
+            if self.settings.strict_contracts or op.name == "analysis":
                 raise ContractError(op.name, "reply does not match draft message", detail=exc.errors()) from exc
             log.warning("operation %s: reply does not match draft message; passing it through: %s", op.name, exc)
             return op.reply.model_construct(**data)

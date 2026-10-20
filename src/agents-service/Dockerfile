@@ -1,4 +1,4 @@
-# agents-service: the four reasoning agents behind an internal API (port 9100). No Docker or database access.
+# agents-service: reasoning agents (port 9100), read-only evidence access, no Docker/database writes.
 # Build from the repository root so the shared contracts library is included:
 #   docker build -f src/agents-service/Dockerfile -t atlas-agents .
 FROM python:3.12-slim-bookworm
@@ -19,6 +19,7 @@ USER app
 WORKDIR /app/src/agents-service
 
 COPY --chown=app:app shared/contracts /app/shared/contracts
+COPY --chown=app:app shared/persistence /app/shared/persistence
 COPY --chown=app:app src/agents-service/pyproject.toml src/agents-service/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 

@@ -562,8 +562,17 @@ class Engine:
             ctx.emit("analysis.unknown_references", "analysis cited unknown experiments", level="warning", ids=unknown)
         analysis = reply.model_dump(exclude={"usage"})
         analysis["referenced_experiment_ids"] = [i for i in reply.referenced_experiment_ids if i in record.experiments]
-        experiment.feedback, experiment.analysis = reply.feedback, analysis
-        ctx.emit("analysis.completed", "feedback recorded", experiment_id=experiment.id)
+        experiment.feedback, experiment.analysis = reply.feedback.model_dump(), analysis
+        if reply.status == "FAILED":
+            # Interpretation failure must not erase evidence or masquerade as
+            # successful model feedback. Deterministic stop evaluation can proceed.
+            ctx.emit(
+                "analysis.failed", f"analysis unavailable: {reply.reason}", level="warning", experiment_id=experiment.id
+            )
+        elif reply.status == "SKIPPED":
+            ctx.emit("analysis.skipped", f"analysis skipped: {reply.reason}", experiment_id=experiment.id)
+        else:
+            ctx.emit("analysis.completed", "feedback recorded", experiment_id=experiment.id)
         return StepResult(Phase.EVALUATING)
 
     async def _evaluating(self, ctx: StepContext) -> StepResult:

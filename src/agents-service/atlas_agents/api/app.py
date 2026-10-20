@@ -5,22 +5,24 @@
 | /internal/v1/request-understanding | Request Understanding (Remi)    | CampaignRequest → RequestUnderstandingResult |
 | /internal/v1/planning              | Experiment Planning (Lareina)   | PlanningContext → PlanningResult             |
 | /internal/v1/provisioning          | Provisioning (Akul)             | ProvisioningContext → ProvisioningResult     |
-| /internal/v1/analysis              | Result Analysis (Yuanke; basic) | AnalysisRequest → AnalysisReply (draft)      |
+| /internal/v1/analysis              | Result Analysis (Yuanke)        | AnalysisContext → AnalysisResult            |
 
 Transport only: each route validates the shared contract and calls the component. Agents never write state.
 """
 
 import logging
+from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 
+from atlas_contracts.analysis import AnalysisContext, AnalysisResult
 from atlas_contracts.planning import PlanningContext
 from atlas_contracts.provisioning import ProvisioningContext
 from atlas_contracts.request import CampaignRequest
 
 from atlas_agents import __version__
-from atlas_agents.analysis.basic import analyze
+from atlas_agents.analysis.service import ResultAnalysisAgent
 from atlas_agents.planning.service import ExperimentPlanningAgent
 from atlas_agents.provisioning.agent import GeminiGenerator, TemplateGenerator
 from atlas_agents.provisioning.service import ProvisioningAgent
@@ -31,7 +33,7 @@ from atlas_agents.runtime.rules import RuleBasedExtractor, RuleBasedPlanningBack
 log = logging.getLogger("atlas_agents")
 
 
-def build_agents(settings: AgentSettings, gemini_problem: str | None = None) -> dict[str, Any]:
+def build_agents(settings: AgentSettings, gemini_problem: str | None = None, *, history=None) -> dict[str, Any]:
     shares_client = settings.understanding_mode(gemini_problem) == "gemini"
     # Shared client with generous timeouts and 429/5xx retries; refuses models without a free tier
     client = gemini_client(settings) if shares_client else None
@@ -61,10 +63,23 @@ def build_agents(settings: AgentSettings, gemini_problem: str | None = None) -> 
         generator = GeminiGenerator(llm=GeminiLLM(model=model, client=gemini_client(settings, sdk_retries=False)))
     else:
         generator = TemplateGenerator()
+    analysis_backend = None
+    if settings.analysis == "gemini":
+        from atlas_agents.analysis.agent import GeminiAnalysisBackend
+
+        # The SDK handles transient retries once, within the service deadline.
+        analysis_backend = GeminiAnalysisBackend(client=gemini_client(settings), model=model)
     return {
         "understanding": understanding,
         "planning": ExperimentPlanningAgent(backend),
         "provisioning": ProvisioningAgent(generator, timeout_seconds=settings.provisioning_timeout_seconds),
+        "analysis": ResultAnalysisAgent(
+            analysis_backend,
+            history=history,
+            timeout_seconds=settings.analysis_timeout_seconds,
+            history_limit=settings.analysis_history_limit,
+            max_output_tokens=settings.analysis_max_output_tokens,
+        ),
     }
 
 
@@ -76,15 +91,33 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
     gemini_problem = check_gemini(settings) if wants_gemini else None
     if gemini_problem:
         log.warning("Gemini is configured but not usable, using rules for Request Understanding: %s", gemini_problem)
-    agents = build_agents(settings, gemini_problem)
+    history = None
+    if settings.analysis_mongo_url:
+        from atlas_agents.analysis.history import MongoEvidenceHistory
+
+        history = MongoEvidenceHistory(settings.analysis_mongo_url, settings.analysis_mongo_database)
+    agents = build_agents(settings, gemini_problem, history=history)
     modes = {
         "request_understanding": settings.understanding_mode(gemini_problem),
         "planning": settings.planning,
         "provisioning": settings.provisioning,
-        "analysis": "rules",
+        "analysis": settings.analysis,
     }
     log.info("agents-service %s ready: %s", __version__, modes)
-    app = FastAPI(title="ATLAS agents-service (internal)", version=__version__)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            try:
+                await agents["analysis"].aclose()
+            finally:
+                if history is not None:
+                    await history.close()
+
+    app = FastAPI(title="ATLAS agents-service (internal)", version=__version__, lifespan=lifespan)
+    app.state.agents = agents
 
     @app.get("/healthz")
     async def healthz() -> dict:
@@ -95,6 +128,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         return {
             "status": "ready",
             "agents": modes,
+            "analysis_history": "mongodb" if history is not None else "latest-only",
             **({"gemini_model": settings.gemini_model} if "gemini" in modes.values() else {}),
             **({"gemini_unavailable": gemini_problem} if gemini_problem else {}),
         }
@@ -114,8 +148,14 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         result = await agents["provisioning"].propose(context)
         return result.model_dump(mode="json")
 
-    @app.post("/internal/v1/analysis")
-    async def analysis(request: dict[str, Any]) -> dict:
-        return analyze(request)
+    @app.post("/internal/v1/analysis", response_model=AnalysisResult)
+    async def analysis(
+        request: AnalysisContext,
+        x_campaign_id: str | None = Header(default=None),
+        x_token_allowance: int | None = Header(default=None, ge=0),
+    ) -> AnalysisResult:
+        if x_campaign_id is not None and x_campaign_id != request.campaign_id:
+            raise HTTPException(422, "X-Campaign-Id does not match the analysis campaign")
+        return await agents["analysis"].analyze(request, token_allowance=x_token_allowance)
 
     return app

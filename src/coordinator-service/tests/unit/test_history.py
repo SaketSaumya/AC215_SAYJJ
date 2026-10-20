@@ -69,3 +69,36 @@ def test_unevaluated_slo_cannot_become_an_overall_pass(known_status, expected):
     summary = summarize_experiment(_doc(evidence=evidence))
     assert summary.slo_passed is expected
     assert len(summary.slo_results) == 1  # Only numerical results fit the compact history schema.
+
+
+async def test_read_only_history_query_is_campaign_scoped_and_bounded():
+    from atlas_persistence.history import HistoryReader
+
+    calls = []
+
+    class Cursor:
+        def sort(self, order):
+            calls.append(("sort", order))
+            return self
+
+        def limit(self, value):
+            calls.append(("limit", value))
+            return self
+
+        def max_time_ms(self, value):
+            calls.append(("timeout", value))
+            return self
+
+        async def to_list(self, length):
+            calls.append(("length", length))
+            return [_doc()]
+
+    class Collection:
+        def find(self, query):
+            calls.append(("find", query))
+            return Cursor()
+
+    rows = await HistoryReader({"experiments": Collection()}).history("c1", 5)
+    assert rows[0].experiment_id == "e1"
+    assert ("find", {"campaign_id": "c1"}) in calls
+    assert ("limit", 5) in calls and ("length", 5) in calls and ("timeout", 2000) in calls

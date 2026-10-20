@@ -97,5 +97,15 @@ class HistoryReader:
         self.db = db
 
     async def history(self, campaign_id: str, limit: int = DEFAULT_LIMIT) -> list[ExperimentSummary]:
-        docs = await self.db[EXPERIMENTS].find({"campaign_id": campaign_id}).to_list(length=None)
+        if type(limit) is not int or not 1 <= limit <= 50:
+            raise ValueError("history limit must be an integer from 1 to 50")
+        # Bound work in MongoDB, not just after loading the entire campaign.
+        # Only SELECT-like operations are used by agents-service's read-only user.
+        cursor = self.db[EXPERIMENTS].find({"campaign_id": campaign_id})
+        docs = (
+            await cursor.sort([("iteration", -1), ("created_at", -1), ("_id", -1)])
+            .limit(limit)
+            .max_time_ms(2000)
+            .to_list(length=limit)
+        )
         return summarize_all(docs, limit)

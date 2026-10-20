@@ -357,6 +357,9 @@ export interface FeedbackItem {
   feedback?: Feedback;
   referenced_experiment_ids?: string[];
   uncertainties?: string[];
+  status?: 'SUCCEEDED' | 'FAILED' | 'SKIPPED';
+  mode?: 'gemini' | 'rules' | 'stub';
+  reason?: string | null;
 }
 
 export interface PolicyDecision {

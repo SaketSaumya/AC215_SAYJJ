@@ -31,6 +31,12 @@ class AgentSettings(BaseSettings):
     planning: Literal["gemini", "rules"] = "rules"  # Lareina's Gemini prompt covers characterization only, for now
     provisioning: Literal["gemini", "template"] = "gemini"
     provisioning_timeout_seconds: float = Field(default=240, gt=0, le=240, allow_inf_nan=False)
+    analysis: Literal["gemini", "rules"] = "rules"
+    analysis_timeout_seconds: float = Field(default=90, gt=0, le=240, allow_inf_nan=False)
+    analysis_max_output_tokens: int = Field(default=2048, ge=1, le=8192)
+    analysis_history_limit: int = Field(default=20, ge=1, le=50)
+    analysis_mongo_url: str | None = None
+    analysis_mongo_database: str = "atlas"
 
     # Gemini client. Free-tier answers can be slow and rate-limited (429), so timeouts are generous and 429/5xx are
     # retried with exponential backoff (5 s, 10 s, 20 s, ... capped at the max delay).
@@ -82,7 +88,7 @@ def gemini_client(settings: AgentSettings, sdk_retries: bool = True) -> Any:
     )
     options = types.HttpOptions(timeout=int(settings.gemini_timeout_seconds * 1000), retry_options=retry)
     if not settings.gemini_available:
-        raise ValueError("Gemini requires GEMINI_API_KEY; set ATLAS_PROVISIONING=template only for offline tests")
+        raise ValueError("Gemini requires GEMINI_API_KEY; select rules/template modes for offline tests")
     return genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=options)
 
 

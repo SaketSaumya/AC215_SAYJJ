@@ -12,6 +12,7 @@ dependencies = [
     "PyYAML>=6.0.2",
     "google-genai>=1,<2",  # only used when an agent runs in Gemini mode (GEMINI_API_KEY)
     "atlas-contracts",
+    "atlas-persistence",
 ]
 
 [dependency-groups]
@@ -19,6 +20,7 @@ dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "httpx>=0.27", "black>=24.8", "fla
 
 [tool.uv.sources]
 atlas-contracts = { path = "../../shared/contracts", editable = true }
+atlas-persistence = { path = "../../shared/persistence", editable = true }
 
 [build-system]
 requires = ["hatchling"]

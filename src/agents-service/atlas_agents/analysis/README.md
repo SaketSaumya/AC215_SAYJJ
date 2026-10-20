@@ -1,39 +1,50 @@
-# Analysis agent
+# Result Analysis Agent
 
 **Owner:** Yuanke.
 
-## Implemented flow
+This agent helps answer “what did we learn from that run, and what should we try next?” It takes the latest Processor evidence, reads earlier experiments from the same campaign, and returns findings, possible explanations, and suggestions for the planner.
 
-`POST /internal/v1/analysis` accepts `AnalysisContext` and returns `AnalysisResult` from `atlas_contracts.analysis`. The existing Coordinator route, feedback storage, usage accounting and planning history consume the same contract. The agent never writes campaign state or evidence.
+The Coordinator already calls it through `POST /internal/v1/analysis`, saves the feedback, and makes it available in planning history. You can start testing the integration now. The Gemini backend is wired up and covered by tests with fake model responses; a live call with an API key is still to be checked.
 
-- `service.py`: bounded orchestration, campaign-scoped history, evidence-quality checks, reference validation, and explicit failure results. Missing/INVALID latest evidence is skipped. PARTIAL evidence carries an uncertainty and cannot establish capacity at the offered rate.
-- `agent.py` and `prompts/analyze.md`: asynchronous Gemini generation through the team's existing `google-genai` client, structured JSON output, and SDK-reported token usage. Workload headers, environment values and artifact paths are not sent to the model.
-- `history.py`: read-only access through the shared MongoDB `HistoryReader`, using Compose's `atlas_agent_ro` account. Queries filter on campaign ID and are bounded by a row limit and database timeout. The latest experiment is not duplicated as historical evidence.
-- `basic.py`: the existing deterministic rules backend for explicit offline testing. It is not a Gemini response. A failed Gemini call returns `FAILED`, not a silent rules fallback.
+## Try it locally
 
-The model interprets evidence and recommends experiments. Numerical SLO outcomes remain the Processor's responsibility; authorization and termination remain with Policy and Coordinator. Reference checks establish which experiments were supplied, not automatic proof that every generated sentence is correct.
+There are two modes:
 
-## Configuration
+- **`rules` (default):** uses the existing rules to explain the latest result. No model key needed, and no model-based comparison with past runs.
+- **`gemini`:** sends the latest evidence and campaign history to Gemini for analysis. If the call fails, the response says so; it does not quietly switch to rules.
 
-The default is `ATLAS_ANALYSIS=rules`, preserving offline startup. Set `ATLAS_ANALYSIS=gemini` to use the model. It requires the same `GEMINI_API_KEY` and `GEMINI_MODEL` configuration as the other agents. Keep keys outside the repository, in `../secrets/atlas.env` relative to the repository root.
-
-From the repository root, with Docker running and a key configured:
+From the repository root, with Docker running, start an offline stack:
 
 ```bash
-ATLAS_ANALYSIS=gemini ./scripts/start_local.sh
+ATLAS_REQUEST_UNDERSTANDING=rules \
+ATLAS_PLANNING=rules \
+ATLAS_PROVISIONING=template \
+ATLAS_ANALYSIS=rules \
+./scripts/start_local.sh
 ```
 
-For an offline stack, including template provisioning:
+To try Gemini for analysis, keep the other modes above and change `ATLAS_ANALYSIS=rules` to `ATLAS_ANALYSIS=gemini`. Put `GEMINI_API_KEY` in `../secrets/atlas.env` (outside the repository), and use the team's existing `GEMINI_MODEL` setting. Please keep keys out of Git.
 
-```bash
-ATLAS_REQUEST_UNDERSTANDING=rules ATLAS_PROVISIONING=template ATLAS_ANALYSIS=rules ./scripts/start_local.sh
-```
+Check `http://localhost:9100/readyz` to see which mode is actually running. Then run `python3 scripts/smoke_e2e.py` to exercise a campaign. Feedback includes `status`, `mode`, `reason`, and `uncertainties`, so a model failure is visible alongside the result.
 
-Other settings: `ATLAS_ANALYSIS_TIMEOUT_SECONDS` (90), `ATLAS_ANALYSIS_MAX_OUTPUT_TOKENS` (2048), `ATLAS_ANALYSIS_HISTORY_LIMIT` (20). Compose supplies `ATLAS_ANALYSIS_MONGO_URL` and `ATLAS_ANALYSIS_MONGO_DATABASE`. Outside Compose, history is optional; unavailable/unconfigured history is reported explicitly. The `X-Token-Allowance` header caps output tokens, and `X-Campaign-Id`, when supplied, must match the body.
+## How it fits together
 
-The service deadline includes history access, model invocation and SDK retries. Coordinator uses its model-call timeout and does not independently retry analysis HTTP requests. The model's `feedback`, experiment references and uncertainties preserve the existing response shape; `status`, `mode`, `reason` and `usage` identify execution and failures.
+The input and output are `AnalysisContext` and `AnalysisResult` in `atlas_contracts.analysis`. The agent reads MongoDB history through the shared `HistoryReader`; Compose gives it the read-only `atlas_agent_ro` account. The Coordinator still owns database writes and campaign decisions.
 
-## Verification
+The Processor decides numerical SLO results. Analysis explains them: it cannot turn missing measurements into a pass, use PARTIAL evidence as proof of capacity, authorize a run, or stop a campaign. Generated findings must cite supplied experiment IDs. Those checks catch missing or unknown references, but they do not prove every sentence from the model is correct.
+
+Missing or INVALID evidence produces `SKIPPED`. History errors, timeouts, or unusable model responses produce `FAILED`. Workload headers, environment values, and artifact paths are excluded from the model input.
+
+If you are looking for the code:
+
+- `service.py` coordinates history lookup, deadlines, validation, and failure responses.
+- `agent.py` calls Gemini through the existing `google-genai` client; `prompts/analyze.md` holds the instructions.
+- `history.py` reads campaign history with a row limit and database timeout.
+- `basic.py` is the rules backend used for offline tests.
+
+The defaults are a 90-second deadline, 2,048 output tokens, and 20 historical experiments. Set `ATLAS_ANALYSIS_TIMEOUT_SECONDS`, `ATLAS_ANALYSIS_MAX_OUTPUT_TOKENS`, or `ATLAS_ANALYSIS_HISTORY_LIMIT` to adjust them. Compose supplies the MongoDB connection settings. Without a history connection, the agent explains that it only has the latest evidence. `X-Token-Allowance` can further cap output tokens; `X-Campaign-Id`, if supplied, must match the request body.
+
+## Checks you can run
 
 From `src/agents-service`:
 
@@ -42,14 +53,12 @@ uv sync
 uv run pytest tests/unit/test_analysis.py tests/unit/test_agents_api.py -v
 ```
 
-Tests use fake Gemini responses to verify structured calls, token limits/usage, missing evidence, PARTIAL quality, history failure, timeouts, bad JSON, invalid references, credential exclusion and API contracts without consuming model quota.
+These tests use fake Gemini responses, so they need no key or quota. They cover the request format, history, token usage, missing evidence, timeouts, bad JSON, experiment references, and API integration.
 
-The offline Compose path was also verified with two short real-k6 rounds: analysis returned feedback on both rounds, the second round retrieved earlier evidence with the read-only account, and the Coordinator stored feedback in planning history. This verifies service/database wiring; it does not substitute for a key-enabled Gemini smoke test.
-
-From `src/coordinator-service`, test the real agents-service analysis HTTP route and Coordinator feedback/history integration with a fake model:
+From `src/coordinator-service`, check the Coordinator-to-agent HTTP integration:
 
 ```bash
 PYTHONPATH=../agents-service uv run pytest tests/integration/test_analysis_service.py -v
 ```
 
-Configure the existing test database URLs to also run that test against PostgreSQL/MongoDB. For a real load-test campaign with the configured analysis mode, run `python3 scripts/smoke_e2e.py` from the repository root after starting the stack. Inspect `/readyz` on port 9100 for the actual analysis mode and the campaign's feedback response for `status`, `mode`, `reason` and uncertainties.
+The offline Docker stack has also passed a two-round campaign with real k6 traffic: both rounds returned analysis feedback, the second could read the first round's evidence, and the Coordinator saved feedback in planning history. That checks the service and database connections; the live Gemini check still needs a key.

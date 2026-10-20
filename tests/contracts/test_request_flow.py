@@ -110,14 +110,8 @@ def test_10k_and_100k_rps_points_at_target_rps():
     assert [(i.field, i.code) for i in r.issues] == [("specs[1].workload.target_rps", IssueCode.LIMIT_EXCEEDS_PLATFORM)]
 
 
-def test_uploaded_image_tar_flows_from_agent_to_validator(tmp_path):
-    import io
-    import tarfile
-    path = tmp_path / "image.tar"
-    with tarfile.open(path, "w") as tar:  # the shape `docker save` produces
-        info = tarfile.TarInfo("manifest.json")
-        info.size = 2
-        tar.addfile(info, io.BytesIO(b"[]"))
+def test_uploaded_image_tar_flows_from_agent_to_validator(image_archive):
+    path = image_archive()
 
     request = CampaignRequest(request_id="r1", user_id="u1", session_id="s1",
                               upload={"kind": "image_tar", "path": str(path)},  # set by the Coordinator

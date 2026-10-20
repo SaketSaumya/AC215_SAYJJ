@@ -35,7 +35,7 @@ const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined) headers['Content-Type'] = body instanceof Blob ? 'application/octet-stream' : 'application/json';
   if (identity.userId) headers['X-Dev-User'] = identity.userId;
   if (identity.role) headers['X-Dev-Role'] = identity.role;
 
@@ -44,7 +44,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     response = await fetch(BASE + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, 'NETWORK', 'The coordinator is not reachable.');

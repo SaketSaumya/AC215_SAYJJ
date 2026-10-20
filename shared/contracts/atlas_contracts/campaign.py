@@ -34,6 +34,7 @@ class Upload(_Model):
     and passes its location; it never comes from the LLM."""
     kind: UploadKind
     path: str = Field(min_length=1)
+    sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 class Target(_Model):

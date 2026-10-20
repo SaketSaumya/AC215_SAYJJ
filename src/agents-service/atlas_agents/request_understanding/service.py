@@ -188,7 +188,7 @@ def _apply_upload(leaves: dict[str, Any], request: CampaignRequest, old: dict[st
     leaves.pop("target.upload", None)
     if request.upload:
         leaves.setdefault("target.type", "docker_image")  # a file was uploaded, so the target is an image
-        upload = request.upload.model_dump(mode="json")
+        upload = request.upload.model_dump(mode="json", exclude_none=True)
     else:
         upload = old.get("target.upload")
     if upload and leaves.get("target.type") == "docker_image":  # dropped if the user switched to a URL

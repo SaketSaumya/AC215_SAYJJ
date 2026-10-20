@@ -100,9 +100,11 @@ services:
       dockerfile: src/harness-service/Dockerfile
     environment:
       ATLAS_RUNTIME_DIR: ${PWD}/runtime-artifacts  # same path on host and in the container (k6 bind-mounts by path)
+      ATLAS_UPLOAD_ROOT: /atlas-uploads
       ATLAS_PROBE_MODE: network
       ATLAS_PREPULL_IMAGES: ghcr.io/grafana/quickpizza-local:latest
     volumes:
+      - uploads:/atlas-uploads:ro
       - /var/run/docker.sock:/var/run/docker.sock  # deploy targets and run k6 on the host's Docker Engine
       - type: bind
         source: ${PWD}/runtime-artifacts
@@ -121,6 +123,7 @@ services:
     <<: *coordinator-image
     environment:
       <<: *database-urls
+      ATLAS_UPLOAD_ROOT: /atlas-uploads
       ATLAS_STORE: database
       ATLAS_STUB_SERVICES: ${ATLAS_STUB_SERVICES-}  # empty: real agents-service and harness-service over HTTP
       ATLAS_AGENTS_URL: http://agents-service:9100
@@ -129,6 +132,8 @@ services:
       ATLAS_READINESS_POLL_SECONDS: ${ATLAS_READINESS_POLL_SECONDS:-2}
       ATLAS_RUN_POLL_SECONDS: ${ATLAS_RUN_POLL_SECONDS:-3}
       ATLAS_CORS_ORIGINS: http://localhost:3000
+    volumes:
+      - uploads:/atlas-uploads
     ports: ["9000:9000"]
     depends_on:
       migrate:
@@ -162,5 +167,6 @@ networks:
     external: true  # shared with worker-created target projects; initialized by scripts/start_local.sh
 
 volumes:
+  uploads:
   pgdata:
   mongodata:

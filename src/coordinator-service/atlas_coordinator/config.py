@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     capacity_precision: float = 0.10  # stop rule 3: (upper - lower) / lower <= precision
     min_valid_experiments: int = 3
 
+    upload_root: str = "runtime-artifacts/uploads"
+
     # Public API
     dev_user_id: str = "dev-user"
     dev_user_email: str = "dev@atlas.local"

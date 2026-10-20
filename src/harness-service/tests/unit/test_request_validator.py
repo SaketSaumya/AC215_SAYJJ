@@ -341,8 +341,12 @@ def upload_issues(result):
 
 @pytest.mark.parametrize("names", [("manifest.json", "abc/layer.tar"), ("index.json", "blobs/sha256/x")],
                          ids=["docker-save", "oci-layout"])
-def test_uploaded_image_tar_is_accepted_without_an_image_name(tmp_path, names):
-    assert upload_result("image_tar", image_tar(tmp_path, names)).status is ValidationStatus.ACCEPTED
+def test_manifest_only_dummy_tar_is_rejected(tmp_path, names):
+    assert upload_result("image_tar", image_tar(tmp_path, names)).status is ValidationStatus.BLOCKED
+
+
+def test_complete_uploaded_image_is_accepted_without_image_name(image_archive):
+    assert upload_result("image_tar", image_archive()).status is ValidationStatus.ACCEPTED
 
 
 @pytest.mark.parametrize("files", [
@@ -423,7 +427,7 @@ def test_zip_with_a_symlink_is_blocked(tmp_path):
     assert "unsafe path: link" in r.issues[0].message
 
 
-def test_upload_outside_the_upload_root_is_rejected_before_it_is_opened(tmp_path):
+def test_upload_outside_the_upload_root_is_rejected_before_it_is_opened(tmp_path, image_archive):
     root = tmp_path / "uploads"
     root.mkdir()
     limits = PlatformLimits(upload_root=str(root))
@@ -432,7 +436,8 @@ def test_upload_outside_the_upload_root_is_rejected_before_it_is_opened(tmp_path
     assert r.status is ValidationStatus.REJECTED
     assert upload_issues(r) == [("target.upload", IssueCode.NOT_AUTHORIZED)]
 
-    inside = image_tar(root)
+    inside = root / "image.tar"
+    inside.write_bytes(image_archive().read_bytes())
     assert upload_result("image_tar", inside, limits=limits).status is ValidationStatus.ACCEPTED
 
 

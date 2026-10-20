@@ -2,13 +2,15 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 import json
+import os
+import sys
 from pathlib import Path
 import time
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from atlas_contracts.compose import NETWORK, bundle_hash, check_manifests, deployment_names, names_for_ids
+from atlas_contracts.compose import NETWORK, bundle_hash, check_manifests, deployment_names, names_for_ids, image_for_context
 from atlas_contracts.provisioning import (
     OrphanCleanupRequest, OrphanCleanupReply,
     AuthorizedProvisioning, DeploymentStatus, ProvisioningContext, ProvisioningResult,
@@ -20,6 +22,7 @@ from .store import DeploymentRecord, DeploymentStore, atomic_write
 
 class WorkerSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
+    upload_root: Path | None = Field(default_factory=lambda: Path(os.environ["ATLAS_UPLOAD_ROOT"]) if os.environ.get("ATLAS_UPLOAD_ROOT") else None)
     state_dir: Path = Path("runtime-artifacts/provisioning")
     max_cpu: float = Field(default=4, gt=0, allow_inf_nan=False)
     max_memory_mb: int = Field(default=4096, gt=0)
@@ -78,6 +81,54 @@ class ProvisioningWorker:
     async def _run(self, args: list[str], timeout: float | None = None) -> str:
         duration = self.settings.command_timeout_seconds if timeout is None else timeout
         return await asyncio.wait_for(self.runner.run(args, duration), duration)
+
+    async def _load_upload(self, context: ProvisioningContext) -> None:
+        upload = context.campaign.target.upload
+        if upload is None:
+            return
+        project, _ = deployment_names(context)
+        normalized = self.store.directory(project) / "image-load.tar"
+        tag = image_for_context(context)
+        args = [sys.executable, "-m", "atlas_contracts.image_archive", upload.path, str(normalized),
+                upload.sha256 or "", str(self.settings.upload_root or ""), tag]
+        process = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        try:
+            stdout, stderr = await asyncio.wait_for(process.communicate(), self.settings.command_timeout_seconds)
+            if process.returncode:
+                raise ValueError(stderr.decode().strip()[-2000:] or "Invalid image archive")
+            image_id = stdout.decode().strip()
+            if not image_id.startswith("sha256:") or len(image_id) != 71:
+                raise ValueError("Archive validation returned an invalid image identity")
+            # Only our deployment tag is present in the normalized archive. Docker Desktop's
+            # containerd store uses a manifest ID, which can differ from the config digest.
+            atomic_write(self.store.directory(project) / "image-load-started", tag)
+            await self._run(["image", "load", "--input", str(normalized)])
+            actual = (await self._run(["image", "inspect", "--format", "{{.Id}}", tag])).strip()
+            if not actual.startswith("sha256:") or len(actual) != 71:
+                raise ValueError("Docker did not load the expected deployment image")
+            atomic_write(self.store.directory(project) / "image-id", actual)
+        finally:
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
+            normalized.unlink(missing_ok=True)
+
+    async def _remove_upload_tag(self, context: ProvisioningContext) -> None:
+        marker = self.store.directory(deployment_names(context)[0]) / "image-id"
+        started = marker.with_name("image-load-started")
+        if context.campaign.target.upload is None or not started.exists():
+            return
+        tag = image_for_context(context)
+        if started.read_text() != tag:
+            raise ValueError("Stored image ownership does not match deployment")
+        # Listing an absent tag succeeds; an unavailable daemon must still fail cleanup.
+        actual = (await self._run(["image", "ls", "--no-trunc", "--quiet", tag])).strip()
+        if actual:
+            if marker.exists() and actual != marker.read_text():
+                raise ValueError("Refusing to remove an image tag with changed identity")
+            await self._run(["image", "rm", tag])
+        marker.unlink(missing_ok=True)
+        started.unlink(missing_ok=True)
 
     async def _ensure_network(self) -> None:
         try:
@@ -161,11 +212,12 @@ class ProvisioningWorker:
             try:
                 async with asyncio.timeout(self.settings.deploy_timeout_seconds):
                     await self._run(self._compose(context) + ["config", "--quiet"])
+                    await self._load_upload(context)
                     await self._ensure_network()
                     # Check existing container ownership before reconciling a retry.
                     await self._inspect(context)
                     await self._run(self._compose(context) + ["up", "--detach", "--no-build", "--no-deps",
-                                                             "--pull", "missing", service])
+                                                             "--pull", "never" if context.campaign.target.upload else "missing", service])
                     ids, endpoint, host = await asyncio.wait_for(
                         self._ready(context), self.settings.readiness_timeout_seconds
                     )
@@ -220,6 +272,7 @@ class ProvisioningWorker:
                                                             deployment_names(context)[1]])
                     if await self._inspect(context):
                         raise RuntimeError("Target containers remain after cleanup")
+                    await self._remove_upload_tag(context)
                     result = self._result(context, DeploymentStatus.DELETED)
                     atomic_write(self.store.directory(project) / ".deleted", "deleted\n")
             except Exception as exc:

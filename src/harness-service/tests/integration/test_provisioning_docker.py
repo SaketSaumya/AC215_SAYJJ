@@ -105,13 +105,22 @@ def test_real_startup_failures_are_reported_and_cleaned(tmp_path, demo_module, c
     asyncio.run(scenario())
 
 
-def test_two_real_campaigns_have_isolated_ports_and_cleanup(tmp_path, demo_module):
+@pytest.mark.parametrize("source", ["registry", "upload"])
+def test_two_real_campaigns_have_isolated_ports_and_cleanup(tmp_path, demo_module, source):
     from atlas_contracts.provisioning import ServiceResources
     async def scenario():
         image = os.getenv("ATLAS_TEST_IMAGE", "nginx:alpine")
         deployment_id = uuid.uuid4().hex
         contexts = [await demo_module.build_context(image, 80, "/", campaign, deployment_id)
                     for campaign in ("isolation-a", "isolation-b")]
+        if source == "upload":
+            import hashlib
+            from atlas_contracts.campaign import Upload
+            path = tmp_path / "image.tar"
+            await DockerCLI().run(["image", "save", "--output", str(path), image], 60)
+            upload = Upload(kind="image_tar", path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+            contexts = [ctx.model_copy(update={"campaign": ctx.campaign.model_copy(update={
+                "target": ctx.campaign.target.model_copy(update={"image": None, "upload": upload})})}) for ctx in contexts]
         contexts[1] = contexts[1].model_copy(update={"service": ServiceResources(cpu=0.25, memory_mb=128)})
         worker = ProvisioningWorker(WorkerSettings(state_dir=tmp_path))
         authorized = [worker.authorize(ctx, await ProvisioningAgent(TemplateGenerator()).propose(ctx))
@@ -128,6 +137,10 @@ def test_two_real_campaigns_have_isolated_ports_and_cleanup(tmp_path, demo_modul
             assert (await worker.cleanup(contexts[0].campaign_id, deployment_id)).status.value == "DELETED"
             assert await probe_endpoint(second.host_endpoint, "/", 2)
             assert worker.get_status(contexts[1].campaign_id, deployment_id).status.value == "READY"
+            if source == "upload":
+                from atlas_contracts.compose import image_for_context
+                assert not (await DockerCLI().run(["image", "ls", "--quiet", image_for_context(contexts[0])], 10)).strip()
+                assert (await DockerCLI().run(["image", "ls", "--quiet", image_for_context(contexts[1])], 10)).strip()
         finally:
             for ctx in contexts:
                 removed = await worker.cleanup(ctx.campaign_id, ctx.deployment_id)

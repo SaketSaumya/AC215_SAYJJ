@@ -40,7 +40,7 @@ export interface Target {
   type: TargetType;
   url?: string | null;
   image?: string | null;
-  upload?: { kind: 'image_tar' | 'dockerfile_zip'; path: string } | null;
+  upload?: { kind: 'image_tar' | 'dockerfile_zip'; path: string; sha256?: string | null } | null;
   port?: number | null;
   health_path?: string | null;
   env?: Record<string, string>;
@@ -162,6 +162,7 @@ export interface CampaignSummary {
 }
 
 export interface CampaignDetail extends CampaignSummary {
+  upload_id?: string | null;
   iteration: number;
   spec_version: number | null;
   approved_spec_version: number | null;

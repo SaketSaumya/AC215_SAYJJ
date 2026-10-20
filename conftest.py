@@ -64,3 +64,37 @@ def execution_input():
             "host_endpoint": "http://127.0.0.1:18080",
         },
     })
+
+
+@pytest.fixture
+def image_archive(tmp_path):
+    """Structurally complete archive for validation tests; real execution tests use docker save."""
+    import gzip
+    import hashlib
+    import io
+    import json
+    import tarfile
+
+    def build(*, compressed=False, mutate=None):
+        def tar_bytes(entries):
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode="w") as tar:
+                for name, content in entries.items():
+                    info = tarfile.TarInfo(name)
+                    info.size = len(content)
+                    tar.addfile(info, io.BytesIO(content))
+            return buffer.getvalue()
+        layer = tar_bytes({"hello": b"fixture filesystem data" * 2000})
+        config = json.dumps({"architecture": "amd64", "os": "linux", "config": {"Cmd": ["/hello"]},
+                             "rootfs": {"type": "layers", "diff_ids": ["sha256:" + hashlib.sha256(layer).hexdigest()]}}).encode()
+        stored_layer = gzip.compress(layer) if compressed else layer
+        config_name = hashlib.sha256(config).hexdigest() + ".json"
+        layer_name = "blobs/sha256/" + hashlib.sha256(stored_layer).hexdigest() if compressed else "layer.tar"
+        entries = {config_name: config, layer_name: stored_layer,
+                   "manifest.json": json.dumps([{"Config": config_name, "RepoTags": ["unrelated:latest"], "Layers": [layer_name]}]).encode()}
+        if mutate:
+            mutate(entries)
+        path = tmp_path / "fixture-image.tar"
+        path.write_bytes(tar_bytes(entries))
+        return path
+    return build

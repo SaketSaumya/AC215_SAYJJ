@@ -16,7 +16,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=compose-bin /docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
 
-RUN set -ex; pip install --no-cache-dir --upgrade pip uv && mkdir -p /app/src/harness-service /app/shared
+RUN set -ex; pip install --no-cache-dir --upgrade pip uv && mkdir -p /app/src/harness-service /app/shared /atlas-uploads && chown 1000:1000 /atlas-uploads
 
 # Runs as root: access to /var/run/docker.sock is the point of this container (it is the only one with it).
 WORKDIR /app/src/harness-service

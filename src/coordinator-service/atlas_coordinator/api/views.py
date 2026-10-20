@@ -45,7 +45,7 @@ def campaign_summary(record: CampaignRecord) -> dict[str, Any]:
         "phase": record.phase.value,
         "stop_reason": reported_stop_reason(record),
         "objective": record.spec_value("objective.type"),
-        "target": record.spec_value("target.image") or record.spec_value("target.url"),
+        "target": record.spec_value("target.image") or record.spec_value("target.url") or ("Uploaded image" if record.upload else None),
         "endpoint": f"{method} {path}" if method and path else None,  # runs are comparable only for the same request
         "session_id": record.session_id,
         "campaign_index": record.campaign_index,
@@ -62,6 +62,7 @@ def campaign_detail(record: CampaignRecord, last_event_seq: int = 0) -> dict[str
     latest = record.latest_spec
     return {
         **campaign_summary(record),
+        "upload_id": record.upload_id,
         "iteration": record.iteration,
         "spec_version": latest.version if latest else None,
         "approved_spec_version": record.approved_spec_version,

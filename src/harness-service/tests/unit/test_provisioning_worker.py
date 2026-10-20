@@ -386,3 +386,46 @@ def test_orphan_age_is_rechecked_after_lock(tmp_path, ctx):
     asyncio.run(worker.deploy(authorized))
     assert asyncio.run(worker.cleanup("c", "d", older_than=time.time() - 300)) is None
     assert docker.exists
+
+
+@pytest.mark.parametrize("case", ["valid", "dummy", "tampered", "outside_root", "load_failure"])
+def test_upload_validation_import_order_and_failure(tmp_path, ctx, image_archive, case):
+    import hashlib
+    from atlas_contracts.campaign import Upload
+    from atlas_contracts.compose import image_for_context
+    from atlas_contracts.image_archive import inspect_image_archive
+    path = image_archive()
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    image_id = inspect_image_archive(path)
+    if case == "dummy":
+        path.write_bytes(b"not a docker image")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    upload = Upload(kind="image_tar", path=str(path), sha256="0" * 64 if case == "tampered" else digest)
+    target = ctx.campaign.target.model_copy(update={"image": None, "upload": upload})
+    ctx = ctx.model_copy(update={"campaign": ctx.campaign.model_copy(update={"target": target})})
+    root = tmp_path / "other" if case == "outside_root" else tmp_path
+    worker, runner, authorized = setup(tmp_path / "state", ctx, upload_root=root)
+    original = runner.run
+    async def run(args, timeout):
+        result = await original(args, timeout)
+        if args[:2] == ["image", "load"] and case == "load_failure":
+            raise CommandError("Docker rejected image")
+        if args[:2] in (["image", "inspect"], ["image", "ls"]):
+            return image_id
+        return result
+    runner.run = run
+    result = asyncio.run(worker.deploy(authorized))
+    if case != "valid":
+        assert result.status.value == "FAILED"
+        assert not any("up" in call for call in runner.calls)
+        if case != "load_failure":
+            assert not any(call[:2] == ["image", "load"] for call in runner.calls)
+    else:
+        assert result.status.value == "READY", result.reason
+        load = next(i for i, c in enumerate(runner.calls) if c[:2] == ["image", "load"])
+        up = next(i for i, c in enumerate(runner.calls) if "up" in c)
+        assert load < up and "never" in runner.calls[up]
+        assert ["image", "inspect", "--format", "{{.Id}}", image_for_context(ctx)] in runner.calls
+        assert asyncio.run(worker.cleanup(ctx.campaign_id, ctx.deployment_id)).status.value == "DELETED"
+        assert ["image", "rm", image_for_context(ctx)] in runner.calls
+    assert not list((tmp_path / "state").rglob("image-load.tar"))

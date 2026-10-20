@@ -6,6 +6,8 @@ agents and harness are kept as plain dicts so draft message changes never requir
 """
 
 from datetime import datetime
+from atlas_contracts.campaign import Upload
+
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -97,6 +99,9 @@ class CampaignRecord(_Record):
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
     finished_at: datetime | None = None
+
+    upload: Upload | None = None
+    upload_id: str | None = None
 
     # request understanding
     intent: str = ""

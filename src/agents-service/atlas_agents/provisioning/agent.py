@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from typing import Protocol
 
-from atlas_contracts.compose import NETWORK, compose_document, deployment_names
+from atlas_contracts.compose import image_for_context, NETWORK, compose_document, deployment_names
 from atlas_contracts.provisioning import ProvisioningContext
 
 
@@ -30,7 +30,7 @@ class GeminiGenerator:
         # Send only deployment fields, not unrelated workload headers or user text.
         project, service = deployment_names(context)
         inputs = {
-            "image": context.campaign.target.image,
+            "image": image_for_context(context),
             "container_port": context.campaign.target.port,
             "cpu": str(context.service.cpu),
             "memory_mb": context.service.memory_mb,

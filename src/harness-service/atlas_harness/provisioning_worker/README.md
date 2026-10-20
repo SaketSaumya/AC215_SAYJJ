@@ -30,3 +30,27 @@ operations directly to public user requests. Authentication, image ownership and
 resource reservations remain team integration responsibilities.
 
 See the [demo guide](../../../../docs/design/lld/provisioning-local-demo.md).
+
+
+## Uploaded Docker images
+
+For `target.upload.kind = image_tar`, an image name is optional. Both manifest generators use
+`atlas-upload/<deployment-project>:local`. The agent only generates Compose YAML; it does not
+read the archive or call Docker. The coordinator retains the trusted upload across clarification
+rounds and sibling campaigns.
+
+Before deployment, the worker rechecks the stored SHA-256, upload-root containment, Docker save
+manifest, config digest, referenced layers and their uncompressed checksums. It creates a temporary
+normalized archive containing only that image and its deployment-specific tag, runs `docker image
+load`, verifies the loaded tag, and deploys with `--pull never`. This supports classic Docker save
+and Docker Desktop archives containing both `manifest.json` and OCI blobs. The original archive's
+tags are never imported. A Linux image for the local Docker platform is required.
+
+Malformed/dummy files fail before `docker load`; Docker load failures return `FAILED` before Compose
+starts a container. Missing executables, an incompatible architecture, or a failed health check can
+still fail deployment even for a structurally valid archive. Cleanup removes the deployment's tag
+after its container, preserving other campaigns' tags. The temporary load tar is always removed.
+The original upload remains available for retries and subsequent campaigns.
+
+Only a single-image `docker save` tar is supported. A source-code tar, `docker export` filesystem,
+OCI-only archive, multi-image archive, Dockerfile ZIP, or compressed outer `.tar.gz` is unsupported.

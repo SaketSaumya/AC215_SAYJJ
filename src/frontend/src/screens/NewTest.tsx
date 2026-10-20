@@ -41,6 +41,8 @@ interface TargetForm {
   healthPath: string;
   url: string;
   targetId?: string;
+  uploadId?: string;
+  uploadName?: string;
 }
 
 // One-click requests for the approved sample target. The token is QuickPizza's public demo token, not a secret.
@@ -95,7 +97,8 @@ function targetFromForm(f: TargetForm): Target | null {
       ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}),
     };
   }
-  return null; // MS2: ATLAS provisions the service under test, so only container images can run
+  if (f.tab === 'upload' && f.uploadId) return { type: 'docker_image', ...(Number(f.port) ? { port: Number(f.port) } : {}), health_path: f.healthPath.trim() || '/' };
+  return null;
 }
 
 function partialFromTargets(t: UserTargets): Record<string, unknown> {
@@ -197,6 +200,34 @@ function CalibrationPreview() {
 
 // ── Steps ─────────────────────────────────────────────────────────────────────
 
+function ImageUpload({ form, setForm, locked }: { form: TargetForm; setForm: (f: TargetForm) => void; locked: boolean }) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setUploading(true); setError('');
+    setForm({ ...form, uploadId: undefined, uploadName: undefined });
+    try {
+      const reply = await campaignsApi.upload(file);
+      if (mounted.current) setForm({ ...form, uploadId: reply.upload_id, uploadName: file.name });
+    } catch (e) { if (mounted.current) setError((e as Error).message); }
+    finally { if (mounted.current) setUploading(false); }
+  };
+  return <fieldset disabled={locked || uploading} style={{ border: 0, padding: 0 }}>
+    <Field label="Docker image archive (.tar)">
+      <input type="file" accept=".tar" onChange={e => void upload(e.target.files?.[0])} />
+    </Field>
+    <p style={{ fontSize: 12 }}>Export one Linux image using <code>docker save -o service.tar your-image:tag</code>. Maximum 2 GiB. Source-code archives and Dockerfile ZIPs are not supported.</p>
+    {uploading && <p role="status">Uploading and checking image…</p>}
+    {form.uploadId && <p role="status">✓ {form.uploadName} — image validated</p>}
+    {error && <p role="alert" style={{ color: '#F2A93B' }}>{error}</p>}
+    <Field label="Container port"><input className="atlas-input" type="number" min="1" max="65535" value={form.port} onChange={e => setForm({ ...form, port: e.target.value })} placeholder="80" /></Field>
+    <Field label="Readiness path"><input className="atlas-input" value={form.healthPath} onChange={e => setForm({ ...form, healthPath: e.target.value })} placeholder="/" /></Field>
+  </fieldset>;
+}
+
 function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: TargetForm) => void; locked: boolean }) {
   const { colors } = useTheme();
   const tabs: { id: SourceTab; label: string }[] = [
@@ -270,15 +301,7 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
         </div>
       )}
 
-      {form.tab === 'upload' && (
-        <div style={{ border: `1px dashed ${colors.borderStrong}`, borderRadius: 4, padding: '48px 24px', textAlign: 'center', color: colors.textMuted }}>
-          <div style={{ fontSize: 32, marginBottom: 12 }}>↑</div>
-          <div style={{ fontSize: 14, color: colors.text, marginBottom: 6 }}>Image .tar or Dockerfile .zip upload</div>
-          <div style={{ fontSize: 12, lineHeight: 1.6 }}>
-            The request contract supports uploads (<span style={{ fontFamily: 'JetBrains Mono, monospace' }}>Target.upload</span>), but the coordinator has no upload endpoint yet. <MockTag label="placeholder" />
-          </div>
-        </div>
-      )}
+      {form.tab === 'upload' && <ImageUpload form={form} setForm={setForm} locked={locked} />}
     </div>
   );
 }
@@ -474,7 +497,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   const [mode, setMode] = useState<Mode>(null);
   const [description, setDescription] = useState('');
   const [targets, setTargets] = useState<UserTargets>(EMPTY_TARGETS);
-  const [preview, setPreview] = useState<{ specs: PreviewSpec[]; description: string; target: string; questions: string[] } | null>(null);
+  const [preview, setPreview] = useState<{ specs: PreviewSpec[]; description: string; target: string; uploadId?: string; questions: string[] } | null>(null);
   const [rates, setRates] = useState<string[]>([]);
   const [touched, setTouched] = useState<Set<keyof UserTargets>>(new Set());
   const [fillConflicts, setFillConflicts] = useState<{ fields: (keyof UserTargets)[]; incoming: UserTargets; descriptionRates?: string[] } | null>(null);
@@ -571,7 +594,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     ];
   }, [params, mode, target, targets]);
 
-  const previewStale = !!preview && (description !== preview.description || JSON.stringify(target) !== preview.target);
+  const previewStale = !!preview && (description !== preview.description || JSON.stringify(target) !== preview.target || (form.tab === 'upload' ? form.uploadId : undefined) !== preview.uploadId);
   const editTargets = (value: UserTargets) => {
     setTouched(previous => new Set([...previous, ...Object.keys(value).filter(k => value[k as keyof UserTargets] !== targets[k as keyof UserTargets]) as (keyof UserTargets)[]]));
     setTargets(value);
@@ -582,7 +605,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     setActionError(null);
     const text = description;
     try {
-      const reply = await campaignsApi.preview(text, target);
+      const reply = await campaignsApi.preview(text, target, form.tab === 'upload' ? form.uploadId : undefined);
       if (latestDescription.current !== text) return;
       if (reply.status === 'UNSUPPORTED') throw new ApiError(422, 'UNSUPPORTED', reply.reason || 'Please clarify your description.');
       const specs: PreviewSpec[] = reply.status === 'RESOLVED' ? reply.specs : reply.draft?.specs ?? [];
@@ -599,7 +622,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       if (manualSharedRate && descriptionRates.some(r => r !== targets.targetRps)) explicitConflicts.push('targetRps');
       setFillConflicts(explicitConflicts.length ? { fields: explicitConflicts, incoming, descriptionRates } : null);
       setRates(manualSharedRate ? specs.map(() => targets.targetRps) : descriptionRates);
-      setPreview({ specs, description: text, target: JSON.stringify(target), questions: reply.clarification_questions });
+      setPreview({ specs, description: text, target: JSON.stringify(target), uploadId: form.tab === 'upload' ? form.uploadId : undefined, questions: reply.clarification_questions });
       setMode('user');
     } catch (e) { setActionError(e as ApiError); }
     finally { setBusy(false); }
@@ -615,6 +638,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
         intent: preview ? '' : description.trim() || defaultIntent(target, targets, mode),
         spec: preview ? reviewedRequest(preview.specs, targets, rates, target) : { target, ...(partial ? { shared_settings: partial, ...(targets.maxCost.trim() ? { total_budget_usd: Number(targets.maxCost.replace(/,/g, '')) } : {}) } : {}) },
         ...(form.targetId ? { target_id: form.targetId } : {}),
+        ...(form.tab === 'upload' ? { upload_id: form.uploadId } : {}),
       });
       navigate(paths.draft(created.id), true);
     } catch (e) {
@@ -665,6 +689,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       if (detail.phase === 'AWAITING_APPROVAL') await campaignsApi.decline(detail.id, 'edited before approval');
       const created = await campaignsApi.create({
         intent: '',
+        ...(detail.upload_id ? { upload_id: detail.upload_id } : {}),
         spec: { target: userSpec?.target ?? spec.target, specs,
           ...(detail.total_budget_usd != null ? { total_budget_usd: detail.total_budget_usd } : {}),
         },
@@ -730,7 +755,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
 
   // Navigation
   const working = phase === 'UNDERSTANDING' || phase === 'VALIDATING';
-  const sourceOk = !!target && form.tab === 'image';
+  const sourceOk = !!target && (form.tab === 'image' || form.tab === 'upload');
   const hasEdits = Object.keys(edits).length > 0;
   let next: { label: string; onClick: () => void; disabled?: boolean } | null = null;
   if (step === 0) next = { label: 'Continue →', onClick: () => setStep(1), disabled: !sourceOk };

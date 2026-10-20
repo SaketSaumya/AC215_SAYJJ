@@ -173,6 +173,7 @@ class Engine:
             session_id=record.session_id,
             intent=intent or None,
             spec=record.pending_spec,
+            upload=record.upload,
             draft=m.RequestDraft.model_validate(record.draft) if record.draft else None,
         )
         reply: m.RequestUnderstandingResult = await self._call(ctx, "request_understanding", request)

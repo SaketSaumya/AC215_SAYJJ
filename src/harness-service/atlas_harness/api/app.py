@@ -21,6 +21,7 @@ from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from atlas_contracts.compose import names_for_ids
 from atlas_contracts.execution import TERMINAL_STATUSES, ExecutionInput
@@ -132,7 +133,7 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
 
     @app.post("/internal/v1/request-validation")
     async def request_validation(body: ValidationBody) -> dict:
-        result = validator.validate(body.request_id, body.user_id, body.specs, body.total_budget_usd or 0.0)
+        result = await run_in_threadpool(validator.validate, body.request_id, body.user_id, body.specs, body.total_budget_usd or 0.0)
         return result.model_dump(mode="json")
 
     @app.post("/internal/v1/policy/decisions")

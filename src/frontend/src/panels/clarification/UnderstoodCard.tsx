@@ -16,7 +16,7 @@ export function UnderstoodCard({ spec, sources, pending, missing }: {
           label: 'Target', src: sources?.target ?? 'AGENT',
           items: [
             [spec.target.type, ''],
-            [spec.target.image ?? spec.target.url ?? '—', spec.target.port ? `port ${spec.target.port}` : ''],
+            [spec.target.image ?? spec.target.url ?? (spec.target.upload ? 'Uploaded Docker image' : '—'), spec.target.port ? `port ${spec.target.port}` : ''],
             ...(spec.target.health_path ? [[`health ${spec.target.health_path}`, '']] : []),
           ],
         },

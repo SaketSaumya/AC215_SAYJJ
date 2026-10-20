@@ -14,6 +14,7 @@ from atlas_coordinator.api.schemas import (
     Reason,
 )
 from atlas_coordinator.api.views import campaign_detail, campaign_summary
+from atlas_coordinator.api.routers.uploads import resolve_upload
 from atlas_coordinator.config import Settings
 from atlas_coordinator.store.base import Store
 from atlas_coordinator.workflow import commands
@@ -30,10 +31,13 @@ async def _detail(store: Store, record: CampaignRecord) -> dict:
 
 
 @router.post("", status_code=202, response_model=CampaignDetail)
-async def create(body: CreateCampaign, store: Store = Depends(get_store), user: User = Depends(current_user)):
+async def create(body: CreateCampaign, store: Store = Depends(get_store), user: User = Depends(current_user), settings: Settings = Depends(get_settings)):
     if not await store.get_flag("launches_enabled", True):
         raise ApiError(409, "LAUNCHES_DISABLED", "the admin kill switch is on")
+    upload = resolve_upload(settings, user.id, body.upload_id)
     record, events = commands.create_campaign(user.id, body.intent, body.spec, body.title, body.target_id)
+    record.upload = upload
+    record.upload_id = body.upload_id
     await store.upsert_user(user.id, user.email, user.role)
     record = await store.create(record)
     await store.append_events(record.id, events)

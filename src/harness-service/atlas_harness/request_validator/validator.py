@@ -5,7 +5,6 @@ User can fix it -> BLOCKED; not allowed -> REJECTED. All failed checks are repor
 
 import os
 import stat
-import tarfile
 import urllib.error
 import urllib.request
 import zipfile
@@ -39,7 +38,7 @@ class PlatformLimits:
     max_experiments: int = 50
     max_upload_bytes: int = 2 * 1024**3  # uploaded image tar or Dockerfile zip, also its unzipped size
     # Uploads must sit under ATLAS_UPLOAD_ROOT when it is set; not set = not checked (local runs).
-    # Which user's upload it is stays a placeholder, like image ownership.
+    # The public coordinator resolves upload IDs within each authenticated user's directory.
     upload_root: str | None = field(default_factory=lambda: os.environ.get("ATLAS_UPLOAD_ROOT") or None)
     # endpoint targets are only allowed for our own sample service
     sample_endpoints: tuple[str, ...] = field(default_factory=lambda: _sample_endpoints_from_env())
@@ -275,7 +274,7 @@ class RequestValidator:
             return [_upload_issue(f"the uploaded file is {size / 1e6:.0f} MB, above the limit of "
                                   f"{self.limits.max_upload_bytes / 1e6:.0f} MB")]
         if upload.kind is UploadKind.IMAGE_TAR:
-            return _check_image_tar(path)
+            return _check_image_tar(path, upload.sha256, self.limits.max_upload_bytes)
         return _check_dockerfile_zip(path, self.limits.max_upload_bytes)
 
     def _check_authorization(self, user_id: str, spec: CampaignSpec) -> list[ValidationIssue]:
@@ -329,19 +328,13 @@ def _upload_issue(message: str) -> ValidationIssue:
     return _issue("target.upload", IssueCode.UPLOAD_INVALID, message)
 
 
-def _check_image_tar(path: Path) -> list[ValidationIssue]:
-    """`docker save` writes manifest.json at the top of the tar (an OCI layout writes index.json).
-    Opened as a plain tar only ("r:"): `docker save` does not compress, and decompressing would let a
-    small .tar.gz expand without limit. Stops at the first match; walking a plain tar only reads headers."""
+def _check_image_tar(path: Path, sha256: str | None = None, max_bytes: int = 2 * 1024**3) -> list[ValidationIssue]:
+    from atlas_contracts.image_archive import inspect_image_archive
     try:
-        with tarfile.open(path, mode="r:") as tar:
-            for member in tar:
-                if member.name.removeprefix("./") in {"manifest.json", "index.json"}:
-                    return []
-    except (tarfile.TarError, OSError):
-        return [_upload_issue("the uploaded image is not a readable, uncompressed tar file "
-                              "(create it with `docker save`)")]
-    return [_upload_issue("the tar has no manifest.json, so it is not a Docker image (create it with `docker save`)")]
+        inspect_image_archive(path, expected_sha256=sha256, max_bytes=max_bytes)
+    except ValueError as exc:
+        return [_upload_issue(str(exc))]
+    return []
 
 
 def _check_dockerfile_zip(path: Path, max_unzipped_bytes: int) -> list[ValidationIssue]:

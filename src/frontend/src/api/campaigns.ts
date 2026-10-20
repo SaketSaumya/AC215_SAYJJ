@@ -7,6 +7,7 @@ export interface CreateCampaignBody {
   spec?: Record<string, unknown> | null;
   title?: string;
   target_id?: string;
+  upload_id?: string;
 }
 
 export interface DescriptionPreview {
@@ -20,8 +21,9 @@ export interface DescriptionPreview {
 }
 
 export const campaignsApi = {
-  preview: (description: string, target: import('./types').Target) =>
-    http.post<DescriptionPreview>('/api/v1/requests/preview', { description, target }),
+  upload: (file: File) => http.post<{ upload_id: string }>('/api/v1/uploads', file),
+  preview: (description: string, target: import('./types').Target, upload_id?: string) =>
+    http.post<DescriptionPreview>('/api/v1/requests/preview', { description, target, upload_id }),
   group: (id: string) => http.get<{ session_id: string; items: { campaign: CampaignDetail; experiments: Experiment[] }[] }>(`${campaignPath(id)}/group`),
   list: (status?: string) =>
     http.get<Page<CampaignSummary>>(`/api/v1/campaigns?limit=100${status ? `&status=${status}` : ''}`),

@@ -204,3 +204,21 @@ def test_demo_uses_gemini_by_default(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["demo_provisioning.py"])
     assert demo.main() == 0
     assert captured == ["gemini"]
+
+
+@pytest.mark.parametrize("generator", ["template", "gemini"])
+def test_uploaded_image_uses_same_deployment_reference_for_both_generators(generator):
+    from atlas_contracts.compose import image_for_context
+    ctx = context(image=None, upload={"kind": "image_tar", "path": "/uploads/trusted.tar", "sha256": "a" * 64})
+    class Model:
+        async def extract(self, prompt):
+            assert image_for_context(ctx) in prompt
+            assert "/uploads/trusted.tar" not in prompt
+            return compose_document(ctx)
+    agent = ProvisioningAgent(TemplateGenerator() if generator == "template" else GeminiGenerator(Model()))
+    proposal = asyncio.run(agent.propose(ctx))
+    assert proposal.status == ProvisioningStatus.PROPOSE
+    doc = check_manifests(ctx, proposal.compose_yaml)
+    assert doc["services"][proposal.service_name]["image"] == image_for_context(ctx)
+    other = ctx.model_copy(update={"campaign_id": "different-campaign"})
+    assert image_for_context(other) != image_for_context(ctx)

@@ -12,8 +12,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN set -ex; \
     pip install --no-cache-dir --upgrade pip uv && \
     useradd -ms /bin/bash app -d /home/app -u 1000 && \
-    mkdir -p /app/src/coordinator-service /app/shared && \
-    chown -R app:app /app
+    mkdir -p /app/src/coordinator-service /app/shared /atlas-uploads && \
+    chown -R app:app /app /atlas-uploads
 
 USER app
 # Same relative layout as the repository: pyproject.toml points at ../../shared/{contracts,persistence}

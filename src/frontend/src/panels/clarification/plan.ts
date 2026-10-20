@@ -31,7 +31,7 @@ interface FieldDef {
 }
 
 const FIELDS: FieldDef[] = [
-  { id: 'target', path: 'target', name: 'Target', kind: 'readonly', format: t => t?.image || t?.url || '—' },
+  { id: 'target', path: 'target', name: 'Target', kind: 'readonly', format: t => t?.image || t?.url || (t?.upload ? 'Uploaded Docker image' : '—') },
   {
     id: 'objective', path: 'objective.type', name: 'Objective', kind: 'readonly',
     format: v => (v === 'capacity_estimation' ? 'Capacity search' : v === 'performance_characterization' ? 'Characterize at a rate' : v ?? '—'),

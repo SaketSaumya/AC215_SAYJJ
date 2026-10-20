@@ -92,6 +92,8 @@ def spawn_siblings(primary: CampaignRecord, service: dict[str, Any]) -> list[Cam
     for index in range(1, len(approved.specs)):
         sibling = CampaignRecord(
             owner_id=primary.owner_id,
+            upload=primary.upload,
+            upload_id=primary.upload_id,
             session_id=primary.session_id,
             campaign_index=index,
             title=f"{primary.title} [{index + 1}/{len(approved.specs)}]",

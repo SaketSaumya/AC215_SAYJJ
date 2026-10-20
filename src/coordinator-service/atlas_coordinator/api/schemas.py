@@ -18,6 +18,7 @@ class Body(BaseModel):
 
 
 class CreateCampaign(Body):
+    upload_id: str | None = None
     intent: str = ""
     spec: dict[str, Any] | None = None
     target_id: str | None = None

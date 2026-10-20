@@ -6,7 +6,7 @@ import re
 import yaml
 from yaml.tokens import AliasToken, AnchorToken
 
-from .campaign import TargetType
+from .campaign import TargetType, UploadKind
 from .provisioning import ProvisioningContext
 
 NETWORK = "atlas-local"
@@ -23,6 +23,12 @@ def deployment_names(context: ProvisioningContext) -> tuple[str, str]:
     return names_for_ids(context.campaign_id, context.deployment_id)
 
 
+def image_for_context(context: ProvisioningContext) -> str:
+    if context.campaign.target.upload is not None:
+        return f"atlas-upload/{deployment_names(context)[0]}:local"
+    return context.campaign.target.image or ""
+
+
 def bundle_hash(compose_yaml: str) -> str:
     return hashlib.sha256(compose_yaml.encode()).hexdigest()
 
@@ -32,7 +38,10 @@ def validate_context(context: ProvisioningContext) -> None:
     if target.type != TargetType.DOCKER_IMAGE:
         raise ValueError("Provisioning requires a docker_image target; existing endpoints bypass it")
     # Avoid Compose interpolation and control characters; registry validity is Docker's check.
-    if not target.image or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,511}", target.image):
+    if target.upload is not None:
+        if target.upload.kind != UploadKind.IMAGE_TAR:
+            raise ValueError("Provisioning supports docker-save image tar uploads; Dockerfile zip builds are not supported")
+    elif not target.image or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,511}", target.image):
         raise ValueError("A nonempty Docker image reference without interpolation is required")
     if target.port is None:
         raise ValueError("target.port must be resolved before provisioning")
@@ -50,7 +59,7 @@ def compose_document(context: ProvisioningContext) -> dict:
         "name": project,
         "services": {
             service: {
-                "image": context.campaign.target.image,
+                "image": image_for_context(context),
                 "cpus": str(context.service.cpu),
                 "mem_limit": f"{context.service.memory_mb}m",
                 "restart": "no",

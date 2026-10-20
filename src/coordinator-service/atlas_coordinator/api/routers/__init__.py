@@ -12,10 +12,12 @@ from atlas_coordinator.api.routers import (
     policy,
     targets,
     request_preview,
+    uploads,
 )
 
 ROUTERS = [
     health.router,
+    uploads.router,
     request_preview.router,
     auth.router,
     campaigns.router,

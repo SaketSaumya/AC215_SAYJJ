@@ -14,7 +14,8 @@ pytestmark = [pytest.mark.docker, pytest.mark.skipif(os.getenv("ATLAS_DOCKER_TES
                                                    reason="Set ATLAS_DOCKER_TESTS=1 for real Docker deployment")]
 
 
-async def test_real_services_recover_lost_deploy_reply_and_stop(tmp_path):
+@pytest.mark.parametrize("source", ["registry", "upload"])
+async def test_real_services_recover_lost_deploy_reply_and_stop(tmp_path, source):
     from atlas_agents.api.app import create_app as agents_app
     from atlas_agents.runtime.config import AgentSettings
     from atlas_harness.api.app import create_app as harness_app
@@ -24,7 +25,7 @@ async def test_real_services_recover_lost_deploy_reply_and_stop(tmp_path):
     harness = harness_app(HarnessSettings(runtime_dir=tmp_path, probe_mode="host", probe_endpoints=False,
                                           _env_file=None))
     app = create_app(Settings(stub_services="", workflow_enabled=False, store="memory",
-                              readiness_poll_seconds=0, run_poll_seconds=0, _env_file=None))
+                              readiness_poll_seconds=0, run_poll_seconds=0, upload_root=str(tmp_path / "uploads"), _env_file=None))
     gateway, runner = app.state.gateway, app.state.runner
     await gateway.aclose()
     gateway._http = {name: HttpServiceClient("http://" + name, transport=httpx.ASGITransport(app=service))
@@ -45,8 +46,18 @@ async def test_real_services_recover_lost_deploy_reply_and_stop(tmp_path):
     campaign_id = None
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://coordinator") as client:
         try:
-            response = await client.post("/api/v1/campaigns", json={"spec": {
-                "target": {"type": "docker_image", "image": "nginx:alpine", "port": 80, "health_path": "/"},
+            extra = {}
+            target = {"type": "docker_image", "image": "nginx:alpine", "port": 80, "health_path": "/"}
+            if source == "upload":
+                from atlas_harness.provisioning_worker.runtime import DockerCLI
+                archive = tmp_path / "nginx.tar"
+                await DockerCLI().run(["image", "save", "--output", str(archive), "nginx:alpine"], 60)
+                uploaded = await client.post("/api/v1/uploads", content=archive.read_bytes())
+                assert uploaded.status_code == 201, uploaded.text
+                extra["upload_id"] = uploaded.json()["upload_id"]
+                target.pop("image")
+            response = await client.post("/api/v1/campaigns", json={**extra, "spec": {
+                "target": target,
                 "specs": [{"objective": {"type": "capacity_estimation"},
                 "slo": {"p95_latency_ms": 300, "max_error_rate": 0.01},
                 "workload": {"method": "GET", "path": "/"},

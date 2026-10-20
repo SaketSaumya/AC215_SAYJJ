@@ -141,3 +141,36 @@ def test_analysis_handles_unevaluated_slo_without_claiming_success():
     assert "not fully evaluated" in findings[0]
     assert any("p95_latency_ms: not evaluated" in finding for finding in findings)
     assert not any("within its SLO" in finding for finding in findings)
+
+
+@pytest.mark.parametrize("quality,achieved", [("PARTIAL", 10), ("VALID", 8)])
+def test_analysis_preserves_mainline_incomplete_delivery_guard(quality, achieved):
+    # A passing numerical SLO does not establish performance at the requested
+    # rate if delivery or measurement quality is incomplete.
+    reply = analyze(
+        {
+            "latest_evidence": {
+                "offered_rps": 10,
+                "achieved_rps": achieved,
+                "quality": {"status": quality},
+                "slo_results": [{"slo": "p95_latency_ms", "limit": 300, "observed": 20, "status": "PASS"}],
+            }
+        }
+    )
+    finding = reply["feedback"]["findings"][0]
+    assert "Incomplete evidence does not establish performance" in finding
+    assert "within its SLO" not in finding
+
+
+def test_analysis_valid_evidence_with_unknown_slo_is_not_a_pass():
+    reply = analyze(
+        {
+            "latest_evidence": {
+                "offered_rps": 10,
+                "achieved_rps": 10,
+                "quality": {"status": "VALID"},
+                "slo_results": [{"slo": "p95_latency_ms", "limit": 300, "observed": None, "status": "NOT_EVALUATED"}],
+            }
+        }
+    )
+    assert "not fully evaluated" in reply["feedback"]["findings"][0]

@@ -33,7 +33,7 @@ Settings (`.env.example`, `ATLAS_` prefix):
 | `ATLAS_REQUEST_UNDERSTANDING` | `auto` | `auto`: Gemini when `GEMINI_API_KEY` is set and one test call at start-up succeeds, rules otherwise (`/readyz` then shows `gemini_unavailable` with the reason, such as no credits); or force `gemini` / `rules` |
 | `ATLAS_PLANNING` | `rules` | `rules` or `gemini` |
 | `ATLAS_PROVISIONING` | `gemini` | Gemini generates Compose; `template` is an explicit offline test mode, never a fallback |
-| `ATLAS_ANALYSIS` | `rules` | `rules` explains the latest result without a key; `gemini` analyzes it with campaign history. Live Gemini verification is pending. |
+| `ATLAS_ANALYSIS` | `rules` | `rules` explains the latest result without a key; `gemini` analyzes it with campaign history. |
 | `ATLAS_PROVISIONING_TIMEOUT_SECONDS` | `240` | Overall generation deadline, including retries; may be shortened but cannot exceed 240 seconds |
 | `ATLAS_PLANNER_DURATION_SECONDS`, `ATLAS_PLANNER_WARMUP_SECONDS` | `20`, `5` | measurement and warm-up per experiment (rule-based planner) |
 | `ATLAS_PLANNER_START_RPS`, `ATLAS_PLANNER_PRECISION` | `50`, `0.10` | first rate tried; stop when the capacity interval is this narrow |

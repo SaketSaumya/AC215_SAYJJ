@@ -4,7 +4,7 @@
 
 This agent helps answer “what did we learn from that run, and what should we try next?” It takes the latest Processor evidence, reads earlier experiments from the same campaign, and returns findings, possible explanations, and suggestions for the planner.
 
-The Coordinator already calls it through `POST /internal/v1/analysis`, saves the feedback, and makes it available in planning history. You can start testing the integration now. The Gemini backend is wired up and covered by tests with fake model responses; a live call with an API key is still to be checked.
+The Coordinator calls it through `POST /internal/v1/analysis`, saves the feedback, and makes it available in planning history. Choose rules mode for offline integration tests or Gemini mode for model-based analysis.
 
 ## Try it locally
 
@@ -53,7 +53,7 @@ uv sync
 uv run pytest tests/unit/test_analysis.py tests/unit/test_agents_api.py -v
 ```
 
-These tests use fake Gemini responses, so they need no key or quota. They cover the request format, history, token usage, missing evidence, timeouts, bad JSON, experiment references, and API integration.
+Unit tests mock Gemini responses and require no API key. They cover the request format, history, token usage, missing evidence, timeouts, bad JSON, experiment references, and API integration.
 
 From `src/coordinator-service`, check the Coordinator-to-agent HTTP integration:
 
@@ -61,4 +61,4 @@ From `src/coordinator-service`, check the Coordinator-to-agent HTTP integration:
 PYTHONPATH=../agents-service uv run pytest tests/integration/test_analysis_service.py -v
 ```
 
-The offline Docker stack has also passed a two-round campaign with real k6 traffic: both rounds returned analysis feedback, the second could read the first round's evidence, and the Coordinator saved feedback in planning history. That checks the service and database connections; the live Gemini check still needs a key.
+Integration verification: a two-round Docker Compose campaign in rules mode with real k6 traffic. Both rounds returned analysis feedback; the second read the first round's evidence, and the Coordinator saved feedback in planning history.

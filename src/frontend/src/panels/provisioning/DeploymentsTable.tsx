@@ -1,4 +1,6 @@
 // Owner: Akul. Every round's deployment of the service under test, with the authorized Compose file.
+import { FailureNotice } from '../../components/FailureNotice';
+import { explainFailure } from '../../lib/readable';
 import { Fragment, useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { MONO, Table, td } from '../../components/ui';
@@ -19,7 +21,7 @@ export function DeploymentsTable({ deployments }: { deployments: Deployment[] })
             <tr style={{ borderBottom: `1px solid ${colors.border}` }}>
               <td style={{ ...td, fontFamily: MONO, color: colors.text }}>#{d.iteration}{d.attempt > 1 ? `.${d.attempt}` : ''}</td>
               <td style={{ ...td, fontFamily: MONO, color: colors.textMuted }} title={d.deployment_id}>{shortId(d.deployment_id)}</td>
-              <td style={{ ...td, fontFamily: MONO, color }}>{d.status}</td>
+              <td style={{ ...td, fontFamily: MONO, color }}>{d.status}{d.status === 'FAILED' && <FailureNotice compact problems={[explainFailure(d.reason || d.worker?.reason || d.proposal?.reason, 'Service setup')]} />}</td>
               <td style={{ ...td, fontFamily: MONO, color: workerStatus === 'DELETED' ? colors.textMuted : colors.text }}>{workerStatus}</td>
               <td style={{ ...td, fontFamily: MONO, color: colors.textMuted }}>{d.service?.cpu ?? '—'} vCPU · {d.service?.memory_mb ?? '—'} MB</td>
               <td style={{ ...td, fontFamily: MONO, color: colors.text, wordBreak: 'break-all' }}>

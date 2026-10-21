@@ -17,6 +17,7 @@ async def deployments(record: CampaignRecord = Depends(load_campaign)) -> list[d
             "attempt": rnd.attempt,
             "deployment_id": rnd.deployment_id,
             "status": rnd.provisioning,
+            "reason": rnd.provisioning_error,
             "service": rnd.service,
             "service_endpoint": rnd.service_endpoint,
             "host_endpoint": rnd.host_endpoint,

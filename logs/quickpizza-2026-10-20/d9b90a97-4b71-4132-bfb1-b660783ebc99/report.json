@@ -1,0 +1,59 @@
+{
+  "campaign_id": "d9b90a97-4b71-4132-bfb1-b660783ebc99",
+  "status": "FINISHED",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": {
+    "type": "performance_characterization"
+  },
+  "estimate": {
+    "capacity": {
+      "lower_rps": 1000.0,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 1,
+      "experiment_ids": [
+        "77f451f8-8dd3-4934-b2d7-ab9bf73afcd7"
+      ]
+    }
+  },
+  "uncertainty": [
+    "Single run per load level; run-to-run noise is not measured."
+  ],
+  "limits": [
+    "no SLO failure observed up to 1000 rps (max_rps 10000)"
+  ],
+  "findings": [
+    "At 1000 rps offered (1000.05 achieved) the service is within its SLO.",
+    "p95_latency_ms: observed 1.6689 against a limit of 50 (PASS).",
+    "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+  ],
+  "hypotheses": [],
+  "experiments": [
+    {
+      "experiment_id": "77f451f8-8dd3-4934-b2d7-ab9bf73afcd7",
+      "iteration": 1,
+      "offered_rps": 1000.0,
+      "quality": "VALID",
+      "achieved_rps": 1000.05,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    }
+  ],
+  "remaining_budget": {
+    "cost_usd": 1.975,
+    "experiments": 0,
+    "runtime_seconds": 3575
+  },
+  "defaults_applied": [
+    "specs[0].constraints.budget.max_cost_usd",
+    "specs[0].constraints.budget.max_total_runtime_sec",
+    "specs[1].constraints.budget.max_cost_usd",
+    "specs[1].constraints.budget.max_total_runtime_sec",
+    "specs[2].constraints.budget.max_cost_usd",
+    "specs[2].constraints.budget.max_total_runtime_sec"
+  ],
+  "notes": "5-second warmup included in duration",
+  "generated_at": "2026-10-21T00:10:17.907179+00:00"
+}

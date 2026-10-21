@@ -55,6 +55,7 @@ class RoundState(_Record):
     service: dict[str, Any] = Field(default_factory=dict)  # current_service when the round started (branch B)
     deployment_id: str = Field(default_factory=new_id)
     provision_attempt: int = 1
+    provisioning_error: str | None = None
     provisioning_proposal: dict[str, Any] | None = None
     authorized_provisioning: dict[str, Any] | None = None
     deployment: dict[str, Any] | None = None  # latest worker reply

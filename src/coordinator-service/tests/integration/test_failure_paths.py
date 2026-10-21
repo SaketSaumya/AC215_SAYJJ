@@ -60,6 +60,9 @@ async def test_provisioning_failure_is_retried_with_a_new_deployment(client, run
     assert "provisioning.failed" in await _types(client, campaign_id)
     assert calls[0] != calls[1]  # the retry uses a fresh deployment_id
     assert (await client.get(f"{API}/{campaign_id}")).json()["status"] == "FINISHED"
+    assert (await client.get(f"{API}/{campaign_id}")).json()["failure"] is None
+    rows = (await client.get(f"{API}/{campaign_id}/deployments")).json()
+    assert all(row["reason"] is None for row in rows if row["status"] == "READY")
 
 
 async def test_transient_errors_back_off_then_continue(client, runner, app):
@@ -204,3 +207,24 @@ async def test_sweep_requires_successful_campaign_inventory(client, runner, app,
     with pytest.raises(RuntimeError, match="database unavailable"):
         await runner.sweep_orphans()
     assert len(seen) == 1
+
+
+async def test_deployment_error_visible_after_cleanup_on_detail_group_and_deployment(client, runner, app):
+    stubs = app.state.gateway.stubs
+    original = stubs._deploy
+    def failed_deploy(body, params):
+        reply = original(body, params)
+        return {**reply, "status":"FAILED", "reason":"Target did not become ready before the deadline", "service_endpoint":None, "host_endpoint":None}
+    stubs._deploy = failed_deploy
+    campaign_id = await _approved_campaign(client, runner)
+    await runner.run_until_idle()
+    detail = (await client.get(f"{API}/{campaign_id}")).json()
+    assert detail["status"] != "ACTIVE", detail
+    assert detail["failure"]["stage"] == "Service setup"
+    assert "did not become ready" in detail["failure"]["reason"]
+    rows = (await client.get(f"{API}/{campaign_id}/deployments")).json()
+    assert rows[-1]["worker"]["status"] == "DELETED"
+    assert "did not become ready" in rows[-1]["reason"]
+    group = (await client.get(f"{API}/{campaign_id}/group")).json()
+    assert group["items"][0]["campaign"]["failure"] == detail["failure"]
+    assert stubs.deployments == {}

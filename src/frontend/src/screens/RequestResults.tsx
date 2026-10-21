@@ -1,3 +1,5 @@
+import { FailureNotice } from '../components/FailureNotice';
+import { campaignProblems } from '../lib/readable';
 import { useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { ErrorNote, PageHeader, Table, td, MONO } from '../components/ui';
@@ -35,10 +37,10 @@ export function RequestResults({ campaignId }: { campaignId: string }) {
         const color = active ? colors.text : incomplete ? '#F2A93B' : c.health === 'green' ? '#2FD37A' : '#E0303F';
         return <tr key={c.id} style={{ borderBottom: `1px solid ${colors.border}` }}>
           <td style={{ ...td, padding: 12, minWidth: 110 }}><button className="atlas-link" style={{ background: 'none', border: 0, color: colors.text, padding: 0, cursor: 'pointer' }} onClick={() => navigate(active ? paths.live(c.id) : paths.results(c.id))}><strong>Test {c.campaign_index + 1} ↗</strong></button><div style={{ color: colors.textMuted, marginTop: 8 }}>{c.endpoint ?? 'Resolving request'}</div><div style={{ color: colors.textMuted, fontSize: 10, marginTop: 6 }}>{shortId(c.id)} · {c.experiments} experiment(s)</div></td>
-          <td style={{ ...td, padding: 12, minWidth: 170 }}><strong style={{ color }}>{outcome}</strong><div style={{ color: colors.textMuted, fontSize: 10, marginTop: 6 }}>{e?.quality?.status ?? 'Awaiting measurement'}</div>
+          <td style={{ ...td, padding: 12, minWidth: 170 }}><strong style={{ color }}>{outcome}</strong><div style={{ color: colors.textMuted, fontSize: 10, marginTop: 6 }}>{e?.quality?.status === 'VALID' ? 'Measurement complete' : e?.quality ? 'Measurement incomplete' : active ? 'Awaiting measurement' : 'No measurements recorded'}</div>
             {active && <div style={{ display: 'flex', gap: 3, marginTop: 12 }} aria-label={PHASE_TEXT[c.phase]}>{LIVE_STAGES.map((s, i) => <span key={s.label} title={s.label} style={{ width: 24, height: 4, background: i <= stageIndex(c.phase) ? '#2FD37A' : colors.border }} />)}</div>}
             {incomplete && <div style={{ fontSize: 11, color: colors.textMuted, maxWidth: 260, marginTop: 8 }}>Successful responses alone do not prove the requested load was reached.</div>}
-            {c.last_error && <div style={{ fontSize: 11, color: colors.textMuted, maxWidth: 260 }}>{c.last_error}</div>}
+            <FailureNotice compact problems={campaignProblems(c, experiments)} />
           </td>
           <td style={{ ...td, padding: 12, whiteSpace: 'nowrap', fontFamily: MONO }}>{num(wanted)}</td>
           <td style={{ ...td, padding: 12, whiteSpace: 'nowrap', fontFamily: MONO }}>{num(e?.achieved_rps, 1)}</td>

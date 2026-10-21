@@ -1,0 +1,414 @@
+{
+  "id": "72188251-a6c8-47c6-bd7f-87d1a1c0a533",
+  "title": "Performance characterization of ghcr.io/grafana/quickpizza-local:latest [3/3]",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "INSUFFICIENT_INFORMATION",
+  "objective": "performance_characterization",
+  "target": "ghcr.io/grafana/quickpizza-local:latest",
+  "endpoint": "GET /api/doughs",
+  "session_id": "a03a4901-3751-425e-83cf-d51a0f76b4c1",
+  "campaign_index": 2,
+  "related_campaign_ids": [
+    "d9b90a97-4b71-4132-bfb1-b660783ebc99"
+  ],
+  "experiments": 1,
+  "headline": null,
+  "health": "amber",
+  "created_at": "2026-10-21T00:09:01.793247+00:00",
+  "finished_at": "2026-10-21T00:10:01.173748+00:00",
+  "upload_id": null,
+  "iteration": 1,
+  "spec_version": 1,
+  "approved_spec_version": 1,
+  "validation": {
+    "specs": [
+      {
+        "slo": {
+          "max_error_rate": 0.01,
+          "p95_latency_ms": 50.0,
+          "p99_latency_ms": null
+        },
+        "notes": "5-second warmup included in duration",
+        "target": {
+          "env": {},
+          "url": null,
+          "port": 3333,
+          "type": "docker_image",
+          "image": "ghcr.io/grafana/quickpizza-local:latest",
+          "upload": null,
+          "health_path": "/"
+        },
+        "workload": {
+          "body": null,
+          "path": "/api/doughs",
+          "method": "GET",
+          "headers": {
+            "Authorization": "[REDACTED]"
+          },
+          "target_rps": 1000
+        },
+        "objective": {
+          "type": "performance_characterization"
+        },
+        "constraints": {
+          "budget": {
+            "max_cost_usd": 2.0,
+            "max_experiments": 1,
+            "max_total_runtime_sec": 3600
+          },
+          "execution": {
+            "max_rps": 10000,
+            "max_concurrency": 1000,
+            "max_experiment_duration_sec": 25
+          }
+        }
+      },
+      {
+        "slo": {
+          "max_error_rate": 0.01,
+          "p95_latency_ms": 50.0,
+          "p99_latency_ms": null
+        },
+        "notes": "5-second warmup included in duration",
+        "target": {
+          "env": {},
+          "url": null,
+          "port": 3333,
+          "type": "docker_image",
+          "image": "ghcr.io/grafana/quickpizza-local:latest",
+          "upload": null,
+          "health_path": "/"
+        },
+        "workload": {
+          "body": null,
+          "path": "/api/doughs",
+          "method": "GET",
+          "headers": {
+            "Authorization": "[REDACTED]"
+          },
+          "target_rps": 4000
+        },
+        "objective": {
+          "type": "performance_characterization"
+        },
+        "constraints": {
+          "budget": {
+            "max_cost_usd": 2.0,
+            "max_experiments": 1,
+            "max_total_runtime_sec": 3600
+          },
+          "execution": {
+            "max_rps": 10000,
+            "max_concurrency": 1000,
+            "max_experiment_duration_sec": 25
+          }
+        }
+      },
+      {
+        "slo": {
+          "max_error_rate": 0.01,
+          "p95_latency_ms": 50.0,
+          "p99_latency_ms": null
+        },
+        "notes": "5-second warmup included in duration",
+        "target": {
+          "env": {},
+          "url": null,
+          "port": 3333,
+          "type": "docker_image",
+          "image": "ghcr.io/grafana/quickpizza-local:latest",
+          "upload": null,
+          "health_path": "/"
+        },
+        "workload": {
+          "body": null,
+          "path": "/api/doughs",
+          "method": "GET",
+          "headers": {
+            "Authorization": "[REDACTED]"
+          },
+          "target_rps": 8000
+        },
+        "objective": {
+          "type": "performance_characterization"
+        },
+        "constraints": {
+          "budget": {
+            "max_cost_usd": 2.0,
+            "max_experiments": 1,
+            "max_total_runtime_sec": 3600
+          },
+          "execution": {
+            "max_rps": 10000,
+            "max_concurrency": 1000,
+            "max_experiment_duration_sec": 25
+          }
+        }
+      }
+    ],
+    "issues": [],
+    "status": "ACCEPTED",
+    "request_id": "2971ae45-772a-4091-9232-be76fca6a694"
+  },
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": 50.0,
+        "p99_latency_ms": null
+      },
+      "notes": "5-second warmup included in duration",
+      "target": {
+        "env": {},
+        "url": null,
+        "port": 3333,
+        "type": "docker_image",
+        "image": "ghcr.io/grafana/quickpizza-local:latest",
+        "upload": null,
+        "health_path": "/"
+      },
+      "workload": {
+        "body": null,
+        "path": "/api/doughs",
+        "method": "GET",
+        "headers": {
+          "Authorization": "[REDACTED]"
+        },
+        "target_rps": 1000
+      },
+      "objective": {
+        "type": "performance_characterization"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 2.0,
+          "max_experiments": 1,
+          "max_total_runtime_sec": 3600
+        },
+        "execution": {
+          "max_rps": 10000,
+          "max_concurrency": 1000,
+          "max_experiment_duration_sec": 25
+        }
+      }
+    },
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": 50.0,
+        "p99_latency_ms": null
+      },
+      "notes": "5-second warmup included in duration",
+      "target": {
+        "env": {},
+        "url": null,
+        "port": 3333,
+        "type": "docker_image",
+        "image": "ghcr.io/grafana/quickpizza-local:latest",
+        "upload": null,
+        "health_path": "/"
+      },
+      "workload": {
+        "body": null,
+        "path": "/api/doughs",
+        "method": "GET",
+        "headers": {
+          "Authorization": "[REDACTED]"
+        },
+        "target_rps": 4000
+      },
+      "objective": {
+        "type": "performance_characterization"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 2.0,
+          "max_experiments": 1,
+          "max_total_runtime_sec": 3600
+        },
+        "execution": {
+          "max_rps": 10000,
+          "max_concurrency": 1000,
+          "max_experiment_duration_sec": 25
+        }
+      }
+    },
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": 50.0,
+        "p99_latency_ms": null
+      },
+      "notes": "5-second warmup included in duration",
+      "target": {
+        "env": {},
+        "url": null,
+        "port": 3333,
+        "type": "docker_image",
+        "image": "ghcr.io/grafana/quickpizza-local:latest",
+        "upload": null,
+        "health_path": "/"
+      },
+      "workload": {
+        "body": null,
+        "path": "/api/doughs",
+        "method": "GET",
+        "headers": {
+          "Authorization": "[REDACTED]"
+        },
+        "target_rps": 8000
+      },
+      "objective": {
+        "type": "performance_characterization"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 2.0,
+          "max_experiments": 1,
+          "max_total_runtime_sec": 3600
+        },
+        "execution": {
+          "max_rps": 10000,
+          "max_concurrency": 1000,
+          "max_experiment_duration_sec": 25
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 6.0,
+  "field_sources": {
+    "target.port": "user",
+    "target.type": "user",
+    "target.image": "user",
+    "specs[0].notes": "user",
+    "specs[1].notes": "user",
+    "specs[2].notes": "user",
+    "total_budget_usd": "user",
+    "target.health_path": "user",
+    "specs[0].workload.path": "user",
+    "specs[1].workload.path": "user",
+    "specs[2].workload.path": "user",
+    "specs[0].objective.type": "user",
+    "specs[1].objective.type": "user",
+    "specs[2].objective.type": "user",
+    "specs[0].workload.method": "user",
+    "specs[1].workload.method": "user",
+    "specs[2].workload.method": "user",
+    "specs[0].workload.headers": "user",
+    "specs[1].workload.headers": "user",
+    "specs[2].workload.headers": "user",
+    "specs[0].slo.max_error_rate": "user",
+    "specs[0].slo.p95_latency_ms": "user",
+    "specs[1].slo.max_error_rate": "user",
+    "specs[1].slo.p95_latency_ms": "user",
+    "specs[2].slo.max_error_rate": "user",
+    "specs[2].slo.p95_latency_ms": "user",
+    "specs[0].workload.target_rps": "user",
+    "specs[1].workload.target_rps": "user",
+    "specs[2].workload.target_rps": "user",
+    "specs[0].constraints.execution.max_rps": "user",
+    "specs[1].constraints.execution.max_rps": "user",
+    "specs[2].constraints.execution.max_rps": "user",
+    "specs[0].constraints.budget.max_cost_usd": "default",
+    "specs[1].constraints.budget.max_cost_usd": "default",
+    "specs[2].constraints.budget.max_cost_usd": "default",
+    "specs[0].constraints.budget.max_experiments": "user",
+    "specs[1].constraints.budget.max_experiments": "user",
+    "specs[2].constraints.budget.max_experiments": "user",
+    "specs[0].constraints.execution.max_concurrency": "user",
+    "specs[1].constraints.execution.max_concurrency": "user",
+    "specs[2].constraints.execution.max_concurrency": "user",
+    "specs[0].constraints.budget.max_total_runtime_sec": "default",
+    "specs[1].constraints.budget.max_total_runtime_sec": "default",
+    "specs[2].constraints.budget.max_total_runtime_sec": "default",
+    "specs[0].constraints.execution.max_experiment_duration_sec": "user",
+    "specs[1].constraints.execution.max_experiment_duration_sec": "user",
+    "specs[2].constraints.execution.max_experiment_duration_sec": "user"
+  },
+  "spec": {
+    "slo": {
+      "max_error_rate": 0.01,
+      "p95_latency_ms": 50.0,
+      "p99_latency_ms": null
+    },
+    "notes": "5-second warmup included in duration",
+    "target": {
+      "env": {},
+      "url": null,
+      "port": 3333,
+      "type": "docker_image",
+      "image": "ghcr.io/grafana/quickpizza-local:latest",
+      "upload": null,
+      "health_path": "/"
+    },
+    "workload": {
+      "body": null,
+      "path": "/api/doughs",
+      "method": "GET",
+      "headers": {
+        "Authorization": "[REDACTED]"
+      },
+      "target_rps": 8000
+    },
+    "objective": {
+      "type": "performance_characterization"
+    },
+    "constraints": {
+      "budget": {
+        "max_cost_usd": 2.0,
+        "max_experiments": 1,
+        "max_total_runtime_sec": 3600
+      },
+      "execution": {
+        "max_rps": 10000,
+        "max_concurrency": 1000,
+        "max_experiment_duration_sec": 25
+      }
+    }
+  },
+  "pending_questions": [],
+  "current_service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+  },
+  "remaining_budget": {
+    "cost_usd": 1.975,
+    "experiments": 0,
+    "runtime_seconds": 3575
+  },
+  "round": null,
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 0,
+      "experiment_ids": []
+    }
+  },
+  "last_stop_decision": {
+    "reason": "INSUFFICIENT_INFORMATION",
+    "decision": "STOP",
+    "estimate": {
+      "capacity": {
+        "lower_rps": null,
+        "point_rps": null,
+        "upper_rps": null,
+        "experiment_ids": [],
+        "relative_width": null,
+        "valid_experiments": 0
+      }
+    },
+    "iteration": 1,
+    "explanation": "requested 8000 rps was not validated; measured 1448.0 rps; measurement quality is insufficient to establish performance at the target load"
+  },
+  "stop_requested": false,
+  "last_error": null,
+  "failure": {
+    "stage": "Test conclusion",
+    "reason": "requested 8000 rps was not validated; measured 1448.0 rps; measurement quality is insufficient to establish performance at the target load"
+  },
+  "last_event_seq": 0
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "iteration": 1,
+    "attempt": 1,
+    "deployment_id": "c1d8ed1c-4b7a-4dc9-92ab-3c2f620302f2",
+    "status": "READY",
+    "reason": null,
+    "service": {
+      "cpu": 0.5,
+      "memory_mb": 256
+    },
+    "service_endpoint": "http://target-5f0b3db1aaaa0dd127459455:3333",
+    "host_endpoint": "http://127.0.0.1:55053",
+    "worker": {
+      "reason": null,
+      "status": "DELETED",
+      "campaign_id": "d9b90a97-4b71-4132-bfb1-b660783ebc99",
+      "project_name": "atlas-5f0b3db1aaaa0dd127459455",
+      "service_name": "target-5f0b3db1aaaa0dd127459455",
+      "container_ids": [],
+      "deployment_id": "c1d8ed1c-4b7a-4dc9-92ab-3c2f620302f2",
+      "host_endpoint": null,
+      "service_endpoint": null
+    },
+    "cleaned": true,
+    "proposal": {
+      "reason": null,
+      "status": "PROPOSE",
+      "campaign_id": "d9b90a97-4b71-4132-bfb1-b660783ebc99",
+      "compose_yaml": "name: atlas-5f0b3db1aaaa0dd127459455\nservices:\n  target-5f0b3db1aaaa0dd127459455:\n    image: ghcr.io/grafana/quickpizza-local:latest\n    cpus: '0.5'\n    mem_limit: 256m\n    restart: 'no'\n    labels:\n      atlas.managed: 'true'\n      atlas.deployment: atlas-5f0b3db1aaaa0dd127459455\n    ports:\n    - target: 3333\n      published: '0'\n      host_ip: 127.0.0.1\n      protocol: tcp\n    networks:\n      atlas:\n        aliases:\n        - target-5f0b3db1aaaa0dd127459455\nnetworks:\n  atlas:\n    external: true\n    name: atlas-local\n",
+      "service_name": "target-5f0b3db1aaaa0dd127459455",
+      "deployment_id": "c1d8ed1c-4b7a-4dc9-92ab-3c2f620302f2"
+    }
+  }
+]

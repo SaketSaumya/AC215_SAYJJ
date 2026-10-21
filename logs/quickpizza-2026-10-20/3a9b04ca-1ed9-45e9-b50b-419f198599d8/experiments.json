@@ -1,0 +1,179 @@
+[
+  {
+    "id": "5b947798-7d1b-4ca9-9d22-0a63d0a416a2",
+    "iteration": 1,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 1000,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 4000,
+        "warmup_seconds": 5,
+        "duration_seconds": 20,
+        "pre_allocated_vus": 1000
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 4000 rps."
+    },
+    "justification": {
+      "rationale": "characterization. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "3d1f2767-90e8-41da-9ae5-39aab421ae47",
+          "authorization": {
+            "decision_id": "26bfea3c-be11-4633-8301-850b77d5c8e5",
+            "policy_version": "local-basic-1",
+            "deadline_seconds": 85
+          },
+          "experiment_id": "5b947798-7d1b-4ca9-9d22-0a63d0a416a2",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 1000,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 4000,
+              "warmup_seconds": 5,
+              "duration_seconds": 20,
+              "pre_allocated_vus": 1000
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 4000 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "3d1f2767-90e8-41da-9ae5-39aab421ae47"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/akulmangal/Documents/Brown/AC215/AC215_SAYJJ/runtime-artifacts/executor/runs/ca4339e23ea18d8c820798551846d05f93a2385b9d1194f60a775e0f8707bae4/script.js",
+            "stderr": "/Users/akulmangal/Documents/Brown/AC215/AC215_SAYJJ/runtime-artifacts/executor/runs/ca4339e23ea18d8c820798551846d05f93a2385b9d1194f60a775e0f8707bae4/stderr.log",
+            "stdout": "/Users/akulmangal/Documents/Brown/AC215/AC215_SAYJJ/runtime-artifacts/executor/runs/ca4339e23ea18d8c820798551846d05f93a2385b9d1194f60a775e0f8707bae4/stdout.log",
+            "summary": "/Users/akulmangal/Documents/Brown/AC215/AC215_SAYJJ/runtime-artifacts/executor/runs/ca4339e23ea18d8c820798551846d05f93a2385b9d1194f60a775e0f8707bae4/summary.json",
+            "raw_metrics": "/Users/akulmangal/Documents/Brown/AC215/AC215_SAYJJ/runtime-artifacts/executor/runs/ca4339e23ea18d8c820798551846d05f93a2385b9d1194f60a775e0f8707bae4/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null
+        },
+        "run_id": "3d1f2767-90e8-41da-9ae5-39aab421ae47",
+        "status": "SUCCEEDED",
+        "created_at": "2026-10-21T00:09:07.006051Z",
+        "started_at": "2026-10-21T00:09:07.132014Z",
+        "finished_at": "2026-10-21T00:09:33.102590Z",
+        "container_id": "69c6117af1a603a76eac56fbdd2b8c8e82f7401b22884d2e0e63392fe909064d"
+      }
+    ],
+    "evidence": {
+      "run_id": "3d1f2767-90e8-41da-9ae5-39aab421ae47",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 1302.171875
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 1685.197001
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 1551.05
+        }
+      ],
+      "quality": {
+        "issues": [
+          "achieved 1551.0 rps of 4000 offered (58930 iterations dropped)"
+        ],
+        "status": "PARTIAL"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 31021,
+      "offered_rps": 4000.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "FAIL",
+          "observed": 1302.1719
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 1551.05,
+      "status_codes": {
+        "200": 31021
+      },
+      "experiment_id": "5b947798-7d1b-4ca9-9d22-0a63d0a416a2",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 58930,
+      "measurement_seconds": 20.0
+    },
+    "feedback": {
+      "findings": [
+        "Requested 4000 rps; measured 1551.05 rps. Incomplete evidence does not establish performance at the requested rate.",
+        "p95_latency_ms: observed 1302.17 against a limit of 50 (FAIL).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [
+        "Throughput stopped scaling with load: likely saturation of CPU or a worker pool (unverified)."
+      ],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate.",
+        "The load generator fell short of the offered rate; treat this measurement with care."
+      ]
+    },
+    "analysis": {
+      "mode": "stub",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "Requested 4000 rps; measured 1551.05 rps. Incomplete evidence does not establish performance at the requested rate.",
+          "p95_latency_ms: observed 1302.17 against a limit of 50 (FAIL).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [
+          "Throughput stopped scaling with load: likely saturation of CPU or a worker pool (unverified)."
+        ],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate.",
+          "The load generator fell short of the offered rate; treat this measurement with care."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "Evidence quality is PARTIAL."
+      ],
+      "referenced_experiment_ids": [
+        "5b947798-7d1b-4ca9-9d22-0a63d0a416a2"
+      ]
+    },
+    "created_at": "2026-10-21T00:09:02.204166Z"
+  }
+]

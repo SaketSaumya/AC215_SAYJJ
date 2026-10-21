@@ -1,0 +1,261 @@
+{
+  "items": [
+    {
+      "seq": 450,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:01.795524+00:00",
+      "type": "campaign.created",
+      "level": "info",
+      "message": "campaign created from request a03a4901-3751-425e-83cf-d51a0f76b4c1",
+      "data": {
+        "primary_campaign_id": "d9b90a97-4b71-4132-bfb1-b660783ebc99"
+      }
+    },
+    {
+      "seq": 454,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:01.925983+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 1 started",
+      "data": {
+        "iteration": 1
+      }
+    },
+    {
+      "seq": 456,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:03.886642+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "experiment proposed: 4000 rps for 20s",
+      "data": {
+        "rationale": "characterization. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim.",
+        "experiment_id": "5b947798-7d1b-4ca9-9d22-0a63d0a416a2"
+      }
+    },
+    {
+      "seq": 457,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:03.886642+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "3d1f2767-90e8-41da-9ae5-39aab421ae47",
+        "experiment_id": "5b947798-7d1b-4ca9-9d22-0a63d0a416a2"
+      }
+    },
+    {
+      "seq": 458,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:03.886642+00:00",
+      "type": "provisioning.proposed",
+      "level": "info",
+      "message": "Compose file generated",
+      "data": {
+        "deployment_id": "07e0adac-fe23-43f5-9ccc-c223a823ca19"
+      }
+    },
+    {
+      "seq": 459,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:03.886642+00:00",
+      "type": "manifests.approved",
+      "level": "info",
+      "message": "Compose file authorized",
+      "data": {
+        "deployment_id": "07e0adac-fe23-43f5-9ccc-c223a823ca19"
+      }
+    },
+    {
+      "seq": 460,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:06.990126+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://127.0.0.1:55051",
+        "endpoint": "http://target-0a3bf366ca533a602f5e0866:3333"
+      }
+    },
+    {
+      "seq": 461,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:06.990126+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://target-0a3bf366ca533a602f5e0866:3333"
+      }
+    },
+    {
+      "seq": 462,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:06.990126+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 463,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:07.008621+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "3d1f2767-90e8-41da-9ae5-39aab421ae47"
+      }
+    },
+    {
+      "seq": 472,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:34.186923+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "3d1f2767-90e8-41da-9ae5-39aab421ae47",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 473,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:34.186923+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 474,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:34.603103+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment 07e0adac removed",
+      "data": {
+        "deployment_id": "07e0adac-fe23-43f5-9ccc-c223a823ca19"
+      }
+    },
+    {
+      "seq": 475,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:34.603103+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 476,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.381653+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality PARTIAL",
+      "data": {
+        "quality": "PARTIAL",
+        "experiment_id": "5b947798-7d1b-4ca9-9d22-0a63d0a416a2"
+      }
+    },
+    {
+      "seq": 477,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.381653+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 478,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.399755+00:00",
+      "type": "analysis.completed",
+      "level": "info",
+      "message": "feedback recorded",
+      "data": {
+        "experiment_id": "5b947798-7d1b-4ca9-9d22-0a63d0a416a2"
+      }
+    },
+    {
+      "seq": 479,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.399755+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 480,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.413116+00:00",
+      "type": "stop.stop",
+      "level": "info",
+      "message": "requested 4000 rps was not validated; measured 1551.05 rps; measurement quality is insufficient to establish performance at the target load",
+      "data": {
+        "reason": "INSUFFICIENT_INFORMATION"
+      }
+    },
+    {
+      "seq": 481,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.413116+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> REPORTING",
+      "data": {
+        "phase": "REPORTING"
+      }
+    },
+    {
+      "seq": 482,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.423112+00:00",
+      "type": "report.generated",
+      "level": "info",
+      "message": "final report generated",
+      "data": {}
+    },
+    {
+      "seq": 483,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.423112+00:00",
+      "type": "campaign.finished",
+      "level": "info",
+      "message": "campaign FINISHED",
+      "data": {
+        "stop_reason": "INSUFFICIENT_INFORMATION"
+      }
+    },
+    {
+      "seq": 484,
+      "campaign_id": "3a9b04ca-1ed9-45e9-b50b-419f198599d8",
+      "ts": "2026-10-21T00:09:36.423112+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "REPORTING -> DONE",
+      "data": {
+        "phase": "DONE"
+      }
+    }
+  ],
+  "last_seq": 484
+}

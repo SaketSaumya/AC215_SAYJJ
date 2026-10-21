@@ -1,0 +1,20 @@
+[
+  {
+    "type": "PROPOSE",
+    "proposal": {
+      "load": {
+        "max_vus": 1000,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 8000,
+        "warmup_seconds": 5,
+        "duration_seconds": 20,
+        "pre_allocated_vus": 1000
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 8000 rps."
+    },
+    "iteration": 1,
+    "justification": {
+      "rationale": "characterization. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim."
+    }
+  }
+]

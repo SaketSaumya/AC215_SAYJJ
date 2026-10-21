@@ -1,4 +1,6 @@
 // Owner: Lareina (Jiayu). One row per experiment: the plan, policy decisions, run and measured evidence.
+import { FailureNotice } from '../../components/FailureNotice';
+import { experimentProblems } from '../../lib/readable';
 import { Fragment, useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { SkullBadge } from '../../components/Skull';
@@ -27,7 +29,7 @@ export function ExperimentsTable({ experiments }: { experiments: Experiment[] })
               <td style={{ ...td, fontFamily: MONO, color: colors.text }}>#{x.iteration}</td>
               <td style={{ ...td, fontFamily: MONO, color: colors.text, whiteSpace: 'nowrap' }}>{num(load.rate_rps)} <span style={{ fontSize: 10, color: colors.textMuted }}>req/s</span></td>
               <td style={{ ...td, fontFamily: MONO, color: colors.textMuted }}>{load.duration_seconds ?? '—'}s{load.warmup_seconds ? ` +${load.warmup_seconds}` : ''}</td>
-              <td style={{ ...td, fontFamily: MONO, color: x.status === 'FAILED' ? '#E0303F' : colors.text }}>{x.status}</td>
+              <td style={{ ...td, fontFamily: MONO, color: x.status === 'FAILED' ? '#E0303F' : colors.text }}>{x.status}<FailureNotice compact problems={experimentProblems(x)} /></td>
               <td style={{ ...td, fontFamily: MONO, color: colors.textMuted }}>{num(x.evidence?.achieved_rps, 1)}</td>
               <td style={{ ...td, fontFamily: MONO, color: verdict === 'FAIL' ? '#E0303F' : colors.text }}>{p95 == null ? '—' : `${num(p95)}ms`}</td>
               <td style={{ ...td, fontFamily: MONO, color: colors.textMuted }}>{err == null ? '—' : `${(err * 100).toFixed(2)}%`}</td>

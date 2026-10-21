@@ -1,6 +1,7 @@
 """What the public API sends back. Change the replies to the frontend here."""
 
 from typing import Any
+from atlas_coordinator.api.failures import campaign_failure
 
 from atlas_coordinator.workflow.estimate import compute_estimate, reported_stop_reason, reported_stop_decisions
 from atlas_coordinator.workflow.models import CampaignRecord
@@ -79,6 +80,7 @@ def campaign_detail(record: CampaignRecord, last_event_seq: int = 0) -> dict[str
         "last_stop_decision": reported_stop_decisions(record)[-1] if record.stop_decisions else None,
         "stop_requested": record.stop_requested_at is not None,
         "last_error": record.last_error,
+        "failure": campaign_failure(record),
         "last_event_seq": last_event_seq,
     }
 

@@ -10,6 +10,7 @@ import { Skull } from '../components/Skull';
 import { AgentPanel, type AgentQuestion, type AgentState } from '../components/AgentPanel';
 import { ErrorNote, MethodBadge, MockTag, SectionLabel, SourceBadge, chartAxis, type Source } from '../components/ui';
 import { usePoll, useEvents } from '../api/hooks';
+import { readableQuestions, readableText } from '../lib/readable';
 import { campaignsApi } from '../api/campaigns';
 import { EMPTY_TARGETS, FIELD_PATHS, descriptionTargets, mergeDescription, reviewedRequest, type UserTargets, type PreviewSpec } from '../panels/clarification/descriptionForm';
 import { clarificationApi } from '../api/clarification';
@@ -740,10 +741,10 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     } else if (phase === 'NEEDS_INPUT') {
       agentState = 'needs-input';
       question = {
-        text: detail.pending_questions.join('\n') || 'The agent needs more information.',
+        text: readableQuestions(detail.pending_questions) || 'The agent needs more information.',
         freeText: true,
         busy,
-        chips: detail.pending_questions.some(q => /image|endpoint|target/i.test(q)) ? ['ghcr.io/grafana/quickpizza-local:latest on port 3333'] : undefined,
+        chips: detail.pending_questions.some(q => q.includes('Use form values')) ? ['Use form values', 'Use description values'] : detail.pending_questions.some(q => /image|endpoint|target/i.test(q)) ? ['ghcr.io/grafana/quickpizza-local:latest on port 3333'] : undefined,
         onAnswer: answer,
       };
     } else if (phase === 'AWAITING_APPROVAL') {
@@ -963,7 +964,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
         )}
       </div>
 
-      {step < 3 && <AgentPanel state={agentState} label={agentLabel} detail={rejected ? systemNote : undefined} decisions={decisions} question={question} />}
+      {step < 3 && <AgentPanel state={agentState} label={agentLabel} detail={rejected && systemNote ? readableText(systemNote) : undefined} decisions={decisions} question={question} messages={poll.data?.messages} />}
     </div>
   );
 }

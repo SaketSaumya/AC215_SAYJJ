@@ -1,5 +1,7 @@
 # ATLAS Data
 
+> Historical data-design proposal: the GKE/GCS/ChromaDB paths below are planned, not the local MS2 implementation. For current PostgreSQL/MongoDB/local-artifact storage and versioning, use the [MS2 data inventory](milestone2-data-management.md).
+
 ATLAS does not rely on a fixed, pre-existing dataset. Its primary data is generated incrementally as experiments run on user-provided or sample services. This covers two of the course's minimum-complexity components: **heterogeneous data** (time series, logs, configurations and documentation aligned per experiment) and **scalability** (parallel, isolated experiments for many users on GKE).
 
 See [architecture.md](architecture.md) for the components that produce and consume this data.

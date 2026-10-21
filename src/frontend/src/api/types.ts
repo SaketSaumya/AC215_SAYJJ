@@ -179,6 +179,7 @@ export interface CampaignDetail extends CampaignSummary {
   last_stop_decision: StopDecision | null;
   stop_requested: boolean;
   last_error: string | null;
+  failure?: { stage: string; reason: string; experiment_id?: string } | null;
   last_event_seq: number;
 }
 
@@ -396,6 +397,7 @@ export interface WorkerResult {
 }
 
 export interface Deployment {
+  reason?: string | null;
   iteration: number;
   attempt: number;
   deployment_id: string;

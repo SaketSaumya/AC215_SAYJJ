@@ -441,6 +441,7 @@ class Engine:
             rnd.service_endpoint, rnd.host_endpoint = result.service_endpoint, result.host_endpoint
             rnd.provisioning = "READY"
             ctx.record.deployments.append({"iteration": rnd.iteration, **rnd.deployment})
+            rnd.provisioning_error = None
             ctx.emit("deployment.ready", "service ready", endpoint=result.service_endpoint, host=result.host_endpoint)
         elif result.status == m.DeploymentStatus.DEPLOYING:
             rnd.provisioning = "DEPLOYING"
@@ -448,6 +449,7 @@ class Engine:
             await self._provisioning_failed(ctx, rnd, result.reason or f"deployment {result.status.value}")
 
     async def _provisioning_failed(self, ctx: StepContext, rnd: RoundState, reason: str) -> None:
+        rnd.provisioning_error = reason
         ctx.emit("provisioning.failed", reason, level="warning", attempt=rnd.provision_attempt)
         await self._cleanup_deployment(ctx, rnd)
         rnd.provision_attempt += 1

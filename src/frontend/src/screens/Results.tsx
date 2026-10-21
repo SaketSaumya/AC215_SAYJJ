@@ -1,5 +1,7 @@
 // Results: the final report (GET /report once the campaign ended) plus every owner's view of the campaign:
 // experiments (Lareina), deployments (Akul), evidence/estimate/feedback/decisions (Yuanke), events (Saumya).
+import { FailureNotice } from '../components/FailureNotice';
+import { campaignProblems } from '../lib/readable';
 import { Fragment, useMemo, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
@@ -41,8 +43,8 @@ function verdictFor(d: CampaignDetail, experiments: Experiment[]): Verdict {
   const name = serviceName(d.target);
   const slo = spec?.slo;
   const sloText = [slo?.p95_latency_ms != null ? `p95 ≤ ${slo.p95_latency_ms} ms` : null, slo?.max_error_rate != null ? `errors ≤ ${pct(slo.max_error_rate, 1)}` : null].filter(Boolean).join(' and ');
-  if (d.stop_reason === 'REQUEST_REJECTED') return { status: 'failure', color: '#E0303F', title: 'Request rejected', body: d.last_error ?? 'The Request Validator or the Request Understanding Agent did not accept this request.' };
-  if (d.status === 'FAILED') return { status: 'failure', color: '#E0303F', title: 'Campaign failed', body: d.last_error ?? 'An unrecoverable error ended the campaign; the sandbox was cleaned up.' };
+  if (d.stop_reason === 'REQUEST_REJECTED') return { status: 'failure', color: '#E0303F', title: 'Request rejected', body: 'Some request settings could not be accepted. See the explanation below.' };
+  if (d.status === 'FAILED') return { status: 'failure', color: '#E0303F', title: 'Campaign failed', body: 'The campaign could not finish. See the explanation below.' };
   if (spec?.objective.type === 'performance_characterization') {
     const at = experiments.find(x => x.evidence && x.evidence.offered_rps === spec.workload.target_rps) ?? experiments.find(x => x.evidence);
     if (at?.evidence && !evidenceUsable(at.evidence)) {
@@ -192,6 +194,8 @@ export function Results({ campaignId }: { campaignId: string }) {
           </button>
         </div>
       </div>
+
+      <FailureNotice problems={campaignProblems(detail, list)} />
 
       <div style={{ display: 'flex', borderBottom: `1px solid ${colors.border}`, marginBottom: 28, flexWrap: 'wrap' }}>
         {TABS.map(tab => (

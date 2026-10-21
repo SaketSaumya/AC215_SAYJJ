@@ -12,6 +12,17 @@ AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate abou
 
 Build: `cd latex && latexmk -pdf proposal.tex sow.tex`
 
+## Milestone 2
+
+**Start with the [MS2 report](docs/milestone2.md)** for scope, setup, architecture, end-to-end evidence, mock-ups and team contributions. The [documentation index](docs/README.md) links the detailed design and source material.
+
+- [Submission checklist and template comparison](docs/milestone2-submission.md).
+- [Data/versioning inventory](docs/milestone2-data-management.md).
+- [Team application screenshots](application_screenshots/README.md).
+- [Recorded end-to-end run](screenshots/quickpizza-2026-10-20/README.md) and [sanitized application/k6 logs](logs/quickpizza-2026-10-20/README.md).
+
+The code keeps its existing service layout; no code folders were moved to match template names. The final grading branch must be named `milestone2`, and the submitted SHA must include the finished documentation and implementation changes.
+
 ## Run it
 
 ```bash

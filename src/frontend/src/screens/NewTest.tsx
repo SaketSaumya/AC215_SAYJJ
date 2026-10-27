@@ -22,6 +22,7 @@ import { buildPlanParams, deepMerge, editsPatch, userSpecFrom, type PlanParam } 
 import { TargetPicker } from '../panels/provisioning/TargetPicker';
 import { eventsToDecisions } from '../panels/campaigns/events';
 import { MOCK_CALIBRATION } from '../lib/mocks';
+import { imageReference, splitImageRef } from '../lib/imageRef';
 import { isPreApproval, specOf } from '../lib/campaign';
 import { navigate, paths } from '../lib/router';
 import { usd } from '../lib/format';
@@ -92,7 +93,7 @@ function targetFromForm(f: TargetForm): Target | null {
     const port = Number(f.port);
     return {
       type: 'docker_image',
-      image: `${f.image.trim()}:${f.tag.trim() || 'latest'}`,
+      image: imageReference(f.image, f.tag),
       ...(port ? { port } : {}),
       ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}),
     };
@@ -271,7 +272,7 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
             }}
           />
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
-            <Field label="Registry Image URL"><input className="atlas-input" value={form.image} onChange={e => set({ image: e.target.value })} placeholder="ghcr.io/grafana/quickpizza-local" /></Field>
+            <Field label="Registry Image URL"><input className="atlas-input" value={form.image} onChange={e => set({ image: e.target.value })} onBlur={() => { const ref = splitImageRef(form.image); if (ref.tag && !ref.digest) set({ image: ref.image, tag: ref.tag }); }} placeholder="ghcr.io/grafana/quickpizza-local" /></Field>
             <Field label="Tag"><input className="atlas-input" value={form.tag} onChange={e => set({ tag: e.target.value })} placeholder="latest" /></Field>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>

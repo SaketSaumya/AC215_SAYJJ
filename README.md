@@ -25,3 +25,7 @@ One command starts all seven containers: the frontend, the coordinator, agents-s
 Four application containers, one folder each ([layout guide](docs/design/code-structure.md)): `src/frontend/`, `src/coordinator-service/`, `src/agents-service/` and `src/harness-service/`, each with its own README, Dockerfile and tests. Shared contracts, persistence and artifact helpers live under `shared/`; the Compose file is in `infra/compose/`. Component ownership is listed in the layout guide.
 
 Component guides: [Policy Validator](src/harness-service/atlas_harness/policy_validator/README.md), [Result Processor](src/harness-service/atlas_harness/result_processor/README.md), and [Result Analysis Agent](src/agents-service/atlas_agents/analysis/README.md). Analysis defaults to rules mode; its guide explains how to enable Gemini and check feedback.
+
+For the GKE database deployment, see [PostgreSQL and MongoDB setup](infra/kubernetes/databases/README.md), including persistent storage, connection Secrets, migrations, and verification in namespace `atlas`.
+
+[GCS artifact setup](infra/kubernetes/artifacts/README.md) documents the experiment bucket, workload access permissions, and Pod upload/readback check for the execution and processing integration.

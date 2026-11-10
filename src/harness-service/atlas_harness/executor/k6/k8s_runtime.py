@@ -59,6 +59,7 @@ class K8sRuntimeSettings(BaseModel):
     artifact_prefix: str = "campaigns"
     gcp_project: str | None = None
     image: str = Field(default="grafana/k6:1.0.0", min_length=1)
+    k6_uid: int = Field(default=12345, gt=0, strict=True)  # UID of the "k6" user in grafana/k6 images
     uploader_image: str = Field(default="gcr.io/google.com/cloudsdktool/google-cloud-cli:slim", min_length=1)
     cpu: float = Field(default=1.0, gt=0, allow_inf_nan=False)
     memory_mb: int = Field(default=512, gt=0, strict=True)
@@ -310,7 +311,9 @@ class K8sK6Runtime:
                             "name": "k6", "image": s.image,
                             "command": ["/bin/sh", "-c", K6_SCRIPT],
                             "resources": {"requests": resources, "limits": resources},
-                            "securityContext": {**hardened, "runAsNonRoot": True},
+                            # The k6 image names its user ("k6"); runAsNonRoot needs a numeric UID.
+                            "securityContext": {**hardened, "runAsNonRoot": True,
+                                                "runAsUser": s.k6_uid, "runAsGroup": s.k6_uid},
                             "volumeMounts": [{"name": "script", "mountPath": "/scripts", "readOnly": True},
                                              {"name": "results", "mountPath": "/results"}],
                         }],

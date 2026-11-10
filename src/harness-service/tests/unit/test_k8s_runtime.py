@@ -127,6 +127,8 @@ def test_job_manifest_follows_execution_rules(tmp_path, execution_input):
     assert k6["image"] == "grafana/k6:1.0.0"
     assert k6["resources"]["requests"] == k6["resources"]["limits"]
     assert k6["securityContext"]["allowPrivilegeEscalation"] is False
+    # runAsNonRoot is only admissible with a numeric UID (the image names its user).
+    assert k6["securityContext"]["runAsNonRoot"] is True and k6["securityContext"]["runAsUser"] == 12345
     assert "--if-generation-match=0" in pod["containers"][0]["command"][2]
     assert configmap["data"]["script.js"].strip()
     assert job["metadata"]["labels"]["atlas.io/role"] == "loadgen"

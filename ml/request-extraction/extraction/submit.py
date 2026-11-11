@@ -5,7 +5,7 @@
     python -m extraction.submit train --config configs/qwen2.5-1.5b-lora.yaml [--machine t4|cpu]
     python -m extraction.submit merge --run qwen2.5-1.5b-lora-r16-usc1-t4
     python -m extraction.submit register --run qwen2.5-1.5b-lora-r16-usc1-t4
-    python -m extraction.submit deploy --model <model id> [--machine t4|cpu]
+    python -m extraction.submit deploy --model <model id>[@version] [--machine t4|cpu] [--endpoint <id>]
     python -m extraction.submit undeploy --endpoint <endpoint id>
 
 Project, region, bucket and registry come from configs/gcp.yaml.
@@ -140,50 +140,63 @@ def _models(g: dict) -> str:
     return f"gs://{g['bucket']}/request-extraction/models"
 
 
-def merge(g: dict, run: str, tag: str | None) -> None:
+def merge(g: dict, run: str, tag: str | None, dtype: str) -> None:
     """Merge a training run's adapter into the base model, as a CPU job next to the data."""
     from google.cloud import aiplatform
 
     tag = tag or LAST_IMAGE.read_text().strip()
     spec = {"machine_spec": g["machine"]["cpu"], "replica_count": 1,
             "container_spec": {"image_uri": image_uri(g, tag), "command": ["python", "-m", "extraction.merge"],
-                               "args": ["--adapter", f"{_runs(g)}/{run}/adapter", "--out", f"{_models(g)}/{run}"]}}
+                               "args": ["--adapter", f"{_runs(g)}/{run}/adapter", "--out", f"{_models(g)}/{run}-{dtype}",
+                                        "--dtype", dtype]}}
     aiplatform.init(project=g["project"], location=g["region"],
                     staging_bucket=f"gs://{g['bucket']}/request-extraction/staging")
     job = aiplatform.CustomJob(display_name=f"merge-{run}", worker_pool_specs=[spec],
                                labels={"app": "atlas", "experiment": "request-extraction"})
     job.run(service_account=f"{g['service_account']}@{g['project']}.iam.gserviceaccount.com", timeout=3600)
-    print(f"merged model at {_models(g)}/{run}/")
+    print(f"merged model at {_models(g)}/{run}-{dtype}/")
 
 
-def register(g: dict, run: str, tag: str | None) -> None:
+def register(g: dict, run: str, tag: str | None, dtype: str, parent: str | None) -> None:
     """Add the merged model to the Model Registry with the serving entrypoint of the same image."""
     from google.cloud import aiplatform
 
     tag = tag or LAST_IMAGE.read_text().strip()
     aiplatform.init(project=g["project"], location=g["region"])
     model = aiplatform.Model.upload(
-        display_name="atlas-request-extraction", artifact_uri=f"{_models(g)}/{run}/",
+        display_name="atlas-request-extraction", artifact_uri=f"{_models(g)}/{run}-{dtype}/",
+        parent_model=parent,  # a new version of an existing registry model
         serving_container_image_uri=image_uri(g, tag),
         serving_container_command=["python", "-m", "extraction.serve"],
         serving_container_ports=[8080], serving_container_predict_route="/predict",
         serving_container_health_route="/health",
-        description=f"Qwen2.5-1.5B-Instruct + LoRA ({run}), merged: ATLAS request extraction",
+        description=f"Qwen2.5-1.5B-Instruct + LoRA ({run}), merged in {dtype}: ATLAS request extraction",
         labels={"app": "atlas", "experiment": "request-extraction", "run": run.replace(".", "-")[:63]},
         version_aliases=["candidate"])
     print(f"registered {model.resource_name} version {model.version_id}")
 
 
-def deploy(g: dict, model_id: str, machine: str) -> None:
+def deploy(g: dict, model_id: str, machine: str, endpoint_id: str | None) -> None:
+    """Deploy a model version; into an existing endpoint, it replaces what was there.
+
+    The previous deployment is removed first: with a serving quota of one GPU there is no room to run
+    both side by side, so the endpoint is down while the new replica starts.
+    """
     from google.cloud import aiplatform
 
     aiplatform.init(project=g["project"], location=g["region"])
-    model = aiplatform.Model(model_id)
-    endpoint = aiplatform.Endpoint.create(display_name="atlas-request-extraction",
-                                          labels={"app": "atlas", "experiment": "request-extraction"})
-    print(f"created {endpoint.resource_name}; deploying (takes 10-30 minutes)", flush=True)
+    model = aiplatform.Model(model_id)  # "<id>@<version>" picks a version
+    if endpoint_id:
+        endpoint = aiplatform.Endpoint(endpoint_id)
+        for deployed in endpoint.list_models():
+            endpoint.undeploy(deployed.id)
+            print(f"undeployed previous deployment {deployed.id} ({deployed.display_name})", flush=True)
+    else:
+        endpoint = aiplatform.Endpoint.create(display_name="atlas-request-extraction",
+                                              labels={"app": "atlas", "experiment": "request-extraction"})
+    print(f"deploying to {endpoint.resource_name} (takes 10-30 minutes)", flush=True)
     m = g["serving"][machine]
-    model.deploy(endpoint=endpoint, deployed_model_display_name=f"atlas-request-extraction-{machine}",
+    model.deploy(endpoint=endpoint, deployed_model_display_name=f"atlas-request-extraction-v{model.version_id}-{machine}",
                  machine_type=m["machine_type"], accelerator_type=m.get("accelerator_type"),
                  accelerator_count=m.get("accelerator_count", 0) or None,
                  min_replica_count=1, max_replica_count=1, traffic_percentage=100)
@@ -218,9 +231,13 @@ def main() -> None:
         p = sub.add_parser(name)
         p.add_argument("--run", required=True, help="training run name (folder under runs/)")
         p.add_argument("--tag", help="image tag; defaults to the last one built")
+        p.add_argument("--dtype", choices=["float32", "bfloat16"], default="float32")
+        if name == "register":
+            p.add_argument("--parent", help="registry model id to add this as a new version of")
     p = sub.add_parser("deploy")
     p.add_argument("--model", required=True, help="Model Registry id")
     p.add_argument("--machine", choices=["t4", "cpu"], default="t4")
+    p.add_argument("--endpoint", help="existing endpoint id; replaces its current deployment")
     p = sub.add_parser("undeploy")
     p.add_argument("--endpoint", required=True)
     args = parser.parse_args()
@@ -230,11 +247,11 @@ def main() -> None:
     elif args.command == "upload-data":
         upload_data(g)
     elif args.command == "merge":
-        merge(g, args.run, args.tag)
+        merge(g, args.run, args.tag, args.dtype)
     elif args.command == "register":
-        register(g, args.run, args.tag)
+        register(g, args.run, args.tag, args.dtype, args.parent)
     elif args.command == "deploy":
-        deploy(g, args.model, args.machine)
+        deploy(g, args.model, args.machine, args.endpoint)
     elif args.command == "undeploy":
         undeploy(g, args.endpoint)
     else:

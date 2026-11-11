@@ -16,7 +16,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--adapter", required=True, help="adapter folder (local or gs://)")
     parser.add_argument("--out", required=True, help="merged model folder (local or gs://)")
-    parser.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float32"],
+    # float32 by default: the merged weights are then exactly base + adapter. bfloat16 halves the folder
+    # (2.9 GB against 6.2 GB) at the cost of rounding every weight.
+    parser.add_argument("--dtype", default="float32", choices=["float32", "bfloat16"],
                         help="dtype the merged weights are saved in; merging itself happens in float32")
     args = parser.parse_args()
 

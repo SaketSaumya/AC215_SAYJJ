@@ -89,8 +89,10 @@ async def predict(request: Request) -> JSONResponse:
     body = await request.json()
     instances = body.get("instances") or []
     max_new_tokens = int((body.get("parameters") or {}).get("max_new_tokens", 384))
-    conversations = [prompts.short_messages({"draft": i.get("draft", {}), "questions": i.get("questions", []),
-                                             "message": i["message"]}) for i in instances]
+    # Vertex AI delivers each instance with its keys sorted, which is not the order the model was trained on.
+    conversations = [prompts.short_messages({"draft": prompts.in_training_order(i.get("draft", {})),
+                                             "questions": i.get("questions", []), "message": i["message"]})
+                     for i in instances]
     start = time.perf_counter()
     with _lock:
         texts = generate(_state["model"], _state["tokenizer"], conversations, max_new_tokens,

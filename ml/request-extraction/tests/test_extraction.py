@@ -51,3 +51,11 @@ def test_production_prompt_matches_the_agent_template():
     text = prompts.production_prompt(row)
     assert "<user_message>hi  there</user_message>" in text
     assert "{{" not in text.split("## Your input")[1]
+
+
+def test_serving_restores_the_key_order_vertex_sorts_away():
+    for rows in generate.generate(5, {"train": 300, "test": 100}).values():
+        for row in rows:
+            delivered = json.loads(json.dumps(row["draft"], sort_keys=True))  # what the container receives
+            assert json.dumps(prompts.in_training_order(delivered)) == json.dumps(row["draft"]), row["id"]
+    assert list(prompts.in_training_order({"extra": 1, "specs": [], "target": {}})) == ["target", "specs", "extra"]

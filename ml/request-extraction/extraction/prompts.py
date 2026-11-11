@@ -21,6 +21,32 @@ SHORT_INSTRUCTION = ("Extract the user's load-testing request as one JSON object
                      "total_budget_usd. Start from the draft, include only values the user stated.")
 
 
+# The order the dataset writes spec keys in, and so the only order of draft the model has read.
+_KEY_ORDER = ("target", "specs", "total_budget_usd",
+              "type", "url", "image", "port", "health_path",
+              "objective", "slo", "workload", "constraints",
+              "p99_latency_ms", "p95_latency_ms", "max_error_rate",
+              "method", "path", "target_rps",
+              "budget", "execution")
+_KEY_RANK = {key: rank for rank, key in enumerate(_KEY_ORDER)}
+
+
+def in_training_order(value: Any) -> Any:
+    """The same JSON value with object keys in the order the training data uses.
+
+    A draft that arrives as a parsed object may have lost that order: Vertex AI's predict API carries
+    instances as protobuf Structs and delivers them with keys sorted alphabetically. Given
+    {"specs": ..., "target": ...} the fine-tuned model drops the target. Unknown keys keep their order
+    after the known ones.
+    """
+    if isinstance(value, dict):
+        keys = sorted(value, key=lambda key: _KEY_RANK.get(key, len(_KEY_RANK)))
+        return {key: in_training_order(value[key]) for key in keys}
+    if isinstance(value, list):
+        return [in_training_order(item) for item in value]
+    return value
+
+
 def _template() -> str:
     path = Path(os.environ.get("ATLAS_EXTRACT_PROMPT", ""))
     # In a checkout, the repository root is an ancestor of this file; the image is too shallow for that.

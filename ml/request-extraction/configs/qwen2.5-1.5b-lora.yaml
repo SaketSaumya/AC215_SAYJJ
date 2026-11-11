@@ -1,0 +1,25 @@
+# The experiment: LoRA on Qwen2.5-1.5B-Instruct, one NVIDIA L4 on Vertex AI (Agent Platform).
+run_name: qwen2.5-1.5b-lora-r16
+group: extraction-v1
+base_model: Qwen/Qwen2.5-1.5B-Instruct
+data_dir: gs://project-4ac7148a-da89-4827-87d-ml/request-extraction/data/v1
+output_dir: gs://project-4ac7148a-da89-4827-87d-ml/request-extraction/runs
+seed: 7
+require_gpu: true
+limits: {train: null, val: null, test: null}
+lora: {r: 16, alpha: 32, dropout: 0.05, target_modules: all-linear}
+train:
+  epochs: 3
+  learning_rate: 2.0e-4
+  batch_size: 8
+  grad_accum: 2
+  max_length: 1024
+  warmup_steps: 20
+  eval_steps: 50
+  logging_steps: 5
+  bf16: true
+eval: {base: true, max_new_tokens: 384, batch_size: 16}
+wandb:
+  entity: saumya_saket-brown-university
+  project: atlas-request-extraction
+  tags: [lora, qwen2.5-1.5b, vertex-l4]

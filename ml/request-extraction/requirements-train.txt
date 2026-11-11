@@ -1,0 +1,11 @@
+# Pinned to the versions the CPU smoke test passed with (2026-11-10). torch stays on 2.14: 2.15 is only
+# built for CUDA 13.2+, which needs a newer NVIDIA driver than Vertex AI training machines have.
+torch==2.14.1
+transformers==5.22.2
+trl==1.16.0
+peft==0.21.2
+accelerate==1.15.0
+datasets==5.2.0
+wandb==0.31.0
+pyyaml==6.0.3
+google-cloud-secret-manager==2.32.0

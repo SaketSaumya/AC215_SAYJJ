@@ -22,6 +22,11 @@ from atlas_harness.executor.k6.k8s_runtime import InClusterKubeApi
 from .runtime import probe_endpoint
 
 
+ORPHAN_LIST_TIMEOUT_SECONDS = 15
+ORPHAN_CLEANUP_TIMEOUT_SECONDS = 60
+ORPHAN_BATCH_SIZE = 4
+
+
 class KubernetesSettings(BaseModel):
     namespace: str = Field(default="atlas-targets", pattern=r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
     max_cpu: float = Field(default=4, gt=0)
@@ -87,6 +92,8 @@ class KubernetesProvisioningWorker:
         self.kube = kube or TargetKubeApi(self.settings.namespace)
         self._locks = {}
         self.probe = probe
+        self._sweep_lock = asyncio.Lock()
+        self._orphan_cursor = ""
 
     def _lock(self, project):
         return self._locks.setdefault(project, asyncio.Lock())
@@ -164,13 +171,14 @@ class KubernetesProvisioningWorker:
 
     async def get_status(self, campaign_id, deployment_id):
         info = await self._record(campaign_id, deployment_id)
-        if info is None:
-            return None
+        identity = info or {"campaign_id": campaign_id, "deployment_id": deployment_id}
         project, name = names_for_ids(campaign_id, deployment_id)
         if await self._marker(project, "-deleted"):
-            return self._result(info, Status.DELETED)
+            return self._result(identity, Status.DELETED)
         if await self._marker(project, "-deleting"):
-            return self._result(info, Status.FAILED, reason="Target cleanup is pending; retry cleanup")
+            return self._result(identity, Status.FAILED, reason="Target cleanup is pending; retry cleanup")
+        if info is None:
+            return None
         failure = await self._marker(project, "-failed")
         if failure:
             return self._result(info, Status.FAILED, reason=failure["data"]["reason"])
@@ -210,6 +218,11 @@ class KubernetesProvisioningWorker:
         context = bundle.context
         project, _ = names_for_ids(context.campaign_id, context.deployment_id)
         async with self._lock(project):
+            # DELETE can win the lock before the first deploy has created a record.
+            # Check durable retirement before writing anything, including that record.
+            if await self._marker(project, "-deleting") or await self._marker(project, "-deleted"):
+                return self._result({"campaign_id": context.campaign_id, "deployment_id": context.deployment_id},
+                                    Status.FAILED, reason="Deployment has been retired; use a new deployment ID")
             prior = await self._record(context.campaign_id, context.deployment_id)
             if prior and prior["hash"] != bundle.bundle_sha256:
                 raise ValueError("Deployment ID already belongs to another manifest bundle")
@@ -219,8 +232,6 @@ class KubernetesProvisioningWorker:
                 "created_at": time.time(), "manifests": manifests}
             await self._create_once("configmaps", {"apiVersion": "v1", "kind": "ConfigMap",
                 "metadata": self._metadata(project, project), "data": {"record": json.dumps(info)}})
-            if await self._marker(project, "-deleting"):
-                return self._result(info, Status.FAILED, reason="Deployment has been retired; use a new deployment ID")
             previous = await self.get_status(context.campaign_id, context.deployment_id)
             if previous.status in {Status.READY, Status.FAILED, Status.DELETED}:
                 return previous
@@ -258,12 +269,16 @@ class KubernetesProvisioningWorker:
             pass
         return " (check image pull, scheduling and readiness probe)"
 
-    async def cleanup(self, campaign_id, deployment_id):
+    async def cleanup(self, campaign_id, deployment_id, *, skip_deleted=False):
         project, name = names_for_ids(campaign_id, deployment_id)
         async with self._lock(project):
-            info = await self._record(campaign_id, deployment_id)
-            if info is None:
-                return None
+            # Recheck under the same lock as deploy, even if the sweep's snapshot
+            # did not yet contain a concurrently written terminal marker.
+            identity = {"campaign_id": campaign_id, "deployment_id": deployment_id}
+            if await self._marker(project, "-deleted"):
+                return None if skip_deleted else self._result(identity, Status.DELETED)
+            info = await self._record(campaign_id, deployment_id) or identity
+            # Retire unknown identities too: delayed deploy/retry must never revive them.
             await self._mark(project, "-deleting", {"state": "retired"})
             try:
                 async with asyncio.timeout(45):
@@ -281,14 +296,62 @@ class KubernetesProvisioningWorker:
                 return self._result(info, Status.FAILED, reason=f"Target cleanup incomplete ({type(exc).__name__}); retry cleanup")
 
     async def cleanup_orphans(self, request):
-        counts = {"deleted": 0, "failed": 0, "skipped": 0}
-        for record in await self.kube.list("configmaps", "atlas.managed=true"):
-            if "record" not in record.get("data", {}):
-                continue
-            info = json.loads(record["data"]["record"])
-            if info["campaign_id"] in request.active_campaign_ids or time.time() - info["created_at"] < request.older_than_seconds:
-                counts["skipped"] += 1
-                continue
-            result = await self.cleanup(info["campaign_id"], info["deployment_id"])
-            counts["deleted" if result and result.status == Status.DELETED else "failed"] += 1
-        return OrphanCleanupReply(**counts)
+        # One bounded batch per sweep. No overlapping sweep queues, and rotate
+        # through eligible names so persistent failures cannot starve later orphans.
+        if self._sweep_lock.locked():
+            return OrphanCleanupReply()
+        async with self._sweep_lock:
+            records = await asyncio.wait_for(self.kube.list("configmaps", "atlas.managed=true"), ORPHAN_LIST_TIMEOUT_SECONDS)
+            counts = {"deleted": 0, "failed": 0, "skipped": 0}
+            # The single list snapshot already includes retirement markers. Avoid
+            # a GET/cleanup sequence for every historical deployment on every pass.
+            deleted = {
+                obj["metadata"]["name"][:-len("-deleted")]
+                for obj in records
+                if obj.get("metadata", {}).get("name", "").endswith("-deleted")
+                and self._owned(obj, obj["metadata"]["name"][:-len("-deleted")])
+            }
+            candidates = []
+            for record in records:
+                if "record" not in record.get("data", {}):
+                    continue
+                name = record.get("metadata", {}).get("name", "")
+                if name in deleted:
+                    counts["skipped"] += 1
+                    continue
+                try:
+                    info = json.loads(record["data"]["record"])
+                    expected, _ = names_for_ids(info["campaign_id"], info["deployment_id"])
+                    if name != expected or not self._owned(record, expected):
+                        raise ValueError("Orphan record identity mismatch")
+                    if (info["campaign_id"] in request.active_campaign_ids
+                            or time.time() - info["created_at"] < request.older_than_seconds):
+                        counts["skipped"] += 1
+                        continue
+                except (ValueError, KeyError, TypeError):
+                    counts["failed"] += 1
+                    continue
+                candidates.append((name, info))
+            candidates.sort(key=lambda item: item[0])
+            after = [item for item in candidates if item[0] > self._orphan_cursor]
+            before = [item for item in candidates if item[0] <= self._orphan_cursor]
+            batch = (after + before)[:ORPHAN_BATCH_SIZE]
+            counts["skipped"] += len(candidates) - len(batch)
+            if batch:
+                self._orphan_cursor = batch[-1][0]
+
+            async def clean(info):
+                try:
+                    # Includes lock acquisition and marker API calls, not just
+                    # the 45s foreground deletion poll. 15s list + 60s batch < 90s RPC.
+                    async with asyncio.timeout(ORPHAN_CLEANUP_TIMEOUT_SECONDS):
+                        result = await self.cleanup(info["campaign_id"], info["deployment_id"], skip_deleted=True)
+                    if result is None:
+                        return "skipped"
+                    return "deleted" if result.status == Status.DELETED else "failed"
+                except (TimeoutError, httpx.HTTPError, ValueError):
+                    return "failed"
+
+            for outcome in await asyncio.gather(*(clean(info) for _, info in batch)):
+                counts[outcome] += 1
+            return OrphanCleanupReply(**counts)

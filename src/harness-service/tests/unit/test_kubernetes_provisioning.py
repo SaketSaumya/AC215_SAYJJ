@@ -296,3 +296,128 @@ def test_uploaded_image_has_actionable_registry_requirement(context):
     ctx = context.model_copy(update={"campaign": context.campaign.model_copy(update={"target": target})})
     result = asyncio.run(ProvisioningAgent(TemplateGenerator()).propose(ctx))
     assert result.status == "FAILED" and "Artifact Registry" in result.reason
+
+
+def test_unknown_cleanup_retires_identity_before_queued_deploy(context):
+    async def scenario():
+        kube = FakeKube()
+        w = worker(kube)
+        bundle = await authorized(w, context)
+        project, _ = names_for_ids(context.campaign_id, context.deployment_id)
+        lock = w._lock(project)
+        await lock.acquire()
+        cleanup = asyncio.create_task(w.cleanup(context.campaign_id, context.deployment_id))
+        await asyncio.sleep(0)  # enqueue DELETE first, before any deployment record exists
+        deploy = asyncio.create_task(w.deploy(bundle))
+        await asyncio.sleep(0)
+        lock.release()
+        assert (await cleanup).status == "DELETED"
+        assert (await deploy).status == "FAILED"
+        assert ("configmaps", project) not in kube.objects
+        assert not any(kind in {"deployments", "services"} for kind, _ in kube.objects)
+        assert ("configmaps", project + "-deleting") in kube.objects
+        assert ("configmaps", project + "-deleted") in kube.objects
+        restarted = worker(kube)
+        assert (await restarted.get_status(context.campaign_id, context.deployment_id)).status == "DELETED"
+        assert (await restarted.deploy(bundle)).status == "FAILED"
+    asyncio.run(scenario())
+
+
+def test_interrupted_unknown_cleanup_still_blocks_deploy(context):
+    class InterruptedKube(FakeKube):
+        fail_marker = True
+        async def create(self, kind, body):
+            if self.fail_marker and body["metadata"]["name"].endswith("-deleted"):
+                response = httpx.Response(503, request=httpx.Request("POST", "https://kube.test"))
+                response.raise_for_status()
+            return await super().create(kind, body)
+    async def scenario():
+        kube = InterruptedKube()
+        w = worker(kube)
+        assert (await w.cleanup(context.campaign_id, context.deployment_id)).status == "FAILED"
+        restarted = worker(kube)
+        bundle = await authorized(restarted, context)
+        assert (await restarted.deploy(bundle)).status == "FAILED"
+        assert not any(kind in {"deployments", "services"} for kind, _ in kube.objects)
+        kube.fail_marker = False
+        assert (await restarted.cleanup(context.campaign_id, context.deployment_id)).status == "DELETED"
+    asyncio.run(scenario())
+
+
+async def old_deployment(w, kube, context):
+    await w.deploy(await authorized(w, context))
+    project, _ = names_for_ids(context.campaign_id, context.deployment_id)
+    record = kube.objects["configmaps", project]
+    info = json.loads(record["data"]["record"])
+    info["created_at"] = 0
+    record["data"]["record"] = json.dumps(info)
+    return project
+
+
+def test_repeated_sweep_skips_deleted_records_without_gets(context):
+    from atlas_contracts.provisioning import OrphanCleanupRequest
+    async def scenario():
+        kube = FakeKube()
+        w = worker(kube)
+        await old_deployment(w, kube, context)
+        request = OrphanCleanupRequest(active_campaign_ids=[])
+        assert (await w.cleanup_orphans(request)).deleted == 1
+        deleted = list(kube.deleted)
+        async def no_get(*args):
+            raise AssertionError("A retired deployment must not trigger GETs or cleanup on later sweeps")
+        kube.get = no_get
+        # Terminal state survives restart; no in-memory cache is required to skip it.
+        result = await worker(kube).cleanup_orphans(request)
+        assert result.deleted == 0 and result.failed == 0 and result.skipped == 1
+        assert kube.deleted == deleted
+    asyncio.run(scenario())
+
+
+def test_sweep_does_not_double_count_concurrent_cleanup(context):
+    from atlas_contracts.provisioning import OrphanCleanupRequest
+    async def scenario():
+        kube = FakeKube()
+        w = worker(kube)
+        await old_deployment(w, kube, context)
+        original_list = kube.list
+        async def stale_snapshot(kind, selector):
+            snapshot = await original_list(kind, selector)
+            await w.cleanup(context.campaign_id, context.deployment_id)
+            return snapshot
+        kube.list = stale_snapshot
+        result = await w.cleanup_orphans(OrphanCleanupRequest(active_campaign_ids=[]))
+        assert result.deleted == 0 and result.failed == 0 and result.skipped == 1
+    asyncio.run(scenario())
+
+
+def test_bounded_sweep_rotates_past_stuck_cleanup(context, monkeypatch):
+    from atlas_contracts.provisioning import OrphanCleanupRequest
+    import atlas_harness.provisioning_worker.kubernetes as module
+    monkeypatch.setattr(module, "ORPHAN_CLEANUP_TIMEOUT_SECONDS", .03)
+    async def scenario():
+        kube = FakeKube()
+        w = worker(kube)
+        contexts = [context.model_copy(update={"deployment_id": f"deployment-{n}"}) for n in range(5)]
+        projects = [(await old_deployment(w, kube, item), item) for item in contexts]
+        projects.sort(key=lambda item: item[0])
+        stuck_id = projects[0][1].deployment_id
+        original_cleanup = w.cleanup
+        cancelled = 0
+        async def sometimes_stuck(campaign_id, deployment_id, **kwargs):
+            nonlocal cancelled
+            if deployment_id == stuck_id:
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    cancelled += 1
+            return await original_cleanup(campaign_id, deployment_id, **kwargs)
+        w.cleanup = sometimes_stuck
+        request = OrphanCleanupRequest(active_campaign_ids=[])
+        first = await asyncio.wait_for(w.cleanup_orphans(request), 1)
+        assert (first.deleted, first.failed, first.skipped) == (3, 1, 1)
+        assert cancelled == 1
+        second = await asyncio.wait_for(w.cleanup_orphans(request), 1)
+        assert (second.deleted, second.failed, second.skipped) == (1, 1, 3)
+        assert cancelled == 2
+        assert len(kube.deleted) == 8  # all four healthy targets' Deployments and Services
+    asyncio.run(scenario())

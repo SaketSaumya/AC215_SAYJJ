@@ -3,6 +3,7 @@ import asyncio
 
 import yaml
 
+from atlas_contracts import kubernetes
 from atlas_contracts.compose import check_manifests, deployment_names, validate_context
 from atlas_contracts.provisioning import ProvisioningContext, ProvisioningResult, ProvisioningStatus
 from .agent import GeminiGenerator, ManifestGenerator
@@ -17,13 +18,16 @@ class ProvisioningAgent:
 
     async def propose(self, context: ProvisioningContext) -> ProvisioningResult:
         try:
-            validate_context(context)
+            validator = kubernetes.validate_context if context.backend == "kubernetes" else validate_context
+            checker = kubernetes.check_manifests if context.backend == "kubernetes" else check_manifests
+            validator(context)
             document = await asyncio.wait_for(self.generator.generate(context), self.timeout_seconds)
             manifest = yaml.safe_dump(document, sort_keys=False)
-            check_manifests(context, manifest)
+            checker(context, manifest)
             return ProvisioningResult(
                 campaign_id=context.campaign_id, deployment_id=context.deployment_id,
-                status=ProvisioningStatus.PROPOSE, compose_yaml=manifest,
+                status=ProvisioningStatus.PROPOSE, backend=context.backend,
+                **{("kubernetes_yaml" if context.backend == "kubernetes" else "compose_yaml"): manifest},
                 service_name=deployment_names(context)[1],
             )
         except TimeoutError:
@@ -34,4 +38,4 @@ class ProvisioningAgent:
             # SDK errors may contain request/credential details; expose the category only.
             reason = f"Manifest generation failed ({type(exc).__name__})"
         return ProvisioningResult(campaign_id=context.campaign_id, deployment_id=context.deployment_id,
-                                  status=ProvisioningStatus.FAILED, reason=reason)
+                                  status=ProvisioningStatus.FAILED, backend=context.backend, reason=reason)

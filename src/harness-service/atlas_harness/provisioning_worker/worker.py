@@ -46,6 +46,8 @@ class ProvisioningWorker:
 
     def _validate(self, authorized: AuthorizedProvisioning) -> None:
         context = authorized.context
+        if authorized.backend != "compose" or context.backend != "compose":
+            raise ValueError("This worker is configured for Compose")
         if context.service.cpu > self.settings.max_cpu or context.service.memory_mb > self.settings.max_memory_mb:
             raise ValueError("Requested CPU or memory exceeds the worker's local platform limits")
         if bundle_hash(authorized.compose_yaml) != authorized.bundle_sha256:
@@ -54,6 +56,8 @@ class ProvisioningWorker:
 
     def authorize(self, context: ProvisioningContext, proposal: ProvisioningResult) -> AuthorizedProvisioning:
         """Independent harness check against the original trusted coordinator context."""
+        if proposal.backend != "compose" or context.backend != "compose":
+            raise ValueError("This worker is configured for Compose")
         if proposal.status != ProvisioningStatus.PROPOSE:
             raise ValueError("Only a PROPOSE result can be authorized")
         if (proposal.campaign_id, proposal.deployment_id, proposal.service_name) != (

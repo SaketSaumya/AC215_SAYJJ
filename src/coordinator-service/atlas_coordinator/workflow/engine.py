@@ -374,6 +374,8 @@ class Engine:
         return m.ProvisioningContext(
             campaign_id=record.id,
             deployment_id=rnd.deployment_id,
+            backend=self.settings.provisioning_backend,
+            namespace=self.settings.target_namespace,
             campaign=m.CampaignSpec.model_validate(record.spec),
             service=m.ServiceResources(
                 cpu=float(rnd.service.get("cpu", self.settings.service_cpu)),
@@ -397,7 +399,7 @@ class Engine:
                     return await self._provisioning_failed(ctx, rnd, reply.reason or "no proposal")
                 rnd.provisioning_proposal = reply.model_dump(mode="json")
                 rnd.provisioning = "VALIDATING"
-                ctx.emit("provisioning.proposed", "Compose file generated", deployment_id=rnd.deployment_id)
+                ctx.emit("provisioning.proposed", "Deployment manifests generated", deployment_id=rnd.deployment_id)
             if rnd.provisioning == "VALIDATING":
                 request = m.AuthorizeProvisioningRequest(
                     context=context.model_dump(mode="json"), proposal=rnd.provisioning_proposal
@@ -409,7 +411,7 @@ class Engine:
                         raise
                     return await self._provisioning_failed(ctx, rnd, f"manifests rejected: {exc.detail or exc}")
                 rnd.authorized_provisioning = authorized.model_dump(mode="json")
-                ctx.emit("manifests.approved", "Compose file authorized", deployment_id=rnd.deployment_id)
+                ctx.emit("manifests.approved", "Deployment manifests authorized", deployment_id=rnd.deployment_id)
                 # Return so the runner durably saves the exact bundle and identity before deployment.
                 # This flag means "may exist", including a lost response or a stop during the call.
                 rnd.deployment_created = True

@@ -1,0 +1,40 @@
+# Apply after review by the platform owner. No cluster-wide mutation permissions.
+# Harness and k6 already use atlas-artifacts in Remi's executor setup.
+# Target Pods use atlas-targets/default with token automount disabled.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: atlas-targets
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: atlas-target-provisioner
+  namespace: atlas-targets
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["create", "get", "delete"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["create", "get", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get", "list"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: atlas-target-provisioner
+  namespace: atlas-targets
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: atlas-target-provisioner
+subjects:
+  - kind: ServiceAccount
+    name: atlas-artifacts
+    namespace: atlas

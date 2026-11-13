@@ -53,6 +53,8 @@ def validate_context(context: ProvisioningContext) -> None:
 
 
 def compose_document(context: ProvisioningContext) -> dict:
+    if context.backend != "compose":
+        raise ValueError("Compose worker requires the compose backend")
     validate_context(context)
     project, service = deployment_names(context)
     return {

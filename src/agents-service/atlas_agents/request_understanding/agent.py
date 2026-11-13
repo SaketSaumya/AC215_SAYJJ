@@ -5,7 +5,6 @@ Everything else (merging, required fields, defaults, rounds) is plain code in se
 
 import asyncio
 import json
-import os
 import re
 from pathlib import Path
 from typing import Any, Protocol
@@ -57,11 +56,12 @@ RETRY_DELAYS_SEC = (2, 4)
 
 class GeminiLLM:
     def __init__(self, model: str | None = None, client: Any = None, sleep: Any = asyncio.sleep) -> None:
-        self.model = model or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
-        if client is None:
-            from google import genai  # imported here so tests don't need google-genai
+        from atlas_agents.runtime.config import AgentSettings, gemini_client
 
-            client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+        settings = AgentSettings()
+        self.model = model or settings.gemini_model
+        if client is None:
+            client = gemini_client(settings, sdk_retries=False)
         self.client = client
         self.sleep = sleep  # replaced in tests so they don't wait
 

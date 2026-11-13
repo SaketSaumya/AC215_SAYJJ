@@ -3,7 +3,6 @@
 import asyncio
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any
 
@@ -32,9 +31,10 @@ class GeminiPlanningBackend:
         client: Any = None,
         sleep: Any = asyncio.sleep,
     ):
-        self.model = model or os.environ.get(
-            "GEMINI_MODEL", DEFAULT_MODEL
-        )
+        from atlas_agents.runtime.config import AgentSettings, gemini_client
+
+        settings = AgentSettings()
+        self.model = model or settings.gemini_model
 
         self.prompts = {
             name: (PROMPTS_DIR / f"{name}.md").read_text(
@@ -44,15 +44,7 @@ class GeminiPlanningBackend:
         }
 
         if client is None:
-            from google import genai
-
-            api_key = os.environ.get("GEMINI_API_KEY")
-            if not api_key:
-                raise ValueError("Set GEMINI_API_KEY before using Gemini.")
-
-            # Own the retry limit here instead of multiplying application and
-            # SDK retries. The service's overall deadline remains authoritative.
-            client = genai.Client(api_key=api_key, http_options={"retry_options": {"attempts": 1}})
+            client = gemini_client(settings, sdk_retries=False)
 
         self.client = client
         self.sleep = sleep

@@ -1,0 +1,16 @@
+# Strategic merge patch: apply only with an agents image containing Vertex support.
+spec:
+  template:
+    spec:
+      serviceAccountName: atlas-agents-vertex
+      containers:
+        - name: atlas-agents
+          env:
+            - {name: ATLAS_LLM_PROVIDER, value: vertex}
+            - {name: ATLAS_VERTEX_PROJECT, value: atlas-513600}
+            - {name: ATLAS_VERTEX_LOCATION, value: global}
+            - {name: ATLAS_VERTEX_MODEL, value: gemini-3.5-flash-lite}
+            - {name: ATLAS_REQUEST_UNDERSTANDING, value: gemini}
+            - {name: ATLAS_PLANNING, value: gemini}
+            - {name: ATLAS_PROVISIONING, value: gemini}
+            - {name: ATLAS_ANALYSIS, value: gemini}

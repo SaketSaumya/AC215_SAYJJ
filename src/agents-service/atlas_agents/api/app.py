@@ -129,7 +129,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
             "status": "ready",
             "agents": modes,
             "analysis_history": "mongodb" if history is not None else "latest-only",
-            **({"gemini_model": settings.gemini_model} if "gemini" in modes.values() else {}),
+            **({"gemini_model": settings.gemini_model, "llm_provider": settings.llm_provider} if "gemini" in modes.values() else {}),
             **({"gemini_unavailable": gemini_problem} if gemini_problem else {}),
         }
 

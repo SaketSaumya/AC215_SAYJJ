@@ -86,3 +86,48 @@ This scoped, sequential local demo does not implement production policy admissio
 or the Coordinator's eventual parallel planning/provisioning workflow.
 Results and provisioning records remain under `runtime-artifacts/execution-demo/`;
 override with `--state-dir`. Shared network and cached images remain available.
+
+## Kubernetes runtime (GKE)
+
+`k8s_runtime.py` implements the same four-method contract as `K6Runtime`
+(`run`, `read_record`, `needs_recovery`, `recover`), so `ExperimentExecutor`
+is unchanged. Select it with `ATLAS_EXECUTOR_BACKEND=kubernetes`; the default
+remains the local Docker runtime.
+
+| Step | Docker runtime | Kubernetes runtime |
+|---|---|---|
+| Script | `script.js` in the bind-mounted run folder | ConfigMap `atlas-k6-<token>` |
+| Generator | `docker create/start` | Job `atlas-k6-<token>`: `backoffLimit: 0`, `activeDeadlineSeconds` = load duration + `k8s_overhead_seconds`, requests = limits |
+| Wait | `docker wait` | Poll the Job's `Complete`/`Failed` condition |
+| Results | Written to the run folder | k6 (init container) writes to an `emptyDir`; the `upload` container gzips the raw metrics and copies them to `gs://<bucket>/campaigns/<campaign>/runs/<run>/<token>/` with `--if-generation-match=0`, uploading `exit_code` last as the completion signal |
+| Hand-off | Local paths | The harness downloads the files back into the run folder, so `ExecutionArtifacts` stay local paths and the Result Processor reads them unchanged; `gcs.json` lists the durable GCS copies |
+| Cancel / cleanup | `docker kill/rm` | Delete the Job (Background propagation) and ConfigMap; `ttlSecondsAfterFinished` is a backstop |
+
+Status mapping follows `docs/design/execution.md` §3: exit 0 → `SUCCEEDED`;
+exit 99 (threshold abort) → `SUCCEEDED` with `aborted_by=THRESHOLD`; other
+exit codes → `FAILED`; Job `DeadlineExceeded` → `TIMED_OUT`; no completed
+upload → `FAILED` with the Pod's waiting/terminated reason (for example
+`ErrImagePull`). Recovery never relaunches load.
+
+The endpoint check accepts in-cluster DNS names (`svc`, `svc.<ns>`,
+`svc.<ns>.svc.cluster.local`) for the deployment's `service_name`.
+
+Cluster prerequisites (coordinate with the platform/storage owners):
+
+1. The harness Pod's ServiceAccount has the Role in
+   `infra/kubernetes/harness/executor-rbac.yaml` (Jobs, ConfigMaps, Pods in `atlas`).
+2. The harness identity can read the artifact bucket (running the harness as
+   `atlas-artifacts` gives this through Workload Identity).
+3. Job Pods run as `atlas-artifacts` (create/read, no overwrite or delete).
+4. The Executor registry (`ATLAS_RUNTIME_DIR`) must survive harness restarts:
+   mount a PersistentVolumeClaim there. It is still a single-owner registry, so
+   run one harness replica.
+
+Both clients use `httpx` only (in-cluster Kubernetes REST API and the GCS JSON
+API with a metadata-server token), so no new dependencies or lock changes.
+Scripts are stored in a ConfigMap: do not put request credentials in workloads
+until a Secret-based path is added.
+
+```bash
+python -m pytest src/harness-service/tests/unit/test_k8s_runtime.py -q
+```

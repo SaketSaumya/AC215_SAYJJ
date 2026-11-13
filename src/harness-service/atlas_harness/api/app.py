@@ -15,6 +15,7 @@ This container holds the Docker credentials (the socket): it deploys the service
 runs k6 in throw-away containers on the `atlas-local` network.
 """
 
+import inspect
 import logging
 from contextlib import asynccontextmanager
 from typing import Any
@@ -37,8 +38,10 @@ from atlas_contracts.provisioning import (
 from atlas_harness import __version__
 from atlas_harness.config import HarnessSettings
 from atlas_harness.executor.executor import ExperimentExecutor
+from atlas_harness.executor.k6.k8s_runtime import K8sK6Runtime, K8sRuntimeSettings
 from atlas_harness.executor.k6.runtime import K6Runtime, RuntimeSettings
 from atlas_harness.policy_validator.basic import BasicPolicyValidator
+from atlas_harness.provisioning_worker.kubernetes import KubernetesProvisioningWorker, KubernetesSettings
 from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerSettings
 from atlas_harness.request_validator.validator import HttpProbe, RequestValidator, no_probe
 from atlas_harness.result_processor.k6 import process
@@ -62,21 +65,24 @@ class CancelBody(BaseModel):
     reason: str = "user_stop"
 
 
-def create_app(settings: HarnessSettings | None = None) -> FastAPI:
-    settings = settings or HarnessSettings()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    root = settings.runtime_dir.resolve()
-    validator = RequestValidator(probe=HttpProbe() if settings.probe_endpoints else no_probe)
-    worker = ProvisioningWorker(
-        WorkerSettings(
-            state_dir=root / "provisioning",
-            probe_mode=settings.probe_mode,
-            readiness_timeout_seconds=settings.readiness_timeout_seconds,
-            max_cpu=settings.max_service_cpu,
-            max_memory_mb=settings.max_service_memory_mb,
+def build_runtime(settings: HarnessSettings, root):
+    """Select how the Executor runs k6: a local Docker container or a Kubernetes Job."""
+    if settings.executor_backend == "kubernetes":
+        return K8sK6Runtime(
+            K8sRuntimeSettings(
+                state_dir=root / "executor" / "runs",
+                namespace=settings.k8s_namespace,
+                service_account=settings.k8s_job_service_account,
+                bucket=settings.artifact_bucket,
+                artifact_prefix=settings.artifact_prefix,
+                gcp_project=settings.gcp_project,
+                image=settings.k6_image,
+                cpu=settings.k6_cpu,
+                memory_mb=settings.k6_memory_mb,
+                overhead_seconds=settings.k8s_overhead_seconds,
+            )
         )
-    )
-    runtime = K6Runtime(
+    return K6Runtime(
         RuntimeSettings(
             state_dir=root / "executor" / "runs",
             image=settings.k6_image,
@@ -84,6 +90,30 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
             memory_mb=settings.k6_memory_mb,
         )
     )
+
+
+def create_app(settings: HarnessSettings | None = None) -> FastAPI:
+    settings = settings or HarnessSettings()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    root = settings.runtime_dir.resolve()
+    validator = RequestValidator(probe=HttpProbe() if settings.probe_endpoints else no_probe)
+    if settings.provisioning_backend == "kubernetes":
+        worker = KubernetesProvisioningWorker(KubernetesSettings(
+            namespace=settings.target_namespace,
+            readiness_timeout_seconds=settings.target_readiness_timeout_seconds,
+            max_cpu=settings.max_service_cpu, max_memory_mb=settings.max_service_memory_mb,
+        ))
+    else:
+        worker = ProvisioningWorker(
+            WorkerSettings(
+                state_dir=root / "provisioning",
+                probe_mode=settings.probe_mode,
+                readiness_timeout_seconds=settings.readiness_timeout_seconds,
+                max_cpu=settings.max_service_cpu,
+                max_memory_mb=settings.max_service_memory_mb,
+            )
+        )
+    runtime = build_runtime(settings, root)
     executor: ExperimentExecutor | None = None
 
     def active_runs() -> int:
@@ -93,6 +123,11 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
 
     policy = BasicPolicyValidator(root / "policy", active_runs, settings.max_concurrent_runs)
 
+    async def worker_status(campaign_id, deployment_id):
+        if inspect.iscoroutinefunction(worker.get_status):
+            return await worker.get_status(campaign_id, deployment_id)
+        return await run_in_threadpool(worker.get_status, campaign_id, deployment_id)
+
     async def verify_execution(request: ExecutionInput) -> None:
         """The Executor runs k6 only for a policy-authorized plan against this worker's READY deployment."""
         plan = policy.authorized_plan(request.run_id)
@@ -100,7 +135,7 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
             raise PermissionError("run_id was not authorized by the Policy Validator")
         if plan.get("experiment_spec") != request.experiment_spec.model_dump(mode="json"):
             raise PermissionError("experiment spec differs from the authorized plan")
-        deployment = worker.get_status(request.campaign_id, request.deployment.deployment_id)
+        deployment = await worker_status(request.campaign_id, request.deployment.deployment_id)
         if deployment is None or deployment.status != DeploymentStatus.READY:
             raise PermissionError("the deployment is not READY in the Provisioning Worker")
         if deployment.service_endpoint != request.deployment.service_endpoint:
@@ -114,6 +149,8 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
         log.info("harness-service %s ready; runtime dir %s", __version__, root)
         yield
         await executor.close()
+        if isinstance(worker, KubernetesProvisioningWorker):
+            await worker.kube.close()
 
     app = FastAPI(title="ATLAS harness-service (internal)", version=__version__, lifespan=lifespan)
     app.state.executor, app.state.worker, app.state.policy = executor, worker, policy
@@ -128,6 +165,8 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
             "status": "ready",
             "runtime_dir": str(root),
             "k6_image": settings.k6_image,
+            "executor_backend": settings.executor_backend,
+            "provisioning_backend": settings.provisioning_backend,
             "active_runs": active_runs(),
         }
 
@@ -156,7 +195,7 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
 
     @app.get("/internal/v1/deployments/{campaign_id}/{deployment_id}")
     async def deployment_status(campaign_id: str, deployment_id: str) -> dict:
-        result = worker.get_status(campaign_id, deployment_id)
+        result = await worker_status(campaign_id, deployment_id)
         if result is None:
             raise HTTPException(404, "unknown deployment")
         return result.model_dump(mode="json")
@@ -170,6 +209,8 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
                 campaign_id=campaign_id,
                 deployment_id=deployment_id,
                 status=DeploymentStatus.DELETED,
+                backend=settings.provisioning_backend,
+                namespace=settings.target_namespace if settings.provisioning_backend == "kubernetes" else None,
                 project_name=project,
                 service_name=service,
                 reason="unknown deployment: nothing to clean up",

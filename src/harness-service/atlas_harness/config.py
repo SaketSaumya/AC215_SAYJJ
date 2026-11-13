@@ -1,6 +1,7 @@
 """harness-service settings (environment variables; see .env.example)."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -20,3 +21,15 @@ class HarnessSettings(BaseSettings):
     max_service_memory_mb: int = 4096
     max_concurrent_runs: int = 1  # one k6 generator at a time on a laptop
     probe_endpoints: bool = True  # Request Validator: health-check endpoint targets
+
+    # Executor backend: "docker" (local Compose milestone) or "kubernetes" (GKE; k6 runs as a Job).
+    provisioning_backend: Literal["compose", "kubernetes"] = "compose"
+    target_namespace: str = "atlas-targets"
+    target_readiness_timeout_seconds: float = 180
+    executor_backend: Literal["docker", "kubernetes"] = "docker"
+    k8s_namespace: str = "atlas"
+    k8s_job_service_account: str = "atlas-artifacts"  # Workload Identity: create/read on the artifact bucket
+    artifact_bucket: str = "atlas-513600-artifacts"
+    artifact_prefix: str = "campaigns"
+    gcp_project: str | None = "atlas-513600"
+    k8s_overhead_seconds: float = 180  # Pod scheduling (Autopilot) + upload, on top of the load duration

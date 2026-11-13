@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     default_token_allowance: int = 20000
 
     # Defaults the shared CampaignSpec does not carry
+    provisioning_backend: Literal["compose", "kubernetes"] = "compose"
+    target_namespace: str = "atlas-targets"
     service_cpu: float = 0.5  # ServiceResources for the service under test (Akul's worker defaults)
     service_memory_mb: int = 256
     capacity_precision: float = 0.10  # stop rule 3: (upper - lower) / lower <= precision

@@ -25,3 +25,9 @@ One command starts all seven containers: the frontend, the coordinator, agents-s
 Four application containers, one folder each ([layout guide](docs/design/code-structure.md)): `src/frontend/`, `src/coordinator-service/`, `src/agents-service/` and `src/harness-service/`, each with its own README, Dockerfile and tests. Shared contracts, persistence and artifact helpers live under `shared/`; the Compose file is in `infra/compose/`. Component ownership is listed in the layout guide.
 
 Component guides: [Policy Validator](src/harness-service/atlas_harness/policy_validator/README.md), [Result Processor](src/harness-service/atlas_harness/result_processor/README.md), and [Result Analysis Agent](src/agents-service/atlas_agents/analysis/README.md). Analysis defaults to rules mode; its guide explains how to enable Gemini and check feedback.
+
+### MS3 Kubernetes provisioning
+
+See [target provisioning design, configuration and verification](docs/ms3/kubernetes-provisioning.md)
+and [Kubernetes executor PR review](docs/ms3/remi-pr9-review.md). The Kubernetes
+backend is opt-in; local Docker Compose remains the default.

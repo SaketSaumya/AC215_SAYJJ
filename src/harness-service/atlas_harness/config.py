@@ -23,6 +23,9 @@ class HarnessSettings(BaseSettings):
     probe_endpoints: bool = True  # Request Validator: health-check endpoint targets
 
     # Executor backend: "docker" (local Compose milestone) or "kubernetes" (GKE; k6 runs as a Job).
+    provisioning_backend: Literal["compose", "kubernetes"] = "compose"
+    target_namespace: str = "atlas-targets"
+    target_readiness_timeout_seconds: float = 180
     executor_backend: Literal["docker", "kubernetes"] = "docker"
     k8s_namespace: str = "atlas"
     k8s_job_service_account: str = "atlas-artifacts"  # Workload Identity: create/read on the artifact bucket

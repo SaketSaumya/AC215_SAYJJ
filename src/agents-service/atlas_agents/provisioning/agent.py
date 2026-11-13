@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Protocol
 
 from atlas_contracts.compose import image_for_context, NETWORK, compose_document, deployment_names
+from atlas_contracts.kubernetes import kubernetes_document
 from atlas_contracts.provisioning import ProvisioningContext
 
 
@@ -14,7 +15,7 @@ class ManifestGenerator(Protocol):
 class TemplateGenerator:
     """Explicit offline mode: renders actual deployable configuration, without an LLM."""
     async def generate(self, context: ProvisioningContext) -> dict:
-        return compose_document(context)
+        return kubernetes_document(context) if context.backend == "kubernetes" else compose_document(context)
 
 
 class GeminiGenerator:
@@ -26,6 +27,13 @@ class GeminiGenerator:
         from atlas_agents.request_understanding.agent import GeminiLLM
         if self.llm is None:
             self.llm = GeminiLLM()
+        if context.backend == "kubernetes":
+            # Exact approved structure excludes workload auth headers and user prose.
+            document = kubernetes_document(context)
+            return await self.llm.extract(
+                "Return this approved Kubernetes List as JSON exactly, with no extra resources or fields.\n"
+                + json.dumps(document)
+            )
         prompt = Path(__file__).with_name("prompts").joinpath("generate.md").read_text()
         # Send only deployment fields, not unrelated workload headers or user text.
         project, service = deployment_names(context)

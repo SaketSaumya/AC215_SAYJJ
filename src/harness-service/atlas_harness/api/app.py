@@ -37,6 +37,7 @@ from atlas_contracts.provisioning import (
 from atlas_harness import __version__
 from atlas_harness.config import HarnessSettings
 from atlas_harness.executor.executor import ExperimentExecutor
+from atlas_harness.executor.k6.k8s_runtime import K8sK6Runtime, K8sRuntimeSettings
 from atlas_harness.executor.k6.runtime import K6Runtime, RuntimeSettings
 from atlas_harness.policy_validator.basic import BasicPolicyValidator
 from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerSettings
@@ -62,6 +63,33 @@ class CancelBody(BaseModel):
     reason: str = "user_stop"
 
 
+def build_runtime(settings: HarnessSettings, root):
+    """Select how the Executor runs k6: a local Docker container or a Kubernetes Job."""
+    if settings.executor_backend == "kubernetes":
+        return K8sK6Runtime(
+            K8sRuntimeSettings(
+                state_dir=root / "executor" / "runs",
+                namespace=settings.k8s_namespace,
+                service_account=settings.k8s_job_service_account,
+                bucket=settings.artifact_bucket,
+                artifact_prefix=settings.artifact_prefix,
+                gcp_project=settings.gcp_project,
+                image=settings.k6_image,
+                cpu=settings.k6_cpu,
+                memory_mb=settings.k6_memory_mb,
+                overhead_seconds=settings.k8s_overhead_seconds,
+            )
+        )
+    return K6Runtime(
+        RuntimeSettings(
+            state_dir=root / "executor" / "runs",
+            image=settings.k6_image,
+            cpu=settings.k6_cpu,
+            memory_mb=settings.k6_memory_mb,
+        )
+    )
+
+
 def create_app(settings: HarnessSettings | None = None) -> FastAPI:
     settings = settings or HarnessSettings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -76,14 +104,7 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
             max_memory_mb=settings.max_service_memory_mb,
         )
     )
-    runtime = K6Runtime(
-        RuntimeSettings(
-            state_dir=root / "executor" / "runs",
-            image=settings.k6_image,
-            cpu=settings.k6_cpu,
-            memory_mb=settings.k6_memory_mb,
-        )
-    )
+    runtime = build_runtime(settings, root)
     executor: ExperimentExecutor | None = None
 
     def active_runs() -> int:
@@ -128,6 +149,7 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
             "status": "ready",
             "runtime_dir": str(root),
             "k6_image": settings.k6_image,
+            "executor_backend": settings.executor_backend,
             "active_runs": active_runs(),
         }
 

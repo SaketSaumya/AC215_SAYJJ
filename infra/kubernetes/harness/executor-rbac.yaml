@@ -1,0 +1,40 @@
+# Kubernetes permissions the harness-service needs to run k6 as Jobs in namespace `atlas`
+# (ATLAS_EXECUTOR_BACKEND=kubernetes). Namespace-scoped; no cluster-wide rights.
+#
+# The subject below is the ServiceAccount the *harness Deployment* runs as. The harness
+# also downloads k6 results from gs://atlas-513600-artifacts, so it needs objectViewer on
+# the bucket. The simplest setup is to run the harness with `atlas-artifacts` (which already
+# has create/read via Workload Identity) and bind this Role to it. If the harness keeps its
+# own ServiceAccount, change the subject and grant that identity read access to the bucket.
+#
+#   kubectl apply -f infra/kubernetes/harness/executor-rbac.yaml
+#   kubectl auth can-i create jobs -n atlas --as=system:serviceaccount:atlas:atlas-artifacts
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: atlas-harness-executor
+  namespace: atlas
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: atlas-harness-executor
+  namespace: atlas
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: atlas-harness-executor
+subjects:
+  - kind: ServiceAccount
+    name: atlas-artifacts
+    namespace: atlas

@@ -1,5 +1,7 @@
 # Harness service
 
+For GKE execution/evidence log queries and Cloud Logging verification, see the [logging guide](../../docs/ms3/logging.md).
+
 **Owner:** Each harness component owner (Remi, Akul, Lareina, Yuanke); service runtime integration by Saumya for MS2.
 
 One container for the rule-enforced side of ATLAS: Request Validator, Policy Validator, Provisioning Worker, Experiment Executor and Result Processor. Internal API on port 9200, called only by the coordinator. In MS2 it drives the host's Docker Engine (mounted `/var/run/docker.sock`): every service under test is a Docker Compose project and every load test a throw-away k6 container, all on the `atlas-local` network. Kubernetes replaces this later.

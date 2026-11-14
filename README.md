@@ -35,3 +35,7 @@ For the GKE database deployment, see [PostgreSQL and MongoDB setup](infra/kubern
 See [target provisioning design, configuration and verification](docs/ms3/kubernetes-provisioning.md)
 and [Kubernetes executor PR review](docs/ms3/remi-pr9-review.md). The Kubernetes
 backend is opt-in; local Docker Compose remains the default.
+
+### MS3 logging
+
+See the [Cloud Logging guide](docs/ms3/logging.md) for scoped service/error queries, an isolated collection/severity check, and evidence capture. `scripts/cloud_logs.py` uses the existing GKE log collector and does not require changing application deployments.

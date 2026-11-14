@@ -1,0 +1,142 @@
+[
+  {
+    "insertId": "c7pde4j9a2ciliwz",
+    "labels": {
+      "compute.googleapis.com/resource_name": "gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck",
+      "k8s-pod/app": "atlas-coordinator",
+      "k8s-pod/pod-template-hash": "6fdd88464d",
+      "k8s-pod/topology_kubernetes_io/region": "us-east1",
+      "k8s-pod/topology_kubernetes_io/zone": "us-east1-d",
+      "logging.gke.io/top_level_controller_name": "atlas-coordinator",
+      "logging.gke.io/top_level_controller_type": "Deployment"
+    },
+    "logName": "projects/atlas-513600/logs/stdout",
+    "receiveTimestamp": "2026-11-14T02:47:14.215774561Z",
+    "resource": {
+      "labels": {
+        "cluster_name": "atlas-dev-cluster",
+        "container_name": "atlas-coordinator",
+        "location": "us-east1",
+        "namespace_name": "atlas",
+        "pod_name": "atlas-coordinator-6fdd88464d-cgdd4",
+        "project_id": "atlas-513600"
+      },
+      "type": "k8s_container"
+    },
+    "severity": "INFO",
+    "textPayload": "INFO:     10.132.0.16:24306 - \"GET /api/v1/campaigns?limit=100&status=ACTIVE HTTP/1.0\" 200 OK",
+    "timestamp": "2026-11-14T02:47:12.637639384Z"
+  },
+  {
+    "insertId": "8q2sib8u6mkudarh",
+    "labels": {
+      "compute.googleapis.com/resource_name": "gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck",
+      "k8s-pod/app": "atlas-coordinator",
+      "k8s-pod/pod-template-hash": "6fdd88464d",
+      "k8s-pod/topology_kubernetes_io/region": "us-east1",
+      "k8s-pod/topology_kubernetes_io/zone": "us-east1-d",
+      "logging.gke.io/top_level_controller_name": "atlas-coordinator",
+      "logging.gke.io/top_level_controller_type": "Deployment"
+    },
+    "logName": "projects/atlas-513600/logs/stdout",
+    "receiveTimestamp": "2026-11-14T02:47:14.215774561Z",
+    "resource": {
+      "labels": {
+        "cluster_name": "atlas-dev-cluster",
+        "container_name": "atlas-coordinator",
+        "location": "us-east1",
+        "namespace_name": "atlas",
+        "pod_name": "atlas-coordinator-6fdd88464d-cgdd4",
+        "project_id": "atlas-513600"
+      },
+      "type": "k8s_container"
+    },
+    "severity": "INFO",
+    "textPayload": "INFO:     10.142.0.3:44075 - \"GET /api/v1/campaigns?limit=100 HTTP/1.0\" 200 OK",
+    "timestamp": "2026-11-14T02:47:10.678870828Z"
+  },
+  {
+    "insertId": "lnzzs7vqwotcfspt",
+    "labels": {
+      "compute.googleapis.com/resource_name": "gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck",
+      "k8s-pod/app": "atlas-coordinator",
+      "k8s-pod/pod-template-hash": "6fdd88464d",
+      "k8s-pod/topology_kubernetes_io/region": "us-east1",
+      "k8s-pod/topology_kubernetes_io/zone": "us-east1-d",
+      "logging.gke.io/top_level_controller_name": "atlas-coordinator",
+      "logging.gke.io/top_level_controller_type": "Deployment"
+    },
+    "logName": "projects/atlas-513600/logs/stdout",
+    "receiveTimestamp": "2026-11-14T02:47:09.214851563Z",
+    "resource": {
+      "labels": {
+        "cluster_name": "atlas-dev-cluster",
+        "container_name": "atlas-coordinator",
+        "location": "us-east1",
+        "namespace_name": "atlas",
+        "pod_name": "atlas-coordinator-6fdd88464d-cgdd4",
+        "project_id": "atlas-513600"
+      },
+      "type": "k8s_container"
+    },
+    "severity": "INFO",
+    "textPayload": "INFO:     10.142.0.11:50078 - \"GET /readyz HTTP/1.0\" 200 OK",
+    "timestamp": "2026-11-14T02:47:08.636021038Z"
+  },
+  {
+    "insertId": "cc7ii90juzeanejz",
+    "labels": {
+      "compute.googleapis.com/resource_name": "gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck",
+      "k8s-pod/app": "atlas-coordinator",
+      "k8s-pod/pod-template-hash": "6fdd88464d",
+      "k8s-pod/topology_kubernetes_io/region": "us-east1",
+      "k8s-pod/topology_kubernetes_io/zone": "us-east1-d",
+      "logging.gke.io/top_level_controller_name": "atlas-coordinator",
+      "logging.gke.io/top_level_controller_type": "Deployment"
+    },
+    "logName": "projects/atlas-513600/logs/stdout",
+    "receiveTimestamp": "2026-11-14T02:47:09.214851563Z",
+    "resource": {
+      "labels": {
+        "cluster_name": "atlas-dev-cluster",
+        "container_name": "atlas-coordinator",
+        "location": "us-east1",
+        "namespace_name": "atlas",
+        "pod_name": "atlas-coordinator-6fdd88464d-cgdd4",
+        "project_id": "atlas-513600"
+      },
+      "type": "k8s_container"
+    },
+    "severity": "INFO",
+    "textPayload": "INFO:     10.142.0.11:35746 - \"GET /api/v1/campaigns?limit=100&status=ACTIVE HTTP/1.0\" 200 OK",
+    "timestamp": "2026-11-14T02:47:07.665857779Z"
+  },
+  {
+    "insertId": "lrd5480a37d4t7vd",
+    "labels": {
+      "compute.googleapis.com/resource_name": "gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck",
+      "k8s-pod/app": "atlas-coordinator",
+      "k8s-pod/pod-template-hash": "6fdd88464d",
+      "k8s-pod/topology_kubernetes_io/region": "us-east1",
+      "k8s-pod/topology_kubernetes_io/zone": "us-east1-d",
+      "logging.gke.io/top_level_controller_name": "atlas-coordinator",
+      "logging.gke.io/top_level_controller_type": "Deployment"
+    },
+    "logName": "projects/atlas-513600/logs/stdout",
+    "receiveTimestamp": "2026-11-14T02:47:09.214851563Z",
+    "resource": {
+      "labels": {
+        "cluster_name": "atlas-dev-cluster",
+        "container_name": "atlas-coordinator",
+        "location": "us-east1",
+        "namespace_name": "atlas",
+        "pod_name": "atlas-coordinator-6fdd88464d-cgdd4",
+        "project_id": "atlas-513600"
+      },
+      "type": "k8s_container"
+    },
+    "severity": "INFO",
+    "textPayload": "INFO:     169.254.4.6:48722 - \"GET /readyz HTTP/1.1\" 200 OK",
+    "timestamp": "2026-11-14T02:47:06.011915054Z"
+  }
+]

@@ -1,0 +1,113 @@
+[
+  {
+    "insertId": "nx7hikp7qdukbxpt",
+    "jsonPayload": {
+      "component": "logging-verification",
+      "event": "logging.smoke.completed",
+      "message": "Synthetic logging verification completed",
+      "synthetic": true,
+      "verification_id": "logging-smoke-atlas-logging-smoke-zstgs"
+    },
+    "labels": {
+      "compute.googleapis.com/resource_name": "gk3-atlas-dev-cluster-nap-1lh7zjne-ba31bb6d-nqrj",
+      "k8s-pod/app": "atlas-logging-smoke",
+      "k8s-pod/batch_kubernetes_io/controller-uid": "9800da78-5fc5-4cd6-9f24-bdeea13ddbd8",
+      "k8s-pod/batch_kubernetes_io/job-name": "atlas-logging-smoke",
+      "k8s-pod/controller-uid": "9800da78-5fc5-4cd6-9f24-bdeea13ddbd8",
+      "k8s-pod/job-name": "atlas-logging-smoke",
+      "k8s-pod/topology_kubernetes_io/region": "us-east1",
+      "k8s-pod/topology_kubernetes_io/zone": "us-east1-b",
+      "logging.gke.io/top_level_controller_name": "atlas-logging-smoke",
+      "logging.gke.io/top_level_controller_type": "Job"
+    },
+    "logName": "projects/atlas-513600/logs/stdout",
+    "receiveTimestamp": "2026-11-14T02:45:40.549447457Z",
+    "resource": {
+      "labels": {
+        "cluster_name": "atlas-dev-cluster",
+        "container_name": "check",
+        "location": "us-east1",
+        "namespace_name": "atlas",
+        "pod_name": "atlas-logging-smoke-zstgs",
+        "project_id": "atlas-513600"
+      },
+      "type": "k8s_container"
+    },
+    "severity": "INFO",
+    "timestamp": "2026-11-14T02:45:36.076063382Z"
+  },
+  {
+    "insertId": "ot861x93mf4dbigl",
+    "jsonPayload": {
+      "component": "logging-verification",
+      "event": "logging.smoke.handled_error",
+      "message": "Synthetic handled error; no application failed",
+      "synthetic": true,
+      "verification_id": "logging-smoke-atlas-logging-smoke-zstgs"
+    },
+    "labels": {
+      "compute.googleapis.com/resource_name": "gk3-atlas-dev-cluster-nap-1lh7zjne-ba31bb6d-nqrj",
+      "k8s-pod/app": "atlas-logging-smoke",
+      "k8s-pod/batch_kubernetes_io/controller-uid": "9800da78-5fc5-4cd6-9f24-bdeea13ddbd8",
+      "k8s-pod/batch_kubernetes_io/job-name": "atlas-logging-smoke",
+      "k8s-pod/controller-uid": "9800da78-5fc5-4cd6-9f24-bdeea13ddbd8",
+      "k8s-pod/job-name": "atlas-logging-smoke",
+      "k8s-pod/topology_kubernetes_io/region": "us-east1",
+      "k8s-pod/topology_kubernetes_io/zone": "us-east1-b",
+      "logging.gke.io/top_level_controller_name": "atlas-logging-smoke",
+      "logging.gke.io/top_level_controller_type": "Job"
+    },
+    "logName": "projects/atlas-513600/logs/stdout",
+    "receiveTimestamp": "2026-11-14T02:45:40.549447457Z",
+    "resource": {
+      "labels": {
+        "cluster_name": "atlas-dev-cluster",
+        "container_name": "check",
+        "location": "us-east1",
+        "namespace_name": "atlas",
+        "pod_name": "atlas-logging-smoke-zstgs",
+        "project_id": "atlas-513600"
+      },
+      "type": "k8s_container"
+    },
+    "severity": "ERROR",
+    "timestamp": "2026-11-14T02:45:36.076056992Z"
+  },
+  {
+    "insertId": "8ad7o2iimwth54hs",
+    "jsonPayload": {
+      "component": "logging-verification",
+      "event": "logging.smoke.started",
+      "message": "Synthetic logging verification started",
+      "synthetic": true,
+      "verification_id": "logging-smoke-atlas-logging-smoke-zstgs"
+    },
+    "labels": {
+      "compute.googleapis.com/resource_name": "gk3-atlas-dev-cluster-nap-1lh7zjne-ba31bb6d-nqrj",
+      "k8s-pod/app": "atlas-logging-smoke",
+      "k8s-pod/batch_kubernetes_io/controller-uid": "9800da78-5fc5-4cd6-9f24-bdeea13ddbd8",
+      "k8s-pod/batch_kubernetes_io/job-name": "atlas-logging-smoke",
+      "k8s-pod/controller-uid": "9800da78-5fc5-4cd6-9f24-bdeea13ddbd8",
+      "k8s-pod/job-name": "atlas-logging-smoke",
+      "k8s-pod/topology_kubernetes_io/region": "us-east1",
+      "k8s-pod/topology_kubernetes_io/zone": "us-east1-b",
+      "logging.gke.io/top_level_controller_name": "atlas-logging-smoke",
+      "logging.gke.io/top_level_controller_type": "Job"
+    },
+    "logName": "projects/atlas-513600/logs/stdout",
+    "receiveTimestamp": "2026-11-14T02:45:40.549447457Z",
+    "resource": {
+      "labels": {
+        "cluster_name": "atlas-dev-cluster",
+        "container_name": "check",
+        "location": "us-east1",
+        "namespace_name": "atlas",
+        "pod_name": "atlas-logging-smoke-zstgs",
+        "project_id": "atlas-513600"
+      },
+      "type": "k8s_container"
+    },
+    "severity": "INFO",
+    "timestamp": "2026-11-14T02:45:36.075992492Z"
+  }
+]

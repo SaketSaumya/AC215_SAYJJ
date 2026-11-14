@@ -1,5 +1,7 @@
 # coordinator-service
 
+For GKE log queries, workflow-error troubleshooting and Cloud Logging evidence, see the [logging guide](../../docs/ms3/logging.md).
+
 **Owner:** Saumya. Public router files belong to their component owners ([api.md](../../docs/design/api.md#ownership)).
 
 One container with two parts:

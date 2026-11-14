@@ -1,5 +1,7 @@
 # Agents service
 
+For GKE startup/model-error log queries and Cloud Logging verification, see the [logging guide](../../docs/ms3/logging.md).
+
 **Owner:** Each agent owner (Remi, Lareina, Akul, Yuanke); service runtime integration by Saumya for MS2.
 
 One container for the four reasoning agents. Internal API on port 9100, called only by the coordinator. It never writes campaign state, never touches Docker, and reads analysis history with a read-only database account. Gemini modes also need an API key.

@@ -141,10 +141,14 @@ class RuleBasedPlanningBackend:
         if decision.type != "PROPOSE":
             return decision
         # Price future experiments at the planner's usual length, not this one's, which may be cut to the runtime left.
+        # When this proposal is the only experiment left (characterization, last bisection step), its length is exact.
         warmup = self.warmup_seconds
         max_seconds = context.campaign_spec.constraints.execution.max_experiment_duration_sec
         seconds = warmup + min(self.duration_seconds, max_seconds - warmup)
         forecast = forecast_budget(context, seconds, start_rps=self.start_rps, precision=self.precision)
+        if forecast.max_experiments == 1:
+            proposed = decision.proposal.load.total_duration_seconds
+            forecast = forecast_budget(context, proposed, start_rps=self.start_rps, precision=self.precision)
         measured = any(measured_bounds(context.history))  # rejected or failed runs leave no bounds to build on
         if not measured and not forecast.fits:
             return _stop("BUDGET_EXHAUSTED", forecast.shortfall())

@@ -105,7 +105,9 @@ class BudgetForecast:
                 else f"{self.min_experiments}-{self.max_experiments}")
         cost = (_usd(self.min_cost_usd) if self.min_experiments == self.max_experiments
                 else f"{_usd(self.min_cost_usd)}-{_usd(self.max_cost_usd)}")
-        return (f"Budget forecast: {span} more experiments of {self.seconds_per_experiment}s, about {cost}; "
+        noun = "experiment" if self.max_experiments == 1 else "experiments"
+        return (f"Budget forecast: {span} more {noun} of {self.seconds_per_experiment}s, about {cost} "
+                f"(ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); "
                 f"spent {_usd(self.spent_usd)}, {_usd(self.remaining.cost_usd)} left")
 
     def shortfall(self) -> str:

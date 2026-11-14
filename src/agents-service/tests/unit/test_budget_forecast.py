@@ -121,6 +121,21 @@ def test_fractional_or_zero_rates_end_the_projection(offered, history):
     assert forecast.min_experiments <= forecast.max_experiments
 
 
+def test_shortened_characterization_run_that_fits_is_not_rejected():
+    """Review on #15: 20s left fits one 5s warm-up + 15s run; the single remaining run is priced at its real length."""
+    context = _context(remaining={**PLENTY, "runtime_seconds": 20}, objective="performance_characterization")
+    decision = asyncio.run(RuleBasedPlanningBackend().generate(context))
+    assert decision.type == "PROPOSE" and decision.proposal.load.total_duration_seconds == 20
+    assert "1 more experiment of 20s" in decision.justification.rationale
+
+
+def test_partial_evidence_does_not_count_as_a_bound():
+    partial = {**_measured(50, True), "quality": "PARTIAL"}
+    assert _forecast(_context([partial])).min_experiments == _forecast(_context()).min_experiments
+    decision = asyncio.run(RuleBasedPlanningBackend().generate(_context([partial], remaining={**PLENTY, "experiments": 2})))
+    assert decision.type == "STOP" and decision.reason == "BUDGET_EXHAUSTED"
+
+
 def test_forecast_prices_the_usual_experiment_length_not_a_shortened_one():
     short_runtime = _context([_measured(400, True), _measured(800, False, n=2)], remaining={**PLENTY, "runtime_seconds": 22})
     decision = asyncio.run(RuleBasedPlanningBackend().generate(short_runtime))

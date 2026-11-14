@@ -1,0 +1,8 @@
+NAME                                              READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                                                     SELECTOR
+deployment.apps/target-5d9db5f33b8d6868abe15b5c   1/1     1            1           26s   target       ghcr.io/grafana/quickpizza-local@sha256:29dbf276f9d7f82a20c250f8bfcf6e482491118c8a8a6db7cc6fe163e59a9b79   atlas.deployment=atlas-5d9db5f33b8d6868abe15b5c,atlas.managed=true
+
+NAME                                                  READY   STATUS    RESTARTS   AGE   IP              NODE                                               NOMINATED NODE   READINESS GATES
+pod/target-5d9db5f33b8d6868abe15b5c-d8648f69b-4zp2n   1/1     Running   0          26s   10.75.128.137   gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck   <none>           <none>
+
+NAME                                      TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/target-5d9db5f33b8d6868abe15b5c   ClusterIP   34.118.227.155   <none>        3333/TCP   26s   atlas.deployment=atlas-5d9db5f33b8d6868abe15b5c,atlas.managed=true

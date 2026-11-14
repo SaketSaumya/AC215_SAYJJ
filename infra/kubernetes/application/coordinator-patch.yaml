@@ -1,0 +1,10 @@
+spec:
+  template:
+    spec:
+      containers:
+        - name: atlas-coordinator
+          env:
+            - {name: ATLAS_PROVISIONING_BACKEND, value: kubernetes}
+            - {name: ATLAS_TARGET_NAMESPACE, value: atlas-targets}
+            - {name: ATLAS_SERVICE_CPU, value: '0.5'}
+            - {name: ATLAS_SERVICE_MEMORY_MB, value: '1024'}

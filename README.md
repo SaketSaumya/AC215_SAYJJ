@@ -30,6 +30,14 @@ For the GKE database deployment, see [PostgreSQL and MongoDB setup](infra/kubern
 
 [GCS artifact setup](infra/kubernetes/artifacts/README.md) documents the experiment bucket, workload access permissions, and Pod upload/readback check for the execution and processing integration.
 
+### MS3 fine-tuning, experiment tracking and ML pipeline
+
+A small open model (Qwen2.5-1.5B-Instruct with a LoRA adapter) is fine-tuned for request extraction on Vertex AI custom training and tracked in Weights & Biases. The code is in `ml/request-extraction/`. It is a tracked experiment: Gemini remains the production extractor.
+
+- [Fine-tuning report](docs/ms3/finetuning-report.md): task, data, the training run, results against the base model and Gemini, the decision, W&B screenshots and how to reproduce the run.
+- [Pipeline](docs/ms3/pipeline.md): the workflow as one Vertex AI pipeline (generate data, train and evaluate, check the metrics, merge the adapter) and how to run it.
+- [Deployment evidence](docs/ms3/deployment-evidence.md): the model registered in the Model Registry and served from a Vertex AI endpoint, with console screenshots, a live request and logs.
+
 ### MS3 Kubernetes provisioning
 
 See [target provisioning design, configuration and verification](docs/ms3/kubernetes-provisioning.md)

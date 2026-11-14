@@ -1,6 +1,8 @@
 import json
 import re
 
+import pytest
+
 from extraction import generate, prompts, scoring
 
 
@@ -59,3 +61,22 @@ def test_serving_restores_the_key_order_vertex_sorts_away():
             delivered = json.loads(json.dumps(row["draft"], sort_keys=True))  # what the container receives
             assert json.dumps(prompts.in_training_order(delivered)) == json.dumps(row["draft"]), row["id"]
     assert list(prompts.in_training_order({"extra": 1, "specs": [], "target": {}})) == ["target", "specs", "extra"]
+
+
+def test_pipeline_compiles_with_the_gate_before_the_merge(tmp_path):
+    pytest.importorskip("kfp")
+    import yaml
+
+    from extraction import pipeline
+
+    spec = yaml.safe_load(pipeline.compile_spec(pipeline.gcp(), "test-tag", tmp_path / "pipeline.yaml").read_text())
+    tasks = spec["root"]["dag"]["tasks"]
+    assert tasks["train-and-evaluate"]["dependentTasks"] == ["generate-data"]
+    assert tasks["check-metrics"]["dependentTasks"] == ["train-and-evaluate"]
+    gate = next(t for t in tasks.values() if "triggerPolicy" in t)  # the merge runs only inside this condition
+    assert gate["dependentTasks"] == ["check-metrics"] and "== 'pass'" in gate["triggerPolicy"]["condition"]
+    assert list(spec["components"][gate["componentRef"]["name"]]["dag"]["tasks"]) == ["merge-adapter"]
+    executors = spec["deploymentSpec"]["executors"]
+    assert executors["exec-train-and-evaluate"]["container"]["resources"]["accelerator"]["count"] == "1"
+    assert all(e["container"]["image"].endswith(":test-tag") for name, e in executors.items()
+               if name != "exec-check-metrics")

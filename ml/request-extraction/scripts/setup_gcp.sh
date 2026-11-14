@@ -39,6 +39,9 @@ gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member "serviceAc
   --role roles/storage.objectAdmin >/dev/null
 gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$TRAINER_SA" \
   --role roles/logging.logWriter --condition=None >/dev/null
+# Pipeline runs start their steps as this account, which needs Vertex AI access to do so.
+gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$TRAINER_SA" \
+  --role roles/aiplatform.user --condition=None >/dev/null
 
 echo "== W&B key in Secret Manager (read from $SECRETS_FILE, never printed)"
 KEY="$(grep -E '^WANDB_API_KEY=' "$SECRETS_FILE" | head -1 | cut -d= -f2-)"

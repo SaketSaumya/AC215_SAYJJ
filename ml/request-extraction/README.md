@@ -41,21 +41,21 @@ bash scripts/setup_gcp.sh      # once per project; reads WANDB_API_KEY from ../.
 ## Train
 
 ```bash
-python -m extraction.generate --out data --seed 7
-python -m extraction.submit build              # Cloud Build; the image tag is the commit plus the build time
-python -m extraction.submit upload-data
-python -m extraction.submit train --config configs/qwen2.5-1.5b-lora.yaml --machine t4
+.venv/bin/python -m extraction.generate --out data --seed 7
+.venv/bin/python -m extraction.submit build              # Cloud Build; the image tag is the commit plus the build time
+.venv/bin/python -m extraction.submit upload-data
+.venv/bin/python -m extraction.submit train --config configs/qwen2.5-1.5b-lora.yaml --machine t4
 ```
 
 The job runs as `atlas-trainer`, reads the W&B key from Secret Manager, and logs two runs: the base model scored on the test split, and the fine-tuning run with its test scores. The logged run is [`4v8n6qs1`](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/runs/4v8n6qs1).
 
-Baseline: `python -m extraction.eval_gemini --data data` (needs `GEMINI_API_KEY`).
+Baseline: `.venv/bin/python -m extraction.eval_gemini --data data` (needs `GEMINI_API_KEY`).
 
 ## Pipeline
 
 ```bash
-python -m extraction.pipeline compile           # writes pipeline.yaml
-python -m extraction.pipeline run               # submits a run to Vertex AI Pipelines
+.venv/bin/python -m extraction.pipeline compile           # writes pipeline.yaml
+.venv/bin/python -m extraction.pipeline run               # submits a run to Vertex AI Pipelines
 ```
 
 Steps, parameters and the metric limits are described in [docs/ms3/pipeline.md](../../docs/ms3/pipeline.md).
@@ -63,11 +63,11 @@ Steps, parameters and the metric limits are described in [docs/ms3/pipeline.md](
 ## Register, deploy and serve
 
 ```bash
-python -m extraction.submit merge --run qwen2.5-1.5b-lora-r16-usc1-t4
-python -m extraction.submit register --run qwen2.5-1.5b-lora-r16-usc1-t4
-python -m extraction.submit deploy --model <model id>@<version>      # n1-standard-4 with one T4
-python -m extraction.endpoint_eval --endpoint <endpoint id>
-python -m extraction.submit undeploy --endpoint <endpoint id>
+.venv/bin/python -m extraction.submit merge --run qwen2.5-1.5b-lora-r16-usc1-t4
+.venv/bin/python -m extraction.submit register --run qwen2.5-1.5b-lora-r16-usc1-t4
+.venv/bin/python -m extraction.submit deploy --model <model id>@<version>      # n1-standard-4 with one T4
+.venv/bin/python -m extraction.endpoint_eval --endpoint <endpoint id>
+.venv/bin/python -m extraction.submit undeploy --endpoint <endpoint id>
 ```
 
 The endpoint bills for its GPU node while it is deployed, so it is removed after use. The model stays in the registry. The request and response formats are in [docs/ms3/api.md](../../docs/ms3/api.md#2-request-extraction-prediction-api); console evidence is in [docs/ms3/deployment-evidence.md](../../docs/ms3/deployment-evidence.md).

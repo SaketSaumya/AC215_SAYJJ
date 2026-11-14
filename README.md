@@ -34,28 +34,30 @@ The training run is Vertex AI custom job `2521717076352040960` (one NVIDIA T4, `
 - **Experiment tracking:** Weights & Biases, project `atlas-request-extraction`. Entity, project and tags are set in [`configs/qwen2.5-1.5b-lora.yaml`](ml/request-extraction/configs/qwen2.5-1.5b-lora.yaml). The job reads the W&B API key from Secret Manager.
 - **Vertex AI job configuration:** project, region, bucket, image registry, service account and machine types are in [`configs/gcp.yaml`](ml/request-extraction/configs/gcp.yaml). The hyperparameters (LoRA rank 16, 3 epochs, learning rate 2e-4, seed 7) are in the training config above.
 
-From `ml/request-extraction/`, with `gcloud` signed in and `WANDB_API_KEY` in `../secrets/atlas.env` (a `secrets` folder next to the repository, never inside it):
+From `ml/request-extraction/`, with `gcloud` signed in and `WANDB_API_KEY` in `../../../secrets/atlas.env` (a `secrets` folder next to the repository, never inside it):
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements-train.txt -r requirements-serve.txt google-cloud-aiplatform kfp
 bash scripts/setup_gcp.sh                     # once: APIs, bucket, registry, service account, W&B key in Secret Manager
-python -m extraction.generate --out data --seed 7
-python -m extraction.submit build             # training and serving image, built by Cloud Build
-python -m extraction.submit upload-data
-python -m extraction.submit train --config configs/qwen2.5-1.5b-lora.yaml --machine t4
+.venv/bin/python -m extraction.generate --out data --seed 7
+.venv/bin/python -m extraction.submit build             # training and serving image, built by Cloud Build
+.venv/bin/python -m extraction.submit upload-data
+.venv/bin/python -m extraction.submit train --config configs/qwen2.5-1.5b-lora.yaml --machine t4
 ```
 
 The job prints its console link. The run appears in W&B as soon as training starts, and the test metrics are logged when it ends.
 
 ### Run the ML pipeline
 
+The pipeline is defined, compiled and unit-tested; a complete Vertex AI pipeline run has not yet been recorded. The existing training evidence comes from separately submitted jobs.
+
 The pipeline runs the same steps as one Vertex AI pipeline: generate the dataset, train and evaluate on a T4, check the test metrics against fixed limits, and merge the adapter only if the check passes. Definition: [`extraction/pipeline.py`](ml/request-extraction/extraction/pipeline.py). Compiled spec: [`pipeline.yaml`](ml/request-extraction/pipeline.yaml). Details: [docs/ms3/pipeline.md](docs/ms3/pipeline.md).
 
 ```bash
 cd ml/request-extraction
-python -m extraction.pipeline compile         # writes pipeline.yaml, starts nothing
-python -m extraction.pipeline run             # submits one run to Vertex AI Pipelines
-python -m extraction.pipeline run --param run_name=my-run --param min_field_f1=0.97
+.venv/bin/python -m extraction.pipeline compile         # writes pipeline.yaml, starts nothing
+.venv/bin/python -m extraction.pipeline run             # submits one run to Vertex AI Pipelines
+.venv/bin/python -m extraction.pipeline run --param run_name=my-run --param min_field_f1=0.97
 ```
 
 ### Deploy the services
@@ -79,8 +81,8 @@ Each Deployment (`atlas-coordinator`, `atlas-agents`, `atlas-harness`, `atlas-fr
 
 ```bash
 cd ml/request-extraction
-python -m extraction.submit deploy --model 3245081575787855872@3   # prints the endpoint id, takes 10 to 30 minutes
-python -m extraction.submit undeploy --endpoint <endpoint id>
+.venv/bin/python -m extraction.submit deploy --model 3245081575787855872@3   # prints the endpoint id, takes 10 to 30 minutes
+.venv/bin/python -m extraction.submit undeploy --endpoint <endpoint id>
 ```
 
 Console screenshots of the training job, registry, endpoint, requests, GPU metrics and logs are in [docs/ms3/deployment-evidence.md](docs/ms3/deployment-evidence.md).
@@ -95,7 +97,7 @@ Two APIs are documented in [docs/ms3/api.md](docs/ms3/api.md), with their endpoi
 kubectl --context gke_atlas-513600_us-east1_atlas-dev-cluster -n atlas port-forward service/frontend 3002:3000
 curl -s localhost:3002/readyz
 curl -s -X POST localhost:3002/api/v1/campaigns -H 'content-type: application/json' \
-  -d '{"intent": "Find the capacity of GET / with p95 under 300 ms and errors under 1%"}'
+  -d @docs/ms3/evidence/cloud-request.json
 curl -s localhost:3002/api/v1/campaigns/<id>
 ```
 

@@ -12,6 +12,7 @@ AIP_HEALTH_ROUTE and AIP_PREDICT_ROUTE. Health answers 503 until the model has l
 Locally: AIP_STORAGE_URI=outputs/merged python -m extraction.serve
 """
 
+import asyncio
 import os
 import threading
 import time
@@ -83,6 +84,13 @@ async def health() -> JSONResponse:
     return JSONResponse({"status": "ok", "device": _state["device"]})
 
 
+def _generate(conversations: list, max_new_tokens: int) -> list[str]:
+    """Blocking: runs in a worker thread, and the lock keeps the model to one generation at a time."""
+    with _lock:
+        return generate(_state["model"], _state["tokenizer"], conversations, max_new_tokens,
+                        batch_size=max(1, len(conversations)))
+
+
 async def predict(request: Request) -> JSONResponse:
     if "model" not in _state:
         return JSONResponse({"error": "model not loaded"}, status_code=503)
@@ -94,9 +102,8 @@ async def predict(request: Request) -> JSONResponse:
                                              "questions": i.get("questions", []), "message": i["message"]})
                      for i in instances]
     start = time.perf_counter()
-    with _lock:
-        texts = generate(_state["model"], _state["tokenizer"], conversations, max_new_tokens,
-                         batch_size=max(1, len(conversations)))
+    # Off the event loop: generation takes seconds, and health checks must be answered meanwhile.
+    texts = await asyncio.to_thread(_generate, conversations, max_new_tokens)
     predictions = []
     for text in texts:
         spec = scoring.parse(text)

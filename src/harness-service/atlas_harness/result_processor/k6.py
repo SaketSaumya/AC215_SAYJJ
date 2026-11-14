@@ -67,6 +67,18 @@ def _remote_references(run: dict[str, Any]) -> dict[str, str]:
     return {name: uri for name, uri in remote.items() if isinstance(uri, str) and uri.startswith("gs://")}
 
 
+def cached_evidence(raw_metrics: Path) -> dict[str, Any] | None:
+    """Evidence already computed for this raw metrics file, or None when there is none that can be reused.
+
+    A truncated or foreign `evidence.json` is not a cache: the evidence is rebuilt from the raw data.
+    """
+    try:
+        cached = json.loads(raw_metrics.with_name("evidence.json").read_text())
+    except (OSError, ValueError):
+        return None
+    return cached if isinstance(cached, dict) and isinstance(cached.get("quality"), dict) else None
+
+
 def _metric_value(data: dict[str, Any], metric: str) -> float:
     """Reject malformed samples instead of silently turning them into successes."""
     value = data.get("value")
@@ -160,15 +172,12 @@ def process(request: dict[str, Any], artifacts_root: Path) -> dict[str, Any]:
     if path is not None and not path.is_relative_to(artifacts_root.resolve()):
         path = None  # only read the Executor's own artifact store
     cache = path.with_name("evidence.json") if path is not None else None
-    if cache is not None and cache.is_file():  # processed before: same answer (idempotent)
-        try:
-            cached = json.loads(cache.read_text())
-            if isinstance(cached, dict) and isinstance(cached.get("quality"), dict):
-                if remote and "artifacts" not in cached:  # evidence cached before the references existed
-                    cached = {**cached, "artifacts": remote}
-                return cached
-        except (OSError, ValueError):
-            pass  # A damaged cache can be rebuilt from the retained raw artifact.
+    cached = cached_evidence(path) if path is not None else None
+    if cached is not None:  # processed before: same answer (idempotent)
+        if remote and "artifacts" not in cached:  # evidence cached before the references existed
+            cached = {**cached, "artifacts": remote}
+        return cached
+    # No cache, or a damaged one: rebuild from the retained raw artifact.
     if path is not None and not path.is_file() and path.with_suffix(".json.gz").is_file():
         path = path.with_suffix(".json.gz")
     if status != "SUCCEEDED" or path is None or not path.is_file():

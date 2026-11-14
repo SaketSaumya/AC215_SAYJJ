@@ -172,3 +172,39 @@ def test_non_gs_values_in_remote_artifacts_are_not_reported(tmp_path):
     remote = {"raw_metrics": "/var/lib/secret", "summary": 3, "stdout": REMOTE["stdout"]}
     evidence = process(_request(None, status="FAILED", remote=remote), tmp_path)
     assert evidence["artifacts"] == {"stdout": REMOTE["stdout"]}
+
+
+@pytest.mark.parametrize("damaged", ["{truncated", "", "[]", '{"quality": "VALID"}', '{"experiment_id": "e1"}'])
+def test_damaged_cache_does_not_hide_the_bucket_copy(tmp_path, damaged):
+    """The Processor discards a cache it cannot reuse and then needs the raw file, so retrieval must fetch it."""
+    local = tmp_path / "executor" / "runs" / "abc" / "metrics.json.gz"
+    local.parent.mkdir(parents=True)
+    cache = local.with_name("evidence.json")
+    cache.write_text(damaged)
+    bucket = _cloud_bucket()
+
+    evidence = process(_ensure(_request(local), tmp_path, bucket), tmp_path)
+    assert len(bucket.downloads) == 1 and local.is_file()
+    assert evidence["quality"] == {"status": "VALID", "issues": []} and evidence["requests"] == 100
+    assert json.loads(cache.read_text()) == evidence  # the damaged cache was replaced
+
+
+def test_reusable_cache_answers_without_the_raw_file_or_the_bucket(tmp_path):
+    local = tmp_path / "executor" / "runs" / "abc" / "metrics.json.gz"
+    first = process(_ensure(_request(local), tmp_path, _cloud_bucket()), tmp_path)
+    local.unlink()  # only evidence.json is left in the run folder
+
+    unreachable = Bucket(fail=True)
+    request = _request(local)
+    assert _ensure(request, tmp_path, unreachable) is request and unreachable.downloads == []
+    assert process(request, tmp_path) == first
+
+
+def test_copy_fetched_for_a_foreign_path_is_reused_on_the_next_call(tmp_path):
+    root, elsewhere = tmp_path / "runtime", tmp_path / "old-runtime" / "runs" / "abc" / "metrics.json.gz"
+    root.mkdir()
+    bucket = _cloud_bucket()
+    first = process(_ensure(_request(elsewhere), root, bucket), root)
+    again = _ensure(_request(elsewhere), root, bucket)
+    assert len(bucket.downloads) == 1  # the second call found the earlier download
+    assert process(again, root) == first and first["quality"]["status"] == "VALID"

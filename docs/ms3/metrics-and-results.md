@@ -81,7 +81,8 @@ The retrieval step is in [`result_processor/retrieval.py`](../../src/harness-ser
 
 | Situation | Result |
 |---|---|
-| The local raw file, or its cached `evidence.json`, exists | Used as it is. The bucket is not contacted. |
+| The local raw file exists, or an `evidence.json` the Processor can reuse | Used as it is. The bucket is not contacted. |
+| The local raw file is missing and `evidence.json` is damaged | The damaged cache is ignored: the object is downloaded, processed, and the cache rewritten. |
 | The local file is missing and the run has a `gs://` reference | The object is downloaded to the recorded path and processed. |
 | The recorded local path is outside the harness's runtime directory | The object is downloaded under `<ATLAS_RUNTIME_DIR>/result-processor/` and the recorded path is not written to. |
 | The object does not exist in the bucket | `INVALID` evidence with the issue `no k6 metrics file`, as for any missing file. |
@@ -110,11 +111,11 @@ python -m pytest -c /dev/null -o asyncio_mode=auto --rootdir=. --confcutdir=. \
   src/coordinator-service/tests/integration -q
 ```
 
-Local result on 2026-11-14: **459 passed, 48 skipped**. The same command on `main` before this change gives 430 passed, 47 skipped. The skipped cases need PostgreSQL and MongoDB test databases or a Docker Engine.
+Local result on 2026-11-14: **466 passed, 48 skipped**. The same command on `main` before this change gives 430 passed, 47 skipped. The skipped cases need PostgreSQL and MongoDB test databases or a Docker Engine.
 
 | Test file | What it shows |
 |---|---|
-| `src/harness-service/tests/unit/test_result_retrieval.py` | Every row of the retrieval table above. Processing the raw output of the verified cloud campaign reproduces its recorded result: 100 requests, all HTTP 200, 10 requests per second, p95 0.9701 ms, `VALID`. |
+| `src/harness-service/tests/unit/test_result_retrieval.py` | Every row of the retrieval table above, including recovery from a damaged cache. Processing the raw output of the verified cloud campaign reproduces its recorded result: 100 requests, all HTTP 200, 10 requests per second, p95 0.9701 ms, `VALID`. |
 | `src/harness-service/tests/unit/test_k8s_runtime.py` | The run record names the uploaded files after a normal run, a partial upload, a run with no upload and a recovery after a restart. |
 | `src/harness-service/tests/unit/test_harness_api.py` | The evidence route fetches from the bucket on the Kubernetes backend, answers 503 when the bucket cannot be read, and never looks for a bucket on the local backend. |
 | `tests/contracts/test_execution.py` | `remote_artifacts` is optional, survives a JSON round trip, and unknown fields are still rejected. |

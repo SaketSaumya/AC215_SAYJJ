@@ -1,0 +1,54 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: atlas-logging-smoke
+  namespace: atlas
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: atlas-logging-smoke
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: check
+          image: python:3.12-slim-bookworm
+          env:
+            - name: PYTHONUNBUFFERED
+              value: '1'
+          command: [python, -c]
+          args:
+            - |
+              import json
+              import os
+
+              verification_id = "logging-smoke-" + os.environ["HOSTNAME"]
+              def emit(severity, event, message):
+                  print(json.dumps({
+                      "severity": severity,
+                      "message": message,
+                      "component": "logging-verification",
+                      "event": event,
+                      "verification_id": verification_id,
+                      "synthetic": True,
+                  }), flush=True)
+
+              emit("INFO", "logging.smoke.started", "Synthetic logging verification started")
+              try:
+                  raise ValueError("controlled logging check")
+              except ValueError:
+                  emit("ERROR", "logging.smoke.handled_error", "Synthetic handled error; no application failed")
+              emit("INFO", "logging.smoke.completed", "Synthetic logging verification completed")
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+              ephemeral-storage: 100Mi
+            limits:
+              cpu: '1'
+              memory: 512Mi
+              ephemeral-storage: 1Gi

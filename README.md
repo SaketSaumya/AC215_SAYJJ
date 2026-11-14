@@ -36,6 +36,10 @@ See [target provisioning design, configuration and verification](docs/ms3/kubern
 and [Kubernetes executor PR review](docs/ms3/remi-pr9-review.md). The Kubernetes
 backend is opt-in; local Docker Compose remains the default.
 
+### MS3 metrics storage and result processing
+
+See [metrics storage and result processing](docs/ms3/metrics-and-results.md) for where a run's raw k6 output, run record and evidence are stored, how the Result Processor retrieves the raw metrics from GCS, and how to find a run's data.
+
 ### MS3 logging
 
 See the [Cloud Logging guide](docs/ms3/logging.md) for scoped service/error queries, an isolated collection/severity check, and evidence capture. `scripts/cloud_logs.py` uses the existing GKE log collector and does not require changing application deployments.

@@ -15,6 +15,11 @@ calls, and retain raw data in gzip form after processing. Damaged input is left
 untouched. Return evidence to the Coordinator for database persistence; this
 module does not run load tests or generate model-based analysis.
 
+When the Executor uploaded the run's files, the evidence names those durable
+copies under `artifacts`, so a stored result can be traced back to its raw data.
+Fetching a missing local file from the bucket happens before this module is
+called (see retrieval.py); here every read is a local file.
+
 Sample-size thresholds, generator resource checks, and phase-specific dropped
 iteration accounting are not implemented here yet.
 """
@@ -52,6 +57,14 @@ def _slo_results(slo: dict[str, Any], observed: dict[str, Any], *, valid: bool) 
             }
         )
     return results
+
+
+def _remote_references(run: dict[str, Any]) -> dict[str, str]:
+    """The gs:// copies the Executor reported for this run, by artifact name."""
+    remote = (run.get("result") or {}).get("remote_artifacts") or {}
+    if not isinstance(remote, dict):
+        return {}
+    return {name: uri for name, uri in remote.items() if isinstance(uri, str) and uri.startswith("gs://")}
 
 
 def _metric_value(data: dict[str, Any], metric: str) -> float:
@@ -125,6 +138,9 @@ def process(request: dict[str, Any], artifacts_root: Path) -> dict[str, Any]:
     seconds = float(load.get("duration_seconds") or 0)
     status = run.get("status")
     base = {"experiment_id": request.get("experiment_id"), "run_id": request.get("run_id"), "execution_status": status}
+    remote = _remote_references(run)
+    if remote:  # also on failed runs: the uploaded logs are what explains them
+        base["artifacts"] = remote
 
     def invalid(issue: str) -> dict[str, Any]:
         return {
@@ -148,6 +164,8 @@ def process(request: dict[str, Any], artifacts_root: Path) -> dict[str, Any]:
         try:
             cached = json.loads(cache.read_text())
             if isinstance(cached, dict) and isinstance(cached.get("quality"), dict):
+                if remote and "artifacts" not in cached:  # evidence cached before the references existed
+                    cached = {**cached, "artifacts": remote}
                 return cached
         except (OSError, ValueError):
             pass  # A damaged cache can be rebuilt from the retained raw artifact.

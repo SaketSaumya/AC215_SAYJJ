@@ -32,14 +32,25 @@ Only paths inside the artifact root are read. Results are cached in `evidence.js
 
 The Processor returns evidence to the Coordinator, which writes campaign state to PostgreSQL and experiment/evidence documents to MongoDB. The local cache is not a separate database writer.
 
+## Raw metrics from the artifact bucket
+
+On the Kubernetes backend the Executor uploads each run's files to GCS and reports their `gs://` locations in `result.remote_artifacts`, next to the local paths in `result.artifacts`. Two things follow from that (owner: Saumya; details in [metrics storage and result processing](../../../../docs/ms3/metrics-and-results.md)):
+
+- `retrieval.py` runs before `process` on every evidence request. When the local raw file is missing, it downloads the bucket copy and processing continues as usual. It accepts only a `metrics.json.gz` object under the harness's configured bucket and prefix. An object that does not exist leads to `INVALID` evidence; a bucket that cannot be read is answered with HTTP 503 so the Coordinator retries.
+- The evidence carries an `artifacts` block with the `gs://` references, also for failed runs, so a stored result points to its raw data and logs.
+
+Local Docker runs have no bucket and are processed exactly as before.
+
 ## Checks you can run
 
 From `src/harness-service`:
 
 ```bash
 uv sync
-uv run pytest tests/unit/test_k6_result_processor.py -v
+uv run pytest tests/unit/test_k6_result_processor.py tests/unit/test_result_retrieval.py -v
 ```
+
+`tests/unit/test_result_retrieval.py` covers the bucket path, including processing the raw output of the campaign verified on GKE.
 
 Tests cover warm-up exclusion, SLO boundaries, missing versus zero error samples, incomplete streams, malformed artifacts, invalid sample values, path restrictions, gzip input, cache recovery, and unsuccessful runs. Compatibility checks also live in `tests/unit/test_agent_rules.py` under agents-service and `tests/unit/test_history.py` under coordinator-service.
 

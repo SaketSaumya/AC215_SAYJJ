@@ -2,7 +2,7 @@
 
 The experiment artifact bucket is `gs://atlas-513600-artifacts` in `us-east1`, project `atlas-513600` (number `137413154615`). It uses Standard storage, uniform bucket-level access, and enforced public access prevention. It is separate from the existing Cloud Build bucket.
 
-PostgreSQL stores campaign state; MongoDB stores experiment evidence and feedback. This bucket stores raw files such as k6 metrics. The Kubernetes Executor in `src/harness-service/atlas_harness/executor/k6/k8s_runtime.py` uploads run artifacts and downloads them into the Harness artifact directory for the existing Result Processor. This bundle supplies its bucket/identity setup and a standalone access check.
+PostgreSQL stores campaign state; MongoDB stores experiment evidence and feedback. This bucket stores raw files such as k6 metrics. The Kubernetes Executor in `src/harness-service/atlas_harness/executor/k6/k8s_runtime.py` uploads run artifacts and downloads them into the Harness artifact directory for the Result Processor, which fetches the raw metrics from the bucket itself when that local copy is missing ([metrics storage and result processing](../../../docs/ms3/metrics-and-results.md)). This bundle supplies its bucket/identity setup and a standalone access check.
 
 ## Reproduce the bucket and identity setup
 

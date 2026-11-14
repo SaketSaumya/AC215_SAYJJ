@@ -62,3 +62,53 @@ def test_orphan_endpoint_requires_inventory_and_safe_age(client):
     }).status_code == 422
     response = client.post("/internal/v1/cleanup/orphans", json={"active_campaign_ids": []})
     assert response.status_code == 200 and response.json() == {"deleted": 0, "failed": 0, "skipped": 0}
+
+
+# ---------- evidence route: raw metrics come back from the artifact bucket ----------
+
+def _kubernetes_client(tmp_path, monkeypatch, bucket):
+    """The app as it runs on GKE (Kubernetes Executor), with an in-memory bucket and no cluster."""
+    from atlas_harness.api import app as app_module
+    from atlas_harness.executor.k6.k8s_runtime import K8sK6Runtime, K8sRuntimeSettings
+
+    def runtime(settings, root):
+        return K8sK6Runtime(
+            K8sRuntimeSettings(state_dir=root / "executor" / "runs", bucket=settings.artifact_bucket),
+            kube=object(), store=bucket,
+        )
+
+    monkeypatch.setattr(app_module, "build_runtime", runtime)
+    settings = HarnessSettings(runtime_dir=tmp_path, probe_endpoints=False, executor_backend="kubernetes",
+                               artifact_bucket="atlas-artifacts", artifact_prefix="campaigns", _env_file=None)
+    return TestClient(create_app(settings))
+
+
+def test_evidence_route_fetches_raw_metrics_from_the_bucket(tmp_path, monkeypatch):
+    from test_result_retrieval import REMOTE, _cloud_bucket, _request
+
+    bucket = _cloud_bucket()
+    lost = tmp_path / "executor" / "runs" / "abc" / "metrics.json.gz"  # recorded by the Executor, no longer on disk
+    with _kubernetes_client(tmp_path, monkeypatch, bucket) as client:
+        response = client.post("/internal/v1/evidence", json=_request(lost))
+        again = client.post("/internal/v1/evidence", json=_request(lost))
+    assert response.status_code == 200 and again.json() == response.json()
+    evidence = response.json()
+    assert evidence["quality"]["status"] == "VALID" and evidence["requests"] == 100
+    assert evidence["artifacts"]["raw_metrics"] == REMOTE["raw_metrics"]
+    assert len(bucket.downloads) == 1 and lost.is_file()  # fetched once, then served from the cache
+
+
+def test_evidence_route_answers_503_when_the_bucket_cannot_be_read(tmp_path, monkeypatch):
+    from test_result_retrieval import Bucket, _request
+
+    with _kubernetes_client(tmp_path, monkeypatch, Bucket(fail=True)) as client:
+        response = client.post("/internal/v1/evidence", json=_request(tmp_path / "gone" / "metrics.json.gz"))
+    # Retryable for the Coordinator; never recorded as an INVALID measurement.
+    assert response.status_code == 503 and "raw metrics" in response.json()["detail"]
+
+
+def test_evidence_route_on_the_local_backend_never_looks_for_a_bucket(client, tmp_path):
+    from test_result_retrieval import _request
+
+    evidence = client.post("/internal/v1/evidence", json=_request(tmp_path / "gone" / "metrics.json.gz")).json()
+    assert evidence["quality"] == {"status": "INVALID", "issues": ["no k6 metrics file"], "retryable": False}

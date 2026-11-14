@@ -45,6 +45,7 @@ from atlas_harness.provisioning_worker.kubernetes import KubernetesProvisioningW
 from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerSettings
 from atlas_harness.request_validator.validator import HttpProbe, RequestValidator, no_probe
 from atlas_harness.result_processor.k6 import process
+from atlas_harness.result_processor.retrieval import ArtifactUnavailable, ensure_raw_metrics
 
 log = logging.getLogger("atlas_harness")
 
@@ -114,6 +115,8 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
             )
         )
     runtime = build_runtime(settings, root)
+    # Only the Kubernetes Executor keeps run files in a bucket; local Docker runs have nothing to fetch.
+    artifact_store = runtime.store if isinstance(runtime, K8sK6Runtime) else None
     executor: ExperimentExecutor | None = None
 
     def active_runs() -> int:
@@ -243,6 +246,13 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
 
     @app.post("/internal/v1/evidence")
     async def evidence(body: dict[str, Any]) -> dict:
+        try:
+            body = await ensure_raw_metrics(
+                body, root, artifact_store, settings.artifact_bucket, settings.artifact_prefix
+            )
+        except ArtifactUnavailable as exc:
+            # 503 is retried by the Coordinator; an unreadable bucket is not an INVALID measurement.
+            raise HTTPException(503, str(exc)) from exc
         return process(body, root)
 
     @app.post("/internal/v1/cleanup/orphans")

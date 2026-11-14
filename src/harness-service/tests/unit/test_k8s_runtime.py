@@ -108,6 +108,11 @@ def test_success_downloads_artifacts_and_removes_only_its_job(tmp_path, executio
     directory = Path(artifacts.summary).parent
     gcs = json.loads((directory / "gcs.json").read_text())
     assert gcs["summary.json"].startswith("gs://test-bucket/campaigns/campaign-1/runs/run-1/")
+    # The record itself names the durable copies, so they reach the Coordinator's stores.
+    remote = record.result.remote_artifacts
+    assert remote.raw_metrics == gcs["metrics.json.gz"] and remote.summary == gcs["summary.json"]
+    assert remote.stdout == gcs["stdout.log"] and remote.script is None and remote.stderr is None
+    assert remote.raw_metrics.removeprefix("gs://test-bucket/") in store.objects
     assert json.loads((directory / "operation.json").read_text())["cleanup_complete"] is True
     assert runtime.read_record(execution_input) == record
     assert not runtime.needs_recovery(execution_input)
@@ -158,6 +163,7 @@ def test_missing_upload_reports_pod_failure(tmp_path, execution_input):
     record = asyncio.run(runtime.run(execution_input))
     assert record.status == ExecutionStatus.FAILED
     assert "ErrImagePull" in record.reason
+    assert record.result.remote_artifacts is None  # nothing was uploaded, so nothing is claimed
 
 
 def test_incomplete_upload_keeps_partial_output(tmp_path, execution_input):
@@ -165,6 +171,8 @@ def test_incomplete_upload_keeps_partial_output(tmp_path, execution_input):
     record = asyncio.run(runtime.run(execution_input))
     assert record.status == ExecutionStatus.FAILED
     assert record.result.artifacts.stdout and not record.result.artifacts.raw_metrics
+    remote = record.result.remote_artifacts
+    assert remote.stdout.endswith("/stdout.log") and remote.raw_metrics is None and remote.summary is None
 
 
 def test_cancel_deletes_job_and_propagates(tmp_path, execution_input):
@@ -234,6 +242,40 @@ def test_recovery_cleans_up_without_replaying(tmp_path, execution_input):
     assert recovered.status == ExecutionStatus.FAILED and recovered.result.aborted_by == "PROCESS_RESTART"
     assert kube.objects == {} and jobs_before == 1
     assert not runtime.needs_recovery(execution_input)
+    assert recovered.result.remote_artifacts is None  # the interrupted Job had uploaded nothing
+
+
+def test_recovery_reports_what_the_interrupted_job_had_uploaded(tmp_path, execution_input):
+    runtime, kube, store = make(tmp_path, mode="hang")
+
+    async def crash_after_partial_upload():
+        task = asyncio.create_task(runtime.run(execution_input))
+        while not kube.objects:
+            await asyncio.sleep(0.01)
+        snapshot = dict(kube.objects)
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        return snapshot
+
+    snapshot = asyncio.run(crash_after_partial_upload())
+    directory = runtime.record_directory(execution_input)
+    kube.objects.update(snapshot)
+    operation = json.loads((directory / "operation.json").read_text())
+    operation.pop("cleanup_complete")
+    (directory / "operation.json").write_text(json.dumps(operation))
+    record = runtime.read_record(execution_input)
+    running = record.model_copy(update={"status": ExecutionStatus.RUNNING, "finished_at": None, "result": None,
+                                         "reason": None})
+    (directory / "record.json").write_text(running.model_dump_json())
+    store.put(f"{operation['gcs_prefix']}/stdout.log", b"k6 output")  # the uploader got this far
+
+    recovered = asyncio.run(runtime.recover(execution_input))
+    assert recovered.status == ExecutionStatus.FAILED
+    assert recovered.result.remote_artifacts.stdout == f"gs://test-bucket/{operation['gcs_prefix']}/stdout.log"
+    assert recovered.result.remote_artifacts.raw_metrics is None
 
 
 def test_in_cluster_service_dns_is_accepted(tmp_path, execution_input):

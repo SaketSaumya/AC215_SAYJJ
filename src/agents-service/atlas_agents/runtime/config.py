@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"
 
 # Models with a free tier on the Gemini Developer API (ai.google.dev/gemini-api/docs/pricing, checked 2026-10-18).
-# Any other model is refused, so a misconfigured GEMINI_MODEL can never run up a bill.
+# This allowlist limits model selection; it is not a billing or quota guarantee.
 FREE_TIER_MODELS = (
     "gemini-3.8-flash",
     "gemini-3.6-flash",
@@ -38,6 +38,11 @@ class AgentSettings(BaseSettings):
     analysis_mongo_url: str | None = None
     analysis_mongo_database: str = "atlas"
 
+    llm_provider: Literal["developer", "vertex"] = "developer"
+    vertex_project: str | None = None
+    vertex_location: str = "global"
+    vertex_model: str = "gemini-3.5-flash-lite"
+
     # Gemini client. Free-tier answers can be slow and rate-limited (429), so timeouts are generous and 429/5xx are
     # retried with exponential backoff (5 s, 10 s, 20 s, ... capped at the max delay).
     gemini_allowed_models: Annotated[tuple[str, ...], NoDecode] = FREE_TIER_MODELS
@@ -59,10 +64,14 @@ class AgentSettings(BaseSettings):
 
     @property
     def gemini_available(self) -> bool:
+        if self.llm_provider == "vertex":
+            return bool(self.vertex_project and self.vertex_location)
         return bool(os.environ.get("GEMINI_API_KEY"))
 
     @property
     def gemini_model(self) -> str:
+        if self.llm_provider == "vertex":
+            return self.vertex_model
         return os.environ.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
 
     def understanding_mode(self, gemini_problem: str | None = None) -> str:
@@ -79,7 +88,7 @@ def gemini_client(settings: AgentSettings, sdk_retries: bool = True) -> Any:
     from google.genai import types
 
     if settings.gemini_model not in settings.gemini_allowed_models:
-        raise ValueError(f"GEMINI_MODEL {settings.gemini_model!r} is not allowed (free-tier models only)")
+        raise ValueError(f"GEMINI_MODEL {settings.gemini_model!r} is not allowed by the configured model allowlist")
     retry = types.HttpRetryOptions(
         attempts=settings.gemini_retry_attempts if sdk_retries else 1,
         initial_delay=settings.gemini_retry_initial_delay_seconds,
@@ -87,6 +96,11 @@ def gemini_client(settings: AgentSettings, sdk_retries: bool = True) -> Any:
         http_status_codes=[408, 429, 500, 502, 503, 504],
     )
     options = types.HttpOptions(timeout=int(settings.gemini_timeout_seconds * 1000), retry_options=retry)
+    if settings.llm_provider == "vertex":
+        if not settings.gemini_available:
+            raise ValueError("Vertex requires ATLAS_VERTEX_PROJECT and ATLAS_VERTEX_LOCATION")
+        return genai.Client(vertexai=True, project=settings.vertex_project,
+                            location=settings.vertex_location, http_options=options)
     if not settings.gemini_available:
         raise ValueError("Gemini requires GEMINI_API_KEY; select rules/template modes for offline tests")
     return genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=options)
@@ -95,7 +109,7 @@ def gemini_client(settings: AgentSettings, sdk_retries: bool = True) -> Any:
 def check_gemini(settings: AgentSettings) -> str | None:
     """One tiny generation call. None when Gemini answers, otherwise why not (key, model, billing, quota, network)."""
     if not settings.gemini_available:
-        return "GEMINI_API_KEY is not set"
+        return "Vertex project/location is not configured" if settings.llm_provider == "vertex" else "GEMINI_API_KEY is not set"
     try:
         client = gemini_client(settings)
         client.models.generate_content(model=settings.gemini_model, contents="Reply with the word ok.")

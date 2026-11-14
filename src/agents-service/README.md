@@ -43,3 +43,7 @@ Settings (`.env.example`, `ATLAS_` prefix):
 | `ATLAS_GEMINI_RETRY_ATTEMPTS`, `ATLAS_GEMINI_RETRY_INITIAL_DELAY_SECONDS`, `ATLAS_GEMINI_RETRY_MAX_DELAY_SECONDS` | `4`, `5`, `60` | 408, 429 (free-tier rate limit) and 5xx are retried with exponential backoff (5 s, 10 s, 20 s). Provisioning and planning disable SDK retries because their adapters already retry; provisioning also has an overall deadline |
 
 Docker builds use the repository root as context (`src/agents-service/Dockerfile`) so the image includes `shared/contracts` and the shared persistence client used to read analysis history. Source: `atlas_agents/`. Tests: `tests/unit/` and `tests/integration/`. Do not import another service's source package.
+
+For keyless Gemini calls through Vertex AI on GKE, see
+[Vertex setup and verification](../../docs/ms3/vertex-ai.md). All four agents use
+one provider factory; the local Developer API setup remains supported.

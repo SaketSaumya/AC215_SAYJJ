@@ -17,13 +17,14 @@ from typing import Any
 from atlas_contracts.experiment import ExperimentSpec, LoadProfile
 from atlas_contracts.planning import (
     Critique,
-    ExperimentSummary,
     Justification,
     PlanningContext,
     PlanningDecision,
     ProposeResult,
     StopResult,
 )
+
+from atlas_agents.planning.forecast import forecast_budget, measured_bounds
 
 SAMPLE_IMAGE = "ghcr.io/grafana/quickpizza-local:latest"  # the platform's approved sample target
 
@@ -119,16 +120,13 @@ def rejected_request(status_codes: dict[str, int]) -> tuple[str, float] | None:
     return max(rejected, key=rejected.get), sum(rejected.values()) / total
 
 
-def _bounds(history: list[ExperimentSummary]) -> tuple[list[float], list[float]]:
-    passes, fails = [], []
-    for item in history:
-        if item.quality == "VALID" and item.offered_rps is not None and item.slo_passed is not None:
-            (passes if item.slo_passed else fails).append(float(item.offered_rps))
-    return passes, fails
-
-
 class RuleBasedPlanningBackend:
-    """Capacity search by bisection over the measured history; characterization measures the requested rate once."""
+    """Capacity search by bisection over the measured history; characterization measures the requested rate once.
+
+    Every proposal carries a budget forecast (planning/forecast.py). Before the first experiment, a budget that cannot
+    cover even the fewest experiments the objective needs stops the campaign with BUDGET_EXHAUSTED and says what is
+    missing. Once evidence exists, the planner keeps going: each further experiment still narrows the answer.
+    """
 
     def __init__(
         self, duration_seconds: int = 20, warmup_seconds: int = 5, start_rps: int = 50, precision: float = 0.10
@@ -139,6 +137,21 @@ class RuleBasedPlanningBackend:
         self.precision = precision
 
     async def generate(self, context: PlanningContext) -> PlanningDecision:
+        decision = self._decide(context)
+        if decision.type != "PROPOSE":
+            return decision
+        # Price future experiments at the planner's usual length, not this one's, which may be cut to the runtime left.
+        warmup = self.warmup_seconds
+        max_seconds = context.campaign_spec.constraints.execution.max_experiment_duration_sec
+        seconds = warmup + min(self.duration_seconds, max_seconds - warmup)
+        forecast = forecast_budget(context, seconds, start_rps=self.start_rps, precision=self.precision)
+        measured = any(measured_bounds(context.history))  # rejected or failed runs leave no bounds to build on
+        if not measured and not forecast.fits:
+            return _stop("BUDGET_EXHAUSTED", forecast.shortfall())
+        rationale = f"{decision.justification.rationale} {forecast.summary()}."
+        return decision.model_copy(update={"justification": Justification(rationale=rationale)})
+
+    def _decide(self, context: PlanningContext) -> PlanningDecision:
         spec = context.campaign_spec
         execution = spec.constraints.execution
         history = context.history
@@ -153,7 +166,7 @@ class RuleBasedPlanningBackend:
                     f"{rate}: the request is wrong, not the load. Check {REJECTION_HINTS.get(code, DEFAULT_HINT)[0]}, "
                     "then start a new test.",
                 )
-        passes, fails = _bounds(history)
+        passes, fails = measured_bounds(history)
         if context.remaining_budget.experiments < 1:
             return _stop("BUDGET_EXHAUSTED", "No experiment slots remain.")
 

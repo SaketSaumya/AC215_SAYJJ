@@ -42,7 +42,8 @@ def test_routes_answer_with_the_shared_contracts(client):
         "campaign_id": "c",
         "campaign_spec": SPEC,
         "iteration": 1,
-        "remaining_budget": {"experiments": 3, "runtime_seconds": 600, "cost_usd": 2},
+        # a capacity search up to 1000 rps needs at least 5 experiments (budget forecast)
+        "remaining_budget": {"experiments": 10, "runtime_seconds": 600, "cost_usd": 2},
     }
     planned = client.post("/internal/v1/planning", json=context).json()
     assert planned["type"] == "PROPOSE" and planned["proposal"]["load"]["rate_rps"] == 50

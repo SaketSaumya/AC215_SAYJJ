@@ -2,8 +2,8 @@
 
 This is the repository copy of the Weights & Biases report for the request-extraction fine-tune.
 
-- **W&B report:** [Request extraction: LoRA fine-tune of Qwen2.5-1.5B against the Gemini baseline](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/reports/Request-extraction-LoRA-fine-tune-of-Qwen2-5-1-5B-against-the-Gemini-baseline--VmlldzoxODI5NTU0NA)
-- **W&B project:** [saumya_saket-brown-university/atlas-request-extraction](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction)
+- **W&B report:** [Request extraction: LoRA fine-tune of Qwen2.5-1.5B against the Gemini baseline](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/reports/Request-extraction-LoRA-fine-tune-of-Qwen2-5-1-5B-against-the-Gemini-baseline--VmlldzoxODI5NTU0NA?accessToken=z8x4o6ks3yioalo83mec8u25oqz07js3cvp5n1x1xpvxk4fzt7wk1iw0bbcrdk9n). This is a view-only link: it opens the report and its live charts without a W&B account.
+- **W&B project:** [saumya_saket-brown-university/atlas-request-extraction](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction). The project and its run pages, linked by run ID below, are visible to team members only; the screenshots on this page show them.
 - **Code:** [`ml/request-extraction/`](../../ml/request-extraction/)
 
 The report text and every number below come from the runs logged in that project. `python -m extraction.report publish` writes the W&B report and `python -m extraction.report figures` draws the charts on this page from the same runs.

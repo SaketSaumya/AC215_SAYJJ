@@ -29,7 +29,7 @@ Local Docker Compose remains the default way to run ATLAS on one machine; the Ku
 
 ### Reproduce the training run
 
-The training run is Vertex AI custom job `2521717076352040960` (one NVIDIA T4, `us-central1`), logged as W&B run [`4v8n6qs1`](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/runs/4v8n6qs1). The results, the comparison with Gemini and the W&B report are in the [fine-tuning report](docs/ms3/finetuning-report.md).
+The training run is Vertex AI custom job `2521717076352040960` (one NVIDIA T4, `us-central1`), logged as W&B run [`4v8n6qs1`](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/runs/4v8n6qs1). The results and the comparison with Gemini are in the [fine-tuning report](docs/ms3/finetuning-report.md) and the [W&B report](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/reports/Request-extraction-LoRA-fine-tune-of-Qwen2-5-1-5B-against-the-Gemini-baseline--VmlldzoxODI5NTU0NA?accessToken=z8x4o6ks3yioalo83mec8u25oqz07js3cvp5n1x1xpvxk4fzt7wk1iw0bbcrdk9n) (view-only link, no W&B account needed; the project's run pages are visible to team members only).
 
 - **Experiment tracking:** Weights & Biases, project `atlas-request-extraction`. Entity, project and tags are set in [`configs/qwen2.5-1.5b-lora.yaml`](ml/request-extraction/configs/qwen2.5-1.5b-lora.yaml). The job reads the W&B API key from Secret Manager.
 - **Vertex AI job configuration:** project, region, bucket, image registry, service account and machine types are in [`configs/gcp.yaml`](ml/request-extraction/configs/gcp.yaml). The hyperparameters (LoRA rank 16, 3 epochs, learning rate 2e-4, seed 7) are in the training config above.

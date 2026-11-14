@@ -12,6 +12,8 @@ Storage library shared by the services (a library, not a container). Owner: Saum
 
 Who writes: the coordinator writes both stores in MS2 (`src/coordinator-service/atlas_coordinator/store/`). agents-service must only read, with the MongoDB user `atlas_agent_ro`.
 
+For the GKE deployment, see [database setup](../../infra/kubernetes/databases/README.md). The database bundle retains the existing PostgreSQL/MongoDB split and runs the existing Alembic migrations from the Coordinator image. It supplies separate Coordinator and read-only Analysis connection Secrets.
+
 Install as a path dependency (as coordinator-service does):
 
 ```toml

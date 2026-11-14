@@ -1,0 +1,47 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: atlas-gcs-smoke
+  namespace: atlas
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: atlas-gcs-smoke
+    spec:
+      serviceAccountName: atlas-artifacts
+      restartPolicy: Never
+      containers:
+        - name: check
+          image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+          env:
+            - name: CLOUDSDK_CORE_PROJECT
+              value: atlas-513600
+            - name: CLOUDSDK_CORE_DISABLE_PROMPTS
+              value: '1'
+            - name: CLOUDSDK_CONFIG
+              value: /tmp/gcloud
+          command: [/bin/sh, -c]
+          args:
+            - |
+              set -eu
+              object="gs://atlas-513600-artifacts/smoke/${HOSTNAME}/check.txt"
+              printf 'ATLAS GCS workload identity check\n' > /tmp/expected.txt
+              gcloud storage cp /tmp/expected.txt "$object" --if-generation-match=0
+              echo 'PASS: Pod uploaded a new object using its workload identity.'
+              gcloud storage cp "$object" /tmp/actual.txt
+              cmp /tmp/expected.txt /tmp/actual.txt
+              echo 'PASS: Pod downloaded the object and verified its contents.'
+              printf 'Test object: %s\n' "$object"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+              ephemeral-storage: 100Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+              ephemeral-storage: 1Gi

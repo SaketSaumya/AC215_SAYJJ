@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+spec:
+  type: ClusterIP
+  selector:
+    app: atlas-mongo
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: 27017
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo
+spec:
+  serviceName: mongo
+  replicas: 1
+  selector:
+    matchLabels:
+      app: atlas-mongo
+  template:
+    metadata:
+      labels:
+        app: atlas-mongo
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mongo
+          image: mongo:7.0.14
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - containerPort: 27017
+          env:
+            - name: HOME
+              value: /tmp
+            - name: MONGO_INITDB_ROOT_USERNAME
+              value: root
+            - name: MONGO_INITDB_DATABASE
+              value: atlas
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: atlas-db-admin
+                  key: MONGO_ROOT_PASSWORD
+            - name: ATLAS_MONGO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: atlas-db-admin
+                  key: ATLAS_MONGO_PASSWORD
+            - name: ATLAS_AGENT_RO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: atlas-db-admin
+                  key: ATLAS_AGENT_RO_PASSWORD
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+              ephemeral-storage: 100Mi
+            limits:
+              cpu: '1'
+              memory: 2Gi
+              ephemeral-storage: 1Gi
+          startupProbe:
+            tcpSocket:
+              port: 27017
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - >-
+                  const c = new Mongo('mongodb://atlas_agent_ro:' + process.env.ATLAS_AGENT_RO_PASSWORD + '@127.0.0.1:27017/atlas?authSource=atlas');
+                  quit(c.getDB('atlas').runCommand({ping:1}).ok === 1 ? 0 : 1);
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+            - name: configdb
+              mountPath: /data/configdb
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: configdb
+          emptyDir: {}
+        - name: init
+          configMap:
+            name: atlas-mongo-init
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: standard-rwo
+        resources:
+          requests:
+            storage: 10Gi

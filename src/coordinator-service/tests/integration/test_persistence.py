@@ -191,3 +191,67 @@ async def test_expired_claimant_cannot_overwrite_new_claim(app):
     with pytest.raises(StaleRecord):
         await store.save(first, expected_version=first.row_version)
     assert (await store.get(second.id)).lease_owner == "second"
+
+
+async def _experiment_documents(app, campaign_id: str) -> list[dict]:
+    """The stored experiment documents of one campaign, from whichever evidence store the test runs on."""
+    documents = app.state.documents
+    if hasattr(documents, "collections"):  # in memory
+        found = [d for d in documents.collections["experiments"].values() if d["campaign_id"] == campaign_id]
+    else:  # MongoDB
+        found = await documents.db["experiments"].find({"campaign_id": campaign_id}).to_list(None)
+    return sorted(found, key=lambda d: d["iteration"])
+
+
+async def test_cloud_artifact_references_reach_both_stores(client, runner, app):
+    """On Kubernetes the Executor reports gs:// copies of a run's files and the Result Processor repeats them in
+    the evidence. Both must reach the campaign record and the experiment document, and planning history must be
+    unaffected."""
+    stubs = app.state.gateway.stubs
+    get_run, process_evidence, forwarded = stubs._get_run, stubs._process_evidence, []
+
+    def run_with_bucket_copies(body, params):
+        reply = get_run(body, params)
+        prefix = f"gs://atlas-artifacts/campaigns/c/runs/{params['run_id']}/0123abcd"
+        reply["result"]["remote_artifacts"] = {
+            "script": None,
+            "summary": f"{prefix}/summary.json",
+            "raw_metrics": f"{prefix}/metrics.json.gz",
+            "stdout": f"{prefix}/stdout.log",
+            "stderr": None,
+        }
+        return reply
+
+    def evidence_naming_the_copies(body, params):
+        remote = body["execution_result"]["result"]["remote_artifacts"]  # the Coordinator passed them on
+        forwarded.append(remote["raw_metrics"])
+        return {**process_evidence(body, params), "artifacts": {k: v for k, v in remote.items() if v}}
+
+    stubs._get_run, stubs._process_evidence = run_with_bucket_copies, evidence_naming_the_copies
+    campaign_id = await _finished_campaign(client, runner)
+
+    # Campaign record (PostgreSQL in database mode), through the public API.
+    experiments = (await client.get(f"{API}/{campaign_id}/experiments")).json()
+    assert len(experiments) == len(forwarded) == 6
+    for experiment, raw in zip(experiments, forwarded):
+        run_id = experiment["run_ids"][-1]
+        assert raw == f"gs://atlas-artifacts/campaigns/c/runs/{run_id}/0123abcd/metrics.json.gz"
+        assert experiment["runs"][-1]["result"]["remote_artifacts"]["raw_metrics"] == raw
+        assert experiment["evidence"]["artifacts"] == {
+            "summary": raw.replace("metrics.json.gz", "summary.json"),
+            "raw_metrics": raw,
+            "stdout": raw.replace("metrics.json.gz", "stdout.log"),
+        }
+        run = (await client.get(f"{API}/{campaign_id}/runs/{run_id}")).json()
+        assert run["result"]["remote_artifacts"]["raw_metrics"] == run["evidence"]["artifacts"]["raw_metrics"] == raw
+
+    # Evidence store (MongoDB in database mode): what agents and later tools read.
+    stored = await _experiment_documents(app, campaign_id)
+    assert [d["_id"] for d in stored] == [x["id"] for x in experiments]
+    assert [d["evidence"]["artifacts"]["raw_metrics"] for d in stored] == forwarded
+    assert [d["runs"][-1]["result"]["remote_artifacts"]["raw_metrics"] for d in stored] == forwarded
+
+    # The extra fields change nothing the planner sees.
+    history = (await client.get(f"{API}/{campaign_id}/history")).json()
+    assert [h["offered_rps"] for h in history] == [100, 200, 400, 300, 350, 325]
+    assert [h["slo_passed"] for h in history] == [True, True, False, True, False, False]

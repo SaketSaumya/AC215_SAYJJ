@@ -10,8 +10,9 @@ submit/status/cancel, idempotency and host ownership, and calls ``run``,
   the bucket forbids overwrites) and uploads ``exit_code`` last, as the
   completion signal;
 * the harness downloads the files back into the local run directory, so
-  ``ExecutionArtifacts`` keep local paths and the Result Processor is unchanged.
-  ``gcs.json`` in the run directory records the durable GCS copies.
+  ``result.artifacts`` keep local paths. ``result.remote_artifacts`` (and
+  ``gcs.json`` in the run directory) record the durable GCS copies, which the
+  Result Processor falls back to when the local file is gone.
 
 The harness Pod needs Kubernetes RBAC for Jobs, ConfigMaps and Pods in the
 namespace (``infra/kubernetes/harness/executor-rbac.yaml``) and read access to
@@ -402,7 +403,8 @@ class K8sK6Runtime:
                 status, reason = ExecutionStatus.FAILED, "k6 finished without the expected result files"
             record = record.model_copy(update={
                 "status": status, "finished_at": _now(), "reason": reason,
-                "result": RawExecutionResults(exit_code=exit_code, artifacts=artifacts, aborted_by=aborted_by),
+                "result": RawExecutionResults(exit_code=exit_code, artifacts=artifacts, aborted_by=aborted_by,
+                                              remote_artifacts=self._remote_artifacts(directory)),
             })
             record = ExecutionRecord.model_validate_json(record.model_dump_json())
             _write_record(record_path, record)
@@ -502,6 +504,22 @@ class K8sK6Runtime:
             stderr=self._artifact(directory / "stderr.log"),
         )
 
+    @staticmethod
+    def _remote_artifacts(directory):
+        """The gs:// copies recorded in gcs.json; None when nothing was uploaded.
+
+        The script is not uploaded (it lives in the Job's ConfigMap and the run folder).
+        """
+        path = directory / "gcs.json"
+        if not path.is_file():
+            return None
+        found = json.loads(path.read_text(encoding="utf-8"))
+        remote = ExecutionArtifacts(
+            summary=found.get("summary.json"), raw_metrics=found.get("metrics.json.gz"),
+            stdout=found.get("stdout.log"), stderr=found.get("stderr.log"),
+        )
+        return remote if any(remote.model_dump().values()) else None
+
     # ----- recovery -----
 
     async def recover(self, request: ExecutionInput) -> ExecutionRecord:
@@ -525,7 +543,8 @@ class K8sK6Runtime:
             record = record.model_copy(update={
                 "status": ExecutionStatus.FAILED, "finished_at": _now(),
                 "reason": "Executor restarted; interrupted run was cleaned up and was not replayed",
-                "result": RawExecutionResults(aborted_by="PROCESS_RESTART", artifacts=self._artifacts(directory)),
+                "result": RawExecutionResults(aborted_by="PROCESS_RESTART", artifacts=self._artifacts(directory),
+                                              remote_artifacts=self._remote_artifacts(directory)),
             })
         record = ExecutionRecord.model_validate_json(record.model_dump_json())
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)

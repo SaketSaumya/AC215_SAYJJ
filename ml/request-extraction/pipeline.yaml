@@ -1,0 +1,313 @@
+# PIPELINE DEFINITION
+# Name: atlas-request-extraction
+# Description: Request extraction: generate data, fine-tune with LoRA, evaluate, and merge the adapter when the test metrics are within their limits.
+# Inputs:
+#    data_seed: int [Default: 7.0]
+#    data_version: str [Default: 'v1']
+#    dtype: str [Default: 'float32']
+#    max_invented_field_rate: float [Default: 0.15]
+#    min_field_f1: float [Default: 0.95]
+#    min_valid_json_rate: float [Default: 0.99]
+#    run_name: str [Default: 'qwen2.5-1.5b-lora-r16-pipeline']
+components:
+  comp-check-metrics:
+    executorLabel: exec-check-metrics
+    inputDefinitions:
+      parameters:
+        max_invented_field_rate:
+          parameterType: NUMBER_DOUBLE
+        metrics_uri:
+          parameterType: STRING
+        min_field_f1:
+          parameterType: NUMBER_DOUBLE
+        min_valid_json_rate:
+          parameterType: NUMBER_DOUBLE
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-condition-1:
+    dag:
+      tasks:
+        merge-adapter:
+          cachingOptions:
+            enableCache: true
+          componentRef:
+            name: comp-merge-adapter
+          inputs:
+            parameters:
+              adapter:
+                runtimeValue:
+                  constant: gs://project-4ac7148a-da89-4827-87d-ml/request-extraction/runs/{{$.inputs.parameters['pipelinechannel--run_name']}}/adapter
+              dtype:
+                componentInputParameter: pipelinechannel--dtype
+              out:
+                runtimeValue:
+                  constant: gs://project-4ac7148a-da89-4827-87d-ml/request-extraction/models/{{$.inputs.parameters['pipelinechannel--run_name']}}-{{$.inputs.parameters['pipelinechannel--dtype']}}
+              pipelinechannel--dtype:
+                componentInputParameter: pipelinechannel--dtype
+              pipelinechannel--run_name:
+                componentInputParameter: pipelinechannel--run_name
+          taskInfo:
+            name: Merge adapter into base model
+    inputDefinitions:
+      parameters:
+        pipelinechannel--check-metrics-Output:
+          parameterType: STRING
+        pipelinechannel--dtype:
+          parameterType: STRING
+        pipelinechannel--run_name:
+          parameterType: STRING
+  comp-generate-data:
+    executorLabel: exec-generate-data
+    inputDefinitions:
+      parameters:
+        out_dir:
+          parameterType: STRING
+        seed:
+          parameterType: NUMBER_INTEGER
+  comp-merge-adapter:
+    executorLabel: exec-merge-adapter
+    inputDefinitions:
+      parameters:
+        adapter:
+          parameterType: STRING
+        dtype:
+          parameterType: STRING
+        out:
+          parameterType: STRING
+  comp-train-and-evaluate:
+    executorLabel: exec-train-and-evaluate
+    inputDefinitions:
+      parameters:
+        data_dir:
+          parameterType: STRING
+        output_dir:
+          parameterType: STRING
+        run_name:
+          parameterType: STRING
+deploymentSpec:
+  executors:
+    exec-check-metrics:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - check_metrics
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.0'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef check_metrics(metrics_uri: str, min_valid_json_rate: float, min_field_f1:\
+          \ float,\n                  max_invented_field_rate: float) -> str:\n  \
+          \  \"\"\"'pass' when every test metric is within its limit, else 'fail'.\
+          \ Reads the file train.py wrote.\"\"\"\n    import json\n\n    with open(\"\
+          /gcs/\" + metrics_uri.removeprefix(\"gs://\")) as f:\n        metrics =\
+          \ json.load(f)\n    checks = {\n        \"test/valid_json_rate\": metrics[\"\
+          test/valid_json_rate\"] >= min_valid_json_rate,\n        \"test/field_f1\"\
+          : metrics[\"test/field_f1\"] >= min_field_f1,\n        \"test/invented_field_rate\"\
+          : metrics[\"test/invented_field_rate\"] <= max_invented_field_rate,\n  \
+          \  }\n    for name, ok in checks.items():\n        print(f\"{name} = {metrics[name]:.4f}:\
+          \ {'ok' if ok else 'outside the limit'}\")\n    return \"pass\" if all(checks.values())\
+          \ else \"fail\"\n\n"
+        image: python:3.11-slim
+    exec-generate-data:
+      container:
+        args:
+        - --out
+        - '{{$.inputs.parameters[''out_dir'']}}'
+        - --seed
+        - '{{$.inputs.parameters[''seed'']}}'
+        command:
+        - python
+        - -m
+        - extraction.generate
+        image: us-central1-docker.pkg.dev/project-4ac7148a-da89-4827-87d/atlas-ml/request-extraction:fbe20ea-dirty-202611111552
+    exec-merge-adapter:
+      container:
+        args:
+        - --adapter
+        - '{{$.inputs.parameters[''adapter'']}}'
+        - --out
+        - '{{$.inputs.parameters[''out'']}}'
+        - --dtype
+        - '{{$.inputs.parameters[''dtype'']}}'
+        command:
+        - python
+        - -m
+        - extraction.merge
+        image: us-central1-docker.pkg.dev/project-4ac7148a-da89-4827-87d/atlas-ml/request-extraction:fbe20ea-dirty-202611111552
+        resources:
+          cpuLimit: 16.0
+          memoryLimit: 64.0
+          resourceCpuLimit: '16'
+          resourceMemoryLimit: 64G
+    exec-train-and-evaluate:
+      container:
+        args:
+        - --config
+        - configs/qwen2.5-1.5b-lora.yaml
+        - --set
+        - '{"Concat": ["run_name=", "{{$.inputs.parameters[''run_name'']}}"]}'
+        - --set
+        - '{"Concat": ["data_dir=", "{{$.inputs.parameters[''data_dir'']}}"]}'
+        - --set
+        - '{"Concat": ["output_dir=", "{{$.inputs.parameters[''output_dir'']}}"]}'
+        - --set
+        - train.bf16=false
+        - --set
+        - train.fp16=true
+        - --set
+        - eval.batch_size=8
+        command:
+        - python
+        - -m
+        - extraction.train
+        env:
+        - name: WANDB_API_KEY_SECRET
+          value: projects/project-4ac7148a-da89-4827-87d/secrets/wandb-api-key/versions/latest
+        image: us-central1-docker.pkg.dev/project-4ac7148a-da89-4827-87d/atlas-ml/request-extraction:fbe20ea-dirty-202611111552
+        resources:
+          accelerator:
+            count: '1'
+            resourceCount: '1'
+            resourceType: NVIDIA_TESLA_T4
+            type: NVIDIA_TESLA_T4
+          cpuLimit: 8.0
+          memoryLimit: 30.0
+          resourceCpuLimit: '8'
+          resourceMemoryLimit: 30G
+pipelineInfo:
+  description: 'Request extraction: generate data, fine-tune with LoRA, evaluate,
+    and merge the adapter when the test metrics are within their limits.'
+  name: atlas-request-extraction
+root:
+  dag:
+    tasks:
+      check-metrics:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-check-metrics
+        dependentTasks:
+        - train-and-evaluate
+        inputs:
+          parameters:
+            max_invented_field_rate:
+              componentInputParameter: max_invented_field_rate
+            metrics_uri:
+              runtimeValue:
+                constant: gs://project-4ac7148a-da89-4827-87d-ml/request-extraction/runs/{{$.inputs.parameters['pipelinechannel--run_name']}}/metrics.json
+            min_field_f1:
+              componentInputParameter: min_field_f1
+            min_valid_json_rate:
+              componentInputParameter: min_valid_json_rate
+            pipelinechannel--run_name:
+              componentInputParameter: run_name
+        taskInfo:
+          name: Check test metrics
+      condition-1:
+        componentRef:
+          name: comp-condition-1
+        dependentTasks:
+        - check-metrics
+        inputs:
+          parameters:
+            pipelinechannel--check-metrics-Output:
+              taskOutputParameter:
+                outputParameterKey: Output
+                producerTask: check-metrics
+            pipelinechannel--dtype:
+              componentInputParameter: dtype
+            pipelinechannel--run_name:
+              componentInputParameter: run_name
+        taskInfo:
+          name: metrics-pass
+        triggerPolicy:
+          condition: inputs.parameter_values['pipelinechannel--check-metrics-Output']
+            == 'pass'
+      generate-data:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-generate-data
+        inputs:
+          parameters:
+            out_dir:
+              runtimeValue:
+                constant: /gcs/project-4ac7148a-da89-4827-87d-ml/request-extraction/data/{{$.inputs.parameters['pipelinechannel--data_version']}}
+            pipelinechannel--data_version:
+              componentInputParameter: data_version
+            seed:
+              componentInputParameter: data_seed
+        taskInfo:
+          name: Generate dataset
+      train-and-evaluate:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-train-and-evaluate
+        dependentTasks:
+        - generate-data
+        inputs:
+          parameters:
+            data_dir:
+              runtimeValue:
+                constant: gs://project-4ac7148a-da89-4827-87d-ml/request-extraction/data/{{$.inputs.parameters['pipelinechannel--data_version']}}
+            output_dir:
+              runtimeValue:
+                constant: gs://project-4ac7148a-da89-4827-87d-ml/request-extraction/runs
+            pipelinechannel--data_version:
+              componentInputParameter: data_version
+            run_name:
+              componentInputParameter: run_name
+        taskInfo:
+          name: Train and evaluate
+  inputDefinitions:
+    parameters:
+      data_seed:
+        defaultValue: 7.0
+        isOptional: true
+        parameterType: NUMBER_INTEGER
+      data_version:
+        defaultValue: v1
+        isOptional: true
+        parameterType: STRING
+      dtype:
+        defaultValue: float32
+        isOptional: true
+        parameterType: STRING
+      max_invented_field_rate:
+        defaultValue: 0.15
+        isOptional: true
+        parameterType: NUMBER_DOUBLE
+      min_field_f1:
+        defaultValue: 0.95
+        isOptional: true
+        parameterType: NUMBER_DOUBLE
+      min_valid_json_rate:
+        defaultValue: 0.99
+        isOptional: true
+        parameterType: NUMBER_DOUBLE
+      run_name:
+        defaultValue: qwen2.5-1.5b-lora-r16-pipeline
+        isOptional: true
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.0

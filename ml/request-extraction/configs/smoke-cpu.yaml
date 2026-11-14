@@ -1,0 +1,25 @@
+# A few steps on a laptop CPU to check the code and the W&B logging, not to learn anything.
+run_name: smoke-qwen2.5-0.5b
+group: smoke
+base_model: Qwen/Qwen2.5-0.5B-Instruct
+data_dir: data
+output_dir: outputs
+seed: 7
+limits: {train: 32, val: 8, test: 4}
+lora: {r: 8, alpha: 16, dropout: 0.05, target_modules: all-linear}
+train:
+  epochs: 1
+  max_steps: 4
+  learning_rate: 2.0e-4
+  batch_size: 2
+  grad_accum: 1
+  max_length: 1024
+  warmup_steps: 0
+  eval_steps: 2
+  logging_steps: 1
+  bf16: false
+eval: {base: true, max_new_tokens: 160, batch_size: 2}
+wandb:
+  entity: saumya_saket-brown-university
+  project: atlas-request-extraction
+  tags: [smoke]

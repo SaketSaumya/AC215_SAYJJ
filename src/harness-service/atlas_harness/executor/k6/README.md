@@ -100,7 +100,7 @@ remains the local Docker runtime.
 | Generator | `docker create/start` | Job `atlas-k6-<token>`: `backoffLimit: 0`, `activeDeadlineSeconds` = load duration + `k8s_overhead_seconds`, requests = limits |
 | Wait | `docker wait` | Poll the Job's `Complete`/`Failed` condition |
 | Results | Written to the run folder | k6 (init container) writes to an `emptyDir`; the `upload` container gzips the raw metrics and copies them to `gs://<bucket>/campaigns/<campaign>/runs/<run>/<token>/` with `--if-generation-match=0`, uploading `exit_code` last as the completion signal |
-| Hand-off | Local paths | The harness downloads the files back into the run folder, so `ExecutionArtifacts` stay local paths and the Result Processor reads them unchanged; `gcs.json` lists the durable GCS copies |
+| Hand-off | Local paths | The harness downloads the files back into the run folder, so `result.artifacts` stay local paths; `result.remote_artifacts` (and `gcs.json`) list the durable GCS copies, which the Result Processor fetches when the local file is gone |
 | Cancel / cleanup | `docker kill/rm` | Delete the Job (Background propagation) and ConfigMap; `ttlSecondsAfterFinished` is a backstop |
 
 Status mapping follows `docs/design/execution.md` §3: exit 0 → `SUCCEEDED`;

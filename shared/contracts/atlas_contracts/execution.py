@@ -89,6 +89,9 @@ class RawExecutionResults(_Model):
     artifacts: ExecutionArtifacts = Field(
         default_factory=ExecutionArtifacts
     )
+    # Durable copies of the same files (gs:// URIs), when the Executor uploaded them.
+    # `artifacts` are paths in the harness's own run folder; these outlive it.
+    remote_artifacts: ExecutionArtifacts | None = None
     aborted_by: str | None = None
 
 

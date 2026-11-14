@@ -24,7 +24,7 @@ Grouped by the four application containers ([D1](decisions.md#d1-four-applicatio
 ```mermaid
 flowchart TB
     subgraph FE["frontend"]
-        UI["Reflex dashboard"]
+        UI["React dashboard"]
     end
     subgraph CS["coordinator-service"]
         API["Public API"]

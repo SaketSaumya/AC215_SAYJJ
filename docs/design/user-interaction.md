@@ -1,6 +1,6 @@
 # User Interaction
 
-Screens, user flows and the request sequences behind them. The frontend is a Reflex app ([D9](decisions.md#d9-reflex-for-the-frontend)) that talks to the backend only through the [REST API](api.md). The screens follow the Figma designs (`latex/figures/ui/`). The frontend belongs to **everyone**: each member builds the screens or panels for their own components, on top of a shared app shell (layout, navigation, sign-in, API client, health indicator).
+Screens, user flows and the request sequences behind them. The frontend is a React + TypeScript app ([D22](decisions.md#d22-react-frontend)) that talks to the backend only through the [REST API](api.md). The screens follow the Figma designs (`latex/figures/ui/`). The frontend belongs to **everyone**: each member builds the screens or panels for their own components, on top of a shared app shell (layout, navigation, sign-in, API client, health indicator).
 
 ## 1. Screens
 

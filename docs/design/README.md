@@ -59,7 +59,7 @@ From the team's job split. **Every member also builds the API endpoints ([api.md
 | Akul Mangal | Provisioning Agent, Provisioning Worker, RAG (optional for now) | `src/agents-service/atlas_agents/provisioning/`, `src/harness-service/atlas_harness/provisioning_worker/`, agents `rag/` | `targets.py`, `deployments.py`, `documents.py` |
 | Jiayu Liu (Lareina) | Experiment Planning Agent, Experiment Executor | `src/agents-service/atlas_agents/planning/`, `src/harness-service/atlas_harness/executor/` | `experiments.py` |
 | Yuanke Li (Ada) | Result Analysis Agent, Result Processor, Policy Validator; proposed: manifest validation (owner TBD, [open issue 3](open-issues.md#3-who-validates-and-authorizes-manifests)) | `src/agents-service/atlas_agents/analysis/`, `src/harness-service/atlas_harness/result_processor/`, harness `policy_validator/`; manifest-validation placement TBD, no separate component scaffolded | `analysis.py`, `policy.py` |
-| Everyone | Frontend (Reflex), sample service, shared tools, RAG corpus (if RAG is enabled) | `src/frontend/`, `corpus/`, agents `tools/` | |
+| Everyone | Frontend (React), sample service, shared tools, RAG corpus (if RAG is enabled) | `src/frontend/`, `corpus/`, agents `tools/` | |
 
 ## Glossary
 

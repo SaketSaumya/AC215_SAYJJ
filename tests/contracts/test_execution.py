@@ -176,3 +176,31 @@ def test_failed_start_can_have_no_metrics(execution_input):
     assert ExecutionRecord.model_validate_json(
         record.model_dump_json()
     ) == record
+
+def test_remote_artifacts_are_optional_and_round_trip(execution_input):
+    """Local runs have none; Kubernetes runs carry the gs:// copies next to the local paths."""
+    now = datetime.now(timezone.utc)
+    assert RawExecutionResults(exit_code=0).remote_artifacts is None
+    # A result stored before the field existed still validates.
+    assert RawExecutionResults.model_validate({"exit_code": 0, "artifacts": {}}).remote_artifacts is None
+
+    prefix = "gs://atlas-artifacts/campaigns/campaign-1/runs/run-1/0123abcd"
+    record = ExecutionRecord(
+        request=execution_input,
+        status="SUCCEEDED",
+        created_at=now,
+        started_at=now,
+        finished_at=now + timedelta(seconds=15),
+        result=RawExecutionResults(
+            exit_code=0,
+            artifacts={"raw_metrics": "/atlas-runtime/executor/runs/abc/metrics.json.gz"},
+            remote_artifacts={"raw_metrics": f"{prefix}/metrics.json.gz", "summary": f"{prefix}/summary.json"},
+        ),
+    )
+    dumped = record.model_dump(mode="json")["result"]
+    assert dumped["remote_artifacts"]["raw_metrics"] == f"{prefix}/metrics.json.gz"
+    assert dumped["remote_artifacts"]["stdout"] is None
+    assert ExecutionRecord.model_validate_json(record.model_dump_json()) == record
+
+    with pytest.raises(ValidationError):  # the contract still rejects fields it does not know
+        RawExecutionResults.model_validate({"remote_artifacts": {"exit_code": "gs://x/exit_code"}})

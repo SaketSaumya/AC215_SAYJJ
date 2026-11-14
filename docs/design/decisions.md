@@ -35,7 +35,7 @@ Each decision lists what we chose, what we rejected and why. Where a choice diff
 
 | Container | Contents | Talks to |
 |---|---|---|
-| `frontend` | Reflex dashboard | the coordinator's public API only |
+| `frontend` | React + TypeScript dashboard served by nginx ([D22](#d22-react-frontend)) | the coordinator's public API only |
 | `coordinator-service` | Public FastAPI API, campaign workflow (state machine, parallel join, stop and report), HTTP clients for agents and harness | PostgreSQL, agents, harness |
 | `agents-service` | All four reasoning agents, ADK/Gemini runtime, read-only tools, optional RAG | Vertex AI; PostgreSQL through a read-only role; optional ChromaDB |
 | `harness-service` | Request Validator, Policy Validator, Provisioning Worker, Experiment Executor, Result Processor, Kubernetes helpers | PostgreSQL, Kubernetes, artifact store, optional Prometheus |
@@ -123,6 +123,8 @@ The executor gets the endpoint from the deployment record, never from user input
 **Rejected.** A plain-Docker backend for MS2 (the earlier plan). The team's manifests and Kubernetes client would have needed a second implementation.
 
 ### D9. Reflex for the frontend
+
+**Superseded by [D22](#d22-react-frontend) (2026-10-17).** Kept for reference.
 
 **Choice.** The dashboard is written in Python with Reflex, which compiles to a React app. It runs in its own container and talks to the backend only through the REST API ([api.md](api.md)).
 

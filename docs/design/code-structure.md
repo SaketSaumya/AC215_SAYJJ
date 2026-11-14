@@ -8,7 +8,7 @@ This change scaffolds folders, ownership notes and empty Python packages. It doe
 
 ```mermaid
 flowchart LR
-    FE["Frontend · Reflex"] -->|public API| CO["Coordinator · API + workflow"]
+    FE["Frontend · React"] -->|public API| CO["Coordinator · API + workflow"]
     CO -->|internal HTTP / JSON| AG["Agents · all four reasoning agents"]
     CO -->|internal HTTP / JSON| HA["Harness · all five existing components"]
     CO --> DB[(PostgreSQL)]

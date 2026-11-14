@@ -1,0 +1,12 @@
+{
+  "title": "Cloud Vertex E2E dee84b8",
+  "intent": "Create exactly one performance characterization campaign for GET / at 10 requests per second. p95 SLO 300 ms, maximum error rate 1%. Run exactly one experiment, ideally 10 seconds measurement and 2 seconds warmup. Hard limits: max 10 rps, max concurrency 5, max experiment duration 20 seconds, max experiments 1, max total runtime 60 seconds, total budget $1. This is a small cloud integration smoke test, not capacity search.",
+  "spec": {
+    "target": {
+      "type": "docker_image",
+      "image": "ghcr.io/grafana/quickpizza-local@sha256:29dbf276f9d7f82a20c250f8bfcf6e482491118c8a8a6db7cc6fe163e59a9b79",
+      "port": 3333,
+      "health_path": "/"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "steps": [
+    {
+      "id": "agents",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "-f",
+        "src/agents-service/Dockerfile",
+        "-t",
+        "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents:${_SOURCE_SHA}",
+        "."
+      ],
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "id": "coordinator",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "-f",
+        "src/coordinator-service/Dockerfile",
+        "-t",
+        "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator:${_SOURCE_SHA}",
+        "."
+      ],
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "id": "harness",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "-f",
+        "src/harness-service/Dockerfile",
+        "-t",
+        "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness:${_SOURCE_SHA}",
+        "."
+      ],
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "id": "frontend",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "-f",
+        "src/frontend/Dockerfile",
+        "-t",
+        "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend:${_SOURCE_SHA}",
+        "src/frontend"
+      ],
+      "waitFor": [
+        "-"
+      ]
+    }
+  ],
+  "images": [
+    "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents:${_SOURCE_SHA}",
+    "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator:${_SOURCE_SHA}",
+    "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness:${_SOURCE_SHA}",
+    "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend:${_SOURCE_SHA}"
+  ],
+  "timeout": "1200s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "substitutions": {
+    "_SOURCE_SHA": "dee84b8"
+  }
+}

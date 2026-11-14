@@ -1,0 +1,5 @@
+gs://atlas-513600-artifacts/campaigns/a3bdc1ca-7d52-4bde-831f-5709f4ec72be/runs/3ede8d1e-1de1-422e-b003-03ad21948035/01f3ed57b29f48b79c290b07bd25c691/exit_code
+gs://atlas-513600-artifacts/campaigns/a3bdc1ca-7d52-4bde-831f-5709f4ec72be/runs/3ede8d1e-1de1-422e-b003-03ad21948035/01f3ed57b29f48b79c290b07bd25c691/metrics.json.gz
+gs://atlas-513600-artifacts/campaigns/a3bdc1ca-7d52-4bde-831f-5709f4ec72be/runs/3ede8d1e-1de1-422e-b003-03ad21948035/01f3ed57b29f48b79c290b07bd25c691/stderr.log
+gs://atlas-513600-artifacts/campaigns/a3bdc1ca-7d52-4bde-831f-5709f4ec72be/runs/3ede8d1e-1de1-422e-b003-03ad21948035/01f3ed57b29f48b79c290b07bd25c691/stdout.log
+gs://atlas-513600-artifacts/campaigns/a3bdc1ca-7d52-4bde-831f-5709f4ec72be/runs/3ede8d1e-1de1-422e-b003-03ad21948035/01f3ed57b29f48b79c290b07bd25c691/summary.json

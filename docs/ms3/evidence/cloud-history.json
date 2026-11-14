@@ -1,0 +1,49 @@
+[
+  {
+    "experiment_id": "175913d5-fcd3-464c-a87c-46d097780444",
+    "iteration": 1,
+    "status": "FINISHED",
+    "proposal": {
+      "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 10,
+        "duration_seconds": 10,
+        "warmup_seconds": 5,
+        "pre_allocated_vus": 2,
+        "max_vus": 5
+      },
+      "hypothesis": "Characterize the system performance at the target RPS of 10 within the constraints of maximum experiment duration and concurrency."
+    },
+    "rejection": null,
+    "quality": "VALID",
+    "offered_rps": 10.0,
+    "achieved_rps": 10.0,
+    "p95_latency_ms": 0.9701,
+    "error_rate": 0.0,
+    "slo_results": [
+      {
+        "slo": "p95_latency_ms",
+        "limit": 300.0,
+        "observed": 0.9701,
+        "status": "PASS"
+      },
+      {
+        "slo": "max_error_rate",
+        "limit": 0.01,
+        "observed": 0.0,
+        "status": "PASS"
+      }
+    ],
+    "slo_passed": true,
+    "status_codes": {
+      "200": 100
+    },
+    "findings": [
+      "Experiment 175913d5-fcd3-464c-a87c-46d097780444 achieved 10.0 RPS with 0.0 error rate and a p95 latency of 0.97 ms, passing all evaluated SLOs.",
+      "All 100 requests returned status code 200 successfully."
+    ],
+    "recommendations": [
+      "Increase the offered load in subsequent experiments to further characterize performance capacity under higher traffic."
+    ]
+  }
+]

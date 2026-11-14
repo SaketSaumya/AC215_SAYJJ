@@ -1,0 +1,29 @@
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+    rollingUpdate: null
+  template:
+    spec:
+      serviceAccountName: atlas-artifacts
+      volumes:
+        - name: runtime
+          persistentVolumeClaim:
+            claimName: atlas-harness-runtime
+      containers:
+        - name: atlas-harness
+          volumeMounts:
+            - name: runtime
+              mountPath: /atlas-runtime
+          env:
+            - {name: ATLAS_RUNTIME_DIR, value: /atlas-runtime}
+            - {name: ATLAS_PROVISIONING_BACKEND, value: kubernetes}
+            - {name: ATLAS_TARGET_NAMESPACE, value: atlas-targets}
+            - {name: ATLAS_EXECUTOR_BACKEND, value: kubernetes}
+            - {name: ATLAS_K8S_NAMESPACE, value: atlas}
+            - {name: ATLAS_K8S_JOB_SERVICE_ACCOUNT, value: atlas-artifacts}
+            - {name: ATLAS_ARTIFACT_BUCKET, value: atlas-513600-artifacts}
+            - {name: ATLAS_GCP_PROJECT, value: atlas-513600}
+            - {name: ATLAS_TARGET_READINESS_TIMEOUT_SECONDS, value: '300'}
+            - {name: ATLAS_K8S_OVERHEAD_SECONDS, value: '300'}
+            - {name: ATLAS_K6_MEMORY_MB, value: '1024'}

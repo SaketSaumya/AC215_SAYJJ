@@ -1,0 +1,19 @@
+NAME                                READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS          IMAGES                                                                                                                                        SELECTOR
+deployment.apps/atlas-agents        1/1     1            1           4d7h   atlas-agents        us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents@sha256:7f49abaf8c180cd2f3e984b947dbc457cf9f43c634af44c6c20238fed48e240a        app=atlas-agents
+deployment.apps/atlas-coordinator   1/1     1            1           4d5h   atlas-coordinator   us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator@sha256:51d25a1af1293dc395b7ead021358e6deaa8fa4510d0c64c4b8d2a4a0fc7a8a2   app=atlas-coordinator
+deployment.apps/atlas-frontend      1/1     1            1           4d7h   atlas-frontend      us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend@sha256:b815b084fa0ea9383cb44a43cdf3f634a8597e641f8d7c7d0fd9b66f622d3efb      app=atlas-frontend
+deployment.apps/atlas-harness       1/1     1            1           4d7h   atlas-harness       us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness@sha256:a551068084314df8dd04daa10a9425eacd490586b3e0f37cc3f0ae732affc19f       app=atlas-harness
+
+NAME                                                  READY   STATUS     RESTARTS   AGE     IP              NODE                                               NOMINATED NODE   READINESS GATES
+pod/atlas-agents-d4989459b-p8xrl                      1/1     Running    0          3m37s   10.75.128.135   gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck   <none>           <none>
+pod/atlas-coordinator-74d8665c74-x8qcz                1/1     Running    0          3m37s   10.75.128.136   gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck   <none>           1/1
+pod/atlas-frontend-6747d44944-2kdxl                   1/1     Running    0          3m36s   10.75.129.16    gk3-atlas-dev-cluster-nap-1lh7zjne-79d0d0cf-zhf8   <none>           <none>
+pod/atlas-harness-5d566bcd5b-sgwg9                    1/1     Running    0          88s     10.75.128.44    gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-pzft   <none>           <none>
+pod/atlas-k6-01f3ed57b29f48b79c290b07bd25c691-8xjdn   0/1     Init:0/1   0          7s      10.75.128.139   gk3-atlas-dev-cluster-nap-1lh7zjne-d93aa1ef-qkck   <none>           <none>
+pod/mongo-0                                           1/1     Running    0          3d2h    10.75.129.5     gk3-atlas-dev-cluster-nap-1lh7zjne-79d0d0cf-zhf8   <none>           <none>
+pod/postgres-0                                        1/1     Running    0          3d2h    10.75.129.6     gk3-atlas-dev-cluster-nap-1lh7zjne-79d0d0cf-zhf8   <none>           <none>
+
+NAME                                          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE    VOLUMEMODE
+persistentvolumeclaim/atlas-harness-runtime   Bound    pvc-3bb91060-c8ac-49d4-b2d3-16e5764c0706   10Gi       RWO            standard-rwo   <unset>                 13m    Filesystem
+persistentvolumeclaim/data-mongo-0            Bound    pvc-bb4ddec9-0759-44d9-9006-3add4c3706c1   10Gi       RWO            standard-rwo   <unset>                 4d5h   Filesystem
+persistentvolumeclaim/data-postgres-0         Bound    pvc-0f9ac882-8c19-489a-9c0c-8c9634329c79   10Gi       RWO            standard-rwo   <unset>                 4d5h   Filesystem

@@ -91,7 +91,7 @@ The components above run in **four application containers** ([design/decisions.m
 
 | Container | Components | Credentials |
 |---|---|---|
-| `frontend` | Reflex dashboard | none |
+| `frontend` | React + TypeScript dashboard (nginx) | none |
 | `coordinator-service` | Public API, Coordinator workflow (state machine, parallel join, stop and report) | PostgreSQL |
 | `agents-service` | Request Understanding, Experiment Planning, Provisioning and Result Analysis agents; read-only tools; optional RAG | Vertex AI; read-only PostgreSQL role |
 | `harness-service` | Request Validator, Policy Validator, Provisioning Worker, Experiment Executor, Result Processor | PostgreSQL, Kubernetes, GCS |
@@ -140,7 +140,7 @@ Example: one million requests at 500 requests per second cannot fit in ten minut
 | Model | Gemini ($300 GCP credits per member; no OpenAI or other model provider): `google-genai` with `GEMINI_API_KEY` in development, Vertex AI later |
 | Agents | Google ADK, Pydantic (MCP optional) |
 | Retrieval (RAG, optional for now) | ChromaDB with Vertex AI embeddings |
-| Interface and API | Reflex (Python, compiles to React), FastAPI |
+| Interface and API | React + TypeScript (Vite), FastAPI |
 | Execution | Local milestone: Docker Compose for the service under test (shared `atlas-local` network, CPU and memory limits); GKE later; k6 |
 | Data | PostgreSQL (state, records, decisions, evidence); GCS (manifests, raw measurements, logs, reports); Prometheus (optional resource metrics) |
 | Delivery | Four application containers (one Dockerfile and `uv` project each), Docker Compose, pre-commit (black, flake8), pytest, GitHub Actions, Pulumi |

@@ -93,6 +93,8 @@ Two APIs are documented in [docs/ms3/api.md](docs/ms3/api.md), with their endpoi
 
 **ATLAS REST API** (Coordinator, `/api/v1`), the only entry point for the UI and scripts. On GKE it is reached through the frontend's proxy:
 
+**Public access for teaching staff:** [open ATLAS](https://atlas-frontend-137413154615.europe-west1.run.app/), [interactive API docs](https://atlas-frontend-137413154615.europe-west1.run.app/docs), [OpenAPI schema](https://atlas-frontend-137413154615.europe-west1.run.app/openapi.json). No GCP account or port-forward is required. Use `dev@atlas.local` and any password for development sign-in and shared demonstration results. [Cloud Run deployment and bounded end-to-end verification](infra/cloud-run/README.md) describe the public gateway and current supported workflow (fixed-RPS characterization; capacity search remains unsupported by the Gemini planner).
+
 ```bash
 kubectl --context gke_atlas-513600_us-east1_atlas-dev-cluster -n atlas port-forward service/frontend 3002:3000
 curl -s localhost:3002/readyz

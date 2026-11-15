@@ -1,0 +1,48 @@
+[
+  {
+    "experiment_id": "954ddde9-d3dd-4f84-96e7-81f08a24e43f",
+    "iteration": 1,
+    "status": "FINISHED",
+    "proposal": {
+      "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 10,
+        "duration_seconds": 10,
+        "warmup_seconds": 5,
+        "pre_allocated_vus": 5,
+        "max_vus": 5
+      },
+      "hypothesis": "Measure performance characterization at the target RPS of 10 within the constraints of the smoke test."
+    },
+    "rejection": null,
+    "quality": "VALID",
+    "offered_rps": 10.0,
+    "achieved_rps": 10.0,
+    "p95_latency_ms": 2.6801,
+    "error_rate": 0.0,
+    "slo_results": [
+      {
+        "slo": "p95_latency_ms",
+        "limit": 300.0,
+        "observed": 2.6801,
+        "status": "PASS"
+      },
+      {
+        "slo": "max_error_rate",
+        "limit": 0.01,
+        "observed": 0.0,
+        "status": "PASS"
+      }
+    ],
+    "slo_passed": true,
+    "status_codes": {
+      "200": 100
+    },
+    "findings": [
+      "Experiment 954ddde9-d3dd-4f84-96e7-81f08a24e43f succeeded with 10.0 offered and achieved RPS, resulting in a zero error rate and a p95 latency of 2.68 ms, which passes the 300 ms SLO limit."
+    ],
+    "recommendations": [
+      "Gradually increase the offered load in subsequent experiments to determine the maximum capacity of the service."
+    ]
+  }
+]

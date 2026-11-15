@@ -1,0 +1,30 @@
+{
+  "/": {
+    "status": 200,
+    "content_type": "text/html"
+  },
+  "/docs": {
+    "status": 200,
+    "content_type": "text/html; charset=utf-8"
+  },
+  "/openapi.json": {
+    "status": 200,
+    "content_type": "application/json"
+  },
+  "/redoc": {
+    "status": 200,
+    "content_type": "text/html; charset=utf-8"
+  },
+  "/readyz": {
+    "status": 200,
+    "content_type": "application/json"
+  },
+  "/api/healthz": {
+    "status": 200,
+    "content_type": "application/json"
+  },
+  "/api/v1/targets": {
+    "status": 200,
+    "content_type": "application/json"
+  }
+}

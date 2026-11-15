@@ -1,0 +1,172 @@
+[
+  {
+    "id": "954ddde9-d3dd-4f84-96e7-81f08a24e43f",
+    "iteration": 1,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 5,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 10,
+        "warmup_seconds": 5,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 5
+      },
+      "hypothesis": "Measure performance characterization at the target RPS of 10 within the constraints of the smoke test."
+    },
+    "justification": {
+      "rationale": "The campaign_spec.workload.target_rps is 10, which matches the execution max_rps constraint. A duration of 10 seconds combined with 5 seconds of warm-up fits within the max_experiment_duration_sec of 20 seconds and the remaining runtime budget. Pre-allocated and max VUs are set to 5 based on the execution max_concurrency constraint, acknowledging that VU counts do not guarantee exact RPS achievement and carry uncertainty regarding load-generator capacity."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "4d1c158f-098e-4238-a5c3-5284f6e4134a",
+          "authorization": {
+            "decision_id": "2aa1c838-b533-48c6-be0d-51c9f0e56761",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 75
+          },
+          "experiment_id": "954ddde9-d3dd-4f84-96e7-81f08a24e43f",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 5,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 10,
+              "warmup_seconds": 5,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 5
+            },
+            "hypothesis": "Measure performance characterization at the target RPS of 10 within the constraints of the smoke test."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "4d1c158f-098e-4238-a5c3-5284f6e4134a"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/atlas-runtime/executor/runs/9733bb6c67495085680b9ee8a28c58286598ac5dff6efe37f63a594012e846f0/script.js",
+            "stderr": "/atlas-runtime/executor/runs/9733bb6c67495085680b9ee8a28c58286598ac5dff6efe37f63a594012e846f0/stderr.log",
+            "stdout": "/atlas-runtime/executor/runs/9733bb6c67495085680b9ee8a28c58286598ac5dff6efe37f63a594012e846f0/stdout.log",
+            "summary": "/atlas-runtime/executor/runs/9733bb6c67495085680b9ee8a28c58286598ac5dff6efe37f63a594012e846f0/summary.json",
+            "raw_metrics": "/atlas-runtime/executor/runs/9733bb6c67495085680b9ee8a28c58286598ac5dff6efe37f63a594012e846f0/metrics.json.gz"
+          },
+          "exit_code": 0,
+          "aborted_by": null
+        },
+        "run_id": "4d1c158f-098e-4238-a5c3-5284f6e4134a",
+        "status": "SUCCEEDED",
+        "created_at": "2026-11-15T00:39:43.901294Z",
+        "started_at": "2026-11-15T00:39:44.083231Z",
+        "finished_at": "2026-11-15T00:41:30.111237Z",
+        "container_id": "atlas-k6-713d2e7a68f648d6afa24c6f9a6e1e40"
+      }
+    ],
+    "evidence": {
+      "run_id": "4d1c158f-098e-4238-a5c3-5284f6e4134a",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 2.680135
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 13.123962
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 10.0
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 1024
+      },
+      "requests": 100,
+      "offered_rps": 10.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 300.0,
+          "status": "PASS",
+          "observed": 2.6801
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 10.0,
+      "status_codes": {
+        "200": 100
+      },
+      "experiment_id": "954ddde9-d3dd-4f84-96e7-81f08a24e43f",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 0,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "Experiment 954ddde9-d3dd-4f84-96e7-81f08a24e43f succeeded with 10.0 offered and achieved RPS, resulting in a zero error rate and a p95 latency of 2.68 ms, which passes the 300 ms SLO limit."
+      ],
+      "hypotheses": [
+        "The service may be able to handle significantly higher load levels before reaching its capacity limit, unverified."
+      ],
+      "recommendations": [
+        "Gradually increase the offered load in subsequent experiments to determine the maximum capacity of the service."
+      ]
+    },
+    "analysis": {
+      "mode": "gemini",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "Experiment 954ddde9-d3dd-4f84-96e7-81f08a24e43f succeeded with 10.0 offered and achieved RPS, resulting in a zero error rate and a p95 latency of 2.68 ms, which passes the 300 ms SLO limit."
+        ],
+        "hypotheses": [
+          "The service may be able to handle significantly higher load levels before reaching its capacity limit, unverified."
+        ],
+        "recommendations": [
+          "Gradually increase the offered load in subsequent experiments to determine the maximum capacity of the service."
+        ]
+      },
+      "uncertainties": [
+        "There is no historical evidence or previous runs to compare against, limiting trend analysis.",
+        "Only a single low-load data point is available.",
+        "No previous experiment history is available for this campaign."
+      ],
+      "referenced_experiment_ids": [
+        "954ddde9-d3dd-4f84-96e7-81f08a24e43f"
+      ]
+    },
+    "created_at": "2026-11-15T00:39:31.659661Z"
+  }
+]

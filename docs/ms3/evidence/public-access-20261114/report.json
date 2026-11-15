@@ -1,0 +1,54 @@
+{
+  "campaign_id": "7cc9b17a-8e0c-494f-b02a-99abf4d55599",
+  "status": "FINISHED",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": {
+    "type": "performance_characterization"
+  },
+  "estimate": {
+    "capacity": {
+      "lower_rps": 10.0,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 1,
+      "experiment_ids": [
+        "954ddde9-d3dd-4f84-96e7-81f08a24e43f"
+      ]
+    }
+  },
+  "uncertainty": [
+    "There is no historical evidence or previous runs to compare against, limiting trend analysis.",
+    "Only a single low-load data point is available.",
+    "No previous experiment history is available for this campaign."
+  ],
+  "limits": [
+    "no SLO failure observed up to 10 rps (max_rps 10)"
+  ],
+  "findings": [
+    "Experiment 954ddde9-d3dd-4f84-96e7-81f08a24e43f succeeded with 10.0 offered and achieved RPS, resulting in a zero error rate and a p95 latency of 2.68 ms, which passes the 300 ms SLO limit."
+  ],
+  "hypotheses": [
+    "The service may be able to handle significantly higher load levels before reaching its capacity limit, unverified."
+  ],
+  "experiments": [
+    {
+      "experiment_id": "954ddde9-d3dd-4f84-96e7-81f08a24e43f",
+      "iteration": 1,
+      "offered_rps": 10.0,
+      "quality": "VALID",
+      "achieved_rps": 10.0,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    }
+  ],
+  "remaining_budget": {
+    "cost_usd": 0.985,
+    "experiments": 0,
+    "runtime_seconds": 45
+  },
+  "defaults_applied": [],
+  "notes": "This is a small cloud integration smoke test, not capacity search.",
+  "generated_at": "2026-11-15T00:41:35.462106+00:00"
+}

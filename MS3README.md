@@ -112,6 +112,27 @@ bucket configuration, identity bindings and Pod-based upload/readback check.
 The [metrics and results guide](docs/ms3/metrics-and-results.md) describes how
 the Executor and Result Processor use these artifacts.
 
+### k6 execution on Kubernetes (new in MS3)
+
+In MS2 the Executor ran k6 as a local Docker container. In MS3 it can also run
+k6 as a Kubernetes Job (`ATLAS_EXECUTOR_BACKEND=kubernetes`, used on GKE): the
+script is mounted from a ConfigMap, k6 runs as a non-root init container, and
+an upload container copies the raw metrics to GCS, writing `exit_code` last as
+the completion signal. The harness then downloads the results for the Result
+Processor. Status, cancellation, timeouts, cleanup and restart recovery are
+handled; retries are left to the Coordinator. The default stays Docker for
+local runs. Details: [k6 executor README](src/harness-service/atlas_harness/executor/k6/README.md)
+(Kubernetes section) and the RBAC in `infra/kubernetes/harness/executor-rbac.yaml`.
+
+### Budget analysis and forecasting (new in MS3)
+
+The rule-based planner now forecasts how many more experiments a campaign
+needs and what they will cost, and includes the forecast in each proposal.
+If nothing has been measured yet and the budget cannot cover even the best
+case, it stops with `BUDGET_EXHAUSTED` and says what is missing. Costs are
+ATLAS accounting estimates (`COST_PER_SECOND_USD`), not GCP bills. Design and
+trade-offs: [budget forecast design](docs/design/lld/budget-forecast.md).
+
 ## 3. Rebuild and redeploy
 
 Run from the repository root. Deployment requires the Google Cloud CLI,

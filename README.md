@@ -24,6 +24,7 @@ The supporting documents and screenshots are in [`docs/ms3/`](docs/ms3/README.md
 | Result processing | The Result Processor retrieves raw k6 metrics from Cloud Storage; run records and evidence keep the `gs://` references | [`docs/ms3/metrics-and-results.md`](docs/ms3/metrics-and-results.md) | [#16](https://github.com/SaketSaumya/AC215_SAYJJ/pull/16) |
 | Cloud rollout | Build and rollout configuration for the four services, and a campaign verified end to end on GKE | [`infra/kubernetes/application/`](infra/kubernetes/application/README.md), [`docs/ms3/cloud-rollout-verification.md`](docs/ms3/cloud-rollout-verification.md) | [#13](https://github.com/SaketSaumya/AC215_SAYJJ/pull/13) |
 | Monitoring | Cloud Logging queries for every service, a log-collection check and saved evidence | [`docs/ms3/logging.md`](docs/ms3/logging.md), [`scripts/cloud_logs.py`](scripts/cloud_logs.py) | [#14](https://github.com/SaketSaumya/AC215_SAYJJ/pull/14) |
+| Budget forecasting | The rule-based planner forecasts the remaining experiments and their cost, adds the forecast to each proposal, and stops before the first run when the budget cannot cover even the best case | [`docs/design/lld/budget-forecast.md`](docs/design/lld/budget-forecast.md) | [#15](https://github.com/SaketSaumya/AC215_SAYJJ/pull/15) |
 
 Local Docker Compose remains the default way to run ATLAS on one machine; the Kubernetes backends are selected by configuration.
 

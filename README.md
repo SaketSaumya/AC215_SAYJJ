@@ -126,6 +126,10 @@ The deployed model answering a request from the Vertex AI console:
 
 ![Vertex AI console test panel with a JSON request and the model's JSON response](docs/ms3/images/gcp-05-console-test-request.jpg)
 
+The public ATLAS API on Cloud Run answering a `curl` request:
+
+![Public API curl response showing the completed campaign report](docs/ms3/images/cloud-run-public-api-curl.png)
+
 More evidence:
 
 | Evidence | Page |
@@ -134,6 +138,7 @@ More evidence:
 | Vertex AI training job, Model Registry, endpoint, traffic, GPU metrics, logs and an SDK request | [deployment-evidence.md](docs/ms3/deployment-evidence.md) |
 | A campaign run end to end on GKE: request, events, report, GCS artifacts, restart check | [cloud-rollout-verification.md](docs/ms3/cloud-rollout-verification.md) |
 | Cloud Logging samples for the three backend services and the collection check | [logging.md](docs/ms3/logging.md#verified-run) |
+| Cloud deployment and operations: public access, rebuild and redeploy, logs, and database, GCS and end-to-end evidence | [MS3README.md](MS3README.md) |
 
 ### Tests
 

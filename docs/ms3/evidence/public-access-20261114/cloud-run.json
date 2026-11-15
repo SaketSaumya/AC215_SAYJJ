@@ -1,0 +1,41 @@
+{
+  "spec": {
+    "template": {
+      "spec": {
+        "containers": [
+          {
+            "image": "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend@sha256:71569ad74b8a7218f37c0bed584c9fac6a574597939dcfc93ac2324f6f0a1cef"
+          }
+        ]
+      }
+    }
+  },
+  "status": {
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-11-15T00:44:26.648035Z",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-11-15T00:44:22.127421Z",
+        "status": "True",
+        "type": "ConfigurationsReady"
+      },
+      {
+        "lastTransitionTime": "2026-11-15T00:44:26.617811Z",
+        "status": "True",
+        "type": "RoutesReady"
+      }
+    ],
+    "latestReadyRevisionName": "atlas-frontend-00005-45c",
+    "traffic": [
+      {
+        "latestRevision": true,
+        "percent": 100,
+        "revisionName": "atlas-frontend-00005-45c"
+      }
+    ],
+    "url": "https://atlas-frontend-nlpippodfa-ew.a.run.app"
+  }
+}

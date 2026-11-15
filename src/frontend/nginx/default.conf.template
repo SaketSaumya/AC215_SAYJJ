@@ -20,6 +20,13 @@ server {
     }
     location = /readyz  { proxy_pass $atlas_api; }
     location = /healthz { proxy_pass $atlas_api; }
+    # Public liveness alias: /healthz itself returns a platform 404 on the run.app domain.
+    location = /api/healthz { proxy_pass $atlas_api/healthz; }
+    # Keep FastAPI's schema and interactive reference reachable through the public entry point.
+    location = /openapi.json { proxy_pass $atlas_api; }
+    location = /docs { proxy_pass $atlas_api; }
+    location = /docs/oauth2-redirect { proxy_pass $atlas_api; }
+    location = /redoc { proxy_pass $atlas_api; }
 
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";

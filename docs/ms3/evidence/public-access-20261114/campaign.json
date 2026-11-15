@@ -1,0 +1,213 @@
+{
+  "id": "7cc9b17a-8e0c-494f-b02a-99abf4d55599",
+  "title": "Public Cloud Run end-to-end verification 2026-11-14",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": "performance_characterization",
+  "endpoint": "GET /",
+  "experiments": 1,
+  "headline": "at least 10 rps",
+  "health": "green",
+  "created_at": "2026-11-15T00:39:25.387562+00:00",
+  "finished_at": "2026-11-15T00:41:35.462006+00:00",
+  "iteration": 1,
+  "spec_version": 1,
+  "approved_spec_version": 1,
+  "pending_questions": [],
+  "current_service": {
+    "cpu": 0.5,
+    "memory_mb": 1024
+  },
+  "remaining_budget": {
+    "cost_usd": 0.985,
+    "experiments": 0,
+    "runtime_seconds": 45
+  },
+  "round": null,
+  "estimate": {
+    "capacity": {
+      "lower_rps": 10.0,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 1,
+      "experiment_ids": [
+        "954ddde9-d3dd-4f84-96e7-81f08a24e43f"
+      ]
+    }
+  },
+  "last_stop_decision": {
+    "reason": "OBJECTIVE_REACHED",
+    "decision": "STOP",
+    "estimate": {
+      "capacity": {
+        "lower_rps": 10.0,
+        "point_rps": null,
+        "upper_rps": null,
+        "experiment_ids": [
+          "954ddde9-d3dd-4f84-96e7-81f08a24e43f"
+        ],
+        "relative_width": null,
+        "valid_experiments": 1
+      }
+    },
+    "iteration": 1,
+    "explanation": "valid evidence at the requested 10 rps"
+  },
+  "last_event_seq": 104,
+  "target": "ghcr.io/grafana/quickpizza-local@sha256:29dbf276f9d7f82a20c250f8bfcf6e482491118c8a8a6db7cc6fe163e59a9b79",
+  "session_id": "bef372a6-7dff-4de3-9601-8d2d95813f26",
+  "campaign_index": 0,
+  "related_campaign_ids": [],
+  "upload_id": null,
+  "validation": {
+    "specs": [
+      {
+        "slo": {
+          "max_error_rate": 0.01,
+          "p95_latency_ms": 300.0,
+          "p99_latency_ms": null
+        },
+        "notes": "This is a small cloud integration smoke test, not capacity search.",
+        "target": {
+          "env": {},
+          "url": null,
+          "port": 3333,
+          "type": "docker_image",
+          "image": "ghcr.io/grafana/quickpizza-local@sha256:29dbf276f9d7f82a20c250f8bfcf6e482491118c8a8a6db7cc6fe163e59a9b79",
+          "upload": null,
+          "health_path": "/"
+        },
+        "workload": {
+          "body": null,
+          "path": "/",
+          "method": "GET",
+          "headers": {},
+          "target_rps": 10
+        },
+        "objective": {
+          "type": "performance_characterization"
+        },
+        "constraints": {
+          "budget": {
+            "max_cost_usd": 1.0,
+            "max_experiments": 1,
+            "max_total_runtime_sec": 60
+          },
+          "execution": {
+            "max_rps": 10,
+            "max_concurrency": 5,
+            "max_experiment_duration_sec": 20
+          }
+        }
+      }
+    ],
+    "issues": [],
+    "status": "ACCEPTED",
+    "request_id": "e5257236-7983-4426-ae74-3e39e2f61916"
+  },
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": 300.0,
+        "p99_latency_ms": null
+      },
+      "notes": "This is a small cloud integration smoke test, not capacity search.",
+      "target": {
+        "env": {},
+        "url": null,
+        "port": 3333,
+        "type": "docker_image",
+        "image": "ghcr.io/grafana/quickpizza-local@sha256:29dbf276f9d7f82a20c250f8bfcf6e482491118c8a8a6db7cc6fe163e59a9b79",
+        "upload": null,
+        "health_path": "/"
+      },
+      "workload": {
+        "body": null,
+        "path": "/",
+        "method": "GET",
+        "headers": {},
+        "target_rps": 10
+      },
+      "objective": {
+        "type": "performance_characterization"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 1.0,
+          "max_experiments": 1,
+          "max_total_runtime_sec": 60
+        },
+        "execution": {
+          "max_rps": 10,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 20
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 1.0,
+  "field_sources": {
+    "target.port": "user",
+    "target.type": "user",
+    "target.image": "user",
+    "specs[0].notes": "user",
+    "total_budget_usd": "user",
+    "target.health_path": "user",
+    "specs[0].workload.path": "user",
+    "specs[0].objective.type": "user",
+    "specs[0].workload.method": "user",
+    "specs[0].slo.max_error_rate": "user",
+    "specs[0].slo.p95_latency_ms": "user",
+    "specs[0].workload.target_rps": "user",
+    "specs[0].constraints.execution.max_rps": "user",
+    "specs[0].constraints.budget.max_cost_usd": "user",
+    "specs[0].constraints.budget.max_experiments": "user",
+    "specs[0].constraints.execution.max_concurrency": "user",
+    "specs[0].constraints.budget.max_total_runtime_sec": "user",
+    "specs[0].constraints.execution.max_experiment_duration_sec": "user"
+  },
+  "spec": {
+    "slo": {
+      "max_error_rate": 0.01,
+      "p95_latency_ms": 300.0,
+      "p99_latency_ms": null
+    },
+    "notes": "This is a small cloud integration smoke test, not capacity search.",
+    "target": {
+      "env": {},
+      "url": null,
+      "port": 3333,
+      "type": "docker_image",
+      "image": "ghcr.io/grafana/quickpizza-local@sha256:29dbf276f9d7f82a20c250f8bfcf6e482491118c8a8a6db7cc6fe163e59a9b79",
+      "upload": null,
+      "health_path": "/"
+    },
+    "workload": {
+      "body": null,
+      "path": "/",
+      "method": "GET",
+      "headers": {},
+      "target_rps": 10
+    },
+    "objective": {
+      "type": "performance_characterization"
+    },
+    "constraints": {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_experiments": 1,
+        "max_total_runtime_sec": 60
+      },
+      "execution": {
+        "max_rps": 10,
+        "max_concurrency": 5,
+        "max_experiment_duration_sec": 20
+      }
+    }
+  },
+  "stop_requested": false,
+  "last_error": null
+}

@@ -11,10 +11,11 @@ The Coordinator hosts the API with FastAPI. The frontend and every script use it
 
 | Where | Base URL |
 |---|---|
+| Public Cloud Run gateway (teaching staff) | `https://atlas-frontend-137413154615.europe-west1.run.app` — no GCP login or port-forward needed. Interactive reference at `/docs`, schema at `/openapi.json`. |
 | GKE (`atlas-dev-cluster`, namespace `atlas`) | `http://localhost:3002` after `kubectl --context gke_atlas-513600_us-east1_atlas-dev-cluster -n atlas port-forward service/frontend 3002:3000`. The frontend's nginx forwards `/api/` to the Coordinator. |
 | Local Docker Compose | `http://localhost:3000` (through the frontend) or `http://localhost:9000` (the Coordinator directly; OpenAPI at `http://localhost:9000/docs`) |
 
-The GKE backend services are internal. A separate Cloud Run frontend exposes the application at https://atlas-frontend-137413154615.europe-west1.run.app/ and proxies `/api/` to the Coordinator through an internal load balancer. Direct cluster access and port-forwarding require a Google account with access to project `atlas-513600`. Cloud Run currently hosts the frontend/proxy, not the Coordinator implementation; Cloud Run redeployment instructions remain a follow-up.
+The GKE backend services are internal. A separate Cloud Run frontend exposes the application at https://atlas-frontend-137413154615.europe-west1.run.app/ and proxies `/api/` to the Coordinator through an internal load balancer. Direct cluster access and port-forwarding require a Google account with access to project `atlas-513600`. Cloud Run hosts the frontend/API gateway; the Coordinator workflow runner remains on GKE. See [rebuild, deploy and verify](../../infra/cloud-run/README.md). Public liveness uses `/api/healthz`; `/healthz` returns a platform 404 on the public host. Public readiness is `/readyz`.
 
 **Sign-in.** The current build uses development sign-in. A request without headers acts as the seeded user `dev-user`; `X-Dev-User: <id>` acts as another user and `X-Dev-Role: admin` opens the admin endpoints. The owner check uses this client-supplied identity, and the admin role bypasses it. This is development behavior, not secure authentication; restrict external access or replace it with verified authentication before production use.
 

@@ -4,7 +4,7 @@ The fine-tuning workflow as one Vertex AI (Agent Platform) pipeline. It runs the
 
 - **Definition:** [`ml/request-extraction/extraction/pipeline.py`](../../ml/request-extraction/extraction/pipeline.py) (Kubeflow Pipelines SDK v2)
 - **Compiled spec:** [`ml/request-extraction/pipeline.yaml`](../../ml/request-extraction/pipeline.yaml)
-- **Status:** defined, compiled and unit-tested. No pipeline run has been submitted yet; the results in [finetuning-report.md](finetuning-report.md) come from the same modules run as separate Vertex AI jobs.
+- **Status:** run on Vertex AI Pipelines. Run [`atlas-request-extraction-20261115185456`](https://console.cloud.google.com/vertex-ai/locations/us-central1/pipelines/runs/atlas-request-extraction-20261115185456?project=project-4ac7148a-da89-4827-87d) succeeded on 2026-11-15 ([recorded run](#recorded-run)). The results in [finetuning-report.md](finetuning-report.md) come from the same modules run earlier as separate Vertex AI jobs.
 
 ## Steps
 
@@ -24,6 +24,31 @@ flowchart LR
 | Merge adapter | `python -m extraction.merge`, only on `pass` | The adapter | `models/<run_name>-<dtype>/`, ready for `extraction.submit register` |
 
 All paths are under `gs://<bucket>/request-extraction/`. The first, second and fourth steps run the project image from Artifact Registry, the same one the manual jobs use. Registering and deploying the merged model stay manual (`extraction.submit register`, `deploy`), because a deployment starts a billed GPU node.
+
+## Recorded run
+
+Run [`atlas-request-extraction-20261115185456`](https://console.cloud.google.com/vertex-ai/locations/us-central1/pipelines/runs/atlas-request-extraction-20261115185456?project=project-4ac7148a-da89-4827-87d) in `us-central1`, submitted with `python -m extraction.pipeline run` and the default parameters. It ran as the `atlas-trainer` service account on the image tagged `fbe20ea-dirty-202611111552`.
+
+| Step | State | Duration |
+|---|---|---|
+| Generate dataset | Succeeded | about 7 min |
+| Train and evaluate | Succeeded | about 65 min, including scoring the base model and the fine-tuned model |
+| Check test metrics | Succeeded: `pass` | about 3 min |
+| Merge adapter into base model | Succeeded | about 5 min |
+
+The whole run took 1 h 21 min. The merged model (5.8 GB, float32) is at `gs://<bucket>/request-extraction/models/qwen2.5-1.5b-lora-r16-pipeline-float32/`.
+
+Test metrics on the 250 test turns, against the training job in the report:
+
+| Metric | Pipeline run, W&B [`155h93g2`](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/runs/155h93g2) | Training job, W&B [`4v8n6qs1`](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/runs/4v8n6qs1) | Limit |
+|---|---|---|---|
+| Valid JSON | 1.000 | 1.000 | at least 0.99 |
+| Exact match | 0.868 | 0.852 | |
+| Field F1 | 0.983 | 0.984 | at least 0.95 |
+| Invented-field rate | 0.092 | 0.088 | at most 0.15 |
+| Campaign count | 0.988 | 0.992 | |
+
+The base model scored in the same run is W&B run [`lau3kta7`](https://forge.coreweave.com/wandb/saumya_saket-brown-university/atlas-request-extraction/runs/lau3kta7). The pipeline reproduces the separately run training job within a few test turns, so the decision in the report stands.
 
 ## Parameters
 
@@ -52,7 +77,7 @@ python -m extraction.pipeline run --param run_name=my-run --param min_field_f1=0
 
 `run` prints the pipeline job's resource name; the run then appears under *Pipelines* in the Vertex AI console, with one node per step. The compiled `pipeline.yaml` can also be started from the console with *Create run*.
 
-Project, region, bucket and the machine size of each step come from `configs/gcp.yaml`. The steps run as the `atlas-trainer` service account, which reads the W&B key from Secret Manager. `scripts/setup_gcp.sh` grants that account the Vertex AI User role that pipeline runs need; run the script once more before the first pipeline run, since the role was added to it with the pipeline.
+Project, region, bucket and the machine size of each step come from `configs/gcp.yaml`. The steps run as the `atlas-trainer` service account, which reads the W&B key from Secret Manager. `scripts/setup_gcp.sh` grants that account the Vertex AI User role that pipeline runs need. A run submitted in the first minutes after the role is granted can fail with `aiplatform.metadataStores.get` denied; resubmitting once the role has propagated works.
 
 ## Checks without a run
 

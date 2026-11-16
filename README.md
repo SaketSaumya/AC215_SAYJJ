@@ -50,7 +50,7 @@ The job prints its console link. The run appears in W&B as soon as training star
 
 ### Run the ML pipeline
 
-The pipeline is defined, compiled and unit-tested; a complete Vertex AI pipeline run has not yet been recorded. The existing training evidence comes from separately submitted jobs.
+A complete run, [`atlas-request-extraction-20261115185456`](https://console.cloud.google.com/vertex-ai/locations/us-central1/pipelines/runs/atlas-request-extraction-20261115185456?project=project-4ac7148a-da89-4827-87d), succeeded on Vertex AI Pipelines on 2026-11-15 and reproduced the separately submitted training job; the results are in [docs/ms3/pipeline.md](docs/ms3/pipeline.md#recorded-run).
 
 The pipeline runs the same steps as one Vertex AI pipeline: generate the dataset, train and evaluate on a T4, check the test metrics against fixed limits, and merge the adapter only if the check passes. Definition: [`extraction/pipeline.py`](ml/request-extraction/extraction/pipeline.py). Compiled spec: [`pipeline.yaml`](ml/request-extraction/pipeline.yaml). Details: [docs/ms3/pipeline.md](docs/ms3/pipeline.md).
 

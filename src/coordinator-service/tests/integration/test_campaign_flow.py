@@ -274,3 +274,33 @@ async def test_owner_routers_serve_their_views(client, runner):
     run_id = experiments[0]["run_ids"][0]
     assert (await client.get(f"{API}/{campaign_id}/runs/{run_id}")).status_code == 200
     assert (await client.get("/api/v1/targets")).json()["items"][0]["target"]["type"] == "docker_image"
+
+
+async def test_approving_a_campaign_adds_its_image_to_the_users_targets(client, runner):
+    async def answered(image, port):
+        campaign_id = await _create(client, intent="How fast is my service?")
+        await runner.run_until_idle()
+        answer = {"content": "", "spec": {"target": {"type": "docker_image", "image": image, "port": port}}}
+        assert (await client.post(f"{API}/{campaign_id}/messages", json=answer)).status_code == 202
+        return campaign_id
+
+    campaign_id = await answered("repo/app", 8080)
+    assert [t["id"] for t in (await client.get("/api/v1/targets")).json()["items"]] == ["quickpizza"]
+
+    await _approve(client, runner, campaign_id)
+    targets = (await client.get("/api/v1/targets")).json()["items"]
+    assert [t["name"] for t in targets] == ["QuickPizza", "app"]
+    assert targets[1]["approved"] is True
+    assert targets[1]["target"] == {
+        "type": "docker_image", "image": "repo/app:latest", "port": 8080, "health_path": None,
+    }
+
+    # Approving the same image again, or the shared QuickPizza image, adds nothing.
+    await _approve(client, runner, await answered("repo/app:latest", 9090))
+    await _approve(client, runner, await _create(client, intent="capacity of quickpizza"))
+    targets = (await client.get("/api/v1/targets")).json()["items"]
+    assert len(targets) == 2 and targets[1]["target"]["port"] == 9090  # the latest approval's settings
+
+    # Another user sees only the shared target.
+    others = (await client.get("/api/v1/targets", headers={"X-Dev-User": "someone-else"})).json()["items"]
+    assert [t["id"] for t in others] == ["quickpizza"]

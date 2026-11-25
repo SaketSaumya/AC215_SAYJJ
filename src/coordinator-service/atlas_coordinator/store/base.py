@@ -47,7 +47,12 @@ class Store(Protocol):
 
     async def upsert_user(self, user_id: str, email: str, role: str = "user") -> None: ...
 
-    async def list_targets(self) -> list[dict[str, Any]]: ...
+    async def list_targets(self, owner_id: str | None = None) -> list[dict[str, Any]]:
+        """Shared targets plus `owner_id`'s own (all targets when owner_id is None)."""
+
+    async def approve_target(self, entry: dict[str, Any]) -> str:
+        """Record an approved target (atlas_coordinator.targets.approved_target) and return its id. A shared target
+        with the same image is reused instead of creating a copy."""
 
     async def close(self) -> None: ...
 

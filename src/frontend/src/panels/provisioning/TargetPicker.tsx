@@ -1,4 +1,4 @@
-// Owner: Akul. Approved targets (GET /api/v1/targets; one seeded QuickPizza target until the targets table exists).
+// Owner: Akul. Approved targets (GET /api/v1/targets): the shared QuickPizza seed plus every image the user has approved a campaign for.
 import { useTheme } from '../../context/ThemeContext';
 import { usePoll } from '../../api/hooks';
 import { provisioningApi } from '../../api/provisioning';

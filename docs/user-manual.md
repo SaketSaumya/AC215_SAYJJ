@@ -234,7 +234,7 @@ The internal APIs (`localhost:9100`, `localhost:9200`) are published for debuggi
 | Data | Store | Table, collection or folder |
 |---|---|---|
 | Users, sessions (ready for real sign-in), kill switch | PostgreSQL | `users`, `user_sessions`, `platform_settings` |
-| Approved targets (QuickPizza seeded) | PostgreSQL | `targets` |
+| Approved targets (QuickPizza seeded; each image the user approves a campaign for is added to their list) | PostgreSQL | `targets` |
 | Campaigns: status, phase, lease, version, and the full working record (conversation, spec versions, rounds, budget) as JSONB | PostgreSQL | `campaigns` |
 | Event log the UI polls | PostgreSQL | `campaign_events` |
 | One document per experiment: proposal, policy decisions, runs, evidence, analysis feedback | MongoDB | `experiments` |

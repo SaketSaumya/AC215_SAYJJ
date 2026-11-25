@@ -40,3 +40,11 @@ test('run size limits and the campaign request', () => {
   assert.deepEqual(spec.constraints.execution, { max_concurrency: 50, max_experiment_duration_sec: 600 });
   assert.equal(emptyStep(3).name, 'Step 3');
 });
+
+test('built-in variables are always available and unknown ones are named', () => {
+  const flow = quickPizzaFlow();
+  flow.steps[2].body = '{"pizza_id": "{{pizza_id}}", "ref": "{{$id}}-{{$uuid}}-{{$user}}-{{$journey}}"}';
+  assert.deepEqual(flowProblems(flow), {});
+  flow.steps[2].body = '{"id": "{{$random}}"}';
+  assert.match(flowProblems(flow)['steps.2.vars'], /\{\{\$random\}\} is not built in/);
+});

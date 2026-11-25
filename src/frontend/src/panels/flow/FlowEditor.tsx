@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { SectionLabel } from '../../components/ui';
 import {
-  CHECK_OPS, MAX_STEPS, METHODS, availableAt, emptyStep, flowProblems, isMutating, quickPizzaFlow, toUserFlow,
+  BUILT_IN, CHECK_OPS, MAX_STEPS, METHODS, availableAt, emptyStep, flowProblems, isMutating, quickPizzaFlow, toUserFlow,
   type FlowDraft, type StepDraft,
 } from './flowModel';
 
@@ -76,7 +76,8 @@ export function FlowEditor({ flow, setFlow, locked, quickPizza }: {
           </div>
         ))}
         <button type="button" className="btn-ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => set({ inputs: [...flow.inputs, { name: '', value: '', secret: false }] })}>+ Add input</button>
-        <div style={{ fontSize: 11, color: colors.textMuted, marginTop: 8 }}>Secret values are hidden in ATLAS's screens and reports and are never sent to an AI model.</div>
+        <div style={{ fontSize: 11, color: colors.textMuted, marginTop: 8 }}>Secret values are hidden in ATLAS's screens and reports and are never sent to an AI model.
+          Built in for every journey: {BUILT_IN.map(b => <span key={b.name} title={b.meaning} style={{ fontFamily: MONO, marginRight: 8 }}>{`{{${b.name}}}`}</span>)}: use <span style={{ fontFamily: MONO }}>{'{{$id}}'}</span> for ids the service expects you to choose, so simulated users don't share records.</div>
       </div>
 
       {/* Steps */}
@@ -129,14 +130,15 @@ export function FlowEditor({ flow, setFlow, locked, quickPizza }: {
               </div>
             </div>
 
-            {vars.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 8 }}>
-                <span style={{ fontSize: 11, color: colors.textMuted }}>Available here (click to add to the body):</span>
-                {vars.map(v => (
-                  <button key={v} type="button" className="btn-ghost" style={{ fontSize: 11, padding: '2px 8px', fontFamily: MONO, textTransform: 'none', letterSpacing: 0 }} onClick={() => insert(v)}>{`{{${v}}}`}</button>
-                ))}
-              </div>
-            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 8 }}>
+              <span style={{ fontSize: 11, color: colors.textMuted }}>Available here (click to add to the body):</span>
+              {vars.map(v => (
+                <button key={v} type="button" className="btn-ghost" style={{ fontSize: 11, padding: '2px 8px', fontFamily: MONO, textTransform: 'none', letterSpacing: 0 }} onClick={() => insert(v)}>{`{{${v}}}`}</button>
+              ))}
+              {BUILT_IN.map(b => (
+                <button key={b.name} type="button" className="btn-ghost" title={b.meaning} style={{ fontSize: 11, padding: '2px 8px', fontFamily: MONO, textTransform: 'none', letterSpacing: 0, opacity: 0.75 }} onClick={() => insert(b.name)}>{`{{${b.name}}}`}</button>
+              ))}
+            </div>
             <Problem text={problems[`${p}.vars`]} />
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12, marginTop: 12 }}>

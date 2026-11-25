@@ -238,3 +238,29 @@ def test_all_journeys_completing_passes_and_none_running_is_invalid(tmp_path):
     (tmp_path / "b").mkdir()
     empty = evidence_for(tmp_path / "b", [point("http_reqs")])
     assert empty["quality"]["status"] == "INVALID" and empty["flow"]["verdict"] == "FAIL"
+
+
+# ---------- built-in variables and URL privacy ----------
+
+def test_built_in_variables_are_known_and_unknown_ones_are_reported():
+    flow = deepcopy(QUICKPIZZA_FLOW)
+    flow["steps"][2]["body"] = {"id": "{{$id}}", "ref": "order-{{$uuid}}-{{$user}}-{{$journey}}"}
+    assert flow_problems(CampaignSpec.model_validate(flow_spec(flow)).flow) == []
+    flow["steps"][2]["body"] = {"id": "{{$random}}"}
+    [(field, message)] = flow_problems(CampaignSpec.model_validate(flow_spec(flow)).flow)
+    assert field == "flow.steps[2]" and "not a built-in variable" in message
+    with pytest.raises(ValidationError):  # "$" is reserved for built-ins
+        CampaignSpec.model_validate(flow_spec({**flow, "inputs": [{"name": "$id", "value": "1"}]}))
+
+
+def test_flow_script_never_records_urls_and_gives_each_run_its_own_id_range():
+    request = execution()
+    script = render_script(request)
+    options = read_constant(script, "export const options = ")
+    assert "url" not in options["systemTags"] and "error" not in options["systemTags"]
+    assert "name" in options["systemTags"]
+    assert "name: step.path" in script  # requests are named by the path template, not the filled-in URL
+    config = read_constant(script, "const flow = ")
+    other = read_constant(render_script(execution().model_copy(update={"run_id": "another-run"})), "const flow = ")
+    assert config["journeys_per_user"] == 5 and 1_000_000_000 <= config["id_base"] < 10_000_000_000
+    assert config["id_base"] != other["id_base"] and config["id_base"] % 1_000_000 == 0

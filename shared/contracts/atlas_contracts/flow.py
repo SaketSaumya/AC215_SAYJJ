@@ -9,7 +9,10 @@ from typing import Any
 
 from .campaign import UserFlow
 
-VARIABLE = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}")
+VARIABLE = re.compile(r"\{\{\s*(\$?[A-Za-z_][A-Za-z0-9_]*)\s*\}\}")
+# Set by the load generator for every journey: $id (an integer unique to the journey within the run), $uuid,
+# $user (1..users) and $journey (1..journeys per user). Inputs and saved values cannot start with "$".
+BUILT_IN = frozenset({"$id", "$uuid", "$user", "$journey"})
 MASK = "••••••"
 
 
@@ -33,7 +36,7 @@ def flow_problems(flow: UserFlow) -> list[tuple[str, str]]:
     """(field, message) for every structural problem: a variable used before it exists, a name defined twice,
     a path that is not relative."""
     out: list[tuple[str, str]] = []
-    known: set[str] = set()
+    known: set[str] = set(BUILT_IN)
     for i, item in enumerate(flow.inputs):
         if item.name in known:
             out.append((f"flow.inputs[{i}].name", f"input {item.name!r} is defined twice"))
@@ -43,8 +46,11 @@ def flow_problems(flow: UserFlow) -> list[tuple[str, str]]:
         if not step.path.startswith("/") or step.path.startswith("//") or "\\" in step.path:
             out.append((f"{field}.path", "the path must start with a single '/' (the flow runs against the target)"))
         for name in sorted(used_variables(step) - known):
-            out.append((field, f"step {i + 1} ({step.name}) uses {{{{{name}}}}} "
-                               "before any input or earlier step defines it"))
+            if name.startswith("$"):
+                reason = f"which is not a built-in variable ({', '.join(sorted(BUILT_IN))})"
+            else:
+                reason = "before any input or earlier step defines it"
+            out.append((field, f"step {i + 1} ({step.name}) uses {{{{{name}}}}} {reason}"))
         for name in step.extract:
             if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,39}", name):
                 out.append((f"{field}.extract", f"{name!r} is not a valid variable name"))

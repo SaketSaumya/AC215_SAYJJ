@@ -39,7 +39,14 @@ export const CHECK_OPS: { op: FlowCheckOp; label: string; needsValue: boolean }[
   { op: 'equals', label: 'equals', needsValue: true },
   { op: 'contains', label: 'contains', needsValue: true },
 ];
-const VARIABLE = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+const VARIABLE = /\{\{\s*(\$?[A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+/** Set by the load generator for every journey, so each journey can use its own test data. */
+export const BUILT_IN: { name: string; meaning: string }[] = [
+  { name: '$id', meaning: 'an integer unique to this journey (e.g. a new pet or order id)' },
+  { name: '$uuid', meaning: 'a random UUID' },
+  { name: '$user', meaning: 'the simulated user number (1…users)' },
+  { name: '$journey', meaning: "this user's journey number (1…journeys)" },
+];
 export const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/;
 export const JSON_PATH = /^\$(\.[A-Za-z_][A-Za-z0-9_-]*|\[\d{1,4}\])*$/;
 
@@ -132,9 +139,12 @@ export function flowProblems(flow: FlowDraft): Record<string, string> {
       if (!NAME.test(e.name)) out[`${p}.extract.${j}`] = 'Variable name: letters, digits and _';
       else if (!JSON_PATH.test(e.path)) out[`${p}.extract.${j}`] = 'Use a path like $.token';
     });
-    const known = new Set(availableAt(flow, i));
+    const known = new Set([...availableAt(flow, i), ...BUILT_IN.map(b => b.name)]);
     const missing = [...new Set(used(step).filter(v => !known.has(v)))];
-    if (missing.length) out[`${p}.vars`] = `Uses ${missing.map(v => `{{${v}}}`).join(', ')} before an input or earlier step saves it`;
+    const unknownBuiltIn = missing.filter(v => v.startsWith('$'));
+    const unsaved = missing.filter(v => !v.startsWith('$'));
+    if (unsaved.length) out[`${p}.vars`] = `Uses ${unsaved.map(v => `{{${v}}}`).join(', ')} before an input or earlier step saves it`;
+    else if (unknownBuiltIn.length) out[`${p}.vars`] = `${unknownBuiltIn.map(v => `{{${v}}}`).join(', ')} is not built in; use ${BUILT_IN.map(b => `{{${b.name}}}`).join(', ')}`;
   });
   const users = int(flow.users);
   const journeys = int(flow.journeys);

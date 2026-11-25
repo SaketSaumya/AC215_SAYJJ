@@ -1,6 +1,8 @@
 # User flows on five real services: test results and system performance
 
-**Date:** 2026-11-25 · **Branch:** `saumya/user-flows` (uncommitted working tree) · **Stack:** local Docker Compose (`./scripts/start_local.sh`)
+**Date:** 2026-11-25 · **Branch:** `saumya/user-flows` · **Stack:** local Docker Compose (`./scripts/start_local.sh`)
+
+> **Update:** findings [1](#1-secrets-used-in-a-url-reached-k6s-raw-metrics-file--fixed) and [2](#2-shared-ids-made-concurrent-journeys-collide-petstore--fixed-exposing-a-petstore-bug) are fixed and re-tested. See the two Petstore re-runs at the end of the summary table.
 
 Five independent, publicly available services were deployed by ATLAS and checked with the new **user flow** feature (objective `flow_verification`). Each flow was submitted through the public API behind the frontend proxy, in the same shape the New Test form sends. It was then validated, approved, and run end to end: provisioning, k6, evidence, report.
 
@@ -10,13 +12,15 @@ Five independent, publicly available services were deployed by ATLAS and checked
 |---|---|---|---|---|---|
 | 1 | **QuickPizza** (Grafana demo app) | Container image | Log in → recommendation → rate → see ratings (4 steps) | 5 users × 10 | ✅ **PASS** 50/50 |
 | 2 | **Swagger Petstore v3** | Container image (amd64, emulated) | Log in → add pet → view → browse → order → check order → cancel (7 steps) | 1 user × 10 | ✅ **PASS** 10/10 |
-| 2b | Swagger Petstore v3 | same | same | 5 users × 10 | ❌ **FAIL** 31/50, breaks at step 5 (see [finding 2](#2-shared-ids-make-concurrent-journeys-collide-petstore)) |
+| 2b | Swagger Petstore v3 | same | same | 5 users × 10 | ❌ **FAIL** 31/50, breaks at step 5 (see [finding 2](#2-shared-ids-made-concurrent-journeys-collide-petstore--fixed-exposing-a-petstore-bug)) |
 | 3 | **Restful-Booker** (API-testing practice app) | Container image (amd64, emulated, pre-pulled) | Sign in → create booking → view → change → cancel → confirm gone (6 steps) | 5 users × 10 | ✅ **PASS** 50/50 |
 | 4 | **go-httpbin** | Container image | Get order id → submit order → basic-auth sign-in → expected 503 → slow call under 1.5 s (5 steps) | 10 users × 10 | ✅ **PASS** 100/100 |
 | 5 | **traefik/whoami** | **Git repository** (`v1.11.0`, built by ATLAS) | Who am I → mark unhealthy → health fails → mark healthy → health passes (5 steps) | 1 user × 10 | ✅ **PASS** 10/10 |
 | 1b | QuickPizza, at scale | Container image | same as 1 | **50 users × 20** | ✅ **PASS** 1000/1000 |
+| 2c | Swagger Petstore v3, **after the fixes** (`{{$id}}` ids) | Container image (amd64, emulated) | same as 2, unique ids per journey | 1 user × 10 | ✅ **PASS** 10/10 |
+| 2d | Swagger Petstore v3, **after the fixes** | same | same | 5 users × 10 | ❌ **FAIL** 4/50. The id collisions are gone; what remains is a concurrency bug in Petstore itself ([finding 2](#2-shared-ids-made-concurrent-journeys-collide-petstore--fixed-exposing-a-petstore-bug)) |
 
-All seven campaigns ran to **FINISHED**, and every flow produced a per-step result. The one FAIL is a correct detection of a real conflict, not an ATLAS error. Together the flows covered:
+All nine campaigns ran to **FINISHED**, and every flow produced a per-step result. Both FAILs are correct detections of real problems, not ATLAS errors. Together the flows covered:
 - **Sources:** two (container image and Git repository).
 - **Methods:** five (GET, POST, PATCH, DELETE, plus a JSON-number body).
 - **Ways of passing a login:** token header, cookie, basic auth, and a URL query.
@@ -124,19 +128,35 @@ The health status is shared by the whole service, so this flow is only meaningfu
 
 ## Findings
 
-### 1. Secrets used in a URL reach k6's raw metrics file
-The Petstore flow puts its secret password in the query string (`?password={{password}}`). ATLAS kept it out of all API responses, the report and the stored script. However, k6 records each request's full URL as a `url` tag in its raw metrics. Afterwards the value was found in the run's `metrics.json.gz`: 450 lines in the 5-user run and 90 in the 1-user run. Headers and bodies are not affected.
+### 1. Secrets used in a URL reached k6's raw metrics file ✅ fixed
+The Petstore flow puts its secret password in the query string (`?password={{password}}`). ATLAS kept it out of all API responses, the report and the stored script. However, k6 records each request's full URL as a `url` tag in its raw metrics, so the value turned up in the run's `metrics.json.gz`: 450 lines in the 5-user run and 90 in the 1-user run.
 
-**Fix (small):** set k6's `systemTags` in the flow script so that `url` is not recorded (keep `name`, `status`, `method`), and tag each request with `name: <step path template>`. The validator could also warn when a secret appears in a step path.
+**Fix:**
+- The flow script now sets k6's `systemTags` without `url` and `error`, since both can carry a filled-in value.
+- Each request is tagged `name: <path template>`, so per-request metrics still identify the endpoint without its values.
 
-### 2. Shared ids make concurrent journeys collide (Petstore)
-Petstore requires the client to choose pet and order ids, and a flow has no way to generate unique values. So every user created and cancelled the same order `7001`. With 5 users:
-- 6 journeys hit **HTTP 500** when placing the order, from Petstore's own handling of concurrent writes to one id;
-- 13 hit **404** when checking an order another user had just cancelled.
+**Re-test** (Petstore 5×10): the raw metrics contain **0** `url` tags and **0** occurrences of the secret, and so do `stdout.log` and `stderr.log`. A request is now recorded as, for example, `"name":"/api/v3/store/order","status":"200","step":"4"`. A unit test checks the script's `systemTags` and request naming.
 
-ATLAS reported the problem correctly, naming the step, the reason and a response sample.
+### 2. Shared ids made concurrent journeys collide (Petstore) ✅ fixed, exposing a Petstore bug
+Petstore requires the client to choose pet and order ids, and a flow could not generate unique values, so every user created and cancelled the same order `7001`. With 5 users, 13 journeys got **404 "Order not found"**, because another user had cancelled the shared order, and 6 got **HTTP 500**.
 
-**Improvement:** built-in variables such as `{{$uuid}}`, `{{$user}}` and `{{$journey}}`, so each journey can use unique test data. With 1 user, the same flow passes 10/10.
+**Fix: built-in variables for every journey:**
+- `{{$id}}`: an integer unique to the journey within the run. It is offset by a run-specific base, so ids rarely repeat across runs.
+- `{{$uuid}}`: a random UUID.
+- `{{$user}}` and `{{$journey}}`: the user's and the journey's numbers.
+
+The validator and the form both accept them and name unknown ones (e.g. `{{$random}}`). In the editor they appear as clickable chips. The Petstore flow now uses `{{$id}}` for both the pet and the order.
+
+**Re-test:**
+
+| Step | 5 × 10, shared ids (before) | 5 × 10, `{{$id}}` (after) |
+|---|---|---|
+| 1–4. Log in, add, view, browse | 50 ok | 50 ok |
+| 5. Place an order | 44 ok, 6 × HTTP 500 | 4 ok, **46 × HTTP 500** |
+| 6. Check the order | 31 ok, **13 × 404 "Order not found"** | 4 ok, **0 × 404** |
+| 7. Cancel the order | 31 ok | 0 ok, 4 × HTTP 500 |
+
+With 1 user, the `{{$id}}` flow passes 10/10. The collisions (404s) are gone. The HTTP 500s that remain are a **concurrency bug in Petstore itself**, reproduced without ATLAS: 8 threads each adding a pet and ordering it at the same time produced `java.util.ConcurrentModificationException` at `io.swagger.petstore.data.OrderData.addOrder(OrderData.java:59)`. Petstore's in-memory order list is not safe for concurrent writes. With unique ids every journey writes a new order, so more journeys hit it. In ATLAS the sandbox's CPU limit and amd64 emulation make the race far more likely than in a direct test on the host (46/50 against 1/50). This is the kind of defect the feature is meant to find.
 
 ### 3. Most of the time before the run is the provisioning agent's Gemini call
 The provisioning agent asks Gemini for each deployment's Compose file, and that call dominated the time from approval to a ready service:
@@ -150,7 +170,7 @@ The provisioning agent asks Gemini for each deployment's Compose file, and that 
 | whoami (Git) | **11.3 s** | 8.9 s (clone + Buildx build + readiness) | 20.5 s |
 | QuickPizza 50×20 | 2.7 s | 2.6 s | 5.7 s |
 
-The Gemini call varied between 1.9 and 24.6 s, and one call in this session got an HTTP 503 from Gemini and succeeded on retry. A flow campaign needs no model otherwise, so using the rule-based Compose template (`ATLAS_PROVISIONING=template`) for known images would bring every run to about 5–10 s from approval to service ready.
+The Gemini call varied between 1.9 and 24.6 s, and one call in this session got an HTTP 503 from Gemini and succeeded on retry. The two Petstore re-runs took 62–84 s from approval to a ready service, all of it Gemini plus Java start-up under emulation, which shows how much this step can vary. A flow campaign needs no model otherwise, so using the rule-based Compose template (`ATLAS_PROVISIONING=template`) for known images would bring every run to about 5–10 s from approval to service ready.
 
 ### 4. amd64-only images need a manual pre-pull on Apple Silicon
 `swaggerapi/petstore3` (a single amd64 manifest) was pulled automatically and ran under emulation. `mwinteringham/restfulbooker`, however, publishes a multi-platform list that contains only amd64, so Docker on arm64 refuses it unless the platform is named. It ran only after `docker pull --platform linux/amd64 …`. ATLAS could retry a pull with an explicit platform, or the Request Validator could warn when an image has no build for the host's architecture.
@@ -208,15 +228,15 @@ The ATLAS stack uses about **780 MiB at idle**. Even the 50-user run kept every 
 
 | Suite | Result |
 |---|---|
-| Backend (contracts, harness, coordinator unit + integration, in-memory and PostgreSQL/MongoDB) | 563 passed, 2 skipped, about 36 s |
+| Backend (contracts, harness, coordinator unit + integration, in-memory and PostgreSQL/MongoDB) | 565 passed, 2 skipped, about 35 s (after the fixes) |
 | Agents | 165 passed, about 1.3 s |
-| Frontend (typecheck + `node:test`) | typecheck clean, 10 passed |
+| Frontend (typecheck + `node:test`) | typecheck clean, 11 passed |
 
 ## Secret handling, checked on every run
 
 - **The campaign detail response** (`GET /campaigns/{id}`) contained no secret input value in any of the seven runs.
 - **The stored k6 scripts** contained no secret values (checked across the latest 8 run directories).
-- **Exception:** a secret placed in a URL reaches k6's raw metrics ([finding 1](#1-secrets-used-in-a-url-reach-k6s-raw-metrics-file)).
+- **Raw metrics:** a secret placed in a URL reached k6's raw metrics before [the fix](#1-secrets-used-in-a-url-reached-k6s-raw-metrics-file--fixed); after it, the metrics and logs contain none.
 
 ## Reproducing
 
@@ -226,6 +246,7 @@ The flow definitions and the driver are standalone scripts (not in the repositor
 |---|---|
 | QuickPizza 5×10 | `e0a3f8a8` |
 | Petstore 1×10 / 5×10 | `89a77fa5` / `9896768d` |
+| Petstore after the fixes, 1×10 / 5×10 | `e74d2a0d` / `109c1d36` |
 | Restful-Booker | `452d17dc` |
 | go-httpbin | `669d6c1c` |
 | whoami (Git) | `7ec269e6` |

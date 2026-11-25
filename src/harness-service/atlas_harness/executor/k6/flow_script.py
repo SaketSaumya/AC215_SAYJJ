@@ -8,13 +8,23 @@ step. Per-step outcomes are written as custom metrics, which the Result Processo
   also carry a short `sample` of the response with secrets masked
 - flow_step_duration: latency per step (tag `step`)
 
-Secret inputs are not written into the script: k6 reads them from the ATLAS_FLOW_SECRETS environment variable."""
+Secret inputs are not written into the script: k6 reads them from the ATLAS_FLOW_SECRETS environment variable.
+k6 does not record request URLs or error messages (systemTags): a step's filled-in path may contain a secret, so each
+request is named by its path template instead.
 
+Built-in variables give each journey its own test data: {{$id}} (an integer unique to the journey within the run),
+{{$uuid}}, {{$user}} (1..users) and {{$journey}} (1..journeys per user)."""
+
+import hashlib
 import json
 from urllib.parse import urlsplit
 
 from atlas_contracts.execution import ExecutionInput
 from atlas_contracts.flow import flow_problems, secret_inputs
+
+# Everything k6 tags by default except url and error (both can carry a filled-in secret) and subproto/service.
+SYSTEM_TAGS = ["proto", "status", "method", "name", "group", "check", "error_code", "scenario", "expected_response",
+               "tls_version"]
 
 SECRETS_ENV = "ATLAS_FLOW_SECRETS"
 
@@ -40,6 +50,7 @@ def render_flow_script(request: ExecutionInput) -> str:
         "discardResponseBodies": False,
         "maxRedirects": 0,
         "summaryTrendStats": ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
+        "systemTags": SYSTEM_TAGS,
         "scenarios": {
             "flow": {
                 "executor": "per-vu-iterations",
@@ -54,10 +65,14 @@ def render_flow_script(request: ExecutionInput) -> str:
         "base": (request.deployment.service_endpoint or "").rstrip("/"),
         "timeout": "10s",
         "inputs": {i.name: i.value for i in flow.inputs if not i.secret},
+        # {{$id}} = id_base + a journey's position in the run: unique within the run, and across runs in practice.
+        "id_base": (int(hashlib.sha256(request.run_id.encode()).hexdigest(), 16) % 9000 + 1000) * 1_000_000,
+        "journeys_per_user": load.iterations,
         "steps": [step.model_dump(mode="json") for step in flow.steps],
     }
     return (
         "import http from 'k6/http';\n"
+        "import exec from 'k6/execution';\n"
         "import { Counter, Trend } from 'k6/metrics';\n\n"
         f"export const options = {json.dumps(options, ensure_ascii=True)};\n"
         f"const flow = {json.dumps(config, ensure_ascii=True)};\n"
@@ -72,8 +87,8 @@ const completed = new Counter('flow_journeys_completed');
 const stepOk = new Counter('flow_step_ok');
 const stepFail = new Counter('flow_step_fail');
 const stepDuration = new Trend('flow_step_duration', true);
-const VAR = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
-const WHOLE = /^\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}$/;
+const VAR = /\{\{\s*(\$?[A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+const WHOLE = /^\{\{\s*(\$?[A-Za-z_][A-Za-z0-9_]*)\s*\}\}$/;
 const SENSITIVE = /token|secret|pass|key|auth|session|cookie/i;
 let samples = 0;  // per simulated user: only the first failures carry a response sample
 
@@ -176,8 +191,22 @@ function sample(body, vars) {
     return out.slice(0, 200);
 }
 
+function uuid() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = Math.floor(Math.random() * 16);
+        return (c === 'x' ? r : (r % 4) + 8).toString(16);
+    });
+}
+
 export default function () {
-    const vars = Object.assign({}, flow.inputs, secrets);
+    const user = exec.vu.idInTest;
+    const journey = exec.vu.iterationInScenario + 1;
+    const vars = Object.assign({}, flow.inputs, secrets, {
+        $user: user,
+        $journey: journey,
+        $id: flow.id_base + (user - 1) * flow.journeys_per_user + journey,
+        $uuid: uuid(),
+    });
     journeys.add(1);
     for (let i = 0; i < flow.steps.length; i++) {
         const step = flow.steps[i];
@@ -196,8 +225,9 @@ export default function () {
                 }
             }
         }
+        // Named by the path template: the filled-in URL (which may hold a secret) is never recorded.
         const res = http.request(step.method, flow.base + fillString(step.path, vars, true), body, {
-            headers: headers, redirects: 0, timeout: flow.timeout, tags: tags,
+            headers: headers, redirects: 0, timeout: flow.timeout, tags: { step: String(i), name: step.path },
         });
         stepDuration.add(res.timings.duration, tags);
         const reason = failure(step, res, vars);

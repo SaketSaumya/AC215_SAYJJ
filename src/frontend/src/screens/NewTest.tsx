@@ -11,6 +11,7 @@ import { AgentPanel, type AgentQuestion, type AgentState } from '../components/A
 import { ErrorNote, MethodBadge, MockTag, SectionLabel, SourceBadge, chartAxis, type Source } from '../components/ui';
 import { usePoll, useEvents } from '../api/hooks';
 import { campaignsApi } from '../api/campaigns';
+import { provisioningApi } from '../api/provisioning';
 import { EMPTY_TARGETS, FIELD_PATHS, descriptionTargets, mergeDescription, reviewedRequest, type UserTargets, type PreviewSpec } from '../panels/clarification/descriptionForm';
 import { clarificationApi } from '../api/clarification';
 import { ApiError } from '../api/client';
@@ -92,6 +93,17 @@ function formFromQuery(target: string | null): TargetForm {
 // Public https repositories only (the GitSource contract); "/org/repo" with an optional ".git".
 const GIT_URL = /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/[A-Za-z0-9._~/-]+$/;
 
+/** "HTTP://Host:8080/" -> "http://host:8080"; null unless it is an http(s) origin without a path. */
+function endpointOrigin(url: string): string | null {
+  try {
+    const u = new URL(url.trim());
+    if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password || u.search || u.hash || !['', '/'].includes(u.pathname)) return null;
+    return `${u.protocol}//${u.host}`.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 function targetFromForm(f: TargetForm): Target | null {
   if (f.tab === 'image' && f.image.trim()) {
     const port = Number(f.port);
@@ -110,6 +122,10 @@ function targetFromForm(f: TargetForm): Target | null {
       ...(port ? { port } : {}),
       ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}),
     };
+  }
+  if (f.tab === 'endpoint') {
+    const origin = endpointOrigin(f.url);
+    if (origin) return { type: 'endpoint', url: origin, ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}) };
   }
   if (f.tab === 'upload' && f.uploadId) return { type: 'docker_image', ...(Number(f.port) ? { port: Number(f.port) } : {}), health_path: f.healthPath.trim() || '/' };
   return null;
@@ -242,6 +258,34 @@ function ImageUpload({ form, setForm, locked }: { form: TargetForm; setForm: (f:
   </fieldset>;
 }
 
+function AllowedEndpoints({ selected, onPick }: { selected: string | null; onPick: (url: string) => void }) {
+  const { colors } = useTheme();
+  const allowed = usePoll(provisioningApi.allowedEndpoints, null, []);
+  if (allowed.error) return <ErrorNote error={allowed.error} prefix="Endpoint allowlist" />;
+  const items = allowed.data?.items ?? [];
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <span style={{ fontSize: 11, color: colors.textMuted, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif' }}>
+        Allowed endpoints
+      </span>
+      {allowed.loading && !items.length && <span style={{ fontSize: 12, color: colors.textMuted }}>Loading…</span>}
+      {!allowed.loading && !items.length && <span style={{ fontSize: 12, color: colors.textMuted }}>None yet: ask an administrator.</span>}
+      {items.map(url => {
+        const on = selected === endpointOrigin(url);
+        return (
+          <button key={url} onClick={() => onPick(url)} style={{
+            all: 'unset', cursor: 'pointer', fontSize: 12, fontFamily: 'JetBrains Mono, monospace', padding: '4px 12px', borderRadius: 3,
+            color: on ? '#2FD37A' : colors.text, background: on ? 'rgba(47,211,122,0.08)' : colors.surface,
+            border: `1px solid ${on ? 'rgba(47,211,122,0.35)' : colors.borderStrong}`,
+          }}>
+            {on ? '✓ ' : ''}{url}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: TargetForm) => void; locked: boolean }) {
   const { colors } = useTheme();
   const tabs: { id: SourceTab; label: string }[] = [
@@ -322,11 +366,18 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
 
       {form.tab === 'endpoint' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Field label="Endpoint URL">
-            <input className="atlas-input" value={form.url} onChange={e => set({ url: e.target.value })} placeholder="http://quickpizza:3333" />
-          </Field>
-          <div className="atlas-card" style={{ padding: '12px 16px', borderColor: 'rgba(242,169,59,0.3)', fontSize: 12, color: '#F2A93B', lineHeight: 1.6 }}>
-            ⚠ Not in MS2: ATLAS provisions the service under test itself, and the Executor only runs against a deployment it created. Use Container Image. <MockTag label="placeholder" />
+          <AllowedEndpoints selected={target?.url ?? null} onPick={url => set({ url })} />
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
+            <Field label="Endpoint URL" hint="The service's origin (scheme, host and port); the request path is set in Describe.">
+              <input className="atlas-input" value={form.url} onChange={e => set({ url: e.target.value })} placeholder="http://quickpizza:3333" />
+            </Field>
+            <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
+          </div>
+          {form.url.trim() && !target && (
+            <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>Give only the origin, e.g. http://quickpizza:3333, without a path.</p>
+          )}
+          <div className="atlas-card" style={{ padding: '12px 16px', fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
+            ATLAS sends load only to endpoints an administrator has allowlisted, so it cannot be pointed at a service you do not run. Nothing is deployed: the endpoint is health-checked before each round and stays running afterwards. To add one, ask an administrator to extend <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>ATLAS_ALLOWED_ENDPOINTS</span>.
           </div>
         </div>
       )}
@@ -785,7 +836,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
 
   // Navigation
   const working = phase === 'UNDERSTANDING' || phase === 'VALIDATING';
-  const sourceOk = !!target && (form.tab === 'image' || form.tab === 'upload' || form.tab === 'git');
+  const sourceOk = !!target && (form.tab === 'image' || form.tab === 'upload' || form.tab === 'git' || form.tab === 'endpoint');
   const hasEdits = Object.keys(edits).length > 0;
   let next: { label: string; onClick: () => void; disabled?: boolean } | null = null;
   if (step === 0) next = { label: 'Continue →', onClick: () => setStep(1), disabled: !sourceOk };

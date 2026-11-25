@@ -236,9 +236,9 @@ class Engine:
     async def _preparing(self, ctx: StepContext) -> StepResult:
         """Start parallel work, advance both branches, and join when the experiment and the service are ready."""
         record = ctx.record
-        if record.spec_value("target.type") != "docker_image":
-            # MS2 provisions the service under test itself: the Executor runs only against a READY deployment.
-            reason = "only docker_image targets can run in MS2 (ATLAS provisions the service under test)"
+        if record.spec_value("target.type") not in ("docker_image", "endpoint"):
+            # A deployed image or an allowlisted running endpoint; the Executor runs only against a READY deployment.
+            reason = "only docker_image and endpoint targets can run"
             record.last_error, record.stop_reason = reason, StopReason.FAILURE
             ctx.emit("campaign.unsupported_target", reason, level="error", target_type=record.spec_value("target.type"))
             return StepResult(Phase.REPORTING)
@@ -393,6 +393,11 @@ class Engine:
             return
         try:
             context = self._provisioning_context(record, rnd)
+            if record.spec_value("target.type") == "endpoint":
+                # Nothing to deploy: the harness registers the allowlisted, healthy endpoint as this round's deployment.
+                rnd.deployment_created = True  # a registration may exist after a lost response; cleanup forgets it
+                result = await self._call(ctx, "register_endpoint", context)
+                return await self._deployment_update(ctx, rnd, result)
             if rnd.provisioning == "GENERATING":
                 reply: m.ProvisioningResult = await self._call(ctx, "provisioning", context)
                 if reply.status != m.ProvisioningStatus.PROPOSE:

@@ -5,9 +5,11 @@ approved targets (atlas_coordinator.targets)."""
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from atlas_coordinator.api.deps import User, current_user, get_store
+from atlas_coordinator.api.errors import ApiError
+from atlas_coordinator.clients.http import ServiceCallError
 from atlas_coordinator.store.base import Store
 from atlas_coordinator.targets import approved_target
 
@@ -19,6 +21,17 @@ router = APIRouter(prefix="/api/v1/targets", tags=["targets"])
 @router.get("")
 async def list_targets(user: User = Depends(current_user), store: Store = Depends(get_store)) -> dict:
     return {"items": await store.list_targets(user.id), "next_cursor": None}
+
+
+@router.get("/endpoints")
+async def allowed_endpoints(request: Request, _: User = Depends(current_user)) -> dict:
+    """Running endpoints an administrator has allowlisted (ATLAS_ALLOWED_ENDPOINTS on the harness): the only URLs
+    the Running Endpoint source accepts."""
+    try:
+        reply = await request.app.state.gateway.call("allowed_endpoints", campaign_id="-")
+    except ServiceCallError as exc:
+        raise ApiError(502, "HARNESS_UNAVAILABLE", "could not read the endpoint allowlist") from exc
+    return {"items": list(reply.get("items", [])), "next_cursor": None}
 
 
 async def remember_approved_targets(store: Store, owner_id: str, specs: list[dict[str, Any]]) -> None:

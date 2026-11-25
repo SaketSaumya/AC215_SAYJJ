@@ -40,6 +40,7 @@ from atlas_contracts.execution import (
     ExecutionArtifacts, ExecutionInput, ExecutionRecord, ExecutionStatus, RawExecutionResults, TERMINAL_STATUSES,
 )
 from .renderer import render_script
+from .targets import check_endpoint_run
 
 
 NAME_PATTERN = re.compile(r"atlas-k6-[a-f0-9]{32}")
@@ -557,15 +558,18 @@ class K8sK6Runtime:
     def _check_limits(request):
         load = request.experiment_spec.load
         campaign = request.campaign_spec
-        if campaign.target.type != TargetType.DOCKER_IMAGE:
-            raise ValueError("The Kubernetes runtime requires a provisioned Docker image")
-        endpoint = urlsplit(request.deployment.service_endpoint)
-        host, service = endpoint.hostname or "", request.deployment.service_name
-        # In-cluster DNS: "svc", "svc.<ns>", or "svc.<ns>.svc.cluster.local".
-        if host != service and not host.startswith(service + "."):
-            raise ValueError("Deployment endpoint differs from the service name")
-        if campaign.target.port is None or endpoint.port != campaign.target.port:
-            raise ValueError("Deployment endpoint differs from the approved port")
+        if campaign.target.type == TargetType.ENDPOINT:
+            check_endpoint_run(request)
+        elif campaign.target.type != TargetType.DOCKER_IMAGE:
+            raise ValueError("The Kubernetes runtime requires a provisioned Docker image or a running endpoint")
+        else:
+            endpoint = urlsplit(request.deployment.service_endpoint)
+            host, service = endpoint.hostname or "", request.deployment.service_name
+            # In-cluster DNS: "svc", "svc.<ns>", or "svc.<ns>.svc.cluster.local".
+            if host != service and not host.startswith(service + "."):
+                raise ValueError("Deployment endpoint differs from the service name")
+            if campaign.target.port is None or endpoint.port != campaign.target.port:
+                raise ValueError("Deployment endpoint differs from the approved port")
         if load.rate_rps > campaign.constraints.execution.max_rps:
             raise ValueError("Rate exceeds campaign limit")
         if load.total_duration_seconds > campaign.constraints.execution.max_experiment_duration_sec:

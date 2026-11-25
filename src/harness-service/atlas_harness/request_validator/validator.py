@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 from pydantic import ValidationError
 
 from atlas_contracts.campaign import CampaignSpec, GitSource, ObjectiveType, Target, TargetType, Upload, UploadKind
+from atlas_contracts.endpoints import allowed_origins, endpoint_origin
 from atlas_contracts.request import (
     COST_PER_SECOND_USD,
     CampaignValidationResult,
@@ -41,16 +42,18 @@ class PlatformLimits:
     # Uploads must sit under ATLAS_UPLOAD_ROOT when it is set; not set = not checked (local runs).
     # The public coordinator resolves upload IDs within each authenticated user's directory.
     upload_root: str | None = field(default_factory=lambda: os.environ.get("ATLAS_UPLOAD_ROOT") or None)
-    # endpoint targets are only allowed for our own sample service
-    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: _sample_endpoints_from_env())
+    # Running endpoints ATLAS may load: an administrator's allowlist (ATLAS_ALLOWED_ENDPOINTS)
+    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: allowed_endpoints_from_env())
 
 
 DEFAULT_SAMPLE_ENDPOINT = "http://quickpizza:3333"
 
 
-def _sample_endpoints_from_env() -> tuple[str, ...]:
-    """ATLAS_SAMPLE_ENDPOINTS, comma-separated (e.g. http://localhost:3333 when run locally)."""
-    urls = [u.strip() for u in os.environ.get("ATLAS_SAMPLE_ENDPOINTS", "").split(",") if u.strip()]
+def allowed_endpoints_from_env() -> tuple[str, ...]:
+    """ATLAS_ALLOWED_ENDPOINTS (or the older ATLAS_SAMPLE_ENDPOINTS), comma-separated origins such as
+    http://quickpizza:3333. Only an administrator sets it; the sample service is allowed when it is unset."""
+    raw = os.environ.get("ATLAS_ALLOWED_ENDPOINTS") or os.environ.get("ATLAS_SAMPLE_ENDPOINTS") or ""
+    urls = [u.strip() for u in raw.split(",") if u.strip()]
     return tuple(urls) or (DEFAULT_SAMPLE_ENDPOINT,)
 
 
@@ -246,6 +249,11 @@ class RequestValidator:
             return [_issue("target.type", IssueCode.TARGET_UNSUPPORTED, "git_repo targets are not supported yet")]
         if t.type is TargetType.ENDPOINT and not t.url:
             return [_issue("target.url", IssueCode.MISSING_FIELD, "endpoint targets need a url")]
+        if t.type is TargetType.ENDPOINT:
+            try:
+                endpoint_origin(t.url)
+            except ValueError as exc:
+                return [_issue("target.url", IssueCode.SCHEMA_INVALID, f"{exc}; put the path in the request")]
         out = []
         if t.type is TargetType.DOCKER_IMAGE:
             sources = sum(x is not None for x in (t.image, t.upload, t.git))
@@ -288,11 +296,11 @@ class RequestValidator:
         t = spec.target
         if t.type is TargetType.DOCKER_IMAGE and t.image and not self.ownership.owns(user_id, t.image):
             return [_issue("target.image", IssueCode.NOT_AUTHORIZED, "this image was not uploaded by you")]
-        if t.type is TargetType.ENDPOINT and t.url and _normalize(t.url) not in {
-            _normalize(u) for u in self.limits.sample_endpoints
-        }:
+        if t.type is TargetType.ENDPOINT and t.url and _normalize(t.url) not in allowed_origins(
+            self.limits.sample_endpoints
+        ):
             return [_issue("target.url", IssueCode.NOT_AUTHORIZED,
-                           "only the sample service can be tested as an endpoint for now")]
+                           "this endpoint is not on the platform's allowlist; ask an administrator to add it")]
         return []
 
     def _check_reachability(self, spec: CampaignSpec) -> list[ValidationIssue]:

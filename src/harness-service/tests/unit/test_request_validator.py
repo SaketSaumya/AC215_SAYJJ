@@ -342,6 +342,24 @@ def test_sample_endpoints_come_from_the_environment(monkeypatch):
     assert PlatformLimits().sample_endpoints == ("http://quickpizza:3333",)
 
 
+def test_allowed_endpoints_setting_wins_and_matching_ignores_case_and_slash(monkeypatch):
+    monkeypatch.setenv("ATLAS_SAMPLE_ENDPOINTS", "http://old:1")
+    monkeypatch.setenv("ATLAS_ALLOWED_ENDPOINTS", "https://API.example.com/")
+    spec = make_spec(target={"type": "endpoint", "url": "https://api.example.com"})
+    assert RequestValidator().validate("r1", "u1", [spec], 5).status is ValidationStatus.ACCEPTED
+    old = make_spec(target={"type": "endpoint", "url": "http://old:1"})
+    r = RequestValidator().validate("r2", "u1", [old], 5)
+    assert r.status is ValidationStatus.REJECTED and "allowlist" in r.issues[0].message
+
+
+@pytest.mark.parametrize("url", ["http://quickpizza:3333/api", "ftp://quickpizza:3333", "http://quickpizza:3333?x=1",
+                                 "http://user:pw@quickpizza:3333"])
+def test_endpoint_must_be_an_origin(url):
+    r = RequestValidator().validate("r1", "u1", [make_spec(target={"type": "endpoint", "url": url})], 5)
+    # A different scheme or credentials also change the origin, so it is off the allowlist too (REJECTED).
+    assert r.status is not ValidationStatus.ACCEPTED and IssueCode.SCHEMA_INVALID in codes(r)
+
+
 # ----- uploaded image tar or Dockerfile zip (files made in a temporary folder) -----
 
 def image_tar(tmp_path, names=("manifest.json", "abc/layer.tar")):

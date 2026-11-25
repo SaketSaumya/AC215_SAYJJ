@@ -73,3 +73,13 @@ Cloning and building get `build_timeout_seconds` (600 s) on top of `deploy_timeo
 deploy call allows 900 s. Every round rebuilds, and Docker's layer cache makes a rebuild of the same commit quick.
 The Kubernetes backend does not build: push the image to Artifact Registry and give it as `image`.
 
+
+## Running endpoints
+
+Nothing is deployed for an `endpoint` target. `ExternalEndpoints.register` (`POST /internal/v1/endpoints`) checks
+that the origin is on the administrator's allowlist (`ATLAS_ALLOWED_ENDPOINTS`, read on every use), probes
+`url + health_path` (up to 3 attempts), and records a READY deployment with `backend = "external"` and
+`service_endpoint = <origin>`. The Executor's usual rule therefore still holds: k6 runs only against a READY
+deployment this service recorded, and `verify_execution` re-checks the allowlist before every run. Cleanup only
+forgets the registration; the endpoint is the user's and stays running. `GET /internal/v1/endpoints` lists the
+allowlist for the New Test screen.

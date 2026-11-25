@@ -1,7 +1,8 @@
 """Approved targets. When a user approves a campaign, each container image in the approved request becomes one of
 that user's approved targets, so New Test can offer it again. Shared targets (owner_id null, such as the seeded
 QuickPizza) are never duplicated. Only registry images are recorded: uploads point at the user's own files, and
-endpoint targets cannot run yet. Environment variables are left out because they may hold secrets."""
+endpoint targets come from the administrator's allowlist instead. Environment variables are left out because they
+may hold secrets."""
 
 import hashlib
 from typing import Any

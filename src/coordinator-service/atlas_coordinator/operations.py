@@ -139,6 +139,20 @@ OPERATIONS: dict[str, Operation] = {
             retries=1,
             idempotency_key=_paths("context.campaign_id", "context.deployment_id"),
         ),
+        # Running endpoint: the harness checks the allowlist and health, then records it as an "external" READY
+        # deployment (FAILED when not allowed or unhealthy). Status and cleanup use the deployment operations.
+        Operation(
+            "register_endpoint",
+            "harness",
+            "POST",
+            "/internal/v1/endpoints",
+            m.ProvisioningContext,
+            m.ProvisioningWorkerResult,
+            30.0,
+            retries=1,
+            idempotency_key=_paths("campaign_id", "deployment_id"),
+        ),
+        Operation("allowed_endpoints", "harness", "GET", "/internal/v1/endpoints", None, None, _HARNESS_TIMEOUT),
         # ProvisioningWorker.get_status(campaign_id, deployment_id) / cleanup(campaign_id, deployment_id)
         Operation(
             "get_deployment",

@@ -7,6 +7,7 @@
 | POST /internal/v1/provisioning/authorize                | Provisioning Worker authorize (Akul)    |
 | POST /internal/v1/deployments                           | Provisioning Worker deploy (Akul)       |
 | GET/DELETE /internal/v1/deployments/{campaign}/{dep}    | Provisioning Worker status/cleanup      |
+| POST /internal/v1/endpoints, GET /internal/v1/endpoints | Running endpoints: register, allowlist |
 | POST /internal/v1/runs, GET /runs/{id}, POST .../cancel | Experiment Executor, k6 (Lareina)       |
 | POST /internal/v1/evidence                              | Result Processor (Yuanke; basic)        |
 | POST /internal/v1/cleanup/orphans                       | Provisioning Worker orphan recovery    |
@@ -41,9 +42,12 @@ from atlas_harness.executor.executor import ExperimentExecutor
 from atlas_harness.executor.k6.k8s_runtime import K8sK6Runtime, K8sRuntimeSettings
 from atlas_harness.executor.k6.runtime import K6Runtime, RuntimeSettings
 from atlas_harness.policy_validator.basic import BasicPolicyValidator
+from atlas_harness.provisioning_worker.external import ExternalEndpoints
 from atlas_harness.provisioning_worker.kubernetes import KubernetesProvisioningWorker, KubernetesSettings
 from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerSettings
-from atlas_harness.request_validator.validator import HttpProbe, RequestValidator, no_probe
+from atlas_harness.request_validator.validator import (
+    HttpProbe, RequestValidator, allowed_endpoints_from_env, no_probe,
+)
 from atlas_harness.result_processor.k6 import process
 from atlas_harness.result_processor.retrieval import ArtifactUnavailable, ensure_raw_metrics
 
@@ -126,7 +130,13 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
 
     policy = BasicPolicyValidator(root / "policy", active_runs, settings.max_concurrent_runs)
 
+    # Running endpoints: allowlisted (read on every use, so an administrator's change applies to the next run).
+    external = ExternalEndpoints(root / "endpoints", allowed_endpoints_from_env)
+
     async def worker_status(campaign_id, deployment_id):
+        registered = external.get_status(campaign_id, deployment_id)
+        if registered is not None:
+            return registered
         if inspect.iscoroutinefunction(worker.get_status):
             return await worker.get_status(campaign_id, deployment_id)
         return await run_in_threadpool(worker.get_status, campaign_id, deployment_id)
@@ -143,6 +153,8 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
             raise PermissionError("the deployment is not READY in the Provisioning Worker")
         if deployment.service_endpoint != request.deployment.service_endpoint:
             raise PermissionError("deployment endpoint differs from the worker's record")
+        if deployment.backend == "external" and not external.is_allowed(deployment.service_endpoint or ""):
+            raise PermissionError("the endpoint is no longer on the platform's allowlist")
 
     executor = ExperimentExecutor(verify_execution=verify_execution, state_dir=root / "executor", runtime=runtime)
 
@@ -196,6 +208,17 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    @app.post("/internal/v1/endpoints")
+    async def register_endpoint(context: ProvisioningContext) -> dict:
+        try:
+            return (await external.register(context)).model_dump(mode="json")
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/internal/v1/endpoints")
+    async def allowed_endpoints() -> dict:
+        return {"items": list(allowed_endpoints_from_env())}
+
     @app.get("/internal/v1/deployments/{campaign_id}/{deployment_id}")
     async def deployment_status(campaign_id: str, deployment_id: str) -> dict:
         result = await worker_status(campaign_id, deployment_id)
@@ -205,7 +228,7 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
 
     @app.delete("/internal/v1/deployments/{campaign_id}/{deployment_id}")
     async def deployment_cleanup(campaign_id: str, deployment_id: str) -> dict:
-        result = await worker.cleanup(campaign_id, deployment_id)
+        result = external.cleanup(campaign_id, deployment_id) or await worker.cleanup(campaign_id, deployment_id)
         if result is None:  # never created here: nothing to remove (DELETE is idempotent)
             project, service = names_for_ids(campaign_id, deployment_id)
             result = ProvisioningWorkerResult(

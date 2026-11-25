@@ -115,14 +115,31 @@ async def test_one_request_with_two_campaigns_creates_linked_campaigns(client, r
     assert app.state.gateway.stubs.deployments == {}
 
 
-async def test_endpoint_targets_are_not_run_in_ms2(client, runner, app):
-    """MS2 provisions the service under test; the Executor needs a READY deployment, so endpoints cannot run."""
+async def test_allowlisted_endpoint_runs_without_a_deployment(client, runner, app):
+    """A running endpoint is registered (allowlist + health) instead of deployed; k6 runs against it."""
+    stubs = app.state.gateway.stubs
     campaign_id = await _create(client, intent="capacity of http://quickpizza:3333")
     await _approve(client, runner, campaign_id)
     await runner.run_until_idle()
     detail = await _get(client, campaign_id)
-    assert detail["status"] == "FAILED" and "docker_image" in detail["last_error"]
-    assert not {"planning", "provisioning", "submit_run"} & set(app.state.gateway.stubs.calls)
+    assert detail["status"] == "FINISHED", detail.get("last_error")
+    assert detail["target"] == "http://quickpizza:3333"
+    assert "register_endpoint" in stubs.calls and "provisioning" not in stubs.calls and "deploy" not in stubs.calls
+    run = next(iter(stubs.runs.values()))["request"]
+    assert run.deployment.backend == "external" and run.deployment.service_endpoint == "http://quickpizza:3333"
+    assert stubs.deployments == {}  # every round's registration was forgotten at cleanup
+    assert (await client.get("/api/v1/targets/endpoints")).json()["items"] == ["http://quickpizza:3333"]
+
+
+async def test_endpoint_off_the_allowlist_fails_without_load(client, runner, app):
+    stubs = app.state.gateway.stubs
+    stubs.allowed = ()  # an administrator removed it after the request was validated
+    campaign_id = await _create(client, intent="capacity of http://quickpizza:3333")
+    await _approve(client, runner, campaign_id)
+    await runner.run_until_idle()
+    detail = await _get(client, campaign_id)
+    assert detail["status"] == "FAILED" and "submit_run" not in stubs.calls
+    assert any("allowlist" in e["message"] for e in (await client.get(f"{API}/{campaign_id}/events")).json()["items"])
 
 
 async def test_coordinator_sends_lareinas_planning_and_execution_requests(client, runner, app):

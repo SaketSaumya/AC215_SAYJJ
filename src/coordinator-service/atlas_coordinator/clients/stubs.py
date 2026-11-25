@@ -14,6 +14,7 @@ from typing import Any
 
 from atlas_contracts.campaign import CampaignSpec
 from atlas_contracts.compose import bundle_hash, deployment_names, names_for_ids
+from atlas_contracts.endpoints import allowed_origins, endpoint_origin
 from atlas_contracts.execution import (
     TERMINAL_STATUSES,
     CancellationReceipt,
@@ -224,6 +225,25 @@ class StubServices:
         key = (context.campaign_id, context.deployment_id)
         self.deployments[key] = {"context": context, "status": DeploymentStatus.DEPLOYING}
         return self._worker_result(*key, DeploymentStatus.DEPLOYING)
+
+    allowed = ("http://quickpizza:3333",)
+
+    def _register_endpoint(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
+        context = ProvisioningContext.model_validate(body)
+        project, service = names_for_ids(context.campaign_id, context.deployment_id)
+        origin = endpoint_origin(context.campaign.target.url or "")
+        allowed = origin in allowed_origins(self.allowed)
+        self.deployments[(context.campaign_id, context.deployment_id)] = {"context": context, "external": True}
+        return _dump(ProvisioningWorkerResult(
+            campaign_id=context.campaign_id, deployment_id=context.deployment_id, project_name=project,
+            service_name=service, backend="external",
+            status=DeploymentStatus.READY if allowed else DeploymentStatus.FAILED,
+            service_endpoint=origin if allowed else None, host_endpoint=origin if allowed else None,
+            reason=None if allowed else "the endpoint is not on the platform's allowlist; ask an administrator",
+        ))
+
+    def _allowed_endpoints(self, _: dict[str, Any], __: dict[str, str]) -> dict[str, Any]:
+        return {"items": list(self.allowed)}
 
     def _get_deployment(self, _: dict[str, Any], params: dict[str, str]) -> dict[str, Any]:
         key = (params["campaign_id"], params["deployment_id"])

@@ -26,6 +26,7 @@ from atlas_contracts.campaign import TargetType
 from atlas_contracts.execution import (
     ExecutionArtifacts, ExecutionInput, ExecutionRecord, ExecutionStatus, RawExecutionResults,
 )
+from .flow_script import flow_environment
 from .renderer import render_script
 from .targets import check_endpoint_run
 
@@ -200,6 +201,8 @@ class K6Runtime:
                 "--security-opt", "no-new-privileges", "--log-opt", "max-size=10m",
                 "--log-opt", "max-file=1", "--log-driver", "json-file",
                 "--mount", f"type=bind,src={directory},dst=/artifacts",
+                # Secret flow inputs reach k6 only here, never in the stored script.
+                *[arg for key, value in flow_environment(request).items() for arg in ("--env", f"{key}={value}")],
                 self.settings.image, "run", "--quiet",
                 "--out", "json=/artifacts/metrics.json",
                 "--summary-export", "/artifacts/summary.json", "/artifacts/script.js",

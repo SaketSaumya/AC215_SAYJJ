@@ -39,6 +39,7 @@ from atlas_contracts.campaign import TargetType
 from atlas_contracts.execution import (
     ExecutionArtifacts, ExecutionInput, ExecutionRecord, ExecutionStatus, RawExecutionResults, TERMINAL_STATUSES,
 )
+from .flow_script import flow_environment
 from .renderer import render_script
 from .targets import check_endpoint_run
 
@@ -312,6 +313,8 @@ class K8sK6Runtime:
                         "initContainers": [{
                             "name": "k6", "image": s.image,
                             "command": ["/bin/sh", "-c", K6_SCRIPT],
+                            # Secret flow inputs: in the Job's environment, not in the script ConfigMap.
+                            "env": [{"name": k, "value": v} for k, v in flow_environment(request).items()],
                             "resources": {"requests": resources, "limits": resources},
                             # The k6 image names its user ("k6"); runAsNonRoot needs a numeric UID.
                             "securityContext": {**hardened, "runAsNonRoot": True,

@@ -322,3 +322,60 @@ async def test_approving_a_campaign_adds_its_image_to_the_users_targets(client, 
     # Another user sees only the shared target.
     others = (await client.get("/api/v1/targets", headers={"X-Dev-User": "someone-else"})).json()["items"]
     assert [t["id"] for t in others] == ["quickpizza"]
+
+
+PIZZA_FLOW = {
+    "name": "Rate a recommended pizza",
+    "inputs": [{"name": "username", "value": "default"}, {"name": "password", "value": "s3cret-pass", "secret": True}],
+    "steps": [
+        {"name": "Log in", "method": "POST", "path": "/api/users/token/login",
+         "body": {"username": "{{username}}", "password": "{{password}}"}, "extract": {"token": "$.token"}},
+        {"name": "Get a recommendation", "method": "POST", "path": "/api/pizza",
+         "headers": {"Authorization": "token {{token}}"}, "extract": {"pizza_id": "$.pizza.id"}},
+        {"name": "Rate it", "method": "POST", "path": "/api/ratings",
+         "body": {"pizza_id": "{{pizza_id}}", "stars": 5}, "expect": {"status": 201}},
+        {"name": "See my ratings", "method": "GET", "path": "/api/ratings",
+         "headers": {"Authorization": "token {{token}}"}},
+    ],
+    "run": {"users": 4, "journeys_per_user": 5, "pass_threshold": 1.0, "max_duration_sec": 120},
+}
+FLOW_REQUEST = {
+    "target": {"type": "docker_image", "image": "ghcr.io/grafana/quickpizza-local:latest", "port": 3333},
+    "specs": [{"objective": {"type": "flow_verification"},
+               "workload": {"method": "POST", "path": "/api/users/token/login"}, "flow": PIZZA_FLOW}],
+}
+
+
+async def test_user_flow_runs_once_without_planning_and_reports_each_step(client, runner, app):
+    stubs = app.state.gateway.stubs
+    campaign_id = await _create(client, intent="", spec=FLOW_REQUEST)
+    await _approve(client, runner, campaign_id)
+    await runner.run_until_idle()
+    detail = await _get(client, campaign_id)
+    assert detail["status"] == "FINISHED" and detail["experiments"] == 1, detail.get("last_error")
+    assert "planning" not in stubs.calls and "analysis" not in stubs.calls
+    run = next(iter(stubs.runs.values()))["request"]
+    load = run.experiment_spec.load
+    assert (load.executor, load.max_vus, load.iterations, load.duration_seconds) == ("per-vu-iterations", 4, 5, 120)
+    flow = (await client.get(f"{API}/{campaign_id}/report")).json()["flow"]
+    assert flow["verdict"] == "PASS" and flow["completed"] == 20 and len(flow["steps"]) == 4
+    # The secret input never leaves the coordinator through the API.
+    paths = ("", "/specs", "/messages", "/draft", "/events", "/group", "/report", "/evidence", "/estimate",
+             "/feedback", "/stop-decisions", "/deployments", "/planning", "/history", "/experiments",
+             "/policy-decisions")
+    for path in paths:
+        response = await client.get(f"{API}/{campaign_id}{path}")
+        assert response.status_code == 200 and "s3cret-pass" not in response.text, path
+    assert detail["spec"]["flow"]["inputs"][1]["value"] == "••••••"
+
+
+async def test_user_flow_that_breaks_reports_the_failing_step(client, runner, app):
+    app.state.gateway.stubs.failing_flow_steps = {3: "HTTP 401"}
+    campaign_id = await _create(client, intent="", spec=FLOW_REQUEST)
+    await _approve(client, runner, campaign_id)
+    await runner.run_until_idle()
+    detail = await _get(client, campaign_id)
+    report = (await client.get(f"{API}/{campaign_id}/report")).json()
+    assert detail["status"] == "FINISHED" and report["flow"]["verdict"] == "FAIL"
+    assert "breaks at step 4 (See my ratings): HTTP 401" in report["flow"]["summary"]
+    assert report["findings"] == [report["flow"]["summary"]]

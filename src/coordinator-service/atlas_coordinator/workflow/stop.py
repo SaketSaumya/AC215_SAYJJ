@@ -38,7 +38,13 @@ def evaluate_stop(record: CampaignRecord, settings: Settings) -> dict[str, Any]:
         return decide(StopReason.FAILURE, f"{record.consecutive_replans} rejected or failed plans in a row")
     if record.consecutive_failed_experiments >= settings.max_failed_experiments_in_a_row:
         return decide(StopReason.FAILURE, f"{record.consecutive_failed_experiments} failed experiments in a row")
-    # 3. capacity precision
+    # 3. a user flow is one run: stop once it produced evidence (the verdict is the result, PASS or FAIL)
+    if objective == "flow_verification":
+        flows = [e.evidence["flow"] for e in record.experiments.values()
+                 if e.status == "FINISHED" and (e.evidence or {}).get("flow")]
+        if flows:
+            return decide(StopReason.OBJECTIVE_REACHED, f"user flow {flows[-1]['verdict']}: {flows[-1]['summary']}")
+    # 3b. capacity precision
     precision = settings.capacity_precision  # the shared CampaignSpec has no precision field yet
     min_valid = settings.min_valid_experiments
     width = capacity["relative_width"]

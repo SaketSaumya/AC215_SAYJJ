@@ -13,7 +13,7 @@ Conflicts and gaps are collected in [open-issues.md](open-issues.md). Each owner
 
 ## How ATLAS works in one page
 
-The user specifies **what** to investigate about an HTTP service, and the constraints, through natural language plus an optional JSON spec. ATLAS decides **how**. Settings the user does specify, including the service's CPU and memory, take precedence over agent choices within the platform limits. The full flow is in [workflow.md](workflow.md).
+The user specifies **what** to investigate about an HTTP service, and the constraints, through natural language plus an optional JSON spec. ATLAS decides **how**. Settings the user does specify, including the service's CPU and memory, take precedence over agent choices within the platform limits. The full flow is in [workflow.md](workflow.md). Checking a multi-step user journey instead of one request's capacity is described in [user-flows.md](user-flows.md).
 
 1. The **API** stores the request. The **Coordinator** (deterministic, stateful) owns every transition.
 2. The **Request Understanding Agent** turns the request into a `CampaignSpec`, asking the user for missing information for up to 3 rounds.

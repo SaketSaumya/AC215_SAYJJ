@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from atlas_contracts.campaign import CampaignSpec, GitSource, ObjectiveType, Target, TargetType, Upload, UploadKind
 from atlas_contracts.endpoints import allowed_origins, endpoint_origin
+from atlas_contracts.flow import flow_problems
 from atlas_contracts.request import (
     COST_PER_SECOND_USD,
     CampaignValidationResult,
@@ -181,6 +182,32 @@ class RequestValidator:
         if obj is ObjectiveType.PERFORMANCE_CHARACTERIZATION and spec.workload.target_rps is None:
             out.append(_issue("workload.target_rps", IssueCode.MISSING_FIELD,
                               "performance_characterization needs a target_rps"))
+        if obj is ObjectiveType.FLOW_VERIFICATION:
+            out += self._check_flow(spec)
+        elif spec.flow is not None:
+            out.append(_issue("flow", IssueCode.CONFLICTING_CONSTRAINTS,
+                              "a user flow needs the flow_verification objective"))
+        return out
+
+    def _check_flow(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        """The journey's structure (variables saved before use, relative paths) and its run size against the
+        campaign's and the platform's limits."""
+        flow = spec.flow
+        if flow is None:
+            return [_issue("flow", IssueCode.MISSING_FIELD,
+                           "flow_verification needs a user flow with at least one step")]
+        out = [_issue(field, IssueCode.SCHEMA_INVALID, message) for field, message in flow_problems(flow)]
+        run, e, lim = flow.run, spec.constraints.execution, self.limits
+        if run.users > e.max_concurrency:
+            out.append(_issue("flow.run.users", IssueCode.CONFLICTING_CONSTRAINTS,
+                              f"{run.users} users is above your max_concurrency {e.max_concurrency}"))
+        if run.users > lim.max_concurrency:
+            out.append(_issue("flow.run.users", IssueCode.LIMIT_EXCEEDS_PLATFORM,
+                              f"{run.users} users is above the platform limit of {lim.max_concurrency}"))
+        if run.max_duration_sec > e.max_experiment_duration_sec:
+            out.append(_issue("flow.run.max_duration_sec", IssueCode.CONFLICTING_CONSTRAINTS,
+                              f"{run.max_duration_sec}s is above your max_experiment_duration_sec "
+                              f"{e.max_experiment_duration_sec}"))
         return out
 
     def _check_constraints(self, spec: CampaignSpec) -> list[ValidationIssue]:
@@ -218,6 +245,15 @@ class RequestValidator:
 
     def _check_budget(self, spec: CampaignSpec) -> list[ValidationIssue]:
         b = spec.constraints.budget
+        if spec.objective.type is ObjectiveType.FLOW_VERIFICATION and spec.flow is not None:
+            # A flow is one run of at most max_duration_sec, not a search over several experiments.
+            duration = spec.flow.run.max_duration_sec
+            estimate = duration * COST_PER_SECOND_USD
+            if _exceeds(estimate, b.max_cost_usd):
+                return [_issue("constraints.budget.max_cost_usd", IssueCode.BUDGET_INFEASIBLE,
+                               f"a flow run of up to {duration}s may cost ${estimate:.2f}, "
+                               f"above this campaign's budget of ${b.max_cost_usd:.2f}")]
+            return []
         duration = spec.constraints.execution.max_experiment_duration_sec
         estimate = b.max_experiments * duration * COST_PER_SECOND_USD
         if _exceeds(estimate, b.max_cost_usd):

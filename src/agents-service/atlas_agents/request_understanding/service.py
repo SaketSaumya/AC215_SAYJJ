@@ -99,6 +99,9 @@ class RequestUnderstandingAgent:
             leaves, count = dict(old), old_count
         elif request.intent and request.intent.strip():
             leaves, count = _leaves_of(await self.llm.extract(build_extract_prompt(draft, request.intent)))
+            # The model never sees or sets a user flow; keep the draft's (see build_extract_prompt).
+            leaves = {p: v for p, v in leaves.items() if not p.endswith(".flow")}
+            leaves.update({p: v for p, v in old.items() if p.endswith(".flow")})
         else:
             leaves, count = dict(old), old_count
         if request.spec:

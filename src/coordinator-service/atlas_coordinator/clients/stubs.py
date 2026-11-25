@@ -74,6 +74,7 @@ class StubServices:
         self.deployments: dict[tuple[str, str], dict[str, Any]] = {}  # live deployments by (campaign, deployment)
         self.runs: dict[str, dict[str, Any]] = {}
         self.calls: list[str] = []  # operation names, in order (handy in tests)
+        self.failing_flow_steps: dict[int, str] = {}  # stub flow failures by step index (tests set it)
 
     async def handle(self, name: str, body: dict[str, Any], params: dict[str, str]) -> Any:
         self.calls.append(name)
@@ -415,7 +416,38 @@ class StubServices:
         status = run["status"] if run is not None else ExecutionStatus.CANCELLED
         return _dump(CancellationReceipt(run_id=params["run_id"], status=status, requested_at=now))
 
+    def _flow_evidence(self, body: dict[str, Any]) -> dict[str, Any]:
+        flow = dig(body, "campaign_spec.flow", {}) or {}
+        run = flow.get("run") or {}
+        journeys = int(run.get("users", 1)) * int(run.get("journeys_per_user", 1))
+        broken = min(self.failing_flow_steps, default=None)
+        steps = []
+        for i, step in enumerate(flow.get("steps") or []):
+            reached = journeys if broken is None or i <= broken else 0
+            failed = reached if i == broken else 0
+            failures = [{"reason": self.failing_flow_steps[i], "count": failed, "sample": None}] if failed else []
+            steps.append({"index": i, "name": step.get("name"), "method": step.get("method"), "path": step.get("path"),
+                          "ok": reached - failed, "failed": failed, "failures": failures,
+                          "p50_ms": 12.0, "p95_ms": 30.0})
+        completed = 0 if broken is not None else journeys
+        threshold = float(run.get("pass_threshold", 1.0))
+        summary = (f"All {journeys} journeys completed." if broken is None else
+                   f"0/{journeys} journeys completed. The journey breaks at step {broken + 1} "
+                   f"({steps[broken]['name']}): {self.failing_flow_steps[broken]} in {journeys} journey(s).")
+        return {
+            "experiment_id": body.get("experiment_id"), "run_id": body.get("run_id"),
+            "execution_status": (body.get("execution_result") or {}).get("status"),
+            "quality": {"status": "VALID", "issues": []}, "slo_results": [], "offered_rps": None,
+            "achieved_rps": None, "metrics": [],
+            "flow": {"name": flow.get("name"), "journeys": journeys, "planned_journeys": journeys,
+                     "completed": completed, "completion_rate": completed / journeys if journeys else None,
+                     "pass_threshold": threshold, "verdict": "PASS" if completed >= threshold * journeys else "FAIL",
+                     "summary": summary, "steps": steps},
+        }
+
     def _process_evidence(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
+        if dig(body, "experiment_spec.load.executor") == "per-vu-iterations":
+            return self._flow_evidence(body)
         result = body.get("execution_result") or {}
         rate = float(dig(body, "experiment_spec.load.rate_rps", 0) or 0)
         over = max(0.0, rate - SIMULATED_CAPACITY_RPS)

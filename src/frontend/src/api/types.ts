@@ -47,9 +47,58 @@ export interface Target {
   env?: Record<string, string>;
 }
 
+// User flow (objective flow_verification): a journey across API calls. See atlas_contracts.campaign.UserFlow.
+export type FlowCheckOp = 'exists' | 'equals' | 'not_empty' | 'contains';
+
+export interface FlowStep {
+  name: string;
+  method: string;
+  path: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+  expect?: {
+    status?: number | null;
+    checks?: { path: string; op: FlowCheckOp; value?: unknown }[];
+    max_latency_ms?: number | null;
+  };
+  extract?: Record<string, string>; // variable name -> JSON path
+}
+
+export interface UserFlow {
+  name: string;
+  inputs: { name: string; value: string; secret?: boolean }[]; // secret values come back masked
+  steps: FlowStep[];
+  run: { users: number; journeys_per_user: number; pass_threshold: number; max_duration_sec: number };
+}
+
+export interface FlowStepResult {
+  index: number;
+  name: string;
+  method: string;
+  path: string;
+  ok: number;
+  failed: number;
+  failures: { reason: string; count: number; sample: string | null }[];
+  p50_ms: number | null;
+  p95_ms: number | null;
+}
+
+export interface FlowResult {
+  name: string;
+  journeys: number;
+  planned_journeys: number;
+  completed: number;
+  completion_rate: number | null;
+  pass_threshold: number;
+  verdict: 'PASS' | 'FAIL';
+  summary: string;
+  steps: FlowStepResult[];
+}
+
 export interface CampaignSpec {
   target: Target;
-  objective: { type: 'capacity_estimation' | 'performance_characterization' | string };
+  objective: { type: 'capacity_estimation' | 'performance_characterization' | 'flow_verification' | string };
+  flow?: UserFlow | null;
   slo: { p95_latency_ms?: number | null; p99_latency_ms?: number | null; max_error_rate?: number | null };
   workload: {
     method: string;
@@ -221,6 +270,7 @@ export interface Report {
   remaining_budget: CampaignDetail['remaining_budget'];
   defaults_applied: string[];
   notes: string;
+  flow?: FlowResult | null; // flow_verification campaigns
   generated_at: string;
 }
 
@@ -345,6 +395,7 @@ export interface Evidence {
   achieved_rps?: number;
   metrics?: { name: string; type: string; value: number; unit: string }[];
   service?: ServiceResources;
+  flow?: FlowResult; // flow_verification campaigns
 }
 
 export interface Feedback {

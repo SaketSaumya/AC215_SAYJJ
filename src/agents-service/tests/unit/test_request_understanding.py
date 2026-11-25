@@ -584,3 +584,24 @@ def test_structured_only_shared_form_supports_single_campaign():
     assert result.status == UnderstandingStatus.RESOLVED
     assert len(result.specs) == 1
     assert result.specs[0].constraints.budget.max_cost_usd == 20
+
+
+FLOW = {"inputs": [{"name": "password", "value": "s3cret-pass", "secret": True}],
+        "steps": [{"name": "Log in", "method": "POST", "path": "/login", "body": {"password": "{{password}}"}}]}
+
+
+def test_user_flow_is_kept_but_never_shown_to_the_model():
+    first = {"target": {"type": "docker_image", "image": "repo/app:1", "port": 80},
+             "specs": [{"objective": {"type": "flow_verification"}, "workload": {"method": "POST", "path": "/login"},
+                        "flow": FLOW, "constraints": {"execution": {"max_concurrency": "abc"}}}]}
+    r = ask(FakeLLM({}), intent="", spec=first)  # an invalid value forces a clarification round
+    assert r.status is UnderstandingStatus.INCOMPLETE and r.draft.specs[0]["flow"]["steps"][0]["name"] == "Log in"
+
+    llm = FakeLLM({"target": {"type": "docker_image", "image": "repo/app:1", "port": 80},
+                   "specs": [{"objective": {"type": "flow_verification"},
+                              "workload": {"method": "POST", "path": "/login"},
+                              "constraints": {"execution": {"max_concurrency": 10}}, "flow": {"steps": []}}]})
+    r = ask(llm, intent="use 10 concurrent users", draft=r.draft, round_id="r2")
+    assert "s3cret-pass" not in llm.prompts[0] and '"flow"' not in llm.prompts[0]
+    assert r.status is UnderstandingStatus.RESOLVED, r
+    assert r.specs[0].flow.steps[0].name == "Log in"  # the draft's flow, not the model's empty one

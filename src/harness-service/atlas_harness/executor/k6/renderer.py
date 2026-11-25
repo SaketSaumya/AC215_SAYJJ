@@ -5,12 +5,17 @@ from urllib.parse import urlsplit
 
 from atlas_contracts.execution import ExecutionInput
 
+from .flow_script import render_flow_script
+
 
 def render_script(request: ExecutionInput) -> str:
     # Validate again in case a caller used unchecked model_copy updates.
     request = ExecutionInput.model_validate_json(
         request.model_dump_json()
     )
+
+    if request.experiment_spec.load.executor == "per-vu-iterations":
+        return render_flow_script(request)
 
     workload = request.campaign_spec.workload
     load = request.experiment_spec.load

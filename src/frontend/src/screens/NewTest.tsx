@@ -21,6 +21,9 @@ import { UnderstoodCard } from '../panels/clarification/UnderstoodCard';
 import { ValidationCard } from '../panels/clarification/ValidationCard';
 import { buildPlanParams, deepMerge, editsPatch, userSpecFrom, type PlanParam } from '../panels/clarification/plan';
 import { TargetPicker } from '../panels/provisioning/TargetPicker';
+import { FlowEditor } from '../panels/flow/FlowEditor';
+import { FlowPlan } from '../panels/flow/FlowViews';
+import { EMPTY_FLOW, flowCampaignSpec, flowProblems, type FlowDraft } from '../panels/flow/flowModel';
 import { eventsToDecisions } from '../panels/campaigns/events';
 import { MOCK_CALIBRATION } from '../lib/mocks';
 import { imageReference, splitImageRef } from '../lib/imageRef';
@@ -28,7 +31,7 @@ import { isPreApproval, specOf } from '../lib/campaign';
 import { navigate, paths } from '../lib/router';
 import { usd } from '../lib/format';
 
-type Mode = 'atlas' | 'user' | null;
+type Mode = 'atlas' | 'user' | 'flow' | null;
 type SourceTab = 'git' | 'image' | 'endpoint' | 'upload';
 
 const STEPS = ['Source', 'Describe', 'Test Plan', 'Review'];
@@ -402,6 +405,7 @@ function StepDescribe(props: {
   filling: boolean;
   previewContent: React.ReactNode;
   multipleCampaigns: boolean;
+  flowEditor: React.ReactNode; // shown instead of the description and targets in User flow mode
 }) {
   const { colors } = useTheme();
   const { mode, setMode, targets: t, setTargets, locked } = props;
@@ -410,10 +414,11 @@ function StepDescribe(props: {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
         <SectionLabel style={{ marginBottom: 12 }}>How would you like to set test parameters?</SectionLabel>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 10 }}>
           {[
             { value: 'atlas' as Mode, title: 'Let ATLAS decide', desc: 'The Request Understanding Agent reads your description and proposes targets. You approve or edit each one.' },
             { value: 'user' as Mode, title: "I'll set the targets", desc: 'Fill the form from your description, then review and edit the targets before continuing.' },
+            { value: 'flow' as Mode, title: 'User flow', desc: 'Check that a journey across several requests works end to end: log in, search, add to cart, check out.' },
           ].map(opt => (
             <button
               key={opt.value!}
@@ -434,7 +439,7 @@ function StepDescribe(props: {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 24 }}>
+      {mode === 'flow' ? props.flowEditor : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 24 }}>
         <div>
           <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
             <label className="atlas-label">
@@ -503,7 +508,7 @@ function StepDescribe(props: {
           <CompletenessMeter items={props.completeness} />
         </div>
         {props.understood}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -577,6 +582,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   const [form, setForm] = useState<TargetForm>(() => formFromQuery(initialTarget ?? null));
   const [mode, setMode] = useState<Mode>(null);
   const [description, setDescription] = useState('');
+  const [flowDraft, setFlowDraft] = useState<FlowDraft>(EMPTY_FLOW);
   const [targets, setTargets] = useState<UserTargets>(EMPTY_TARGETS);
   const [preview, setPreview] = useState<{ specs: PreviewSpec[]; description: string; target: string; uploadId?: string; questions: string[] } | null>(null);
   const [rates, setRates] = useState<string[]>([]);
@@ -616,7 +622,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       const resolved = specOf(detail);
       if (resolved) setForm(f => (f.image || f.url ? f : formFromQuery(resolved.target.image ?? resolved.target.url ?? null)));
       if (!description) setDescription(poll.data?.messages.find(m => m.role === 'user')?.content.replace('(structured spec only)', '') ?? '');
-      if (!mode) setMode('atlas');
+      if (!mode) setMode(resolved?.objective?.type === 'flow_verification' ? 'flow' : 'atlas');
     } else if (lastPhase.current !== 'AWAITING_APPROVAL' && detail.phase === 'AWAITING_APPROVAL') {
       setStep(s => Math.max(s, 2));
       toast('Plan ready: the request was validated', '#2FD37A');
@@ -635,6 +641,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     setMode(null);
     setDescription('');
     setTargets(EMPTY_TARGETS);
+    setFlowDraft(EMPTY_FLOW);
     setPreview(null);
     setRates([]);
     setTouched(new Set());
@@ -714,6 +721,17 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     setBusy(true);
     setActionError(null);
     try {
+      if (mode === 'flow') {
+        // A user flow goes straight to validation: no description to read, and the flow never reaches a model.
+        const created = await campaignsApi.create({
+          intent: '',
+          spec: { target, specs: [flowCampaignSpec(flowDraft)] },
+          ...(form.targetId ? { target_id: form.targetId } : {}),
+          ...(form.tab === 'upload' ? { upload_id: form.uploadId } : {}),
+        });
+        navigate(paths.draft(created.id), true);
+        return;
+      }
       const partial = mode === 'user' ? partialFromTargets(targets) : null;
       const created = await campaignsApi.create({
         intent: preview ? '' : description.trim() || defaultIntent(target, targets, mode),
@@ -841,7 +859,10 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   let next: { label: string; onClick: () => void; disabled?: boolean } | null = null;
   if (step === 0) next = { label: 'Continue →', onClick: () => setStep(1), disabled: !sourceOk };
   else if (step === 1) {
-    if (!campaignId) {
+    if (!campaignId && mode === 'flow') {
+      next = { label: busy ? 'Working…' : 'Validate flow →', onClick: submit, disabled: busy || !sourceOk || Object.keys(flowProblems(flowDraft)).length > 0 };
+    }
+    else if (!campaignId) {
       const needsFill = !!description.trim() && (!preview || previewStale);
       const invalidRates = preview && preview.specs.some((s, i) =>
         (targets.objective || s.objective?.type) === 'performance_characterization' &&
@@ -919,6 +940,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 fillDescription={fillDescription}
                 filling={busy}
                 multipleCampaigns={(preview?.specs.length ?? 0) > 1}
+                flowEditor={campaignId && spec?.flow
+                  ? <FlowPlan flow={spec.flow} />
+                  : <FlowEditor flow={flowDraft} setFlow={setFlowDraft} locked={!!campaignId || busy} quickPizza={!!target?.image?.includes('quickpizza') || !!target?.url?.includes('quickpizza')} />}
                 previewContent={preview && <div className="atlas-card" style={{ marginTop: 12, padding: 16 }}>
                   <strong>{previewStale ? 'Description changed — fill the form again before continuing.' : 'Form populated — review and edit below.'}</strong>
                   <p style={{ fontSize: 12 }}>Common values apply to every campaign. Blank shared fields retain each campaign’s own value. Unspecified settings use platform defaults. Filling again refreshes the campaign list.</p>
@@ -958,9 +982,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
           {step === 2 && detail && (
             <div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 20, flexWrap: 'wrap' }}>
-                <SectionLabel>{mode === 'user' ? 'Your plan, with agent-filled values marked' : 'Agent-proposed plan: review and edit any value'}</SectionLabel>
+                <SectionLabel>{spec?.flow ? 'Your user flow, checked by the Request Validator' : mode === 'user' ? 'Your plan, with agent-filled values marked' : 'Agent-proposed plan: review and edit any value'}</SectionLabel>
                 <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-                  <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} disabled={!hasEdits} onClick={() => setEdits({})}>Reset to agent values</button>
+                  {!spec?.flow && <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} disabled={!hasEdits} onClick={() => setEdits({})}>Reset to agent values</button>}
                   <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} disabled={hasEdits || phase !== 'AWAITING_APPROVAL'} onClick={() => setStep(3)}>Accept all</button>
                 </div>
               </div>
@@ -975,8 +999,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 </div>
               )}
               <ValidationCard validation={detail.validation} />
-              {mode !== 'user' && <CalibrationPreview />}
-              <PlanTable params={params} editable={phase === 'AWAITING_APPROVAL'} onEdit={(id, value) => setEdits(e => ({ ...e, [id]: value }))} />
+              {spec?.flow && <FlowPlan flow={spec.flow} />}
+              {!spec?.flow && mode !== 'user' && <CalibrationPreview />}
+              {!spec?.flow && <PlanTable params={params} editable={phase === 'AWAITING_APPROVAL'} onEdit={(id, value) => setEdits(e => ({ ...e, [id]: value }))} />}
               {hasEdits && (
                 <div className="atlas-card" style={{ marginTop: 14, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, borderColor: colors.borderStrong }}>
                   <span style={{ fontSize: 12, color: colors.textMuted, flex: 1 }}>
@@ -987,7 +1012,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                   </button>
                 </div>
               )}
-              {spec && (
+              {spec && !spec.flow && (
                 <div style={{ marginTop: 20 }}>
                   <SectionLabel style={{ marginBottom: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
                     Endpoints <MockTag label="one per campaign" title="Traffic mixes across several endpoints are not in the contract yet" />
@@ -1009,7 +1034,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
           )}
           {step === 3 && detail && (
             <>
-              <StepReview params={params} detail={detail} specIndex={specIndex} />
+              {spec?.flow ? <div style={{ maxWidth: 760, marginBottom: 24 }}><FlowPlan flow={spec.flow} /></div> : <StepReview params={params} detail={detail} specIndex={specIndex} />}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
                 <Skull status={busy ? 'running' : 'healthy'} size="lg" pulse={busy} />
                 <button
@@ -1022,7 +1047,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 </button>
                 <p style={{ fontSize: 12, color: colors.textMuted, textAlign: 'center', margin: 0 }}>
                   Approves spec v{detail.spec_version}
-                  {detail.specs.length > 1 ? ` (${detail.specs.length} linked campaigns)` : ''}: ATLAS provisions an isolated sandbox each round and starts the load-test loop.
+                  {detail.specs.length > 1 ? ` (${detail.specs.length} linked campaigns)` : ''}: {spec?.flow ? 'ATLAS prepares the service and runs the journeys once.' : 'ATLAS provisions an isolated sandbox each round and starts the load-test loop.'}
                 </p>
               </div>
             </>

@@ -81,12 +81,16 @@ function requestError(t: UserTargets): string | null {
 }
 
 function formFromQuery(target: string | null): TargetForm {
-  const base: TargetForm = { tab: 'image', gitUrl: '', branch: 'main', image: '', tag: 'latest', port: '', healthPath: '/', url: '' };
+  const base: TargetForm = { tab: 'image', gitUrl: '', branch: '', image: '', tag: 'latest', port: '', healthPath: '/', url: '' };
   if (!target) return base;
+  if (GIT_URL.test(target) && new URL(target).pathname.split('/').filter(Boolean).length >= 2) return { ...base, tab: 'git', gitUrl: target };
   if (/^https?:\/\//.test(target)) return { ...base, tab: 'endpoint', url: target };
   const m = target.match(/^(.*?)(?::([^/:]+))?$/);
   return { ...base, image: m?.[1] ?? target, tag: m?.[2] ?? 'latest' };
 }
+
+// Public https repositories only (the GitSource contract); "/org/repo" with an optional ".git".
+const GIT_URL = /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/[A-Za-z0-9._~/-]+$/;
 
 function targetFromForm(f: TargetForm): Target | null {
   if (f.tab === 'image' && f.image.trim()) {
@@ -94,6 +98,15 @@ function targetFromForm(f: TargetForm): Target | null {
     return {
       type: 'docker_image',
       image: imageReference(f.image, f.tag),
+      ...(port ? { port } : {}),
+      ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}),
+    };
+  }
+  if (f.tab === 'git' && GIT_URL.test(f.gitUrl.trim())) {
+    const port = Number(f.port);
+    return {
+      type: 'docker_image',
+      git: { url: f.gitUrl.trim().replace(/\/+$/, ''), ...(f.branch.trim() ? { ref: f.branch.trim() } : {}) },
       ...(port ? { port } : {}),
       ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}),
     };
@@ -254,11 +267,27 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 200px', gap: 14 }}>
             <Field label="Repository URL"><input className="atlas-input" value={form.gitUrl} onChange={e => set({ gitUrl: e.target.value })} placeholder="https://github.com/org/repo" /></Field>
-            <Field label="Branch / Commit"><input className="atlas-input" value={form.branch} onChange={e => set({ branch: e.target.value })} /></Field>
+            <Field label="Branch / Tag / Commit"><input className="atlas-input" value={form.branch} onChange={e => set({ branch: e.target.value })} placeholder="default branch" /></Field>
           </div>
-          <div className="atlas-card" style={{ padding: '12px 16px', borderColor: 'rgba(242,169,59,0.3)', fontSize: 12, color: '#F2A93B', lineHeight: 1.6 }}>
-            ⚠ Git repositories are out of scope for now: the Request Validator rejects <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>git_repo</span> targets. Build an image and use Container Image, or test a running endpoint. <MockTag label="placeholder" />
+          {form.gitUrl.trim() && !target && (
+            <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>Use the repository's https link, e.g. https://github.com/org/repo (no credentials, SSH or http).</p>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <Field label="Container Port" hint="The port the built container listens on. Optional: the agent asks if it can't tell."><input className="atlas-input" value={form.port} onChange={e => set({ port: e.target.value.replace(/\D/g, '') })} placeholder="8080" /></Field>
+            <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
           </div>
+          <div className="atlas-card" style={{ padding: '12px 16px', fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
+            ATLAS clones this branch, tag or commit of a public repository and builds the <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>Dockerfile</span> at its top level before each deployment. The first build can take a few minutes; later rounds reuse Docker's layer cache.
+          </div>
+          {target?.git && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {['docker_image · built from source', target.git.url.replace(/^https:\/\//, ''), target.git.ref ? `ref ${target.git.ref}` : 'default branch', target.port ? `port ${target.port}` : 'port: agent decides'].map((label, i) => (
+                <span key={i} style={{ fontSize: 12, color: '#2FD37A', background: 'rgba(47,211,122,0.08)', border: '1px solid rgba(47,211,122,0.25)', padding: '4px 12px', borderRadius: 3, fontFamily: 'JetBrains Mono, monospace' }}>
+                  ✓ {label}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -756,7 +785,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
 
   // Navigation
   const working = phase === 'UNDERSTANDING' || phase === 'VALIDATING';
-  const sourceOk = !!target && (form.tab === 'image' || form.tab === 'upload');
+  const sourceOk = !!target && (form.tab === 'image' || form.tab === 'upload' || form.tab === 'git');
   const hasEdits = Object.keys(edits).length > 0;
   let next: { label: string; onClick: () => void; disabled?: boolean } | null = null;
   if (step === 0) next = { label: 'Continue →', onClick: () => setStep(1), disabled: !sourceOk };

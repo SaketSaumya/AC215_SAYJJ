@@ -2,6 +2,7 @@
 import asyncio
 import os
 import signal
+from pathlib import Path
 from typing import Protocol
 
 import httpx
@@ -35,6 +36,45 @@ class DockerCLI:
             message = stderr.decode(errors="replace").strip()[-2000:]
             raise CommandError(f"Docker command failed ({process.returncode}): {message}")
         return stdout.decode(errors="replace").strip()
+
+
+# Only https, no credential helpers or prompts, no submodules: the repository must be public.
+_GIT_CONFIG = ["-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "credential.helper=",
+               "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false"]
+
+
+async def fetch_git(url: str, ref: str | None, dest: Path, timeout: float) -> str:
+    """Shallow-fetch one branch, tag or commit (the default branch when ref is None) into an empty `dest` and
+    check it out. Returns the commit that was checked out."""
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(dest.parent), "GIT_TERMINAL_PROMPT": "0",
+           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
+
+    async def git(*args: str) -> str:
+        process = await asyncio.create_subprocess_exec(
+            "git", *_GIT_CONFIG, "-C", str(dest), *args, stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE, env=env, start_new_session=True,
+        )
+        try:
+            stdout, stderr = await process.communicate()
+        except asyncio.CancelledError:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            await process.communicate()
+            raise
+        if process.returncode:
+            message = stderr.decode(errors="replace").strip()[-1000:]
+            raise CommandError(f"git {args[0]} failed: {message}")
+        return stdout.decode(errors="replace").strip()
+
+    dest.mkdir(parents=True)
+    async with asyncio.timeout(timeout):
+        await git("init", "--quiet")
+        await git("remote", "add", "origin", url)
+        await git("fetch", "--quiet", "--depth", "1", "--no-tags", "origin", ref or "HEAD")
+        await git("checkout", "--quiet", "FETCH_HEAD")
+        return await git("rev-parse", "HEAD")
 
 
 async def probe_endpoint(endpoint: str, health_path: str | None, timeout: float) -> bool:

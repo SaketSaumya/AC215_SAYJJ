@@ -54,3 +54,22 @@ The original upload remains available for retries and subsequent campaigns.
 
 Only a single-image `docker save` tar is supported. A source-code tar, `docker export` filesystem,
 OCI-only archive, multi-image archive, Dockerfile ZIP, or compressed outer `.tar.gz` is unsupported.
+
+
+## Git repository targets
+
+For `target.git = {url, ref}` (a `docker_image` target without `image` or `upload`), both manifest generators use
+`atlas-git/<deployment-project>:local`. Before Compose starts anything, the worker:
+
+1. Shallow-fetches `ref` (branch, tag or commit; the remote's default branch when omitted) into
+   `<state_dir>/<project>/source` with `git` over https only: no credential helpers, prompts, hooks, submodules or
+   other protocols. The Request Validator has already rejected private and internal hosts.
+2. Rejects checkouts above `max_source_bytes` (500 MB) and repositories without a top-level `Dockerfile`.
+3. Records the commit in `source-commit`, runs `docker build` (Buildx) into the deployment's tag, verifies the tag,
+   and deletes the checkout whatever the outcome.
+4. Deploys with `--pull never`. Cleanup removes the tag exactly like an upload's.
+
+Cloning and building get `build_timeout_seconds` (600 s) on top of `deploy_timeout_seconds`; the coordinator's
+deploy call allows 900 s. Every round rebuilds, and Docker's layer cache makes a rebuild of the same commit quick.
+The Kubernetes backend does not build: push the image to Artifact Registry and give it as `image`.
+

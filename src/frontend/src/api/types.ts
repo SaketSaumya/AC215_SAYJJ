@@ -41,6 +41,7 @@ export interface Target {
   url?: string | null;
   image?: string | null;
   upload?: { kind: 'image_tar' | 'dockerfile_zip'; path: string; sha256?: string | null } | null;
+  git?: { url: string; ref?: string | null } | null; // built from source (docker_image); ref = branch, tag or commit
   port?: number | null;
   health_path?: string | null;
   env?: Record<string, string>;

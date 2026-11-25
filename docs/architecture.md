@@ -11,7 +11,7 @@ The user specifies **what** to investigate and the constraints; ATLAS determines
 
 | Section | Contents |
 |---|---|
-| Target | `docker_image` (ATLAS deploys it with Docker Compose; port required) or `endpoint` (already running; authorized and probed by the Request Validator). `git_repo` is `UNSUPPORTED` for now |
+| Target | `docker_image` (ATLAS deploys it with Docker Compose; port required) or `endpoint` (already running; authorized and probed by the Request Validator). A `docker_image` comes from a registry `image`, an uploaded image tar (`upload`) or a public Git repository (`git: {url, ref}`), which Provisioning clones and builds from its top-level Dockerfile on the local Docker Engine. The type `git_repo` itself stays `UNSUPPORTED`: Request Understanding converts it to a `docker_image` with `git` |
 | Objective | `CHARACTERIZATION` (workload, duration, metrics), `CAPACITY` (SLOs, precision), `DIAGNOSIS` (description, hypotheses) |
 | Workload | One request shape (method, path, headers, body) and, for characterization, a fixed `target_rps` |
 | Campaigns | One request can ask for several campaigns (one `CampaignSpec` each), sharing one target and one total budget |

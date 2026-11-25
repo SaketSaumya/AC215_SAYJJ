@@ -33,7 +33,8 @@ def _columns(record: CampaignRecord) -> dict[str, Any]:
         "session_id": record.session_id,
         "campaign_index": record.campaign_index,
         "title": record.title,
-        "target": record.spec_value("target.image") or record.spec_value("target.url"),
+        "target": record.spec_value("target.image") or record.spec_value("target.git.url")
+        or record.spec_value("target.url"),
         "objective": record.spec_value("objective.type"),
         "status": record.status.value,
         "phase": record.phase.value,

@@ -9,7 +9,7 @@ as BLOCKED issues instead of raising.
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class _Model(BaseModel):
@@ -37,11 +37,26 @@ class Upload(_Model):
     sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
+class GitSource(_Model):
+    """A public Git repository to build a docker_image target from. Provisioning clones `ref` (a branch, tag or
+    commit; the default branch when omitted) and builds the Dockerfile at the repository's top level."""
+    url: str = Field(max_length=500, pattern=r"^https://[A-Za-z0-9.-]+(:\d{1,5})?/[A-Za-z0-9._~/-]+$")
+    ref: str | None = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9._][A-Za-z0-9._/-]*$")
+
+    @field_validator("url", "ref")
+    @classmethod
+    def _no_parent_segments(cls, value: str | None) -> str | None:
+        if value is not None and ".." in value:
+            raise ValueError("must not contain '..'")
+        return value
+
+
 class Target(_Model):
     type: TargetType
     url: str | None = None
     image: str | None = None
     upload: Upload | None = None
+    git: GitSource | None = None  # docker_image built from source; exclusive with image and upload
     port: int | None = Field(default=None, ge=1, le=65535)
     health_path: str | None = None
     env: dict[str, str] = {}

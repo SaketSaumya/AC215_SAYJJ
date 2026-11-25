@@ -3,6 +3,7 @@
 User can fix it -> BLOCKED; not allowed -> REJECTED. All failed checks are reported.
 """
 
+import ipaddress
 import os
 import stat
 import urllib.error
@@ -15,7 +16,7 @@ from urllib.parse import urlparse
 
 from pydantic import ValidationError
 
-from atlas_contracts.campaign import CampaignSpec, ObjectiveType, Target, TargetType, Upload, UploadKind
+from atlas_contracts.campaign import CampaignSpec, GitSource, ObjectiveType, Target, TargetType, Upload, UploadKind
 from atlas_contracts.request import (
     COST_PER_SECOND_USD,
     CampaignValidationResult,
@@ -247,11 +248,17 @@ class RequestValidator:
             return [_issue("target.url", IssueCode.MISSING_FIELD, "endpoint targets need a url")]
         out = []
         if t.type is TargetType.DOCKER_IMAGE:
-            if not t.image and not t.upload:
+            sources = sum(x is not None for x in (t.image, t.upload, t.git))
+            if sources == 0:
                 out.append(_issue("target.upload", IssueCode.MISSING_FIELD,
-                                  "upload the service as an image tar or a zip with a Dockerfile, or give an image"))
+                                  "upload the service as an image tar, give an image, or give a Git repository"))
+            elif sources > 1:
+                out.append(_issue("target", IssueCode.CONFLICTING_CONSTRAINTS,
+                                  "give one image source: an image, an upload or a Git repository"))
             if t.upload:
                 out += self._check_upload(t.upload)
+            if t.git:
+                out += _check_git(t.git)
             if t.port is None:
                 out.append(_issue("target.port", IssueCode.MISSING_FIELD, "which port does the service listen on?"))
         return out
@@ -322,6 +329,22 @@ def _with_prefix(i: int, issue: ValidationIssue) -> ValidationIssue:
 def _exceeds(amount: float, budget: float) -> bool:
     # Float tolerance: three campaigns of $0.92/3 add up to 0.9200000000000002.
     return amount > budget + 1e-9
+
+
+def _check_git(git: GitSource) -> list[ValidationIssue]:
+    """The repository must be on a public host: provisioning clones it from the harness, so a private address or
+    an internal name would let a request reach the platform's own network. Cloning and building happen later, in
+    Provisioning; the URL and ref formats are already enforced by the GitSource contract."""
+    host = (urlparse(git.url).hostname or "").lower()
+    try:
+        ipaddress.ip_address(host)
+        literal = True
+    except ValueError:
+        literal = False
+    if literal or "." not in host or host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        return [_issue("target.git.url", IssueCode.NOT_AUTHORIZED,
+                       "only repositories on a public Git host (such as github.com) can be built")]
+    return []
 
 
 def _upload_issue(message: str) -> ValidationIssue:

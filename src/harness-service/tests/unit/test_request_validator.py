@@ -64,6 +64,38 @@ def test_git_repo_is_rejected():
     assert IssueCode.TARGET_UNSUPPORTED in codes(r)
 
 
+def git_target(url="https://github.com/org/app", **extra):
+    return {"type": "docker_image", "git": {"url": url, "ref": "main"}, "port": 8080, **extra}
+
+
+def test_git_source_on_a_public_host_is_accepted():
+    r = RequestValidator().validate("r1", "u1", [make_spec(target=git_target())], 5)
+    assert r.status is ValidationStatus.ACCEPTED, r.issues
+    assert r.specs[0].target.git.ref == "main"
+
+
+@pytest.mark.parametrize("url", ["https://localhost/app", "https://10.0.0.5/app", "https://harness/app",
+                                 "https://metadata.google.internal/app", "https://[::1]/app"])
+def test_git_source_on_a_private_host_is_rejected(url):
+    r = RequestValidator().validate("r1", "u1", [make_spec(target=git_target(url))], 5)
+    assert r.status in (ValidationStatus.REJECTED, ValidationStatus.BLOCKED)
+    assert r.status is ValidationStatus.REJECTED or IssueCode.SCHEMA_INVALID in codes(r)
+
+
+@pytest.mark.parametrize("git", [{"url": "http://github.com/org/app"}, {"url": "git@github.com:org/app.git"},
+                                 {"url": "https://user:token@github.com/org/app"},
+                                 {"url": "https://github.com/org/app", "ref": "--upload-pack=x"},
+                                 {"url": "https://github.com/org/../app"}])
+def test_git_source_with_an_unsafe_url_or_ref_is_invalid(git):
+    r = RequestValidator().validate("r1", "u1", [make_spec(target={"type": "docker_image", "git": git, "port": 1})], 5)
+    assert r.status is ValidationStatus.BLOCKED and IssueCode.SCHEMA_INVALID in codes(r)
+
+
+def test_git_source_with_an_image_is_ambiguous():
+    r = RequestValidator().validate("r1", "u1", [make_spec(target=git_target(image="remi/shop:1.0"))], 5)
+    assert r.status is ValidationStatus.BLOCKED and IssueCode.CONFLICTING_CONSTRAINTS in codes(r)
+
+
 def test_image_owned_by_someone_else_is_rejected():
     class NobodyOwnsIt:
         def owns(self, user_id, image):

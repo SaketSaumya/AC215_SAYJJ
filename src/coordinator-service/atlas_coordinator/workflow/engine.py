@@ -645,7 +645,7 @@ def _run_summary(execution: m.ExecutionRecord) -> dict[str, Any]:
 
 def _title(spec: dict[str, Any]) -> str:
     objective = (dig(spec, "objective.type") or "campaign").replace("_", " ").capitalize()
-    target = dig(spec, "target.image") or dig(spec, "target.url") or "target"
+    target = dig(spec, "target.image") or dig(spec, "target.git.url") or dig(spec, "target.url") or "target"
     return f"{objective} of {target}"
 
 

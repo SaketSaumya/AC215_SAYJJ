@@ -37,6 +37,7 @@ async def test_capacity_campaign_runs_to_a_final_report(client, runner, app):
         "url": None,
         "image": "ghcr.io/grafana/quickpizza-local:latest",
         "upload": None,
+        "git": None,
         "port": 3333,
         "health_path": "/",
         "env": {},

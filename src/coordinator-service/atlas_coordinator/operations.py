@@ -43,7 +43,7 @@ _AGENT_TIMEOUT = 45.0
 # wait long and resend at most once (each resend is another model call against the free quota).
 _MODEL_TIMEOUT = 300.0
 _HARNESS_TIMEOUT = 10.0
-_DEPLOY_TIMEOUT = 300.0  # 10s lock + 240s operation + up to 10s failure inspection
+_DEPLOY_TIMEOUT = 900.0  # 10s lock + 240s operation + 600s Git clone and build + up to 10s failure inspection
 
 OPERATIONS: dict[str, Operation] = {
     op.name: op

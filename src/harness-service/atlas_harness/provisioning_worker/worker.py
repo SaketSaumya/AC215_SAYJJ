@@ -3,6 +3,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 import time
@@ -10,13 +11,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from atlas_contracts.compose import NETWORK, bundle_hash, check_manifests, deployment_names, names_for_ids, image_for_context
+from atlas_contracts.compose import (
+    NETWORK, builds_locally, bundle_hash, check_manifests, deployment_names, names_for_ids, image_for_context,
+)
 from atlas_contracts.provisioning import (
     OrphanCleanupRequest, OrphanCleanupReply,
     AuthorizedProvisioning, DeploymentStatus, ProvisioningContext, ProvisioningResult,
     ProvisioningStatus, ProvisioningWorkerResult,
 )
-from .runtime import CommandError, CommandRunner, DockerCLI, probe_endpoint
+from .runtime import CommandError, CommandRunner, DockerCLI, fetch_git, probe_endpoint
 from .store import DeploymentRecord, DeploymentStore, atomic_write
 
 
@@ -32,16 +35,21 @@ class WorkerSettings(BaseModel):
     poll_interval_seconds: float = Field(default=0.5, gt=0, allow_inf_nan=False)
     lock_timeout_seconds: float = Field(default=10, gt=0, allow_inf_nan=False)
     deploy_timeout_seconds: float = Field(default=240, gt=0, allow_inf_nan=False)
+    # Git targets: cloning and `docker build` run inside the deploy call, with their own extra allowance.
+    build_timeout_seconds: float = Field(default=600, gt=0, allow_inf_nan=False)
+    max_source_bytes: int = Field(default=500 * 1024**2, gt=0)
     cleanup_timeout_seconds: float = Field(default=45, gt=0, allow_inf_nan=False)
     probe_mode: Literal["host", "network"] = "host"
 
 
 class ProvisioningWorker:
     def __init__(self, settings: WorkerSettings | None = None, runner: CommandRunner | None = None,
-                 probe: Callable[[str, str | None, float], Awaitable[bool]] = probe_endpoint):
+                 probe: Callable[[str, str | None, float], Awaitable[bool]] = probe_endpoint,
+                 fetch_source: Callable[[str, str | None, Path, float], Awaitable[str]] = fetch_git):
         self.settings = settings or WorkerSettings()
         self.runner = runner or DockerCLI()
         self.probe = probe
+        self.fetch_source = fetch_source
         self.store = DeploymentStore(self.settings.state_dir)
 
     def _validate(self, authorized: AuthorizedProvisioning) -> None:
@@ -117,10 +125,40 @@ class ProvisioningWorker:
                 await process.wait()
             normalized.unlink(missing_ok=True)
 
+    async def _build_git(self, context: ProvisioningContext) -> None:
+        """Clone the repository and build its top-level Dockerfile into this deployment's own tag. Docker's layer
+        cache makes the rebuild for each later round of the same commit fast."""
+        git = context.campaign.target.git
+        if git is None:
+            return
+        directory = self.store.directory(deployment_names(context)[0])
+        source = directory / "source"
+        shutil.rmtree(source, ignore_errors=True)
+        tag = image_for_context(context)
+        try:
+            commit = await self.fetch_source(git.url, git.ref, source, self.settings.build_timeout_seconds)
+            size = sum(f.stat().st_size for f in source.rglob("*") if f.is_file() and not f.is_symlink())
+            if size > self.settings.max_source_bytes:
+                raise ValueError(f"The repository is {size / 1e6:.0f} MB, above the "
+                                 f"{self.settings.max_source_bytes / 1e6:.0f} MB limit")
+            dockerfile = source / "Dockerfile"
+            if dockerfile.is_symlink() or not dockerfile.is_file():
+                raise ValueError("The repository has no Dockerfile at its top level")
+            atomic_write(directory / "source-commit", commit)
+            atomic_write(directory / "image-load-started", tag)
+            await self._run(["build", "--quiet", "--tag", tag, "--file", str(dockerfile), str(source)],
+                            timeout=self.settings.build_timeout_seconds)
+            actual = (await self._run(["image", "inspect", "--format", "{{.Id}}", tag])).strip()
+            if not actual.startswith("sha256:") or len(actual) != 71:
+                raise ValueError("Docker did not build the expected deployment image")
+            atomic_write(directory / "image-id", actual)
+        finally:
+            shutil.rmtree(source, ignore_errors=True)
+
     async def _remove_upload_tag(self, context: ProvisioningContext) -> None:
         marker = self.store.directory(deployment_names(context)[0]) / "image-id"
         started = marker.with_name("image-load-started")
-        if context.campaign.target.upload is None or not started.exists():
+        if not builds_locally(context) or not started.exists():
             return
         tag = image_for_context(context)
         if started.read_text() != tag:
@@ -214,14 +252,16 @@ class ProvisioningWorker:
             atomic_write(self.store.directory(project) / "compose.yaml", authorized.compose_yaml)
             self._save(authorized, self._result(context, DeploymentStatus.DEPLOYING))
             try:
-                async with asyncio.timeout(self.settings.deploy_timeout_seconds):
+                extra = self.settings.build_timeout_seconds if context.campaign.target.git else 0
+                async with asyncio.timeout(self.settings.deploy_timeout_seconds + extra):
                     await self._run(self._compose(context) + ["config", "--quiet"])
                     await self._load_upload(context)
+                    await self._build_git(context)
                     await self._ensure_network()
                     # Check existing container ownership before reconciling a retry.
                     await self._inspect(context)
                     await self._run(self._compose(context) + ["up", "--detach", "--no-build", "--no-deps",
-                                                             "--pull", "never" if context.campaign.target.upload else "missing", service])
+                                                             "--pull", "never" if builds_locally(context) else "missing", service])
                     ids, endpoint, host = await asyncio.wait_for(
                         self._ready(context), self.settings.readiness_timeout_seconds
                     )

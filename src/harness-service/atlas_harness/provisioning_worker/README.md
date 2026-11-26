@@ -62,8 +62,9 @@ For `target.git = {url, ref}` (a `docker_image` target without `image` or `uploa
 `atlas-git/<deployment-project>:local`. Before Compose starts anything, the worker:
 
 1. Shallow-fetches `ref` (branch, tag or commit; the remote's default branch when omitted) into
-   `<state_dir>/<project>/source` with `git` over https only: no credential helpers, prompts, hooks, submodules or
-   other protocols. The Request Validator has already rejected private and internal hosts.
+   `<state_dir>/<project>/source` with `git` over https only: no credential helpers, prompts, hooks, submodules,
+   redirects or other protocols. The host must be on `ATLAS_ALLOWED_GIT_HOSTS` (default `github.com`, `gitlab.com`,
+   `bitbucket.org`, `codeberg.org`): the Request Validator checks it, and the worker checks it again before cloning.
 2. Rejects checkouts above `max_source_bytes` (500 MB) and repositories without a top-level `Dockerfile`.
 3. Records the commit in `source-commit`, runs `docker build` (Buildx) into the deployment's tag, verifies the tag,
    and deletes the checkout whatever the outcome.

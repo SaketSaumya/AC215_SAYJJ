@@ -325,7 +325,7 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
             <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
           </div>
           <div className="atlas-card" style={{ padding: '12px 16px', fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
-            ATLAS clones this branch, tag or commit of a public repository and builds the <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>Dockerfile</span> at its top level before each deployment. The first build can take a few minutes; later rounds reuse Docker's layer cache.
+            ATLAS clones this branch, tag or commit from an allowed Git host (GitHub, GitLab, Bitbucket and Codeberg unless an administrator adds others) and builds the <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>Dockerfile</span> at its top level before each deployment. The first build can take a few minutes; later rounds reuse Docker's layer cache.
           </div>
           {target?.git && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

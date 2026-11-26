@@ -82,6 +82,23 @@ def test_git_source_on_a_private_host_is_rejected(url):
     assert r.status is ValidationStatus.REJECTED or IssueCode.SCHEMA_INVALID in codes(r)
 
 
+@pytest.mark.parametrize("url", ["https://127.0.0.1.nip.io/repo", "https://service.svc.cluster.local./repo",
+                                 "https://github.com./org/app", "https://github.com.evil.io/org/app",
+                                 "https://git.example.edu/org/app"])
+def test_git_source_off_the_host_allowlist_is_rejected(url):
+    r = RequestValidator().validate("r1", "u1", [make_spec(target=git_target(url))], 5)
+    assert r.status is ValidationStatus.REJECTED and IssueCode.NOT_AUTHORIZED in codes(r)
+    assert "github.com" in r.issues[0].message
+
+
+def test_an_administrator_can_allow_another_git_host():
+    limits = PlatformLimits(git_hosts=("git.example.edu",))
+    r = RequestValidator(limits=limits).validate("r1", "u1", [make_spec(target=git_target("https://git.example.edu/a/b"))], 5)
+    assert r.status is ValidationStatus.ACCEPTED, r.issues
+    r = RequestValidator(limits=limits).validate("r1", "u1", [make_spec(target=git_target())], 5)
+    assert r.status is ValidationStatus.REJECTED
+
+
 @pytest.mark.parametrize("git", [{"url": "http://github.com/org/app"}, {"url": "git@github.com:org/app.git"},
                                  {"url": "https://user:token@github.com/org/app"},
                                  {"url": "https://github.com/org/app", "ref": "--upload-pack=x"},
@@ -264,6 +281,11 @@ class _Handler(BaseHTTPRequestHandler):
         _Handler.hits.append(self.path)
         if self.path == "/slow":
             time.sleep(1.5)
+        if self.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/elsewhere")
+            self.end_headers()
+            return
         self.send_response(500 if self.path == "/fail" else 200)
         self.end_headers()
 
@@ -306,6 +328,22 @@ def test_health_path_defaults_to_root():
     with local_server() as url:
         probe_once(url)
         assert _Handler.hits == ["/"]
+
+
+def test_a_redirect_is_healthy_and_never_followed():
+    with local_server() as url:
+        r = probe_once(url, "/redirect")
+        assert r.status is ValidationStatus.ACCEPTED
+        assert _Handler.hits == ["/redirect"]
+
+
+def test_probe_keeps_a_health_path_on_the_endpoints_origin():
+    from atlas_contracts.campaign import CampaignSpec
+    with local_server() as url:
+        spec = CampaignSpec.model_validate(endpoint_spec(url))
+        target = spec.target.model_copy(update={"health_path": "@127.0.0.1:9/private"})  # past the contract check
+        assert HttpProbe(timeout_sec=0.5)(spec.model_copy(update={"target": target})) is None
+        assert _Handler.hits == ["/@127.0.0.1:9/private"]  # sent to this server, as a path
 
 
 @pytest.mark.parametrize("health_path", ["/fail", "/slow"], ids=["http-500", "timeout"])

@@ -3,7 +3,6 @@
 User can fix it -> BLOCKED; not allowed -> REJECTED. All failed checks are reported.
 """
 
-import ipaddress
 import os
 import stat
 import urllib.error
@@ -17,8 +16,9 @@ from urllib.parse import urlparse
 from pydantic import ValidationError
 
 from atlas_contracts.campaign import CampaignSpec, GitSource, ObjectiveType, Target, TargetType, Upload, UploadKind
-from atlas_contracts.endpoints import allowed_origins, endpoint_origin
+from atlas_contracts.endpoints import allowed_origins, endpoint_origin, same_origin_url
 from atlas_contracts.flow import flow_problems
+from atlas_contracts.git_hosts import git_host_allowed, git_hosts_from_env
 from atlas_contracts.request import (
     COST_PER_SECOND_USD,
     CampaignValidationResult,
@@ -45,6 +45,8 @@ class PlatformLimits:
     upload_root: str | None = field(default_factory=lambda: os.environ.get("ATLAS_UPLOAD_ROOT") or None)
     # Running endpoints ATLAS may load: an administrator's allowlist (ATLAS_ALLOWED_ENDPOINTS)
     sample_endpoints: tuple[str, ...] = field(default_factory=lambda: allowed_endpoints_from_env())
+    # Git hosts Provisioning may clone from (ATLAS_ALLOWED_GIT_HOSTS)
+    git_hosts: tuple[str, ...] = field(default_factory=git_hosts_from_env)
 
 
 DEFAULT_SAMPLE_ENDPOINT = "http://quickpizza:3333"
@@ -77,8 +79,17 @@ def no_probe(spec: CampaignSpec) -> str | None:
     return None
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect could send the check to a host that is not on the allowlist, so it is never followed."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_NO_REDIRECTS = urllib.request.build_opener(_NoRedirect)
+
+
 class HttpProbe:
-    """Health check of an endpoint target: GET url + health_path (or "/"), healthy on 2xx/3xx.
+    """Health check of an endpoint target: GET url + health_path (or "/"), healthy on 2xx/3xx (not followed).
     Never sends the workload request. First version: a synchronous standard-library call."""
 
     def __init__(self, timeout_sec: float = 3.0) -> None:
@@ -86,12 +97,15 @@ class HttpProbe:
 
     def __call__(self, spec: CampaignSpec) -> str | None:
         path = spec.target.health_path or "/"
-        url = spec.target.url.rstrip("/") + (path if path.startswith("/") else "/" + path)
         try:
-            with urllib.request.urlopen(url, timeout=self.timeout_sec) as response:  # follows redirects
+            url = same_origin_url(spec.target.url, path if path.startswith("/") else "/" + path)
+        except ValueError as exc:
+            return f"health check refused: {exc}"
+        try:
+            with _NO_REDIRECTS.open(url, timeout=self.timeout_sec) as response:
                 status = response.status
-        except urllib.error.HTTPError as e:
-            return f"health check {url} returned HTTP {e.code}"
+        except urllib.error.HTTPError as e:  # also a 3xx: redirects are not followed, a redirect is healthy
+            return None if e.code < 400 else f"health check {url} returned HTTP {e.code}"
         except (urllib.error.URLError, OSError) as e:  # refused, unknown host, timeout
             return f"health check {url} failed: {getattr(e, 'reason', e)}"
         return None if status < 400 else f"health check {url} returned HTTP {status}"
@@ -302,7 +316,7 @@ class RequestValidator:
             if t.upload:
                 out += self._check_upload(t.upload)
             if t.git:
-                out += _check_git(t.git)
+                out += _check_git(t.git, self.limits.git_hosts)
             if t.port is None:
                 out.append(_issue("target.port", IssueCode.MISSING_FIELD, "which port does the service listen on?"))
         return out
@@ -375,19 +389,15 @@ def _exceeds(amount: float, budget: float) -> bool:
     return amount > budget + 1e-9
 
 
-def _check_git(git: GitSource) -> list[ValidationIssue]:
-    """The repository must be on a public host: provisioning clones it from the harness, so a private address or
-    an internal name would let a request reach the platform's own network. Cloning and building happen later, in
-    Provisioning; the URL and ref formats are already enforced by the GitSource contract."""
-    host = (urlparse(git.url).hostname or "").lower()
-    try:
-        ipaddress.ip_address(host)
-        literal = True
-    except ValueError:
-        literal = False
-    if literal or "." not in host or host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+def _check_git(git: GitSource, hosts: tuple[str, ...]) -> list[ValidationIssue]:
+    """The repository must be on an allowlisted Git host: provisioning clones it from inside the platform, so a
+    host chosen by the user could reach the platform's own network. Names are matched exactly; a name that only
+    looks public is not enough. Provisioning checks the list again before cloning, with redirects off. Cloning and
+    building happen later; the URL and ref formats are already enforced by the GitSource contract."""
+    if not git_host_allowed(git.url, hosts):
         return [_issue("target.git.url", IssueCode.NOT_AUTHORIZED,
-                       "only repositories on a public Git host (such as github.com) can be built")]
+                       "ATLAS builds repositories only from these Git hosts: " + ", ".join(hosts)
+                       + " (an administrator can add others with ATLAS_ALLOWED_GIT_HOSTS)")]
     return []
 
 

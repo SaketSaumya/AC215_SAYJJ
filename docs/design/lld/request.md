@@ -168,7 +168,7 @@ The validator runs these checks in order and reports every failure, not just the
 |  | Campaigns test different targets | BLOCKED |
 |  | Campaign budgets add up to more than `total_budget_usd` | BLOCKED |
 | Scope | `git_repo` target type (use `docker_image` with `git`) | REJECTED |
-|  | `target.git.url` on a private or internal host (IP literal, `localhost`, a name without a dot, `.local`, `.internal`) | REJECTED |
+|  | `target.git.url` on a host that is not on the Git host allowlist (`ATLAS_ALLOWED_GIT_HOSTS`; default `github.com`, `gitlab.com`, `bitbucket.org`, `codeberg.org`, matched exactly, https on port 443). A list, not a check of how the name looks: `127.0.0.1.nip.io` or `svc.cluster.local.` look public but are not | REJECTED |
 |  | More than one of `image`, `upload`, `git` | BLOCKED |
 |  | `capacity_estimation` without any SLO; `performance_characterization` without `target_rps` | BLOCKED |
 | Constraint consistency | `max_experiment_duration_sec` exceeds `max_total_runtime_sec`; `target_rps` above `max_rps`; `target_rps` or a limit above the platform cap (reported on `target_rps`, not on a `max_rps` default copied from it) | BLOCKED |

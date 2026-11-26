@@ -89,7 +89,14 @@ const stepFail = new Counter('flow_step_fail');
 const stepDuration = new Trend('flow_step_duration', true);
 const VAR = /\{\{\s*(\$?[A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
 const WHOLE = /^\{\{\s*(\$?[A-Za-z_][A-Za-z0-9_]*)\s*\}\}$/;
-const SENSITIVE = /token|secret|pass|key|auth|session|cookie/i;
+const SENSITIVE = /token|secret|pass|key|auth|session|cookie|credential|signature/i;
+const MASK = '••••';
+// Credentials that can be recognised by their shape, wherever they appear: JWTs, and Bearer or Basic values.
+const TOKEN_LIKE = new RegExp('eyJ[\\w-]{8,}\\.[\\w-]{8,}\\.[\\w-]*|\\b(?:Bearer|Basic)\\s+[\\w.~+/=-]{12,}', 'g');
+// key=value and "key": "value" pairs with a sensitive key, for responses that are not JSON (or not whole JSON).
+const SENSITIVE_PAIR = new RegExp(
+    '((?:token|secret|pass(?:word)?|api_?key|auth|session|cookie|credential)[A-Za-z_]*' +
+    '["\']?\\s*[:=]\\s*["\']?)([^\\s"\'&,;}<]+)', 'gi');
 let samples = 0;  // per simulated user: only the first failures carry a response sample
 
 function text(value) {
@@ -181,15 +188,45 @@ function failure(step, res, vars) {
     return null;
 }
 
+function redactJson(value, depth) {
+    if (depth > 20) return MASK;
+    if (Array.isArray(value)) return value.map((item) => redactJson(item, depth + 1));
+    if (value && typeof value === 'object') {
+        const out = {};
+        for (const key of Object.keys(value)) out[key] = SENSITIVE.test(key) ? MASK : redactJson(value[key], depth + 1);
+        return out;
+    }
+    return value;
+}
+
+// A failure's response sample is stored in k6's metrics and the report, and sent to ATLAS's model when the user
+// asks for a repair, so credentials are removed first, whether or not the journey got far enough to save them:
+// fields with a sensitive name, values shaped like tokens, and the values of secret inputs and sensitive saved
+// variables as sent, JSON-escaped and URL-encoded. If a secret is too short to mask safely, there is no sample.
 function sample(body, vars) {
-    let out = String(body || '').slice(0, 300);
-    for (const name of Object.keys(vars)) {
-        const value = vars[name];
-        const hidden = name in secrets || SENSITIVE.test(name);
-        if (hidden && value !== undefined && value !== null && text(value).length >= 3) {
-            out = out.split(text(value)).join('••••');
+    const raw = String(body || '');
+    let out = raw;
+    if (raw.length <= 65536) {
+        try {
+            out = JSON.stringify(redactJson(JSON.parse(raw), 0));
+        } catch (e) {
+            out = raw;
         }
     }
+    out = out.slice(0, 4096);
+    for (const name of Object.keys(vars)) {
+        const value = vars[name];
+        if (!(name in secrets || SENSITIVE.test(name)) || value === undefined || value === null) continue;
+        const plain = text(value);
+        if (plain.length < 3) {
+            if (plain.length > 0) return '(no sample: a secret value is too short to mask)';
+            continue;
+        }
+        for (const form of [plain, JSON.stringify(plain).slice(1, -1), encodeURIComponent(plain)]) {
+            out = out.split(form).join(MASK);
+        }
+    }
+    out = out.replace(TOKEN_LIKE, MASK).replace(SENSITIVE_PAIR, (_, key) => key + MASK);
     return out.slice(0, 200);
 }
 

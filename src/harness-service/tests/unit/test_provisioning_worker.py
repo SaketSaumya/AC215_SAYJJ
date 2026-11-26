@@ -483,6 +483,38 @@ def test_git_source_is_cloned_built_and_tagged_per_deployment(tmp_path, ctx, cas
     assert not list((tmp_path / "state").rglob("source"))  # the checkout never outlives the build
 
 
+def test_git_source_off_the_host_allowlist_is_never_cloned(tmp_path, ctx):
+    from atlas_contracts.campaign import GitSource
+    git = GitSource(url="https://127.0.0.1.nip.io/org/app")  # as if it got past the Request Validator
+    target = ctx.campaign.target.model_copy(update={"image": None, "git": git})
+    ctx = ctx.model_copy(update={"campaign": ctx.campaign.model_copy(update={"target": target})})
+    worker, runner, authorized = setup(tmp_path / "state", ctx)
+    fetched = []
+
+    async def fetch(url, ref, dest, timeout):
+        fetched.append(url)
+        return "a" * 40
+
+    worker.fetch_source = fetch
+    result = asyncio.run(worker.deploy(authorized))
+    assert result.status.value == "FAILED" and "allowlisted Git host" in result.reason and fetched == []
+
+
+def test_git_does_not_follow_redirects():
+    from atlas_harness.provisioning_worker.runtime import _GIT_CONFIG
+    assert "http.followRedirects=false" in _GIT_CONFIG
+
+
+def test_probe_never_sends_a_health_check_off_the_origin(monkeypatch):
+    import httpx
+
+    async def must_not_send(*args, **kwargs):
+        pytest.fail("a request was sent")
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", must_not_send)
+    assert not asyncio.run(probe_endpoint("http://quickpizza:3333", "@127.0.0.1:9999/private", 1))
+
+
 def test_fetch_git_rejects_non_https_and_reports_git_errors(tmp_path):
     from atlas_harness.provisioning_worker.runtime import fetch_git
     with pytest.raises(CommandError, match="git fetch failed"):

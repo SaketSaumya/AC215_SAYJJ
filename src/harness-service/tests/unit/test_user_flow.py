@@ -307,3 +307,44 @@ console.log(JSON.stringify([
     out = json.loads(subprocess.run([node, str(script)], capture_output=True, text=True, check=True).stdout)
     assert out[:3] == [None, None, None]
     assert out[3] == "check failed: $.name equals {{secret_pw}}"
+
+
+def test_response_samples_are_redacted_before_they_are_stored(tmp_path):
+    """Runs the script's sample() under Node (skipped without it). Credentials are removed whether or not a step
+    saved them: sensitive JSON fields, token-shaped values, and secret values in escaped and encoded forms."""
+    import shutil
+    import subprocess
+
+    from atlas_harness.executor.k6 import flow_script
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    js = flow_script._FLOW_JS
+    helpers = js[js.index("const VAR"):js.index("let samples")]
+    helpers += js[js.index("function text"):js.index("function uuid")]
+    probe = "const secrets = {password: 'a\"b-pass'};\n" + helpers + r"""
+const pw = {password: 'a"b-pass'};
+console.log(JSON.stringify([
+  sample(JSON.stringify({error: 'bad login', echo: 'a"b-pass'}), pw),
+  sample('{"token":"response-token-secret","id":3}', {}),
+  sample('{"data":{"access":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl"}}', {}),
+  sample('session_id=abc123def; theme=dark', {}),
+  sample('<p>you sent a%22b-pass</p>', pw),
+  sample('{"error":"authentication failed"}', {}),
+  sample('anything', {password: 'ab'}),
+  sample('x'.repeat(250) + 'a"b-pass', pw),
+]));
+"""
+    script = tmp_path / "probe.js"
+    script.write_text(probe)
+    out = json.loads(subprocess.run([node, str(script)], capture_output=True, text=True, check=True).stdout)
+    assert out[0] == '{"error":"bad login","echo":"••••"}'
+    assert out[1] == '{"token":"••••","id":3}'
+    assert out[2] == '{"data":{"access":"••••"}}'
+    assert out[3] == "session_id=••••; theme=dark"
+    assert out[4] == "<p>you sent ••••</p>"
+    assert out[5] == '{"error":"authentication failed"}'  # nothing sensitive: kept as it was
+    assert out[6].startswith("(no sample")  # a secret too short to mask safely
+    assert len(out[7]) == 200 and "b-pass" not in out[7]
+    assert not any("response-token-secret" in s or 'b-pass' in s for s in out)

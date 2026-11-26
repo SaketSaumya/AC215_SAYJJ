@@ -17,7 +17,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from atlas_contracts.campaign import FlowRun, UserFlow
-from atlas_contracts.flow import flow_problems
+from atlas_contracts.flow import flow_problems, redact_sample
 from atlas_contracts.flow_draft import FlowDraftRequest, FlowDraftResult, FlowDraftStatus
 
 from atlas_agents.flow_drafting.document import ApiDocument, compact_document, documented
@@ -55,8 +55,8 @@ def build_prompt(request: FlowDraftRequest, doc: ApiDocument) -> str:
         repair = (
             "## The flow that was tried\n\n```\n" + json.dumps(flow, indent=1) + "\n```\n\n"
             "## How it failed (the trial run's result; the response sample has secrets masked)\n\n<trial_result>\n"
-            + _untag(f"Step {failure.step_index + 1} ({step.name}): {failure.reason}\n"
-                     f"Response sample: {failure.sample or '(none)'}") + "\n</trial_result>\n"
+            + _untag(redact_sample(f"Step {failure.step_index + 1} ({step.name}): {failure.reason}\n"
+                                   f"Response sample: {failure.sample or '(none)'}")) + "\n</trial_result>\n"
         )
     else:
         task = ("Write a user flow for the journey the user describes, using the service's API document.")
@@ -82,7 +82,12 @@ class FlowDraftingAgent:
         if self.llm is None:
             return _failed("ATLAS needs its AI model (Gemini) to draft a flow, and none is configured. "
                            "Write the steps by hand instead.")
-        doc = compact_document(request.api_document)
+        try:
+            doc = compact_document(request.api_document)
+        except Exception as exc:  # a document shaped in a way compaction does not expect: report it, never crash
+            log.warning("flow drafting: could not read the API document: %s", exc)
+            return _failed("ATLAS could not read the API document. Check that it is valid OpenAPI, or upload it "
+                           "as plain text.")
         if doc.kind == "openapi" and not doc.operations:
             return _failed("The API document lists no operations (its \"paths\" section is empty).")
         prompt = build_prompt(request, doc)

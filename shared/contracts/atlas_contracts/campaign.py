@@ -6,6 +6,7 @@ needs a url) are checked by the Request Validator so they can be reported
 as BLOCKED issues instead of raising.
 """
 
+import re
 from enum import Enum
 from typing import Any
 
@@ -60,6 +61,23 @@ class Target(_Model):
     port: int | None = Field(default=None, ge=1, le=65535)
     health_path: str | None = None
     env: dict[str, str] = {}
+
+    @field_validator("health_path")
+    @classmethod
+    def _relative_health_path(cls, value: str | None) -> str | None:
+        """The health check is sent to the target's own origin, so the path must not be able to change the host:
+        "@other-host/x", "//other-host" or "\\other-host" would. "health" is read as "/health"."""
+        if value is None:
+            return None
+        value = value.strip()
+        if re.match(r"[A-Za-z0-9]", value) and "://" not in value:
+            value = "/" + value
+        if not _HEALTH_PATH.fullmatch(value):
+            raise ValueError("health_path must be a relative path beginning with one slash, such as /health")
+        return value
+
+
+_HEALTH_PATH = re.compile(r"/(?![/\\])[^\s\x00-\x1f#\\]{0,500}")
 
 
 # ---------- objective ----------

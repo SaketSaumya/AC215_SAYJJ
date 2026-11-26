@@ -27,3 +27,18 @@ def allowed_origins(urls: list[str] | tuple[str, ...]) -> set[str]:
         except ValueError:
             continue
     return out
+
+
+def same_origin_url(base: str, path: str) -> str:
+    """`base` + `path` for a health check, refused (ValueError) when the result would reach another host, e.g. a
+    path such as "@other-host/x" turning the base's host into userinfo. Target.health_path already rejects those;
+    this is checked again right before the request is sent."""
+    url = base.rstrip("/") + path
+    before, after = urlsplit(base), urlsplit(url)
+    try:
+        same = (after.scheme, after.hostname, after.port) == (before.scheme, before.hostname, before.port)
+    except ValueError:  # an invalid port
+        same = False
+    if not same or after.username is not None or after.password is not None:
+        raise ValueError("the health path would send the check to another host")
+    return url

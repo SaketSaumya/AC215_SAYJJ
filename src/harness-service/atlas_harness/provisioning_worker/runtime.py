@@ -7,6 +7,8 @@ from typing import Protocol
 
 import httpx
 
+from atlas_contracts.endpoints import same_origin_url
+
 
 class CommandError(RuntimeError):
     pass
@@ -38,9 +40,10 @@ class DockerCLI:
         return stdout.decode(errors="replace").strip()
 
 
-# Only https, no credential helpers or prompts, no submodules: the repository must be public.
+# Only https, no credential helpers or prompts, no submodules: the repository must be public. Redirects are not
+# followed, so an allowlisted host cannot hand the clone on to another one.
 _GIT_CONFIG = ["-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "credential.helper=",
-               "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false"]
+               "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false", "-c", "http.followRedirects=false"]
 
 
 async def fetch_git(url: str, ref: str | None, dest: Path, timeout: float) -> str:
@@ -81,12 +84,12 @@ async def probe_endpoint(endpoint: str, health_path: str | None, timeout: float)
     try:
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, trust_env=False) as client:
             if health_path is not None:
-                response = await client.get(endpoint + health_path)
+                response = await client.get(same_origin_url(endpoint, health_path))
                 return 200 <= response.status_code < 400
             # Docker Desktop's port forwarder may accept TCP even if the target has no listener.
             # V1 targets serve HTTP. Require an application response; HEAD avoids downloading a body.
             # 404/405/401 still prove HTTP reachability without assuming a root/health route exists.
             response = await client.head(endpoint + "/")
             return 200 <= response.status_code < 500
-    except (OSError, TimeoutError, httpx.HTTPError):
+    except (OSError, TimeoutError, ValueError, httpx.HTTPError):  # ValueError: the path leaves the origin
         return False

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from atlas_contracts.compose import (
     NETWORK, builds_locally, bundle_hash, check_manifests, deployment_names, names_for_ids, image_for_context,
 )
+from atlas_contracts.git_hosts import git_host_allowed, git_hosts_from_env
 from atlas_contracts.provisioning import (
     OrphanCleanupRequest, OrphanCleanupReply,
     AuthorizedProvisioning, DeploymentStatus, ProvisioningContext, ProvisioningResult,
@@ -38,6 +39,7 @@ class WorkerSettings(BaseModel):
     # Git targets: cloning and `docker build` run inside the deploy call, with their own extra allowance.
     build_timeout_seconds: float = Field(default=600, gt=0, allow_inf_nan=False)
     max_source_bytes: int = Field(default=500 * 1024**2, gt=0)
+    git_hosts: tuple[str, ...] = Field(default_factory=git_hosts_from_env)  # checked again before every clone
     cleanup_timeout_seconds: float = Field(default=45, gt=0, allow_inf_nan=False)
     probe_mode: Literal["host", "network"] = "host"
 
@@ -135,6 +137,8 @@ class ProvisioningWorker:
         source = directory / "source"
         shutil.rmtree(source, ignore_errors=True)
         tag = image_for_context(context)
+        if not git_host_allowed(git.url, self.settings.git_hosts):
+            raise ValueError("The repository is not on an allowlisted Git host (ATLAS_ALLOWED_GIT_HOSTS)")
         try:
             commit = await self.fetch_source(git.url, git.ref, source, self.settings.build_timeout_seconds)
             size = sum(f.stat().st_size for f in source.rglob("*") if f.is_file() and not f.is_symlink())

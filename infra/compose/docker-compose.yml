@@ -105,6 +105,8 @@ services:
       ATLAS_PREPULL_IMAGES: ghcr.io/grafana/quickpizza-local:latest
       # Running endpoints ATLAS may load (comma-separated origins); only an administrator changes this.
       ATLAS_ALLOWED_ENDPOINTS: ${ATLAS_ALLOWED_ENDPOINTS:-http://quickpizza:3333}
+      # Git hosts that Git Repository targets may be cloned from; empty = github.com, gitlab.com, bitbucket.org, codeberg.org
+      ATLAS_ALLOWED_GIT_HOSTS: ${ATLAS_ALLOWED_GIT_HOSTS:-}
     volumes:
       - uploads:/atlas-uploads:ro
       - /var/run/docker.sock:/var/run/docker.sock  # deploy targets and run k6 on the host's Docker Engine

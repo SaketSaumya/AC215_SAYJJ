@@ -20,7 +20,8 @@ import yaml
 MAX_PROMPT_CHARS = 60_000
 METHODS = ("get", "post", "put", "patch", "delete")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_MAX_DEPTH = 3
+_MAX_DEPTH = 3  # nested objects shown in full
+_MAX_NESTING = 8  # any nesting (arrays, allOf/oneOf/anyOf): a bound for recursive schemas
 _MAX_PROPERTIES = 25
 
 
@@ -220,8 +221,16 @@ def _resolve(doc, value: Any, depth: int = 0) -> Any:
     return value
 
 
-def _shape(doc, schema: Any, depth: int) -> str:
-    """A short type sketch: {id: integer, name*: string, tags: [{name: string}]} (* = required)."""
+def _shape(doc, schema: Any, depth: int, seen: frozenset[str] = frozenset()) -> str:
+    """A short type sketch: {id: integer, name*: string, tags: [{name: string}]} (* = required). A schema that
+    refers back to itself (a tree of nodes) is shown once and then by name: "Tree…"."""
+    if depth > _MAX_NESTING:
+        return "…"
+    if isinstance(schema, dict) and isinstance(schema.get("$ref"), str):
+        ref = schema["$ref"]
+        if ref in seen:
+            return ref.rsplit("/", 1)[-1][:40] + "…"
+        seen = seen | {ref}
     schema = _resolve(doc, schema)
     if not isinstance(schema, dict):
         return "any"
@@ -230,10 +239,10 @@ def _shape(doc, schema: Any, depth: int) -> str:
     for key in ("allOf", "oneOf", "anyOf"):
         if isinstance(schema.get(key), list) and schema[key]:
             joiner = " & " if key == "allOf" else " | "
-            return joiner.join(_shape(doc, s, depth) for s in schema[key][:4])
+            return joiner.join(_shape(doc, s, depth + 1, seen) for s in schema[key][:4])
     kind = schema.get("type")
     if kind == "array" or "items" in schema:
-        return f"[{_shape(doc, schema.get('items') or {}, depth + 1)}]"
+        return f"[{_shape(doc, schema.get('items') or {}, depth + 1, seen)}]"
     props = schema.get("properties")
     if kind == "object" or isinstance(props, dict):
         if not isinstance(props, dict) or not props:
@@ -243,7 +252,7 @@ def _shape(doc, schema: Any, depth: int) -> str:
         required = set(schema.get("required") or []) if isinstance(schema.get("required"), list) else set()
         items = []
         for name, sub in list(props.items())[:_MAX_PROPERTIES]:
-            items.append(f"{name}{'*' if name in required else ''}: {_shape(doc, sub, depth + 1)}")
+            items.append(f"{name}{'*' if name in required else ''}: {_shape(doc, sub, depth + 1, seen)}")
         more = ", …" if len(props) > _MAX_PROPERTIES else ""
         return "{" + ", ".join(items) + more + "}"
     text = str(kind or "any")

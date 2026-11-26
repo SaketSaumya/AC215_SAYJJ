@@ -80,3 +80,15 @@ def mask_secrets(value: Any) -> Any:
         return value
     out = {key: mask_secrets(item) for key, item in value.items()}
     return mask_spec(out) if isinstance(out.get("flow"), dict) else out
+
+
+# The same shapes the k6 flow script masks in response samples (see executor/k6/flow_script.py).
+_TOKEN_LIKE = re.compile(r"eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*|\b(?:Bearer|Basic)\s+[\w.~+/=-]{12,}")
+_SENSITIVE_PAIR = re.compile(r"((?:token|secret|pass(?:word)?|api_?key|auth|session|cookie|credential)[A-Za-z_]*"
+                             r"[\"']?\s*[:=]\s*[\"']?)([^\s\"'&,;}<]+)", re.IGNORECASE)
+
+
+def redact_sample(text: str) -> str:
+    """A second pass over a response sample before it reaches a model prompt: values shaped like tokens and values
+    of sensitive keys. The k6 script has already masked secret inputs, which only it knows."""
+    return _SENSITIVE_PAIR.sub(lambda m: m.group(1) + "••••", _TOKEN_LIKE.sub("••••", text))

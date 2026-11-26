@@ -288,3 +288,63 @@ def test_the_route_answers_failed_without_a_model(monkeypatch):
     reply = client.post("/internal/v1/flow-drafting", json=request().model_dump(mode="json"))
     assert reply.status_code == 200 and reply.json()["status"] == "FAILED"
     assert client.post("/internal/v1/flow-drafting", json={"request_id": "r"}).status_code == 422
+
+
+def _nested(levels):
+    schema = {"type": "string"}
+    for _ in range(levels):
+        schema = {"type": "array", "items": schema}
+    return schema
+
+
+def _returns(schema):
+    return {"responses": {"200": {"content": {"application/json": {"schema": schema}}}}}
+
+
+RECURSIVE = {
+    "openapi": "3.0.0",
+    "paths": {
+        "/tree": {"get": _returns({"$ref": "#/components/schemas/Tree"})},
+        "/json": {"post": {
+            "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Json"}}}},
+            "responses": {"200": {"description": "ok"}},
+        }},
+        "/deep": {"get": _returns(_nested(12))},
+    },
+    "components": {"schemas": {
+        "Tree": {"type": "array", "items": {"$ref": "#/components/schemas/Tree"}},
+        "Json": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"$ref": "#/components/schemas/Json"}},
+                           {"allOf": [{"$ref": "#/components/schemas/Json"}]}]},
+    }},
+}
+
+
+def test_recursive_and_deeply_nested_schemas_are_shown_bounded():
+    doc = compact_document(json.dumps(RECURSIVE))
+    assert "200 returns: [Tree…]" in doc.text
+    assert "[Json…]" in doc.text and "…" in doc.text.split("GET /deep", 1)[1]
+
+
+async def test_a_document_compaction_cannot_handle_fails_the_draft_without_calling_the_model(monkeypatch):
+    import atlas_agents.flow_drafting.service as service
+
+    def broken(raw):
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr(service, "compact_document", broken)
+    llm = FakeLLM(GOOD)
+    result = await FlowDraftingAgent(llm).draft(request())
+    assert result.status is FlowDraftStatus.FAILED and "could not read the API document" in result.reason
+    assert llm.prompts == []
+
+
+async def test_repair_prompts_mask_credentials_in_the_failure_sample():
+    llm = FakeLLM(GOOD)
+    req = request(
+        current_flow=tried_flow(),
+        inputs=[{"name": "password", "secret": True}],
+        failure={"step_index": 0, "reason": "slower than 500 ms",
+                 "sample": '{"token":"response-token-secret","auth":"Bearer abcdefghijklmnopq"}'},
+    )
+    await FlowDraftingAgent(llm).draft(req)
+    assert "response-token-secret" not in llm.prompts[0] and "abcdefghijklmnopq" not in llm.prompts[0]

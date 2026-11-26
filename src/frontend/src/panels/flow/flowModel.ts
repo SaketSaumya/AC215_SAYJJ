@@ -1,7 +1,7 @@
 // User flow editor state (text fields, as typed) and its conversion to the API's UserFlow.
 // The problems found here mirror the Request Validator (atlas_contracts.flow) so mistakes show while typing;
 // the validator stays the authority.
-import type { FlowCheckOp, FlowStep, UserFlow } from '../../api/types';
+import type { FlowCheckOp, FlowFailure, FlowResult, FlowStep, UserFlow } from '../../api/types';
 
 export interface HeaderRow { key: string; value: string }
 export interface CheckRow { path: string; op: FlowCheckOp; value: string }
@@ -19,6 +19,7 @@ export interface StepDraft {
   maxLatency: string;
   checks: CheckRow[];
   extract: ExtractRow[];
+  note?: string; // ATLAS's note on a drafted step: which API operation it calls, what it assumed
 }
 
 export interface FlowDraft {
@@ -94,7 +95,7 @@ export function availableAt(flow: FlowDraft, index: number): string[] {
 }
 
 function used(step: StepDraft): string[] {
-  const text = [step.path, ...step.headers.map(h => h.value), step.body].join('\n');
+  const text = [step.path, ...step.headers.map(h => h.value), step.body, ...step.checks.map(c => c.value)].join('\n');
   return [...text.matchAll(VARIABLE)].map(m => m[1]);
 }
 
@@ -207,3 +208,83 @@ export function flowCampaignSpec(flow: FlowDraft): Record<string, unknown> {
     },
   };
 }
+
+// ── ATLAS drafting (Flow Drafting agent) ─────────────────────────────────────────────────────────────────────────
+
+export const MAX_DESCRIPTION_CHARS = 4000;
+export const MAX_API_DOCUMENT_CHARS = 2_000_000;
+
+/** The drafting side of the editor: what the user described and uploaded, and what the last draft said. */
+export interface FlowAssist {
+  description: string;
+  docName: string;
+  docText: string;
+  notes: string[];
+  added: string[]; // inputs the draft added: the user fills in their values
+  previous: FlowDraft | null; // the flow before the last draft or repair, for Undo
+}
+
+export const EMPTY_ASSIST: FlowAssist = { description: '', docName: '', docText: '', notes: [], added: [], previous: null };
+
+function textOf(value: unknown): string {
+  return value === undefined || value === null ? '' : typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+/** A drafted UserFlow back in the editor. Input values (and secret flags) the user already set are kept by name,
+ *  and so is the run size: the draft never changes how much load runs. */
+export function fromUserFlow(flow: UserFlow, current: FlowDraft, stepNotes: string[] = []): FlowDraft {
+  const known = new Map(current.inputs.map(i => [i.name, i]));
+  return {
+    ...current,
+    name: flow.name,
+    inputs: flow.inputs.map(i => ({ name: i.name, value: known.get(i.name)?.value ?? '', secret: known.get(i.name)?.secret ?? !!i.secret })),
+    steps: flow.steps.map((s, n) => ({
+      ...emptyStep(n + 1),
+      name: s.name,
+      method: s.method,
+      path: s.path,
+      headers: Object.entries(s.headers ?? {}).map(([key, value]) => ({ key, value })),
+      body: s.body === undefined || s.body === null ? '' : JSON.stringify(s.body, null, 2),
+      status: s.expect?.status ? String(s.expect.status) : '',
+      maxLatency: s.expect?.max_latency_ms ? String(s.expect.max_latency_ms) : '',
+      checks: (s.expect?.checks ?? []).map(c => ({ path: c.path, op: c.op, value: textOf(c.value) })),
+      extract: Object.entries(s.extract ?? {}).map(([name, path]) => ({ name, path })),
+      note: stepNotes[n] || undefined,
+    })),
+  };
+}
+
+/** Input names and secret flags, never values: what the agent may know about the inputs. */
+export const draftInputs = (flow: FlowDraft) => flow.inputs.filter(i => NAME.test(i.name)).map(i => ({ name: i.name, secret: i.secret }));
+
+/** The flow as the agent sees it for a repair: input values blank. Call only when flowProblems() is empty. */
+export function blankFlow(flow: FlowDraft): UserFlow {
+  const out = toUserFlow(flow);
+  return { ...out, inputs: out.inputs.map(i => ({ ...i, value: '' })) };
+}
+
+/** Names of secret inputs whose value appears in text bound for the model. Values under 4 characters are not
+ *  searched for: they would match ordinary text. */
+export function leakedSecrets(flow: FlowDraft, texts: string[]): string[] {
+  const haystack = [...texts, JSON.stringify(flow.steps)].join('\n');
+  return flow.inputs.filter(i => i.secret && i.value.length >= 4 && haystack.includes(i.value)).map(i => i.name);
+}
+
+/** Inputs without a value yet (the draft adds inputs blank). */
+export const emptyInputs = (flow: FlowDraft) => flow.inputs.filter(i => NAME.test(i.name) && !i.value).map(i => i.name);
+
+/** One journey by one user: the trial run that checks the steps before the real run. */
+export function trialSpec(flow: FlowDraft): Record<string, unknown> {
+  return flowCampaignSpec({ ...flow, users: '1', journeys: '1', threshold: '100', maxDuration: '60' });
+}
+
+/** The first failing step of a flow result, as the repair request needs it. */
+export function firstFailure(result: FlowResult): FlowFailure | null {
+  const step = result.steps.find(s => s.failed > 0);
+  if (!step) return null;
+  const failure = step.failures[0];
+  return { step_index: step.index, reason: (failure?.reason || 'the step failed').slice(0, 300), sample: failure?.sample?.slice(0, 500) ?? null };
+}
+
+/** Compare flows ignoring ATLAS's notes: a trial is current while this key is unchanged. */
+export const flowKey = (flow: FlowDraft) => JSON.stringify({ ...flow, steps: flow.steps.map(({ id: _id, note: _note, ...rest }) => rest) });

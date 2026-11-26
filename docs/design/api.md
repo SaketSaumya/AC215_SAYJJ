@@ -13,6 +13,7 @@ Base path: `/api/v1`.
 | `health.py`, `auth.py` | `/healthz`, `/readyz`, `/auth/*`, `/me` | Saumya |
 | `campaigns.py` | create, list, detail, events, approve, decline, stop, final report | Saumya |
 | `admin.py` | kill switch, all campaigns | Saumya |
+| `flows.py` | `POST /api/v1/flows/draft`: draft or repair a user flow with the Flow Drafting agent, for review; creates nothing ([user-flows.md](user-flows.md#atlas-drafts-the-flow)) | Saumya |
 | `clarification.py` | messages and answers, request draft, spec versions, validation results | Jiaqing (Remi) |
 | `targets.py`, `deployments.py`, `documents.py` | targets, per-round deployments (manifests, status, endpoint), RAG documents (optional) | Akul |
 | `experiments.py` | planning results with critiques, experiments, runs, artifacts | Lareina (Jiayu) |
@@ -201,6 +202,7 @@ Only the coordinator's public API (above) is reachable from outside. `agents-ser
 | POST | `/internal/v1/planning` | `PlanningContext` → `PlanningResult` | Lareina (Jiayu) |
 | POST | `/internal/v1/provisioning` | `ProvisioningContext` → `ProvisioningResult` (`atlas_contracts.provisioning`; Compose) | Akul |
 | POST | `/internal/v1/analysis` | `AnalysisContext` → `AnalysisResult` | Yuanke |
+| POST | `/internal/v1/flow-drafting` | `FlowDraftRequest` → `FlowDraftResult` (`atlas_contracts.flow_draft`) | Saumya |
 | GET | `/healthz`, `/readyz` | | integration owner TBD |
 
 **`harness-service`**

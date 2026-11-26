@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { SectionLabel } from '../../components/ui';
 import {
-  BUILT_IN, CHECK_OPS, MAX_STEPS, METHODS, availableAt, emptyStep, flowProblems, isMutating, quickPizzaFlow, toUserFlow,
+  BUILT_IN, CHECK_OPS, MAX_STEPS, METHODS, NAME, availableAt, emptyStep, flowProblems, isMutating, quickPizzaFlow, toUserFlow,
   type FlowDraft, type StepDraft,
 } from './flowModel';
 
@@ -73,6 +73,7 @@ export function FlowEditor({ flow, setFlow, locked, quickPizza }: {
               <button type="button" className="btn-ghost" style={iconButton} aria-label={`Remove input ${i + 1}`} onClick={() => set({ inputs: flow.inputs.filter((_, j) => j !== i) })}>✕</button>
             </div>
             <Problem text={problems[`inputs.${i}.name`]} />
+            {!input.value && NAME.test(input.name) && <div style={{ fontSize: 11, color: colors.textMuted, marginTop: 4 }}>No value yet: fill it in before running.</div>}
           </div>
         ))}
         <button type="button" className="btn-ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => set({ inputs: [...flow.inputs, { name: '', value: '', secret: false }] })}>+ Add input</button>
@@ -98,6 +99,11 @@ export function FlowEditor({ flow, setFlow, locked, quickPizza }: {
               <button type="button" className="btn-ghost" style={iconButton} aria-label={`Delete step ${i + 1}`} disabled={flow.steps.length === 1} onClick={() => set({ steps: flow.steps.filter((_, j) => j !== i) })}>✕</button>
             </div>
             <Problem text={problems[`${p}.name`]} />
+            {step.note && (
+              <div style={{ fontSize: 11, color: colors.textMuted, margin: '-2px 0 10px', paddingLeft: 20 }}>
+                <span style={{ color: '#2FD37A', marginRight: 6 }}>ATLAS</span>{step.note}
+              </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '110px minmax(0,1fr)', gap: 8 }}>
               <select className="atlas-input" aria-label={`Step ${i + 1} method`} value={step.method} onChange={e => setStep(i, { method: e.target.value })}>

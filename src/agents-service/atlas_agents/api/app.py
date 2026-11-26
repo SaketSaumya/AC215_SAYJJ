@@ -6,6 +6,7 @@
 | /internal/v1/planning              | Experiment Planning (Lareina)   | PlanningContext → PlanningResult             |
 | /internal/v1/provisioning          | Provisioning (Akul)             | ProvisioningContext → ProvisioningResult     |
 | /internal/v1/analysis              | Result Analysis (Yuanke)        | AnalysisContext → AnalysisResult            |
+| /internal/v1/flow-drafting         | Flow Drafting (Saumya)          | FlowDraftRequest → FlowDraftResult          |
 
 Transport only: each route validates the shared contract and calls the component. Agents never write state.
 """
@@ -17,12 +18,14 @@ from typing import Any
 from fastapi import FastAPI, Header, HTTPException
 
 from atlas_contracts.analysis import AnalysisContext, AnalysisResult
+from atlas_contracts.flow_draft import FlowDraftRequest, FlowDraftResult
 from atlas_contracts.planning import PlanningContext
 from atlas_contracts.provisioning import ProvisioningContext
 from atlas_contracts.request import CampaignRequest
 
 from atlas_agents import __version__
 from atlas_agents.analysis.service import ResultAnalysisAgent
+from atlas_agents.flow_drafting.service import FlowDraftingAgent
 from atlas_agents.planning.service import ExperimentPlanningAgent
 from atlas_agents.provisioning.agent import GeminiGenerator, TemplateGenerator
 from atlas_agents.provisioning.service import ProvisioningAgent
@@ -38,10 +41,13 @@ def build_agents(settings: AgentSettings, gemini_problem: str | None = None, *, 
     # Shared client with generous timeouts and 429/5xx retries; refuses models without a free tier
     client = gemini_client(settings) if shares_client else None
     model = settings.gemini_model
+    drafting_llm = None
     if settings.understanding_mode(gemini_problem) == "gemini":
         from atlas_agents.request_understanding.agent import GeminiLLM
 
         understanding = RequestUnderstandingAgent(GeminiLLM(model=model, client=client))
+        # Flow drafting needs a model; it shares Request Understanding's Gemini client and its availability check
+        drafting_llm = GeminiLLM(model=model, client=client)
     else:
         understanding = RequestUnderstandingAgent(RuleBasedExtractor())
     if settings.planning == "gemini":
@@ -71,6 +77,7 @@ def build_agents(settings: AgentSettings, gemini_problem: str | None = None, *, 
         analysis_backend = GeminiAnalysisBackend(client=gemini_client(settings), model=model)
     return {
         "understanding": understanding,
+        "flow_drafting": FlowDraftingAgent(drafting_llm),
         "planning": ExperimentPlanningAgent(backend),
         "provisioning": ProvisioningAgent(generator, timeout_seconds=settings.provisioning_timeout_seconds),
         "analysis": ResultAnalysisAgent(
@@ -102,6 +109,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         "planning": settings.planning,
         "provisioning": settings.provisioning,
         "analysis": settings.analysis,
+        "flow_drafting": "gemini" if agents["flow_drafting"].llm is not None else "unavailable",
     }
     log.info("agents-service %s ready: %s", __version__, modes)
 
@@ -147,6 +155,10 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
     async def provisioning(context: ProvisioningContext) -> dict:
         result = await agents["provisioning"].propose(context)
         return result.model_dump(mode="json")
+
+    @app.post("/internal/v1/flow-drafting", response_model=FlowDraftResult)
+    async def flow_drafting(request: FlowDraftRequest) -> FlowDraftResult:
+        return await agents["flow_drafting"].draft(request)
 
     @app.post("/internal/v1/analysis", response_model=AnalysisResult)
     async def analysis(

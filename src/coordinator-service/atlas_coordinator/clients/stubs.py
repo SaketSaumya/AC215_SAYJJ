@@ -12,7 +12,7 @@ limit at SIMULATED_CAPACITY_RPS.
 import re
 from typing import Any
 
-from atlas_contracts.campaign import CampaignSpec
+from atlas_contracts.campaign import CampaignSpec, UserFlow
 from atlas_contracts.compose import bundle_hash, deployment_names, names_for_ids
 from atlas_contracts.endpoints import allowed_origins, endpoint_origin
 from atlas_contracts.execution import (
@@ -26,6 +26,7 @@ from atlas_contracts.execution import (
     RawExecutionResults,
 )
 from atlas_contracts.experiment import ExperimentSpec, LoadProfile
+from atlas_contracts.flow_draft import FlowDraftResult, FlowDraftStatus
 from atlas_contracts.planning import ExperimentSummary, Justification, PlanningContext, ProposeResult, StopResult
 from atlas_contracts.provisioning import (
     AuthorizedProvisioning,
@@ -82,6 +83,22 @@ class StubServices:
         if handler is None:
             raise NotImplementedError(f"no stub for operation {name!r}; add _{name} to clients/stubs.py")
         return handler(body, params)
+
+    # --- agents-service: Flow Drafting (contract: atlas_contracts.flow_draft) ------------------------------------
+
+    def _flow_drafting(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
+        """One GET step on the first path in the document (path parameters filled with 1), with the user's inputs.
+        A repair returns the tried flow unchanged, with a note."""
+        inputs = [{"name": i["name"], "value": "", "secret": i.get("secret", False)} for i in body.get("inputs") or []]
+        if body.get("current_flow"):
+            return FlowDraftResult(status=FlowDraftStatus.DRAFTED, flow=UserFlow.model_validate(body["current_flow"]),
+                                   notes=["Stub agent: the flow was not changed."]).model_dump(mode="json")
+        match = re.search(r"[\"']?(/[A-Za-z0-9_{}./-]*)[\"']?\s*:", body.get("api_document") or "")
+        path = re.sub(r"\{[^}]*\}", "1", match.group(1)) if match else "/"
+        flow = UserFlow(name="Drafted flow", inputs=inputs,
+                        steps=[{"name": "Open the first documented path", "method": "GET", "path": path}])
+        return FlowDraftResult(status=FlowDraftStatus.DRAFTED, flow=flow, step_notes=[f"GET {path}"],
+                               notes=["Stub agent: a one-step flow."]).model_dump(mode="json")
 
     # --- agents-service: Request Understanding (contract: atlas_contracts.request) -------------------------------
 

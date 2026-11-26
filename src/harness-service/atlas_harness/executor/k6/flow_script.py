@@ -131,7 +131,7 @@ function same(a, b) {
     return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function passes(check, value) {
+function passes(check, value, expected) {
     switch (check.op) {
         case 'exists': return value !== undefined && value !== null;
         case 'not_empty':
@@ -139,10 +139,10 @@ function passes(check, value) {
             if (Array.isArray(value)) return value.length > 0;
             if (typeof value === 'object') return Object.keys(value).length > 0;
             return true;
-        case 'equals': return same(value, check.value);
+        case 'equals': return same(value, expected);
         case 'contains':
-            if (typeof value === 'string') return value.includes(text(check.value));
-            if (Array.isArray(value)) return value.some((item) => same(item, check.value));
+            if (typeof value === 'string') return value.includes(text(expected));
+            if (Array.isArray(value)) return value.some((item) => same(item, expected));
             return false;
         default: return false;
     }
@@ -166,7 +166,9 @@ function failure(step, res, vars) {
         return 'response is not JSON';
     }
     for (const check of step.expect.checks) {
-        if (!passes(check, lookup(json, check.path))) {
+        // Variables are filled in like a body ("{{pet_id}}" keeps its type); the reason shows the template, so a
+        // secret used in a check never reaches the metrics.
+        if (!passes(check, lookup(json, check.path), fillBody(check.value, vars))) {
             const wanted = check.value === undefined || check.value === null ? '' : ` ${text(check.value)}`;
             return `check failed: ${check.path} ${check.op}${wanted}`.slice(0, 120);
         }

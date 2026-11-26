@@ -264,3 +264,46 @@ def test_flow_script_never_records_urls_and_gives_each_run_its_own_id_range():
     other = read_constant(render_script(execution().model_copy(update={"run_id": "another-run"})), "const flow = ")
     assert config["journeys_per_user"] == 5 and 1_000_000_000 <= config["id_base"] < 10_000_000_000
     assert config["id_base"] != other["id_base"] and config["id_base"] % 1_000_000 == 0
+
+
+def test_check_values_can_use_variables_defined_earlier():
+    flow = deepcopy(QUICKPIZZA_FLOW)
+    flow["steps"][1]["expect"] = {"checks": [{"path": "$.pizza.id", "op": "equals", "value": "{{order_id}}"}]}
+    problems = flow_problems(CampaignSpec.model_validate(flow_spec(flow)).flow)
+    assert problems == [("flow.steps[1]", "step 2 (Get a recommendation) uses {{order_id}} before any input or earlier"
+                         " step defines it")]
+    flow["steps"][1]["expect"]["checks"][0]["value"] = "{{token}}"
+    assert flow_problems(CampaignSpec.model_validate(flow_spec(flow)).flow) == []
+
+
+def test_check_values_are_filled_in_like_bodies(tmp_path):
+    """Runs the script's check helpers under Node (skipped without it): "{{pet_id}}" keeps its type, a template
+    inside text is filled in, and the failure reason shows the template, not the value."""
+    import shutil
+    import subprocess
+
+    from atlas_harness.executor.k6 import flow_script
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    js = flow_script._FLOW_JS
+    helpers = js[js.index("const VAR"):js.index("const SENSITIVE")]
+    helpers += js[js.index("function text"):js.index("function sample")]
+    probe = helpers + """
+const vars = {pet_id: 7, name: 'Rex', secret_pw: 'hunter2'};
+const body = '{"id": 7, "name": "pet Rex", "tags": [7]}';
+const step = (checks) => ({expect: {status: null, checks, max_latency_ms: null}, extract: {}});
+const res = {status: 200, body, timings: {duration: 1}};
+console.log(JSON.stringify([
+  failure(step([{path: '$.id', op: 'equals', value: '{{pet_id}}'}]), res, vars),
+  failure(step([{path: '$.name', op: 'equals', value: 'pet {{name}}'}]), res, vars),
+  failure(step([{path: '$.tags', op: 'contains', value: '{{pet_id}}'}]), res, vars),
+  failure(step([{path: '$.name', op: 'equals', value: '{{secret_pw}}'}]), res, vars),
+]));
+"""
+    script = tmp_path / "probe.js"
+    script.write_text(probe)
+    out = json.loads(subprocess.run([node, str(script)], capture_output=True, text=True, check=True).stdout)
+    assert out[:3] == [None, None, None]
+    assert out[3] == "check failed: $.name equals {{secret_pw}}"

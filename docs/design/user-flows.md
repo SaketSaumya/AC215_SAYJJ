@@ -4,12 +4,12 @@ A **user flow** campaign (objective `flow_verification`) checks that a user jour
 
 ## What the user defines
 
-New Test → Describe → **User flow** opens a step-by-step form (`src/frontend/src/panels/flow/`):
+New Test → Describe → **User flow** opens a step-by-step form (`src/frontend/src/panels/flow/`), which the user fills in by hand (**I'll write the steps**) or ATLAS drafts from a description and the API document ([below](#atlas-drafts-the-flow)):
 
 | Part | Contents |
 |---|---|
 | **Inputs** | Named values for the steps, such as a test username. An input marked **secret** is masked in every API response and report, never sent to a model, and reaches k6 only as an environment variable |
-| **Steps** (1 to 10) | Method, path, headers and JSON body, where `{{name}}` is replaced by an input, a saved value or a built-in variable. **Expect**: status (default any 2xx), response checks on a JSON path (`exists`, `not_empty`, `equals`, `contains`) and an optional latency limit. **Save from response**: `variable ← $.json.path`, for later steps |
+| **Steps** (1 to 10) | Method, path, headers and JSON body, where `{{name}}` is replaced by an input, a saved value or a built-in variable. **Expect**: status (default any 2xx), response checks on a JSON path (`exists`, `not_empty`, `equals`, `contains`; the value may use `{{name}}` too, such as `$.petId equals {{pet_id}}`) and an optional latency limit. **Save from response**: `variable ← $.json.path`, for later steps |
 | **Run size** | Simulated users (1–1,000), journeys per user (1–1,000), pass threshold (50–100% of journeys must complete), maximum duration (10–1,800 s) |
 
 **Built-in variables**, set for every journey:
@@ -21,6 +21,66 @@ New Test → Describe → **User flow** opens a step-by-step form (`src/frontend
 Use `{{$id}}` wherever the service expects the client to choose an id; otherwise concurrent users share records and interfere with each other. Inputs and saved values cannot start with `$`.
 
 The form checks the flow as you type: a variable used before it is saved, invalid JSON, a path that is not relative, and out-of-range run sizes. **Load QuickPizza example** fills in a four-step journey: log in, get a recommendation, rate it, see the rating.
+
+## ATLAS drafts the flow
+
+**Let ATLAS draft it** (the default) fills the same form from two things the user gives:
+
+- **The journey in words**, such as "log in, search for basil, add the first result to the cart, check out".
+- **The service's API document**, uploaded as a file (required). An OpenAPI 3 or Swagger 2 document, in JSON or YAML, is condensed to one block per operation: parameters, request body, success response and security. The server's path prefix (`servers[0].url` or `basePath`) is applied to every path. Any other text, such as a Markdown API reference, is sent as it is. Either form is cut at 60,000 characters.
+
+The **Flow Drafting agent** (`src/agents-service/atlas_agents/flow_drafting/`) makes one Gemini call and checks the reply in code:
+- it must be a valid `UserFlow`;
+- it must follow the shared flow rules (`flow_problems`);
+- for an OpenAPI document, every step must call a documented operation.
+
+If a check fails, the problems are sent back once for a corrected reply. A path that is still undocumented after that is returned but flagged in the notes. The draft fills the form with a note on each step (the operation it calls and what it assumed) and up to five notes to check. **Undo the last draft** restores the previous form.
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant F as Frontend
+    participant C as Coordinator
+    participant D as Flow Drafting agent
+    participant G as Gemini
+
+    U->>F: journey description + API document
+    F->>C: POST /api/v1/flows/draft (input names only)
+    C->>D: FlowDraftRequest
+    D->>G: rules + condensed document + description
+    G-->>D: flow JSON
+    Note over D: checks: UserFlow, flow rules, documented paths<br/>(one corrected retry)
+    D-->>C: FlowDraftResult (flow, step notes, notes)
+    C-->>F: draft
+    F-->>U: the step-by-step form, to review and edit
+    U->>F: Try it once
+    F->>C: flow campaign, 1 user × 1 journey, approved by the click
+    C-->>F: flow result
+    opt a step failed
+        U->>F: Ask ATLAS to fix step N
+        F->>C: POST /api/v1/flows/draft (+ the tried flow with input values blank, the failure)
+        C->>D: repair
+        D-->>F: corrected flow, notes on what changed
+    end
+```
+
+- **Try it once** creates a flow campaign of 1 user × 1 journey (60 s at most) through the usual path: Request Validator, policy, deployment, run, report. Clicking the button is the approval for that run, so the panel approves the campaign once it is validated. The trial appears in History as "Trial · *flow name*". A trial is marked out of date once the flow changes.
+- **Ask ATLAS to fix step N** sends the failing step's index, its failure reason and the response sample (200 characters, secrets and token-like values masked by the run), together with the tried flow. The corrected flow replaces the form, with notes on what changed; the user reviews it and tries again.
+- **Credentials:** the draft adds an input for each value the user must supply, such as a username and password, with secret set for passwords, tokens and keys. Their values are blank; the user fills them in, and the trial cannot start until every input has a value.
+- **The run size stays the user's:** a draft or a repair never changes users, journeys, threshold or duration.
+
+What the model sees, and what it never sees:
+
+| Sent to the model | Never sent |
+|---|---|
+| The description, the condensed document, input names and secret flags | Input values: the frontend sends names only, the coordinator blanks any value in a repair's flow, and the contract (`FlowDraftRequest`) refuses a flow with values |
+| For a repair: the tried flow (no values), the failure reason and the masked sample | The run size |
+
+Before a draft or a repair, the frontend refuses to send text that contains a secret input's value: the description, the document, or a step that has the value typed in instead of `{{name}}`. The description, document and sample sit between tags the prompt names as data, and those tags are stripped from the text itself. Whatever the model returns is still reviewed by the user, checked by the Request Validator and approved before the real run.
+
+Without a Gemini key, drafting answers that the model is not configured, and **I'll write the steps** still works.
+
+Contract: `atlas_contracts/flow_draft.py` (`FlowDraftRequest` → `FlowDraftResult`). Routes: `POST /api/v1/flows/draft` (coordinator, creates nothing) and `POST /internal/v1/flow-drafting` (agents-service).
 
 Contract: `UserFlow` in `shared/contracts/atlas_contracts/campaign.py`. The structural rules are in `atlas_contracts/flow.py`, which the Request Validator, the k6 renderer and the coordinator's API views share.
 
@@ -80,4 +140,5 @@ sequenceDiagram
 - JSON paths are a small subset: `$.a.b[0].c`.
 - Response bodies are read as text and parsed as JSON only when a step has checks or saved values.
 - A flow is one fixed run: there is no search over load. Running flows under increasing load (journeys per second) is the planned next phase.
-- Flows are written by hand; generating them from a description or an OpenAPI document is a later phase.
+- Drafting needs an uploaded API document: ATLAS does not discover a service's API on its own.
+- A trial deploys the target each time (5–25 s before the journey runs).

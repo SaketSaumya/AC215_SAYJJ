@@ -28,7 +28,7 @@ def _strings(value: Any):
 
 
 def used_variables(step) -> set[str]:
-    texts = [step.path, *step.headers.values(), *_strings(step.body)]
+    texts = [step.path, *step.headers.values(), *_strings(step.body), *_strings([c.value for c in step.expect.checks])]
     return {m.group(1) for text in texts for m in VARIABLE.finditer(text)}
 
 

@@ -95,6 +95,27 @@ export interface FlowResult {
   steps: FlowStepResult[];
 }
 
+// Flow Drafting (atlas_contracts.flow_draft): ATLAS drafts or repairs a flow from a description and an API document.
+export interface FlowFailure { step_index: number; reason: string; sample?: string | null }
+
+export interface FlowDraftBody {
+  description: string;
+  api_document: string;
+  api_document_name?: string;
+  inputs: { name: string; secret: boolean }[]; // names only: values never leave the browser for the agent
+  current_flow?: UserFlow; // repair: the flow that was tried, with input values blank
+  failure?: FlowFailure;
+}
+
+export interface FlowDraftResult {
+  status: 'DRAFTED' | 'FAILED';
+  flow: UserFlow | null;
+  added_inputs: string[];
+  step_notes: string[];
+  notes: string[];
+  reason: string | null;
+}
+
 export interface CampaignSpec {
   target: Target;
   objective: { type: 'capacity_estimation' | 'performance_characterization' | 'flow_verification' | string };

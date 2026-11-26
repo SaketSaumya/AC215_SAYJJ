@@ -23,7 +23,8 @@ import { buildPlanParams, deepMerge, editsPatch, userSpecFrom, type PlanParam } 
 import { TargetPicker } from '../panels/provisioning/TargetPicker';
 import { FlowEditor } from '../panels/flow/FlowEditor';
 import { FlowPlan } from '../panels/flow/FlowViews';
-import { EMPTY_FLOW, flowCampaignSpec, flowProblems, type FlowDraft } from '../panels/flow/flowModel';
+import { EMPTY_ASSIST, EMPTY_FLOW, flowCampaignSpec, flowProblems, trialSpec, type FlowAssist, type FlowDraft } from '../panels/flow/flowModel';
+import { FlowDrafter, FlowTrial, requestDraft, type TrialState } from '../panels/flow/FlowAssistant';
 import { eventsToDecisions } from '../panels/campaigns/events';
 import { MOCK_CALIBRATION } from '../lib/mocks';
 import { imageReference, splitImageRef } from '../lib/imageRef';
@@ -583,6 +584,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   const [mode, setMode] = useState<Mode>(null);
   const [description, setDescription] = useState('');
   const [flowDraft, setFlowDraft] = useState<FlowDraft>(EMPTY_FLOW);
+  const [flowHow, setFlowHow] = useState<'atlas' | 'manual'>('atlas');
+  const [flowAssist, setFlowAssist] = useState<FlowAssist>(EMPTY_ASSIST);
+  const [trial, setTrial] = useState<TrialState | null>(null);
   const [targets, setTargets] = useState<UserTargets>(EMPTY_TARGETS);
   const [preview, setPreview] = useState<{ specs: PreviewSpec[]; description: string; target: string; uploadId?: string; questions: string[] } | null>(null);
   const [rates, setRates] = useState<string[]>([]);
@@ -642,6 +646,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     setDescription('');
     setTargets(EMPTY_TARGETS);
     setFlowDraft(EMPTY_FLOW);
+    setFlowHow('atlas');
+    setFlowAssist(EMPTY_ASSIST);
+    setTrial(null);
     setPreview(null);
     setRates([]);
     setTouched(new Set());
@@ -745,6 +752,24 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Try it once: a 1 × 1 flow campaign, approved by the FlowTrial panel (the click is the approval). */
+  const createTrial = async () => {
+    if (!target) throw new ApiError(422, 'NO_TARGET', 'Choose a source first.');
+    const created = await campaignsApi.create({
+      intent: '',
+      title: `Trial · ${flowDraft.name.trim() || 'User flow'}`,
+      spec: { target, specs: [trialSpec(flowDraft)] },
+      ...(form.targetId ? { target_id: form.targetId } : {}),
+      ...(form.tab === 'upload' ? { upload_id: form.uploadId } : {}),
+    });
+    return created.id;
+  };
+  const repairFlow = async (failure: import('../api/types').FlowFailure) => {
+    const next = await requestDraft(flowAssist, flowDraft, failure);
+    setFlowDraft(next.flow);
+    setFlowAssist(next.assist);
   };
 
   const answer = async (text: string) => {
@@ -860,7 +885,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   if (step === 0) next = { label: 'Continue →', onClick: () => setStep(1), disabled: !sourceOk };
   else if (step === 1) {
     if (!campaignId && mode === 'flow') {
-      next = { label: busy ? 'Working…' : 'Validate flow →', onClick: submit, disabled: busy || !sourceOk || Object.keys(flowProblems(flowDraft)).length > 0 };
+      // In "Let ATLAS draft it", nothing to validate until there is a draft the user has seen.
+      const undrafted = flowHow === 'atlas' && flowDraft === EMPTY_FLOW;
+      next = { label: busy ? 'Working…' : 'Validate flow →', onClick: submit, disabled: busy || !sourceOk || undrafted || Object.keys(flowProblems(flowDraft)).length > 0 };
     }
     else if (!campaignId) {
       const needsFill = !!description.trim() && (!preview || previewStale);
@@ -942,7 +969,20 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 multipleCampaigns={(preview?.specs.length ?? 0) > 1}
                 flowEditor={campaignId && spec?.flow
                   ? <FlowPlan flow={spec.flow} />
-                  : <FlowEditor flow={flowDraft} setFlow={setFlowDraft} locked={!!campaignId || busy} quickPizza={!!target?.image?.includes('quickpizza') || !!target?.url?.includes('quickpizza')} />}
+                  : <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }} role="radiogroup" aria-label="How to write the flow">
+                      {([['atlas', 'Let ATLAS draft it'], ['manual', "I'll write the steps"]] as const).map(([value, label]) => (
+                        <button key={value} type="button" role="radio" aria-checked={flowHow === value} className={`tab-btn ${flowHow === value ? 'active' : ''}`}
+                          disabled={!!campaignId || busy} onClick={() => setFlowHow(value)}>{label}</button>
+                      ))}
+                    </div>
+                    {flowHow === 'atlas' && <FlowDrafter assist={flowAssist} setAssist={setFlowAssist} flow={flowDraft} setFlow={setFlowDraft} locked={!!campaignId || busy} />}
+                    {(flowHow === 'manual' || flowDraft !== EMPTY_FLOW) && <>
+                      <FlowEditor flow={flowDraft} setFlow={setFlowDraft} locked={!!campaignId || busy} quickPizza={!!target?.image?.includes('quickpizza') || !!target?.url?.includes('quickpizza')} />
+                      <FlowTrial flow={flowDraft} trial={trial} setTrial={setTrial} createTrial={createTrial} locked={!!campaignId || busy}
+                        canRepair={!!flowAssist.docText && !!flowAssist.description.trim()} onRepair={repairFlow} />
+                    </>}
+                  </div>}
                 previewContent={preview && <div className="atlas-card" style={{ marginTop: 12, padding: 16 }}>
                   <strong>{previewStale ? 'Description changed — fill the form again before continuing.' : 'Form populated — review and edit below.'}</strong>
                   <p style={{ fontSize: 12 }}>Common values apply to every campaign. Blank shared fields retain each campaign’s own value. Unspecified settings use platform defaults. Filling again refreshes the campaign list.</p>

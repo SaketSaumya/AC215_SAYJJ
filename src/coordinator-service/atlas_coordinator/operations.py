@@ -95,6 +95,18 @@ OPERATIONS: dict[str, Operation] = {
             _MODEL_TIMEOUT,
             retries=0,
         ),
+        # FlowDraftingAgent.draft(FlowDraftRequest) -> FlowDraftResult   (Saumya). Not resent: the agent makes at
+        # most two model calls itself, and a resend would spend more of the free quota.
+        Operation(
+            "flow_drafting",
+            "agents",
+            "POST",
+            "/internal/v1/flow-drafting",
+            m.FlowDraftRequest,
+            m.FlowDraftResult,
+            _MODEL_TIMEOUT,
+            retries=0,
+        ),
         # --- harness-service ---
         # RequestValidator.validate(request_id, user_id, specs, total_budget_usd) -> CampaignValidationResult (Remi)
         Operation(

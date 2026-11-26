@@ -8,6 +8,10 @@
 .pytest_cache/
 .coverage
 htmlcov/
+reports/
+.bootstrap/
+gha-creds-*.json
+src/frontend/frontend-tests.xml
 .web/
 node_modules/
 secrets/

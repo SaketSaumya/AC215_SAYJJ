@@ -1,0 +1,4 @@
+[flake8]
+# Start with correctness checks across existing code; formatting is not a release gate.
+select = E9,F63,F7,F82
+exclude = .git,.venv,.bootstrap,node_modules,__pycache__

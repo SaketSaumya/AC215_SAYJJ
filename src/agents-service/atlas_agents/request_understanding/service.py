@@ -44,11 +44,12 @@ DEFAULTS = {  # per campaign
 # ---------- follow-up questions ----------
 
 QUESTIONS = {
-    "target.type": "What should we test: a Docker image you uploaded, or our sample service URL?",
+    "target.type": "What should we test: a Docker image, a Git repository to build, or our sample service URL?",
     "target.url": "What is the URL of the service?",
     "target.image": "Which Docker image should we test (e.g. myuser/shop:1.0)?",
-    "target.upload": ("Please upload your service as an image tar (from `docker save`) or as a zip "
-                      "with a Dockerfile, or tell us the image name (e.g. myuser/shop:1.0)."),
+    "target.upload": ("Please upload your service as an image tar (from `docker save`), tell us the image name "
+                      "(e.g. myuser/shop:1.0), or give a Git repository with a Dockerfile at its top level."),
+    "target.git": "Which Git repository should we build (an https link, e.g. https://github.com/org/app)?",
     "target.port": "Which port does the container listen on?",
     "objective.type": ("What do you want to learn: performance at a fixed load, the maximum load "
                        "that meets your SLO, or where the bottleneck is?"),
@@ -76,7 +77,6 @@ FIELD_NAMES = {
     "constraints.execution.max_experiment_duration_sec": "the length of one experiment in seconds",
 }
 
-UNSUPPORTED_GIT = "git_repo targets are not supported yet; please give a Docker image or our sample service URL"
 UNSUPPORTED_ROUNDS = "please resubmit a complete request"
 
 
@@ -99,6 +99,9 @@ class RequestUnderstandingAgent:
             leaves, count = dict(old), old_count
         elif request.intent and request.intent.strip():
             leaves, count = _leaves_of(await self.llm.extract(build_extract_prompt(draft, request.intent)))
+            # The model never sees or sets a user flow; keep the draft's (see build_extract_prompt).
+            leaves = {p: v for p, v in leaves.items() if not p.endswith(".flow")}
+            leaves.update({p: v for p, v in old.items() if p.endswith(".flow")})
         else:
             leaves, count = dict(old), old_count
         if request.spec:
@@ -107,6 +110,7 @@ class RequestUnderstandingAgent:
                 spec_leaves = {p: v for p, v in spec_leaves.items() if p.startswith("specs[")}
             leaves.update(spec_leaves)
             count = max(count, spec_count)
+        _apply_git(leaves)
         _apply_upload(leaves, request, old)
         shared, form, conflicts = _shared_form(request, draft, leaves, max(count, 1), choice)
         count = max(count, 1) if form else count
@@ -141,9 +145,6 @@ class RequestUnderstandingAgent:
         # Defaults are recomputed every round, e.g. the budget split changes when a campaign is added.
         for path in [p for p, s in sources.items() if s is FieldSource.DEFAULT]:
             del leaves[path], sources[path]
-
-        if leaves.get("target.type") == "git_repo":
-            return _unsupported(request, UNSUPPORTED_GIT)
 
         missing = _missing(leaves, max(count, 1))
         invalid: list[str] = []
@@ -181,6 +182,17 @@ class RequestUnderstandingAgent:
         )
 
 
+def _apply_git(leaves: dict[str, Any]) -> None:
+    """A source repository is built into a docker_image target (target.git). The model may still answer with
+    type `git_repo` and the link in `url`, so that shape is converted rather than rejected."""
+    if leaves.get("target.type") == "git_repo":
+        leaves["target.type"] = "docker_image"
+        if "target.url" in leaves and "target.git" not in leaves:
+            leaves["target.git"] = {"url": leaves.pop("target.url")}
+    elif "target.git" in leaves and leaves.get("target.type") in (None, "docker_image"):
+        leaves["target.type"] = "docker_image"
+
+
 def _apply_upload(leaves: dict[str, Any], request: CampaignRequest, old: dict[str, Any]) -> None:
     """target.upload only ever comes from request.upload, which the Coordinator sets after storing the
     user's file (or from the draft, for a file uploaded in an earlier round). Whatever the model or the
@@ -211,7 +223,7 @@ def _missing(leaves: dict[str, Any], count: int) -> list[str]:
     elif target_type == "endpoint":
         out += [p for p in ("target.url",) if p not in leaves]
     elif target_type == "docker_image":
-        if "target.image" not in leaves and "target.upload" not in leaves:  # either one is enough
+        if not any(p in leaves for p in ("target.image", "target.upload", "target.git")):  # any one is enough
             out.append("target.upload")
         if "target.port" not in leaves:
             out.append("target.port")

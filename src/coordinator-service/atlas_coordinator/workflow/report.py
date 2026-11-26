@@ -51,5 +51,13 @@ def build_report(record: CampaignRecord) -> dict[str, Any]:
             if src == "default"
         ),
         "notes": record.spec_value("notes", ""),
+        "flow": _flow_result(record),
         "generated_at": utcnow().isoformat(),
     }
+
+
+def _flow_result(record: CampaignRecord) -> dict[str, Any] | None:
+    """The latest user-flow evidence (objective flow_verification), or None."""
+    flows = [e.evidence["flow"] for e in sorted(record.experiments.values(), key=lambda e: e.iteration)
+             if (e.evidence or {}).get("flow")]
+    return flows[-1] if flows else None

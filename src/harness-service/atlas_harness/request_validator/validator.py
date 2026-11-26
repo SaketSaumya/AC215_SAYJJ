@@ -15,7 +15,10 @@ from urllib.parse import urlparse
 
 from pydantic import ValidationError
 
-from atlas_contracts.campaign import CampaignSpec, ObjectiveType, Target, TargetType, Upload, UploadKind
+from atlas_contracts.campaign import CampaignSpec, GitSource, ObjectiveType, Target, TargetType, Upload, UploadKind
+from atlas_contracts.endpoints import allowed_origins, endpoint_origin, same_origin_url
+from atlas_contracts.flow import flow_problems
+from atlas_contracts.git_hosts import git_host_allowed, git_hosts_from_env
 from atlas_contracts.request import (
     COST_PER_SECOND_USD,
     CampaignValidationResult,
@@ -40,16 +43,20 @@ class PlatformLimits:
     # Uploads must sit under ATLAS_UPLOAD_ROOT when it is set; not set = not checked (local runs).
     # The public coordinator resolves upload IDs within each authenticated user's directory.
     upload_root: str | None = field(default_factory=lambda: os.environ.get("ATLAS_UPLOAD_ROOT") or None)
-    # endpoint targets are only allowed for our own sample service
-    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: _sample_endpoints_from_env())
+    # Running endpoints ATLAS may load: an administrator's allowlist (ATLAS_ALLOWED_ENDPOINTS)
+    sample_endpoints: tuple[str, ...] = field(default_factory=lambda: allowed_endpoints_from_env())
+    # Git hosts Provisioning may clone from (ATLAS_ALLOWED_GIT_HOSTS)
+    git_hosts: tuple[str, ...] = field(default_factory=git_hosts_from_env)
 
 
 DEFAULT_SAMPLE_ENDPOINT = "http://quickpizza:3333"
 
 
-def _sample_endpoints_from_env() -> tuple[str, ...]:
-    """ATLAS_SAMPLE_ENDPOINTS, comma-separated (e.g. http://localhost:3333 when run locally)."""
-    urls = [u.strip() for u in os.environ.get("ATLAS_SAMPLE_ENDPOINTS", "").split(",") if u.strip()]
+def allowed_endpoints_from_env() -> tuple[str, ...]:
+    """ATLAS_ALLOWED_ENDPOINTS (or the older ATLAS_SAMPLE_ENDPOINTS), comma-separated origins such as
+    http://quickpizza:3333. Only an administrator sets it; the sample service is allowed when it is unset."""
+    raw = os.environ.get("ATLAS_ALLOWED_ENDPOINTS") or os.environ.get("ATLAS_SAMPLE_ENDPOINTS") or ""
+    urls = [u.strip() for u in raw.split(",") if u.strip()]
     return tuple(urls) or (DEFAULT_SAMPLE_ENDPOINT,)
 
 
@@ -72,8 +79,17 @@ def no_probe(spec: CampaignSpec) -> str | None:
     return None
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect could send the check to a host that is not on the allowlist, so it is never followed."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_NO_REDIRECTS = urllib.request.build_opener(_NoRedirect)
+
+
 class HttpProbe:
-    """Health check of an endpoint target: GET url + health_path (or "/"), healthy on 2xx/3xx.
+    """Health check of an endpoint target: GET url + health_path (or "/"), healthy on 2xx/3xx (not followed).
     Never sends the workload request. First version: a synchronous standard-library call."""
 
     def __init__(self, timeout_sec: float = 3.0) -> None:
@@ -81,12 +97,15 @@ class HttpProbe:
 
     def __call__(self, spec: CampaignSpec) -> str | None:
         path = spec.target.health_path or "/"
-        url = spec.target.url.rstrip("/") + (path if path.startswith("/") else "/" + path)
         try:
-            with urllib.request.urlopen(url, timeout=self.timeout_sec) as response:  # follows redirects
+            url = same_origin_url(spec.target.url, path if path.startswith("/") else "/" + path)
+        except ValueError as exc:
+            return f"health check refused: {exc}"
+        try:
+            with _NO_REDIRECTS.open(url, timeout=self.timeout_sec) as response:
                 status = response.status
-        except urllib.error.HTTPError as e:
-            return f"health check {url} returned HTTP {e.code}"
+        except urllib.error.HTTPError as e:  # also a 3xx: redirects are not followed, a redirect is healthy
+            return None if e.code < 400 else f"health check {url} returned HTTP {e.code}"
         except (urllib.error.URLError, OSError) as e:  # refused, unknown host, timeout
             return f"health check {url} failed: {getattr(e, 'reason', e)}"
         return None if status < 400 else f"health check {url} returned HTTP {status}"
@@ -177,6 +196,32 @@ class RequestValidator:
         if obj is ObjectiveType.PERFORMANCE_CHARACTERIZATION and spec.workload.target_rps is None:
             out.append(_issue("workload.target_rps", IssueCode.MISSING_FIELD,
                               "performance_characterization needs a target_rps"))
+        if obj is ObjectiveType.FLOW_VERIFICATION:
+            out += self._check_flow(spec)
+        elif spec.flow is not None:
+            out.append(_issue("flow", IssueCode.CONFLICTING_CONSTRAINTS,
+                              "a user flow needs the flow_verification objective"))
+        return out
+
+    def _check_flow(self, spec: CampaignSpec) -> list[ValidationIssue]:
+        """The journey's structure (variables saved before use, relative paths) and its run size against the
+        campaign's and the platform's limits."""
+        flow = spec.flow
+        if flow is None:
+            return [_issue("flow", IssueCode.MISSING_FIELD,
+                           "flow_verification needs a user flow with at least one step")]
+        out = [_issue(field, IssueCode.SCHEMA_INVALID, message) for field, message in flow_problems(flow)]
+        run, e, lim = flow.run, spec.constraints.execution, self.limits
+        if run.users > e.max_concurrency:
+            out.append(_issue("flow.run.users", IssueCode.CONFLICTING_CONSTRAINTS,
+                              f"{run.users} users is above your max_concurrency {e.max_concurrency}"))
+        if run.users > lim.max_concurrency:
+            out.append(_issue("flow.run.users", IssueCode.LIMIT_EXCEEDS_PLATFORM,
+                              f"{run.users} users is above the platform limit of {lim.max_concurrency}"))
+        if run.max_duration_sec > e.max_experiment_duration_sec:
+            out.append(_issue("flow.run.max_duration_sec", IssueCode.CONFLICTING_CONSTRAINTS,
+                              f"{run.max_duration_sec}s is above your max_experiment_duration_sec "
+                              f"{e.max_experiment_duration_sec}"))
         return out
 
     def _check_constraints(self, spec: CampaignSpec) -> list[ValidationIssue]:
@@ -214,6 +259,15 @@ class RequestValidator:
 
     def _check_budget(self, spec: CampaignSpec) -> list[ValidationIssue]:
         b = spec.constraints.budget
+        if spec.objective.type is ObjectiveType.FLOW_VERIFICATION and spec.flow is not None:
+            # A flow is one run of at most max_duration_sec, not a search over several experiments.
+            duration = spec.flow.run.max_duration_sec
+            estimate = duration * COST_PER_SECOND_USD
+            if _exceeds(estimate, b.max_cost_usd):
+                return [_issue("constraints.budget.max_cost_usd", IssueCode.BUDGET_INFEASIBLE,
+                               f"a flow run of up to {duration}s may cost ${estimate:.2f}, "
+                               f"above this campaign's budget of ${b.max_cost_usd:.2f}")]
+            return []
         duration = spec.constraints.execution.max_experiment_duration_sec
         estimate = b.max_experiments * duration * COST_PER_SECOND_USD
         if _exceeds(estimate, b.max_cost_usd):
@@ -245,13 +299,24 @@ class RequestValidator:
             return [_issue("target.type", IssueCode.TARGET_UNSUPPORTED, "git_repo targets are not supported yet")]
         if t.type is TargetType.ENDPOINT and not t.url:
             return [_issue("target.url", IssueCode.MISSING_FIELD, "endpoint targets need a url")]
+        if t.type is TargetType.ENDPOINT:
+            try:
+                endpoint_origin(t.url)
+            except ValueError as exc:
+                return [_issue("target.url", IssueCode.SCHEMA_INVALID, f"{exc}; put the path in the request")]
         out = []
         if t.type is TargetType.DOCKER_IMAGE:
-            if not t.image and not t.upload:
+            sources = sum(x is not None for x in (t.image, t.upload, t.git))
+            if sources == 0:
                 out.append(_issue("target.upload", IssueCode.MISSING_FIELD,
-                                  "upload the service as an image tar or a zip with a Dockerfile, or give an image"))
+                                  "upload the service as an image tar, give an image, or give a Git repository"))
+            elif sources > 1:
+                out.append(_issue("target", IssueCode.CONFLICTING_CONSTRAINTS,
+                                  "give one image source: an image, an upload or a Git repository"))
             if t.upload:
                 out += self._check_upload(t.upload)
+            if t.git:
+                out += _check_git(t.git, self.limits.git_hosts)
             if t.port is None:
                 out.append(_issue("target.port", IssueCode.MISSING_FIELD, "which port does the service listen on?"))
         return out
@@ -281,11 +346,11 @@ class RequestValidator:
         t = spec.target
         if t.type is TargetType.DOCKER_IMAGE and t.image and not self.ownership.owns(user_id, t.image):
             return [_issue("target.image", IssueCode.NOT_AUTHORIZED, "this image was not uploaded by you")]
-        if t.type is TargetType.ENDPOINT and t.url and _normalize(t.url) not in {
-            _normalize(u) for u in self.limits.sample_endpoints
-        }:
+        if t.type is TargetType.ENDPOINT and t.url and _normalize(t.url) not in allowed_origins(
+            self.limits.sample_endpoints
+        ):
             return [_issue("target.url", IssueCode.NOT_AUTHORIZED,
-                           "only the sample service can be tested as an endpoint for now")]
+                           "this endpoint is not on the platform's allowlist; ask an administrator to add it")]
         return []
 
     def _check_reachability(self, spec: CampaignSpec) -> list[ValidationIssue]:
@@ -322,6 +387,18 @@ def _with_prefix(i: int, issue: ValidationIssue) -> ValidationIssue:
 def _exceeds(amount: float, budget: float) -> bool:
     # Float tolerance: three campaigns of $0.92/3 add up to 0.9200000000000002.
     return amount > budget + 1e-9
+
+
+def _check_git(git: GitSource, hosts: tuple[str, ...]) -> list[ValidationIssue]:
+    """The repository must be on an allowlisted Git host: provisioning clones it from inside the platform, so a
+    host chosen by the user could reach the platform's own network. Names are matched exactly; a name that only
+    looks public is not enough. Provisioning checks the list again before cloning, with redirects off. Cloning and
+    building happen later; the URL and ref formats are already enforced by the GitSource contract."""
+    if not git_host_allowed(git.url, hosts):
+        return [_issue("target.git.url", IssueCode.NOT_AUTHORIZED,
+                       "ATLAS builds repositories only from these Git hosts: " + ", ".join(hosts)
+                       + " (an administrator can add others with ATLAS_ALLOWED_GIT_HOSTS)")]
+    return []
 
 
 def _upload_issue(message: str) -> ValidationIssue:

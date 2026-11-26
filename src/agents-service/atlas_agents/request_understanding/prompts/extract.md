@@ -16,8 +16,9 @@ Start from the current draft and output the complete updated request: keep every
 
 ### target
 
-- `type`: `"endpoint"` if the user gives a URL to test, `"docker_image"` if they give an image reference such as `myuser/shop:1.0` or say they uploaded an image or a Dockerfile, `"git_repo"` if they give a source repository such as a GitHub link.
+- `type`: `"endpoint"` if the user gives a URL to test, `"docker_image"` if they give an image reference such as `myuser/shop:1.0`, say they uploaded an image or a Dockerfile, or give a source repository to build (such as a GitHub link).
 - `url` (endpoint), `image` and `port` (docker_image), `health_path`, `env` (object of strings).
+- `git` (docker_image built from source): `{"url": "https://github.com/org/app", "ref": "main"}`. `ref` is the branch, tag or commit the user names; leave it out for the default branch. Use `git` instead of `image`, never both.
 - Never output `upload`: uploaded files reach the platform separately, not through the message.
 
 ### each campaign in specs

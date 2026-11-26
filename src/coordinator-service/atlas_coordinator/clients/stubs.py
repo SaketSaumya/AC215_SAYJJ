@@ -12,8 +12,9 @@ limit at SIMULATED_CAPACITY_RPS.
 import re
 from typing import Any
 
-from atlas_contracts.campaign import CampaignSpec
+from atlas_contracts.campaign import CampaignSpec, UserFlow
 from atlas_contracts.compose import bundle_hash, deployment_names, names_for_ids
+from atlas_contracts.endpoints import allowed_origins, endpoint_origin
 from atlas_contracts.execution import (
     TERMINAL_STATUSES,
     CancellationReceipt,
@@ -25,6 +26,7 @@ from atlas_contracts.execution import (
     RawExecutionResults,
 )
 from atlas_contracts.experiment import ExperimentSpec, LoadProfile
+from atlas_contracts.flow_draft import FlowDraftResult, FlowDraftStatus
 from atlas_contracts.planning import ExperimentSummary, Justification, PlanningContext, ProposeResult, StopResult
 from atlas_contracts.provisioning import (
     AuthorizedProvisioning,
@@ -73,6 +75,7 @@ class StubServices:
         self.deployments: dict[tuple[str, str], dict[str, Any]] = {}  # live deployments by (campaign, deployment)
         self.runs: dict[str, dict[str, Any]] = {}
         self.calls: list[str] = []  # operation names, in order (handy in tests)
+        self.failing_flow_steps: dict[int, str] = {}  # stub flow failures by step index (tests set it)
 
     async def handle(self, name: str, body: dict[str, Any], params: dict[str, str]) -> Any:
         self.calls.append(name)
@@ -80,6 +83,22 @@ class StubServices:
         if handler is None:
             raise NotImplementedError(f"no stub for operation {name!r}; add _{name} to clients/stubs.py")
         return handler(body, params)
+
+    # --- agents-service: Flow Drafting (contract: atlas_contracts.flow_draft) ------------------------------------
+
+    def _flow_drafting(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
+        """One GET step on the first path in the document (path parameters filled with 1), with the user's inputs.
+        A repair returns the tried flow unchanged, with a note."""
+        inputs = [{"name": i["name"], "value": "", "secret": i.get("secret", False)} for i in body.get("inputs") or []]
+        if body.get("current_flow"):
+            return FlowDraftResult(status=FlowDraftStatus.DRAFTED, flow=UserFlow.model_validate(body["current_flow"]),
+                                   notes=["Stub agent: the flow was not changed."]).model_dump(mode="json")
+        match = re.search(r"[\"']?(/[A-Za-z0-9_{}./-]*)[\"']?\s*:", body.get("api_document") or "")
+        path = re.sub(r"\{[^}]*\}", "1", match.group(1)) if match else "/"
+        flow = UserFlow(name="Drafted flow", inputs=inputs,
+                        steps=[{"name": "Open the first documented path", "method": "GET", "path": path}])
+        return FlowDraftResult(status=FlowDraftStatus.DRAFTED, flow=flow, step_notes=[f"GET {path}"],
+                               notes=["Stub agent: a one-step flow."]).model_dump(mode="json")
 
     # --- agents-service: Request Understanding (contract: atlas_contracts.request) -------------------------------
 
@@ -224,6 +243,25 @@ class StubServices:
         key = (context.campaign_id, context.deployment_id)
         self.deployments[key] = {"context": context, "status": DeploymentStatus.DEPLOYING}
         return self._worker_result(*key, DeploymentStatus.DEPLOYING)
+
+    allowed = ("http://quickpizza:3333",)
+
+    def _register_endpoint(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
+        context = ProvisioningContext.model_validate(body)
+        project, service = names_for_ids(context.campaign_id, context.deployment_id)
+        origin = endpoint_origin(context.campaign.target.url or "")
+        allowed = origin in allowed_origins(self.allowed)
+        self.deployments[(context.campaign_id, context.deployment_id)] = {"context": context, "external": True}
+        return _dump(ProvisioningWorkerResult(
+            campaign_id=context.campaign_id, deployment_id=context.deployment_id, project_name=project,
+            service_name=service, backend="external",
+            status=DeploymentStatus.READY if allowed else DeploymentStatus.FAILED,
+            service_endpoint=origin if allowed else None, host_endpoint=origin if allowed else None,
+            reason=None if allowed else "the endpoint is not on the platform's allowlist; ask an administrator",
+        ))
+
+    def _allowed_endpoints(self, _: dict[str, Any], __: dict[str, str]) -> dict[str, Any]:
+        return {"items": list(self.allowed)}
 
     def _get_deployment(self, _: dict[str, Any], params: dict[str, str]) -> dict[str, Any]:
         key = (params["campaign_id"], params["deployment_id"])
@@ -395,7 +433,38 @@ class StubServices:
         status = run["status"] if run is not None else ExecutionStatus.CANCELLED
         return _dump(CancellationReceipt(run_id=params["run_id"], status=status, requested_at=now))
 
+    def _flow_evidence(self, body: dict[str, Any]) -> dict[str, Any]:
+        flow = dig(body, "campaign_spec.flow", {}) or {}
+        run = flow.get("run") or {}
+        journeys = int(run.get("users", 1)) * int(run.get("journeys_per_user", 1))
+        broken = min(self.failing_flow_steps, default=None)
+        steps = []
+        for i, step in enumerate(flow.get("steps") or []):
+            reached = journeys if broken is None or i <= broken else 0
+            failed = reached if i == broken else 0
+            failures = [{"reason": self.failing_flow_steps[i], "count": failed, "sample": None}] if failed else []
+            steps.append({"index": i, "name": step.get("name"), "method": step.get("method"), "path": step.get("path"),
+                          "ok": reached - failed, "failed": failed, "failures": failures,
+                          "p50_ms": 12.0, "p95_ms": 30.0})
+        completed = 0 if broken is not None else journeys
+        threshold = float(run.get("pass_threshold", 1.0))
+        summary = (f"All {journeys} journeys completed." if broken is None else
+                   f"0/{journeys} journeys completed. The journey breaks at step {broken + 1} "
+                   f"({steps[broken]['name']}): {self.failing_flow_steps[broken]} in {journeys} journey(s).")
+        return {
+            "experiment_id": body.get("experiment_id"), "run_id": body.get("run_id"),
+            "execution_status": (body.get("execution_result") or {}).get("status"),
+            "quality": {"status": "VALID", "issues": []}, "slo_results": [], "offered_rps": None,
+            "achieved_rps": None, "metrics": [],
+            "flow": {"name": flow.get("name"), "journeys": journeys, "planned_journeys": journeys,
+                     "completed": completed, "completion_rate": completed / journeys if journeys else None,
+                     "pass_threshold": threshold, "verdict": "PASS" if completed >= threshold * journeys else "FAIL",
+                     "summary": summary, "steps": steps},
+        }
+
     def _process_evidence(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
+        if dig(body, "experiment_spec.load.executor") == "per-vu-iterations":
+            return self._flow_evidence(body)
         result = body.get("execution_result") or {}
         rate = float(dig(body, "experiment_spec.load.rate_rps", 0) or 0)
         over = max(0.0, rate - SIMULATED_CAPACITY_RPS)

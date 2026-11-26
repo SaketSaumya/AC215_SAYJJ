@@ -184,6 +184,14 @@ def process(request: dict[str, Any], artifacts_root: Path) -> dict[str, Any]:
         issue = f"run {status}" if status != "SUCCEEDED" else "no k6 metrics file"
         return invalid(issue)
 
+    if load.get("executor") == "per-vu-iterations":
+        try:
+            evidence = flow_evidence(request, read_flow(path), base)
+        except (OSError, ValueError, EOFError, zlib.error) as exc:
+            return invalid(f"cannot read k6 metrics ({type(exc).__name__})")
+        _cache_and_compress(evidence, cache, path, request)
+        return evidence
+
     try:
         m = read_measurement(path)
     except (OSError, ValueError, EOFError, zlib.error) as exc:
@@ -235,6 +243,11 @@ def process(request: dict[str, Any], artifacts_root: Path) -> dict[str, Any]:
         "dropped_iterations": m["dropped"],
         "measurement_seconds": seconds,
     }
+    _cache_and_compress(evidence, cache, path, request)
+    return evidence
+
+
+def _cache_and_compress(evidence: dict[str, Any], cache: Path, path: Path, request: dict[str, Any]) -> None:
     try:
         cache.write_text(json.dumps(evidence))
         if path.suffix == ".json":  # retain the raw data until compression completes successfully
@@ -245,4 +258,102 @@ def process(request: dict[str, Any], artifacts_root: Path) -> dict[str, Any]:
         # Caching/compression is bookkeeping: its failure does not change a
         # measurement's SLO outcome or prevent returning the computed evidence.
         log.warning("Could not cache or compress k6 evidence for run %s", request.get("run_id"))
-    return evidence
+
+
+# ---------- user flows (objective flow_verification) ----------
+
+FLOW_METRICS = {"flow_journeys", "flow_journeys_completed", "flow_step_ok", "flow_step_fail", "flow_step_duration"}
+
+
+def read_flow(path: Path) -> dict[str, Any]:
+    """Totals of the flow script's custom metrics (see executor/k6/flow_script.py)."""
+    journeys = completed = 0
+    ok: dict[int, int] = {}
+    failed: dict[int, dict[str, dict[str, Any]]] = {}  # step -> reason -> {count, sample}
+    durations: dict[int, list[float]] = {}
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            point = json.loads(line)
+            if not isinstance(point, dict):
+                raise ValueError("k6 record must be an object")
+            if point.get("type") != "Point" or point.get("metric") not in FLOW_METRICS:
+                continue
+            metric, data = point["metric"], point.get("data")
+            if not isinstance(data, dict) or not isinstance(data.get("tags", {}), dict):
+                raise ValueError("invalid k6 point data or tags")
+            value, tags = _metric_value(data, metric), data.get("tags") or {}
+            if metric == "flow_journeys":
+                journeys += int(value)
+            elif metric == "flow_journeys_completed":
+                completed += int(value)
+            else:
+                step = int(tags.get("step", -1))
+                if metric == "flow_step_ok":
+                    ok[step] = ok.get(step, 0) + int(value)
+                elif metric == "flow_step_duration":
+                    durations.setdefault(step, []).append(float(value))
+                else:
+                    entry = failed.setdefault(step, {}).setdefault(str(tags.get("reason") or "unknown"),
+                                                                   {"count": 0, "sample": None})
+                    entry["count"] += int(value)
+                    if entry["sample"] is None and tags.get("sample"):
+                        entry["sample"] = str(tags["sample"])[:200]
+    return {"journeys": journeys, "completed": completed, "ok": ok, "failed": failed, "durations": durations}
+
+
+def flow_evidence(request: dict[str, Any], m: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
+    """Did the journey complete, how often, and where it breaks. A run with no journeys is INVALID evidence."""
+    flow = (request.get("campaign_spec") or {}).get("flow") or {}
+    run = flow.get("run") or {}
+    threshold = float(run.get("pass_threshold", 1.0))
+    planned = int(run.get("users", 1)) * int(run.get("journeys_per_user", 1))
+    journeys, completed = m["journeys"], m["completed"]
+    rate = completed / journeys if journeys else None
+    steps = []
+    for i, step in enumerate(flow.get("steps") or []):
+        fails = m["failed"].get(i, {})
+        times = m["durations"].get(i, [])
+        failures = sorted(({"reason": r, **v} for r, v in fails.items()), key=lambda f: -f["count"])
+        steps.append({
+            "index": i, "name": step.get("name"), "method": step.get("method"), "path": step.get("path"),
+            "ok": m["ok"].get(i, 0), "failed": sum(f["count"] for f in failures), "failures": failures[:5],
+            "p50_ms": _round(_percentile(times, 0.50)), "p95_ms": _round(_percentile(times, 0.95)),
+        })
+    first_failing = next((s for s in steps if s["failed"]), None)
+    issues = []
+    if not journeys:
+        issues.append("no journeys ran")
+    elif journeys < planned:
+        issues.append(f"{journeys} of {planned} planned journeys ran before the time limit")
+    quality = "INVALID" if not journeys else ("PARTIAL" if issues else "VALID")
+    passed = rate is not None and rate >= threshold and quality != "INVALID"
+    if rate is None:
+        summary = "No journeys ran."
+    elif first_failing is None:
+        summary = f"All {completed} journeys completed."
+    else:
+        top = first_failing["failures"][0]
+        where = f"step {first_failing['index'] + 1} ({first_failing['name']})"
+        summary = (f"{completed}/{journeys} journeys completed. The journey breaks at {where}: "
+                   f"{top['reason']} in {top['count']} journey(s).")
+    return {
+        **base,
+        "quality": {"status": quality, "issues": issues},
+        "slo_results": [],
+        "offered_rps": None,
+        "achieved_rps": None,
+        "metrics": [],
+        "requests": sum(s["ok"] + s["failed"] for s in steps),
+        "flow": {
+            "name": flow.get("name"), "journeys": journeys, "planned_journeys": planned, "completed": completed,
+            "completion_rate": round(rate, 4) if rate is not None else None, "pass_threshold": threshold,
+            "verdict": "PASS" if passed else "FAIL", "summary": summary, "steps": steps,
+        },
+    }
+
+
+def _round(value: float | None) -> float | None:
+    return round(value, 1) if value is not None else None

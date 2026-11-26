@@ -33,7 +33,8 @@ def _columns(record: CampaignRecord) -> dict[str, Any]:
         "session_id": record.session_id,
         "campaign_index": record.campaign_index,
         "title": record.title,
-        "target": record.spec_value("target.image") or record.spec_value("target.url"),
+        "target": record.spec_value("target.image") or record.spec_value("target.git.url")
+        or record.spec_value("target.url"),
         "objective": record.spec_value("objective.type"),
         "status": record.status.value,
         "phase": record.phase.value,
@@ -221,13 +222,33 @@ class PostgresStore:
         except exc.IntegrityError:  # the email belongs to another development user id; keep the existing row
             pass
 
-    async def list_targets(self) -> list[dict[str, Any]]:
+    async def list_targets(self, owner_id: str | None = None) -> list[dict[str, Any]]:
         query = select(targets.c.id, targets.c.name, targets.c.approved, targets.c.target).order_by(
             targets.c.created_at
         )
+        if owner_id is not None:
+            query = query.where(or_(targets.c.owner_id.is_(None), targets.c.owner_id == owner_id))
         async with self.engine.connect() as conn:
             rows = (await conn.execute(query)).all()
         return [{"id": r.id, "name": r.name, "approved": r.approved, "target": r.target} for r in rows]
+
+    async def approve_target(self, entry: dict[str, Any]) -> str:
+        shared = (
+            select(targets.c.id)
+            .where(targets.c.owner_id.is_(None), targets.c.target["image"].astext == entry["target"]["image"])
+            .limit(1)
+        )
+        statement = insert(targets).values(**entry, approved=True)
+        statement = statement.on_conflict_do_update(
+            index_elements=[targets.c.id],
+            set_={"name": entry["name"], "target": entry["target"], "approved": True},
+        )
+        async with self.engine.begin() as conn:
+            existing = (await conn.execute(shared)).scalar()
+            if existing is not None:
+                return existing
+            await conn.execute(statement)
+        return entry["id"]
 
     async def close(self) -> None:
         await self.engine.dispose()

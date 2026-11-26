@@ -104,7 +104,7 @@ Inside the agent, one round is:
 1. Read the draft from the request (empty in the first round).
 2. If there is text, the LLM reads the draft, the last questions and the new message, and returns the **complete updated state** `{target, specs, total_budget_usd}` with only values the user stated. Then this round's JSON is applied on top. Unknown fields, nulls and blank strings are dropped, and small format slips are fixed (`"get"` → `"GET"`, `"100"` → `100` in number fields, `"api"` → `"/api"`), so the user is not asked again for something they said correctly. `target.upload` comes only from `CampaignRequest.upload` (or the draft, while the target is still a Docker image): one from the model or from the user's own JSON is dropped, so no one can point the validator at an arbitrary file. An upload implies a `docker_image` target. The upload's server path is never sent to the LLM.
 3. Code compares the result with the draft: new or changed values are marked `user`, unchanged ones keep their old source. Values marked `default` are dropped and recomputed.
-4. `git_repo` target → UNSUPPORTED.
+4. A `git_repo` target (the model's answer for a repository link) becomes a `docker_image` target with `git: {url}`; a form's `git` source is kept as given. A `docker_image` target needs one of `image`, `upload` or `git`.
 5. Code checks the required fields. Missing → INCOMPLETE with template questions and a new draft (UNSUPPORTED after 3 rounds). Complete → fill defaults, build each `CampaignSpec`, RESOLVED. A value that fails the schema is dropped and asked again with the field's own question, prefixed "That value didn't look right."; internal field names are never shown.
 
 The LLM returns the complete state rather than only the changes, so a correction ("make it p95 instead") simply replaces the old value, and campaigns do not have to be matched up by the model.
@@ -167,7 +167,9 @@ The validator runs these checks in order and reports every failure, not just the
 | Campaigns | No campaign; more than 5 campaigns | BLOCKED |
 |  | Campaigns test different targets | BLOCKED |
 |  | Campaign budgets add up to more than `total_budget_usd` | BLOCKED |
-| Scope | `git_repo` target | REJECTED |
+| Scope | `git_repo` target type (use `docker_image` with `git`) | REJECTED |
+|  | `target.git.url` on a host that is not on the Git host allowlist (`ATLAS_ALLOWED_GIT_HOSTS`; default `github.com`, `gitlab.com`, `bitbucket.org`, `codeberg.org`, matched exactly, https on port 443). A list, not a check of how the name looks: `127.0.0.1.nip.io` or `svc.cluster.local.` look public but are not | REJECTED |
+|  | More than one of `image`, `upload`, `git` | BLOCKED |
 |  | `capacity_estimation` without any SLO; `performance_characterization` without `target_rps` | BLOCKED |
 | Constraint consistency | `max_experiment_duration_sec` exceeds `max_total_runtime_sec`; `target_rps` above `max_rps`; `target_rps` or a limit above the platform cap (reported on `target_rps`, not on a `max_rps` default copied from it) | BLOCKED |
 | Budget feasibility | `max_experiments × max_experiment_duration_sec × $0.001` exceeds the campaign's `max_cost_usd` | BLOCKED |
@@ -179,7 +181,7 @@ The validator runs these checks in order and reports every failure, not just the
 
 The shared target is checked once. If the targets differ, each distinct target is still checked, so an unsupported or unauthorized target is reported in the same round. Cost comparisons allow a tiny float tolerance so that exact budget splits still fit.
 
-There is no allowlist. Authorization is an ownership check against the database, done independently of the agent and before any network access, so a misread request can never send load to someone else's service. In MVP1 the sample service's address comes from `ATLAS_SAMPLE_ENDPOINTS` (default `http://quickpizza:3333`; `http://localhost:3333` when QuickPizza runs locally). Reachability uses a safe health check, `GET url + health_path` (or `/`), healthy on 2xx/3xx, never the real workload request, and only for endpoint targets: a Docker image is not running yet at this point, so its readiness is checked by the Provisioning Worker after deployment. Per-experiment checks (this run's RPS, remaining budget) stay with the Policy Validator; this validator runs once per request.
+Endpoint targets are authorized against an administrator's allowlist, `ATLAS_ALLOWED_ENDPOINTS` on the harness (comma-separated origins; the older `ATLAS_SAMPLE_ENDPOINTS` is still read; default `http://quickpizza:3333`), independently of the agent and before any network access, so a misread request can never send load to someone else's service. An endpoint is an origin (scheme, host, port): a path, query or credentials are BLOCKED, and the workload's path is added at run time. The same allowlist is checked again when the harness registers the endpoint for each round and before every k6 run, so removing an origin stops new load against it. Image ownership remains a separate check (a placeholder that allows every image for now). Reachability uses a safe health check, `GET url + health_path` (or `/`), healthy on 2xx/3xx, never the real workload request, and only for endpoint targets: a Docker image is not running yet at this point, so its readiness is checked by the Provisioning Worker after deployment. Per-experiment checks (this run's RPS, remaining budget) stay with the Policy Validator; this validator runs once per request.
 
 ## Technology stack
 

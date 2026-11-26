@@ -63,6 +63,7 @@ async def reset_postgres(url: str) -> None:
     engine = create_async_engine(url)
     async with engine.begin() as conn:
         await conn.execute(text("TRUNCATE campaigns, campaign_events RESTART IDENTITY CASCADE"))
+        await conn.execute(text("DELETE FROM targets WHERE owner_id IS NOT NULL"))
         await conn.execute(text("DELETE FROM users WHERE id <> ALL(:seed)"), {"seed": list(SEED_USERS)})
         await conn.execute(text("UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'launches_enabled'"))
     await engine.dispose()

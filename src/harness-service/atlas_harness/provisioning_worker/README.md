@@ -54,3 +54,33 @@ The original upload remains available for retries and subsequent campaigns.
 
 Only a single-image `docker save` tar is supported. A source-code tar, `docker export` filesystem,
 OCI-only archive, multi-image archive, Dockerfile ZIP, or compressed outer `.tar.gz` is unsupported.
+
+
+## Git repository targets
+
+For `target.git = {url, ref}` (a `docker_image` target without `image` or `upload`), both manifest generators use
+`atlas-git/<deployment-project>:local`. Before Compose starts anything, the worker:
+
+1. Shallow-fetches `ref` (branch, tag or commit; the remote's default branch when omitted) into
+   `<state_dir>/<project>/source` with `git` over https only: no credential helpers, prompts, hooks, submodules,
+   redirects or other protocols. The host must be on `ATLAS_ALLOWED_GIT_HOSTS` (default `github.com`, `gitlab.com`,
+   `bitbucket.org`, `codeberg.org`): the Request Validator checks it, and the worker checks it again before cloning.
+2. Rejects checkouts above `max_source_bytes` (500 MB) and repositories without a top-level `Dockerfile`.
+3. Records the commit in `source-commit`, runs `docker build` (Buildx) into the deployment's tag, verifies the tag,
+   and deletes the checkout whatever the outcome.
+4. Deploys with `--pull never`. Cleanup removes the tag exactly like an upload's.
+
+Cloning and building get `build_timeout_seconds` (600 s) on top of `deploy_timeout_seconds`; the coordinator's
+deploy call allows 900 s. Every round rebuilds, and Docker's layer cache makes a rebuild of the same commit quick.
+The Kubernetes backend does not build: push the image to Artifact Registry and give it as `image`.
+
+
+## Running endpoints
+
+Nothing is deployed for an `endpoint` target. `ExternalEndpoints.register` (`POST /internal/v1/endpoints`) checks
+that the origin is on the administrator's allowlist (`ATLAS_ALLOWED_ENDPOINTS`, read on every use), probes
+`url + health_path` (up to 3 attempts), and records a READY deployment with `backend = "external"` and
+`service_endpoint = <origin>`. The Executor's usual rule therefore still holds: k6 runs only against a READY
+deployment this service recorded, and `verify_execution` re-checks the allowlist before every run. Cleanup only
+forgets the registration; the endpoint is the user's and stays running. `GET /internal/v1/endpoints` lists the
+allowlist for the New Test screen.

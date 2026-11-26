@@ -16,6 +16,9 @@ def validate_context(context: ProvisioningContext) -> None:
         raise ValueError("Kubernetes CPU must use whole millicores")
     if context.campaign.target.upload is not None:
         raise ValueError("Kubernetes targets require a registry image. Publish the uploaded image to Artifact Registry first.")
+    if context.campaign.target.git is not None:
+        raise ValueError("Kubernetes targets require a registry image. "
+                         "Build the repository and push it to Artifact Registry first.")
 
 
 def labels(context: ProvisioningContext) -> dict:

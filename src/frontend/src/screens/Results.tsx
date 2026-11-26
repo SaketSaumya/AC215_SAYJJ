@@ -11,7 +11,7 @@ import { experimentsApi } from '../api/experiments';
 import { analysisApi } from '../api/analysis';
 import { provisioningApi } from '../api/provisioning';
 import { clarificationApi } from '../api/clarification';
-import type { CampaignDetail, Experiment } from '../api/types';
+import type { CampaignDetail, Experiment, FlowResult } from '../api/types';
 import { ExperimentsTable } from '../panels/experiments/ExperimentsTable';
 import { HistoryTable } from '../panels/experiments/HistoryTable';
 import { DeploymentsTable } from '../panels/provisioning/DeploymentsTable';
@@ -25,6 +25,7 @@ import { buildPlanParams, userSpecFrom } from '../panels/clarification/plan';
 import { STOP_REASON_TEXT, atCapacity, evidenceUsable, errorRateOf, imageTag, isPreApproval, p95Of, parseCapacity, serviceName, skullFor, sloVerdict, specOf, type SkullStatus } from '../lib/campaign';
 import { duration, num, pct, shortId, usd } from '../lib/format';
 import { navigate, paths } from '../lib/router';
+import { FlowPlan, FlowResultCard } from '../panels/flow/FlowViews';
 
 const TABS = ['Overview', 'Endpoints', 'Metrics', 'Sandbox', 'Logs', 'History'];
 
@@ -35,6 +36,11 @@ interface Verdict {
   body: string;
 }
 
+/** The latest user-flow result among the experiments (flow_verification campaigns). */
+function latestFlow(experiments: Experiment[]): FlowResult | undefined {
+  return [...experiments].sort((a, b) => b.iteration - a.iteration).find(x => x.evidence?.flow)?.evidence?.flow;
+}
+
 function verdictFor(d: CampaignDetail, experiments: Experiment[]): Verdict {
   const cap = d.estimate.capacity;
   const spec = specOf(d);
@@ -43,6 +49,13 @@ function verdictFor(d: CampaignDetail, experiments: Experiment[]): Verdict {
   const sloText = [slo?.p95_latency_ms != null ? `p95 ≤ ${slo.p95_latency_ms} ms` : null, slo?.max_error_rate != null ? `errors ≤ ${pct(slo.max_error_rate, 1)}` : null].filter(Boolean).join(' and ');
   if (d.stop_reason === 'REQUEST_REJECTED') return { status: 'failure', color: '#E0303F', title: 'Request rejected', body: d.last_error ?? 'The Request Validator or the Request Understanding Agent did not accept this request.' };
   if (d.status === 'FAILED') return { status: 'failure', color: '#E0303F', title: 'Campaign failed', body: d.last_error ?? 'An unrecoverable error ended the campaign; the sandbox was cleaned up.' };
+  if (spec?.objective.type === 'flow_verification') {
+    const flow = latestFlow(experiments);
+    if (!flow) return { status: 'warning', color: '#F2A93B', title: d.status === 'ACTIVE' ? 'Running the journeys' : 'No flow result', body: `${name}: the user flow's per-step results appear when the run finishes.` };
+    return flow.verdict === 'PASS'
+      ? { status: 'healthy', color: '#2FD37A', title: 'User flow works', body: `${name}: ${flow.summary}` }
+      : { status: 'failure', color: '#E0303F', title: 'User flow breaks', body: `${name}: ${flow.summary}` };
+  }
   if (spec?.objective.type === 'performance_characterization') {
     const at = experiments.find(x => x.evidence && x.evidence.offered_rps === spec.workload.target_rps) ?? experiments.find(x => x.evidence);
     if (at?.evidence && !evidenceUsable(at.evidence)) {
@@ -201,6 +214,12 @@ export function Results({ campaignId }: { campaignId: string }) {
 
       {activeTab === 'Overview' && (
         <>
+          {spec?.flow ? (
+            <>
+              <FlowResultCard result={latestFlow(list) ?? report.data?.flow} running={live} />
+              <FlowPlan flow={spec.flow} />
+            </>
+          ) : <>
           <div className="atlas-card" style={{ padding: '20px 22px', marginBottom: 22 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
               <SectionLabel>How This Test Was Defined</SectionLabel>
@@ -251,6 +270,8 @@ export function Results({ campaignId }: { campaignId: string }) {
               <EstimateCard estimate={detail.estimate} />
             </div>
           )}
+
+          </>}
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
             <DiagnosisCard feedback={feedback.data ?? []} hypotheses={report.data?.hypotheses ?? []} uncertainty={report.data?.uncertainty ?? []} />

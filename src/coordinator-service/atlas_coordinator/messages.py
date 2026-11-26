@@ -27,6 +27,7 @@ from atlas_contracts.execution import (
     RawExecutionResults,
 )
 from atlas_contracts.experiment import ExperimentSpec, LoadProfile
+from atlas_contracts.flow_draft import FlowDraftRequest, FlowDraftResult
 from atlas_contracts.planning import (
     Justification,
     PlanningContext,
@@ -72,6 +73,8 @@ __all__ = [
     "ExecutionRecord",
     "ExecutionStatus",
     "ExperimentSpec",
+    "FlowDraftRequest",
+    "FlowDraftResult",
     "Justification",
     "LoadProfile",
     "PlanningContext",

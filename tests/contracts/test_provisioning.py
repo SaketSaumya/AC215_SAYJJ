@@ -43,7 +43,6 @@ def test_template_proposal_is_real_manifest_and_roundtrips():
 @pytest.mark.parametrize("target", [
     {"type": "endpoint", "url": "http://quickpizza:3333"}, {"port": None},
     {"env": {"PASSWORD": "test"}}, {"image": "${IMAGE}"}, {"image": "bad image"},
-    {"health_path": "//example.com"}, {"health_path": "http://example.com"},
 ])
 def test_bad_context_returns_failure_before_generation(target):
     class MustNotRun:

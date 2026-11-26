@@ -1,5 +1,8 @@
 # CI/CD pipeline (MS4 and overlapping MS5 work)
 
+For the configured identities and remaining account/approval blockers, see
+[the setup status](ci-cd-setup.md).
+
 This change wires the **existing** application tests into GitHub Actions. It does
 not add test cases, change application behavior, or implement continuous training.
 The ML pipeline under `ml/request-extraction` remains owned separately.
@@ -101,6 +104,8 @@ GitHub/GCP identity is configured; there is no service-account key in this repo.
    | --- | --- |
    | `GCP_WORKLOAD_IDENTITY_PROVIDER` | Full `projects/…/locations/global/workloadIdentityPools/…/providers/…` resource |
    | `GCP_DEPLOY_SERVICE_ACCOUNT` | Service account email used by GitHub |
+   | `GCP_BUILD_SERVICE_ACCOUNT` | Dedicated Cloud Build service account email |
+   | `GCP_BUILD_SOURCE_BUCKET` | Existing bucket for tracked build source |
    | `GCP_PROJECT` | Default `atlas-513600` |
    | `GCP_REGION` | Default `us-east1`; Cloud Build and Artifact Registry region |
    | `IMAGE_REPOSITORY` | Default `atlas-images` |

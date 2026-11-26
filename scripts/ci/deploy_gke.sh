@@ -79,7 +79,8 @@ kubectl -n "$namespace" exec deployment/atlas-frontend -- \
   wget -qO- http://127.0.0.1:3000/healthz
 kubectl -n "$namespace" exec deployment/atlas-frontend -- \
   wget -qO- http://127.0.0.1:3000/readyz
-kubectl -n "$namespace" get deployments -o wide > reports/deployments.txt
+kubectl -n "$namespace" get deployments atlas-harness atlas-agents atlas-coordinator atlas-frontend \
+  -o wide > reports/deployments.txt
 printf 'Deployed commit %s to GKE namespace %s.\n' "$GITHUB_SHA" "$namespace"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   printf 'Deployed commit %s to GKE namespace %s.\n' "$GITHUB_SHA" "$namespace" >> "$GITHUB_STEP_SUMMARY"

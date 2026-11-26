@@ -23,6 +23,8 @@ jobs:
       GKE_LOCATION: ${{ vars.GKE_LOCATION || 'us-east1' }}
       GKE_NAMESPACE: ${{ vars.GKE_NAMESPACE || 'atlas' }}
       IMAGE_REPOSITORY: ${{ vars.IMAGE_REPOSITORY || 'atlas-images' }}
+      GCP_BUILD_SERVICE_ACCOUNT: ${{ vars.GCP_BUILD_SERVICE_ACCOUNT }}
+      GCP_BUILD_SOURCE_BUCKET: ${{ vars.GCP_BUILD_SOURCE_BUCKET }}
     steps:
       - uses: actions/checkout@v4
       - name: Require configured identity and main push
@@ -34,6 +36,8 @@ jobs:
           test "$GITHUB_REF" = refs/heads/main
           test -n "$WIF_PROVIDER"
           test -n "$DEPLOY_ACCOUNT"
+          test -n "$GCP_BUILD_SERVICE_ACCOUNT"
+          test -n "$GCP_BUILD_SOURCE_BUCKET"
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
@@ -53,6 +57,8 @@ jobs:
           git archive HEAD src shared .dockerignore | tar -x -C "$source_dir"
           gcloud builds submit "$source_dir" --quiet \
             --project "$GCP_PROJECT" --region "$GCP_REGION" \
+            --service-account "projects/$GCP_PROJECT/serviceAccounts/$GCP_BUILD_SERVICE_ACCOUNT" \
+            --gcs-source-staging-dir "gs://$GCP_BUILD_SOURCE_BUCKET/source" --suppress-logs \
             --config infra/kubernetes/application/cloudbuild.json \
             --substitutions "_SOURCE_SHA=$GITHUB_SHA,_REGION=$GCP_REGION,_PROJECT=$GCP_PROJECT,_REPOSITORY=$IMAGE_REPOSITORY" \
             --format=json > reports/cloud-build.json

@@ -7,6 +7,8 @@ Target remains `atlas-513600`, as requested. No training infrastructure is chang
 - Branch `codex/ms4-ci-cd` is published and GitHub Actions runs on its pushes.
 - [GitHub CI run 45748868884](https://github.com/SaketSaumya/AC215_SAYJJ/actions/runs/45748868884)
   passed backend, frontend, container and aggregate checks. Deployment correctly skipped.
+- [Final code verification run 45749287427](https://github.com/SaketSaumya/AC215_SAYJJ/actions/runs/45749287427)
+  also passed all CI jobs at commit `6f6204d`.
 - Dedicated deploy account: `atlas-github-deployer@atlas-513600.iam.gserviceaccount.com`.
 - Dedicated build account: `atlas-ci-builder@atlas-513600.iam.gserviceaccount.com`.
 - Workload Identity Pool: `projects/137413154615/locations/global/workloadIdentityPools/atlas-github`.
@@ -16,23 +18,27 @@ Target remains `atlas-513600`, as requested. No training infrastructure is chang
   `SaketSaumya/AC215_SAYJJ/.github/workflows/deploy.yml@refs/heads/main`.
 - Repository variables name the provider, both accounts and existing source bucket
   `atlas-513600_cloudbuild`. `CD_ENABLED=false` keeps incomplete setup inactive.
+- Security Token Service (`sts.googleapis.com`) is enabled; IAM Credentials was already enabled.
 
-## Exact permission grants awaiting approval
+## Approved permission grants and application status
 
-No grants below have been applied. The setup script is
+The user explicitly approved all nine IAM grants and the namespace RBAC. Eight
+IAM grants have been applied and verified. The Artifact Registry grant is blocked
+by billing, and namespace RBAC has not been applied because the cluster is unreachable.
+The idempotent setup script is
 [`scripts/ci/configure_gcp_iam.sh`](../scripts/ci/configure_gcp_iam.sh).
 
-| Principal | Role | Resource | Purpose |
-| --- | --- | --- | --- |
-| Federated identity for repository ID `1390148335`, subject to the provider restrictions above | `roles/iam.workloadIdentityUser` | Deploy account only | Keyless GitHub impersonation |
-| Deploy account | `roles/iam.serviceAccountUser` | Build account only | Submit builds as the dedicated builder |
-| Deploy account | `roles/cloudbuild.builds.editor` | Project `atlas-513600` | Submit and inspect builds |
-| Deploy account | `roles/container.clusterViewer` | Project `atlas-513600` | Obtain cluster metadata/credentials |
-| Deploy account | `roles/serviceusage.serviceUsageConsumer` | Project `atlas-513600` | Use enabled Google APIs |
-| Build account | `roles/logging.logWriter` | Project `atlas-513600` | Write build logs |
-| Deploy account | `roles/storage.objectCreator` | Bucket `atlas-513600_cloudbuild` only | Upload tracked build source |
-| Build account | `roles/storage.objectViewer` | Bucket `atlas-513600_cloudbuild` only | Read build source |
-| Build account | `roles/artifactregistry.writer` | Repository `atlas-images`, `us-east1` only | Push application images |
+| Principal | Role | Resource | Purpose | Status |
+| --- | --- | --- | --- | --- |
+| Federated identity for repository ID `1390148335`, subject to the provider restrictions above | `roles/iam.workloadIdentityUser` | Deploy account only | Keyless GitHub impersonation | Applied |
+| Deploy account | `roles/iam.serviceAccountUser` | Build account only | Submit builds as the dedicated builder | Applied |
+| Deploy account | `roles/cloudbuild.builds.editor` | Project `atlas-513600` | Submit and inspect builds | Applied |
+| Deploy account | `roles/container.clusterViewer` | Project `atlas-513600` | Obtain cluster metadata/credentials | Applied |
+| Deploy account | `roles/serviceusage.serviceUsageConsumer` | Project `atlas-513600` | Use enabled Google APIs | Applied |
+| Build account | `roles/logging.logWriter` | Project `atlas-513600` | Write build logs | Applied |
+| Deploy account | `roles/storage.objectCreator` | Bucket `atlas-513600_cloudbuild` only | Upload tracked build source | Applied |
+| Build account | `roles/storage.objectViewer` | Bucket `atlas-513600_cloudbuild` only | Read build source | Applied |
+| Build account | `roles/artifactregistry.writer` | Repository `atlas-images`, `us-east1` only | Push application images | Billing blocks application |
 
 Kubernetes grants are separately defined in
 [`github-deployer-rbac.yaml`](../infra/kubernetes/application/github-deployer-rbac.yaml):
@@ -55,6 +61,8 @@ that billing account. A billing administrator must restore billing through
 No attempt was made to attach another billing account or enable new spending.
 GKE and Artifact Registry reject access while billing is disabled, so the current
 cluster/repository state and Kubernetes permissions cannot yet be verified.
+The saved Kubernetes context was also tried directly with the installed GKE auth
+plugin; its endpoint `34.26.94.87` timed out. No cluster mutations were attempted.
 
 ### GitHub environment
 
@@ -76,10 +84,10 @@ repositories, GitHub will report that separately; do not remove the main/product
 identity restrictions to get past that limitation. Repository variables already
 provide the identity configuration to the environment.
 
-## Finish after approval and account access are restored
+## Finish after account access is restored
 
-1. Apply the approved IAM setup script; verify `iamcredentials.googleapis.com`
-   and `sts.googleapis.com` are enabled.
+1. Rerun the approved IAM setup script to apply the remaining repository writer
+   grant; the previously applied bindings are idempotent.
 2. Verify the existing GKE cluster and Artifact Registry repository are present;
    apply the reviewed namespace RBAC manifest using an authorized cluster identity.
 3. Verify `production` exists and permits only the `main` branch.

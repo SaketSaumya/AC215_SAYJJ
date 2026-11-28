@@ -165,6 +165,13 @@ OPERATIONS: dict[str, Operation] = {
             idempotency_key=_paths("campaign_id", "deployment_id"),
         ),
         Operation("allowed_endpoints", "harness", "GET", "/internal/v1/endpoints", None, None, _HARNESS_TIMEOUT),
+        # The endpoint allowlist with each entry's source, and an administrator's changes (admin API only).
+        Operation("endpoint_allowlist", "harness", "GET", "/internal/v1/endpoint-allowlist", None, None,
+                  _HARNESS_TIMEOUT),
+        Operation("add_allowed_endpoint", "harness", "POST", "/internal/v1/endpoint-allowlist",
+                  m.AddAllowedEndpoint, m.AllowlistEntry, _HARNESS_TIMEOUT, retries=0),
+        Operation("remove_allowed_endpoint", "harness", "POST", "/internal/v1/endpoint-allowlist/remove",
+                  m.RemoveAllowedEndpoint, None, _HARNESS_TIMEOUT, retries=0),
         # ProvisioningWorker.get_status(campaign_id, deployment_id) / cleanup(campaign_id, deployment_id)
         Operation(
             "get_deployment",

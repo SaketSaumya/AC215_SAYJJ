@@ -12,7 +12,7 @@ Base path: `/api/v1`.
 |---|---|---|
 | `health.py`, `auth.py` | `/healthz`, `/readyz`, `/auth/*`, `/me` | Saumya |
 | `campaigns.py` | create, list, detail, events, approve, decline, stop, final report | Saumya |
-| `admin.py` | kill switch, all campaigns | Saumya |
+| `admin.py` | kill switch, all campaigns, running-endpoint allowlist | Saumya |
 | `flows.py` | `POST /api/v1/flows/draft`: draft or repair a user flow with the Flow Drafting agent, for review; creates nothing ([user-flows.md](user-flows.md#atlas-drafts-the-flow)) | Saumya |
 | `clarification.py` | messages and answers, request draft, spec versions, validation results | Jiaqing (Remi) |
 | `targets.py`, `deployments.py`, `documents.py` | targets, per-round deployments (manifests, status, endpoint), RAG documents (optional) | Akul |
@@ -180,6 +180,9 @@ Base path: `/api/v1`.
 | GET | `/admin/kill-switch` | | `200 {"launches_enabled": true, "updated_by", "updated_at"}` |
 | PUT | `/admin/kill-switch` | `{"launches_enabled": false, "reason": "..."}` | `200`; the Supervisor stops all campaigns within seconds |
 | GET | `/admin/campaigns` | `?status=` | `200` all users' campaigns |
+| GET | `/admin/endpoints` | | `200 {"editable", "items": [AllowlistEntry]}`: each entry's `origin` and `source` (`config` from `ATLAS_ALLOWED_ENDPOINTS`, or `admin` with `added_by`, `added_at`, `note`) |
+| POST | `/admin/endpoints` | `{"url", "note"?}` | `201 AllowlistEntry`; `422 INVALID_ENDPOINT` (not an origin, already allowed); `403 ALLOWLIST_READ_ONLY` where editing is off |
+| DELETE | `/admin/endpoints` | `?origin=` | `200 {"removed"}`; `422` for a configured entry or one not on the list; `403 ALLOWLIST_READ_ONLY` |
 
 ## Internal service APIs (draft)
 
@@ -220,6 +223,11 @@ Only the coordinator's public API (above) is reachable from outside. `agents-ser
 | POST | `/internal/v1/runs/{run_id}/cancel` | `{"reason"}` → `CancellationReceipt` | Lareina (Jiayu) |
 | POST | `/internal/v1/evidence` | `ResultProcessingInput` → `ExperimentEvidence` (idempotent on `run_id`) | Yuanke |
 | POST | `/internal/v1/cleanup/orphans` | `{"active_campaign_ids": […]}` → `{"deleted": n}` | Akul |
+| POST | `/internal/v1/endpoints` | `ProvisioningContext` → `ProvisioningWorkerResult` (`external`; READY when allowlisted and healthy) | Saumya |
+| GET | `/internal/v1/endpoints` | → `{"items": [origin]}` (the whole allowlist) | Saumya |
+| GET | `/internal/v1/endpoint-allowlist` | → `{"editable", "items": [AllowlistEntry]}` | Saumya |
+| POST | `/internal/v1/endpoint-allowlist` | `AddAllowedEndpoint` → `201 AllowlistEntry` (`403` when not editable, `422` invalid) | Saumya |
+| POST | `/internal/v1/endpoint-allowlist/remove` | `RemoveAllowedEndpoint` → `{"removed"}` | Saumya |
 | GET | `/healthz`, `/readyz` | | integration owner TBD |
 
 ## Polling contract for the UI

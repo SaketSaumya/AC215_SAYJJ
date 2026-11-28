@@ -26,6 +26,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from atlas_contracts.compose import names_for_ids
+from atlas_contracts.endpoints import AddAllowedEndpoint, RemoveAllowedEndpoint
 from atlas_contracts.execution import TERMINAL_STATUSES, ExecutionInput
 from atlas_contracts.provisioning import (
     OrphanCleanupRequest,
@@ -38,6 +39,7 @@ from atlas_contracts.provisioning import (
 
 from atlas_harness import __version__
 from atlas_harness.config import HarnessSettings
+from atlas_harness.endpoint_allowlist import AllowlistError, EndpointAllowlist
 from atlas_harness.executor.executor import ExperimentExecutor
 from atlas_harness.executor.k6.k8s_runtime import K8sK6Runtime, K8sRuntimeSettings
 from atlas_harness.executor.k6.runtime import K6Runtime, RuntimeSettings
@@ -46,7 +48,7 @@ from atlas_harness.provisioning_worker.external import ExternalEndpoints
 from atlas_harness.provisioning_worker.kubernetes import KubernetesProvisioningWorker, KubernetesSettings
 from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerSettings
 from atlas_harness.request_validator.validator import (
-    HttpProbe, RequestValidator, allowed_endpoints_from_env, no_probe,
+    HttpProbe, RequestValidator, no_probe,
 )
 from atlas_harness.result_processor.k6 import process
 from atlas_harness.result_processor.retrieval import ArtifactUnavailable, ensure_raw_metrics
@@ -101,7 +103,10 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
     settings = settings or HarnessSettings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     root = settings.runtime_dir.resolve()
-    validator = RequestValidator(probe=HttpProbe() if settings.probe_endpoints else no_probe)
+    # Running endpoints: the configured list plus an administrator's additions, read on every use.
+    allowlist = EndpointAllowlist(root / "allowlist" / "endpoints.json", editable=settings.endpoint_allowlist_editable)
+    validator = RequestValidator(probe=HttpProbe() if settings.probe_endpoints else no_probe,
+                                 allowed_endpoints=allowlist.origins)
     if settings.provisioning_backend == "kubernetes":
         worker = KubernetesProvisioningWorker(KubernetesSettings(
             namespace=settings.target_namespace,
@@ -131,7 +136,7 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
     policy = BasicPolicyValidator(root / "policy", active_runs, settings.max_concurrent_runs)
 
     # Running endpoints: allowlisted (read on every use, so an administrator's change applies to the next run).
-    external = ExternalEndpoints(root / "endpoints", allowed_endpoints_from_env)
+    external = ExternalEndpoints(root / "endpoints", allowlist.origins)
 
     async def worker_status(campaign_id, deployment_id):
         registered = external.get_status(campaign_id, deployment_id)
@@ -217,7 +222,34 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
 
     @app.get("/internal/v1/endpoints")
     async def allowed_endpoints() -> dict:
-        return {"items": list(allowed_endpoints_from_env())}
+        return {"items": list(allowlist.origins())}
+
+    # The allowlist with where each entry comes from, for administrators (the coordinator checks the role).
+    @app.get("/internal/v1/endpoint-allowlist")
+    async def endpoint_allowlist() -> dict:
+        return {"editable": allowlist.editable, "items": [e.model_dump() for e in allowlist.entries()]}
+
+    @app.post("/internal/v1/endpoint-allowlist", status_code=201)
+    async def add_allowed_endpoint(request: AddAllowedEndpoint) -> dict:
+        if not allowlist.editable:
+            raise HTTPException(403, "the allowlist is managed in the deployment's configuration here")
+        try:
+            entry = allowlist.add(request)
+        except AllowlistError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        log.info("endpoint allowlist: %s added %s", request.added_by, entry.origin)
+        return entry.model_dump()
+
+    @app.post("/internal/v1/endpoint-allowlist/remove")
+    async def remove_allowed_endpoint(request: RemoveAllowedEndpoint) -> dict:
+        if not allowlist.editable:
+            raise HTTPException(403, "the allowlist is managed in the deployment's configuration here")
+        try:
+            allowlist.remove(request.origin)
+        except AllowlistError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        log.info("endpoint allowlist: %s removed %s", request.removed_by, request.origin)
+        return {"removed": request.origin}
 
     @app.get("/internal/v1/deployments/{campaign_id}/{deployment_id}")
     async def deployment_status(campaign_id: str, deployment_id: str) -> dict:

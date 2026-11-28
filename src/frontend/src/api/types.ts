@@ -489,6 +489,20 @@ export interface User {
   role: 'user' | 'admin' | string;
 }
 
+// Running-endpoint allowlist (admin API, kept and enforced by the harness).
+export interface AllowlistEntry {
+  origin: string;
+  source: 'config' | 'admin';  // config: ATLAS_ALLOWED_ENDPOINTS, changed only there
+  note: string;
+  added_by?: string | null;
+  added_at?: string | null;
+}
+
+export interface EndpointAllowlist {
+  editable: boolean;  // false where the list is managed in the deployment's configuration only
+  items: AllowlistEntry[];
+}
+
 export interface Readiness {
   status: string;
   stubbed_services: string[];

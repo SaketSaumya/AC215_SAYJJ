@@ -112,3 +112,46 @@ def test_evidence_route_on_the_local_backend_never_looks_for_a_bucket(client, tm
 
     evidence = client.post("/internal/v1/evidence", json=_request(tmp_path / "gone" / "metrics.json.gz")).json()
     assert evidence["quality"] == {"status": "INVALID", "issues": ["no k6 metrics file"], "retryable": False}
+
+
+def endpoint_spec(url):
+    return {**SPEC, "target": {"type": "endpoint", "url": url},
+            "workload": {"method": "GET", "path": "/", "target_rps": 10}}
+
+
+def validate(client, url):
+    return client.post("/internal/v1/request-validation",
+                       json={"request_id": "r", "user_id": "u", "specs": [endpoint_spec(url)], "total_budget_usd": 5})
+
+
+def test_an_administrator_added_endpoint_is_allowed_at_once_and_removed_at_once(client):
+    assert validate(client, "https://staging.example.com").json()["status"] == "REJECTED"
+    added = client.post("/internal/v1/endpoint-allowlist",
+                        json={"url": "https://staging.example.com", "note": "shop", "added_by": "ana@atlas.local"})
+    assert added.status_code == 201 and added.json()["origin"] == "https://staging.example.com"
+    assert "https://staging.example.com" in client.get("/internal/v1/endpoints").json()["items"]
+    listing = client.get("/internal/v1/endpoint-allowlist").json()
+    assert listing["editable"] is True
+    assert {e["origin"]: e["source"] for e in listing["items"]}["https://staging.example.com"] == "admin"
+    assert validate(client, "https://staging.example.com").json()["status"] == "ACCEPTED"
+    removed = client.post("/internal/v1/endpoint-allowlist/remove",
+                          json={"origin": "https://staging.example.com", "removed_by": "ana@atlas.local"})
+    assert removed.status_code == 200
+    assert validate(client, "https://staging.example.com").json()["status"] == "REJECTED"
+
+
+def test_endpoint_allowlist_rejects_bad_changes(client):
+    bad = client.post("/internal/v1/endpoint-allowlist", json={"url": "https://x.example.com/path", "added_by": "a"})
+    assert bad.status_code == 422 and "origin" in bad.json()["detail"]
+    configured = client.get("/internal/v1/endpoints").json()["items"][0]
+    kept = client.post("/internal/v1/endpoint-allowlist/remove", json={"origin": configured, "removed_by": "a"})
+    assert kept.status_code == 422 and "configuration" in kept.json()["detail"]
+
+
+def test_a_read_only_allowlist_refuses_changes(tmp_path):
+    settings = HarnessSettings(runtime_dir=tmp_path, probe_endpoints=False, endpoint_allowlist_editable=False,
+                               _env_file=None)
+    with TestClient(create_app(settings)) as c:
+        assert c.get("/internal/v1/endpoint-allowlist").json()["editable"] is False
+        refused = c.post("/internal/v1/endpoint-allowlist", json={"url": "https://x.example.com", "added_by": "a"})
+        assert refused.status_code == 403

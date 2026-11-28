@@ -78,7 +78,8 @@ The Kubernetes backend does not build: push the image to Artifact Registry and g
 ## Running endpoints
 
 Nothing is deployed for an `endpoint` target. `ExternalEndpoints.register` (`POST /internal/v1/endpoints`) checks
-that the origin is on the administrator's allowlist (`ATLAS_ALLOWED_ENDPOINTS`, read on every use), probes
+that the origin is on the allowlist (`atlas_harness.endpoint_allowlist`: `ATLAS_ALLOWED_ENDPOINTS` plus an
+administrator's additions, read on every use), probes
 `url + health_path` (up to 3 attempts), and records a READY deployment with `backend = "external"` and
 `service_endpoint = <origin>`. The Executor's usual rule therefore still holds: k6 runs only against a READY
 deployment this service recorded, and `verify_execution` re-checks the allowlist before every run. Cleanup only

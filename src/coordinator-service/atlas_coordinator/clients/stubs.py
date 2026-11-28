@@ -76,6 +76,7 @@ class StubServices:
         self.runs: dict[str, dict[str, Any]] = {}
         self.calls: list[str] = []  # operation names, in order (handy in tests)
         self.failing_flow_steps: dict[int, str] = {}  # stub flow failures by step index (tests set it)
+        self.added_endpoints: list[dict[str, Any]] = []  # allowlist entries an administrator added
 
     async def handle(self, name: str, body: dict[str, Any], params: dict[str, str]) -> Any:
         self.calls.append(name)
@@ -262,6 +263,53 @@ class StubServices:
 
     def _allowed_endpoints(self, _: dict[str, Any], __: dict[str, str]) -> dict[str, Any]:
         return {"items": list(self.allowed)}
+
+    # The allowlist as administrators manage it. `allowed` is the whole list; entries not in added_endpoints stand
+    # for ATLAS_ALLOWED_ENDPOINTS (configured, not removable here).
+    allowlist_editable = True
+
+    def _configured(self) -> list[str]:
+        added = {e["origin"] for e in self.added_endpoints}
+        return [o for o in self.allowed if o not in added]
+
+    def _allowlist_error(self, name: str, status: int, message: str):
+        from atlas_coordinator.clients.http import ServiceCallError
+        return ServiceCallError(name, f"HTTP {status}", status=status, detail={"detail": message})
+
+    def _endpoint_allowlist(self, _: dict[str, Any], __: dict[str, str]) -> dict[str, Any]:
+        configured = [{"origin": o, "source": "config", "note": ""} for o in self._configured()]
+        added = [{**e, "source": "admin"} for e in self.added_endpoints]
+        return {"editable": self.allowlist_editable, "items": configured + added}
+
+    def _add_allowed_endpoint(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
+        if not self.allowlist_editable:
+            raise self._allowlist_error("add_allowed_endpoint", 403, "the allowlist is managed in the configuration")
+        try:
+            origin = endpoint_origin(body["url"])
+        except ValueError as exc:
+            raise self._allowlist_error("add_allowed_endpoint", 422, str(exc)) from exc
+        if origin in self.allowed:
+            raise self._allowlist_error("add_allowed_endpoint", 422, f"{origin} is already allowed")
+        entry = {"origin": origin, "note": body.get("note", ""), "added_by": body["added_by"],
+                 "added_at": "2026-01-01T00:00:00+00:00"}
+        self.added_endpoints.append(entry)
+        self.allowed = (*self.allowed, origin)
+        return {**entry, "source": "admin"}
+
+    def _remove_allowed_endpoint(self, body: dict[str, Any], _: dict[str, str]) -> dict[str, Any]:
+        if not self.allowlist_editable:
+            raise self._allowlist_error("remove_allowed_endpoint", 403, "the allowlist is managed in the configuration")
+        try:
+            origin = endpoint_origin(body["origin"])
+        except ValueError as exc:
+            raise self._allowlist_error("remove_allowed_endpoint", 422, str(exc)) from exc
+        if origin in self._configured():
+            raise self._allowlist_error("remove_allowed_endpoint", 422, f"{origin} is set in the configuration")
+        if not any(e["origin"] == origin for e in self.added_endpoints):
+            raise self._allowlist_error("remove_allowed_endpoint", 422, f"{origin} is not on the allowlist")
+        self.added_endpoints = [e for e in self.added_endpoints if e["origin"] != origin]
+        self.allowed = tuple(o for o in self.allowed if o != origin)
+        return {"removed": origin}
 
     def _get_deployment(self, _: dict[str, Any], params: dict[str, str]) -> dict[str, Any]:
         key = (params["campaign_id"], params["deployment_id"])

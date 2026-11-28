@@ -27,6 +27,8 @@ from atlas_contracts.request import (
     ValidationStatus,
 )
 
+from atlas_harness.endpoint_allowlist import DEFAULT_ENDPOINT, configured_endpoints_from_env
+
 
 # ---------- configuration ----------
 
@@ -43,21 +45,18 @@ class PlatformLimits:
     # Uploads must sit under ATLAS_UPLOAD_ROOT when it is set; not set = not checked (local runs).
     # The public coordinator resolves upload IDs within each authenticated user's directory.
     upload_root: str | None = field(default_factory=lambda: os.environ.get("ATLAS_UPLOAD_ROOT") or None)
-    # Running endpoints ATLAS may load: an administrator's allowlist (ATLAS_ALLOWED_ENDPOINTS)
+    # Running endpoints ATLAS may load when the validator is not given the live allowlist (EndpointAllowlist)
     sample_endpoints: tuple[str, ...] = field(default_factory=lambda: allowed_endpoints_from_env())
     # Git hosts Provisioning may clone from (ATLAS_ALLOWED_GIT_HOSTS)
     git_hosts: tuple[str, ...] = field(default_factory=git_hosts_from_env)
 
 
-DEFAULT_SAMPLE_ENDPOINT = "http://quickpizza:3333"
+DEFAULT_SAMPLE_ENDPOINT = DEFAULT_ENDPOINT
 
 
 def allowed_endpoints_from_env() -> tuple[str, ...]:
-    """ATLAS_ALLOWED_ENDPOINTS (or the older ATLAS_SAMPLE_ENDPOINTS), comma-separated origins such as
-    http://quickpizza:3333. Only an administrator sets it; the sample service is allowed when it is unset."""
-    raw = os.environ.get("ATLAS_ALLOWED_ENDPOINTS") or os.environ.get("ATLAS_SAMPLE_ENDPOINTS") or ""
-    urls = [u.strip() for u in raw.split(",") if u.strip()]
-    return tuple(urls) or (DEFAULT_SAMPLE_ENDPOINT,)
+    """The configured part of the allowlist (ATLAS_ALLOWED_ENDPOINTS); see atlas_harness.endpoint_allowlist."""
+    return configured_endpoints_from_env()
 
 
 class ImageOwnership(Protocol):
@@ -119,10 +118,13 @@ class RequestValidator:
         limits: PlatformLimits | None = None,
         ownership: ImageOwnership | None = None,
         probe: ReachabilityProbe = no_probe,
+        allowed_endpoints: Callable[[], tuple[str, ...]] | None = None,
     ) -> None:
-        self.limits = limits or PlatformLimits()  # built here, so ATLAS_SAMPLE_ENDPOINTS is read at use
+        self.limits = limits or PlatformLimits()  # built here, so ATLAS_ALLOWED_ENDPOINTS is read at use
         self.ownership = ownership or AllowAllOwnership()
         self.probe = probe  # HttpProbe() for real health checks
+        # The live allowlist (EndpointAllowlist.origins), read on every request; limits.sample_endpoints otherwise
+        self.allowed_endpoints = allowed_endpoints or (lambda: self.limits.sample_endpoints)
 
     def validate(
         self,
@@ -347,7 +349,7 @@ class RequestValidator:
         if t.type is TargetType.DOCKER_IMAGE and t.image and not self.ownership.owns(user_id, t.image):
             return [_issue("target.image", IssueCode.NOT_AUTHORIZED, "this image was not uploaded by you")]
         if t.type is TargetType.ENDPOINT and t.url and _normalize(t.url) not in allowed_origins(
-            self.limits.sample_endpoints
+            self.allowed_endpoints()
         ):
             return [_issue("target.url", IssueCode.NOT_AUTHORIZED,
                            "this endpoint is not on the platform's allowlist; ask an administrator to add it")]

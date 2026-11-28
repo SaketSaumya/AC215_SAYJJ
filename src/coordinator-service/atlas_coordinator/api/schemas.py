@@ -43,6 +43,11 @@ class KillSwitch(Body):
     reason: str | None = None
 
 
+class AllowEndpoint(Body):
+    url: str
+    note: str = ""
+
+
 class DevLogin(Body):
     email: str | None = None
 

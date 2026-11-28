@@ -21,6 +21,9 @@ class HarnessSettings(BaseSettings):
     max_service_memory_mb: int = 4096
     max_concurrent_runs: int = 1  # one k6 generator at a time on a laptop
     probe_endpoints: bool = True  # Request Validator: health-check endpoint targets
+    # Whether administrators may add and remove running endpoints from ATLAS (Settings → Allowed endpoints). Turn it
+    # off where sign-in does not verify who an administrator is; ATLAS_ALLOWED_ENDPOINTS always applies.
+    endpoint_allowlist_editable: bool = True
 
     # Executor backend: "docker" (local Compose milestone) or "kubernetes" (GKE; k6 runs as a Job).
     provisioning_backend: Literal["compose", "kubernetes"] = "compose"

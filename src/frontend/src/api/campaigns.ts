@@ -1,6 +1,8 @@
 // Owner: Saumya. Campaign lifecycle, events, final report (api/routers/campaigns.py), sign-in, health, kill switch.
 import { campaignPath, http } from './client';
-import type { CampaignDetail, Experiment, CampaignSummary, EventPage, Page, Readiness, Report, User } from './types';
+import type {
+  AllowlistEntry, CampaignDetail, EndpointAllowlist, Experiment, CampaignSummary, EventPage, Page, Readiness, Report, User,
+} from './types';
 
 export interface CreateCampaignBody {
   intent: string;
@@ -48,4 +50,9 @@ export const platformApi = {
       launches_enabled: launchesEnabled,
       reason,
     }),
+  // Running endpoints ATLAS may load: configured entries (ATLAS_ALLOWED_ENDPOINTS) and an administrator's additions.
+  endpointAllowlist: () => http.get<EndpointAllowlist>('/api/v1/admin/endpoints'),
+  allowEndpoint: (url: string, note: string) => http.post<AllowlistEntry>('/api/v1/admin/endpoints', { url, note }),
+  removeEndpoint: (origin: string) =>
+    http.del<{ removed: string }>(`/api/v1/admin/endpoints?origin=${encodeURIComponent(origin)}`),
 };

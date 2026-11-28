@@ -2,7 +2,10 @@
 the harness): nobody can point the load generator at a service they do not run. An endpoint is an origin
 (scheme, host and port); the workload's path is added to it."""
 
+from typing import Literal
 from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 def endpoint_origin(url: str) -> str:
@@ -42,3 +45,26 @@ def same_origin_url(base: str, path: str) -> str:
     if not same or after.username is not None or after.password is not None:
         raise ValueError("the health path would send the check to another host")
     return url
+
+
+# ---------- the allowlist, as administrators manage it (coordinator admin API -> harness) ----------
+
+class AllowlistEntry(BaseModel):
+    origin: str
+    source: Literal["config", "admin"]  # config: ATLAS_ALLOWED_ENDPOINTS; admin: added from ATLAS
+    note: str = ""
+    added_by: str | None = None
+    added_at: str | None = None
+
+
+class AddAllowedEndpoint(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=1, max_length=300)
+    note: str = Field(default="", max_length=200)
+    added_by: str = Field(min_length=1, max_length=200)  # the administrator, for the record
+
+
+class RemoveAllowedEndpoint(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    origin: str = Field(min_length=1, max_length=300)
+    removed_by: str = Field(min_length=1, max_length=200)

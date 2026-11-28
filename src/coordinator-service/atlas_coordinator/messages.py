@@ -27,6 +27,7 @@ from atlas_contracts.execution import (
     RawExecutionResults,
 )
 from atlas_contracts.experiment import ExperimentSpec, LoadProfile
+from atlas_contracts.endpoints import AddAllowedEndpoint, AllowlistEntry, RemoveAllowedEndpoint
 from atlas_contracts.flow_draft import FlowDraftRequest, FlowDraftResult
 from atlas_contracts.planning import (
     Justification,
@@ -60,6 +61,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 __all__ = [
     # agreed (shared/contracts)
+    "AddAllowedEndpoint",
+    "AllowlistEntry",
+    "RemoveAllowedEndpoint",
     "AuthorizedProvisioning",
     "AnalysisRequest",
     "AnalysisReply",

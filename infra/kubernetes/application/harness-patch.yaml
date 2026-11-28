@@ -27,3 +27,8 @@ spec:
             - {name: ATLAS_TARGET_READINESS_TIMEOUT_SECONDS, value: '300'}
             - {name: ATLAS_K8S_OVERHEAD_SECONDS, value: '300'}
             - {name: ATLAS_K6_MEMORY_MB, value: '1024'}
+            # Running endpoints: none configured (QuickPizza runs as a per-campaign target here, not a running
+            # service). Editing from ATLAS stays off until sign-in verifies administrators: the development
+            # X-Dev-Role header is client-supplied. Add origins here, comma-separated, and re-apply.
+            - {name: ATLAS_ALLOWED_ENDPOINTS, value: ''}
+            - {name: ATLAS_ENDPOINT_ALLOWLIST_EDITABLE, value: 'false'}

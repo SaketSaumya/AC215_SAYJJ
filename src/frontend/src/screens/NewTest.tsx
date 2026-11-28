@@ -31,6 +31,7 @@ import { imageReference, splitImageRef } from '../lib/imageRef';
 import { isPreApproval, specOf } from '../lib/campaign';
 import { navigate, paths } from '../lib/router';
 import { usd } from '../lib/format';
+import { endpointOrigin } from '../lib/endpoints';
 
 type Mode = 'atlas' | 'user' | 'flow' | null;
 type SourceTab = 'git' | 'image' | 'endpoint' | 'upload';
@@ -96,17 +97,6 @@ function formFromQuery(target: string | null): TargetForm {
 
 // Public https repositories only (the GitSource contract); "/org/repo" with an optional ".git".
 const GIT_URL = /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/[A-Za-z0-9._~/-]+$/;
-
-/** "HTTP://Host:8080/" -> "http://host:8080"; null unless it is an http(s) origin without a path. */
-function endpointOrigin(url: string): string | null {
-  try {
-    const u = new URL(url.trim());
-    if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password || u.search || u.hash || !['', '/'].includes(u.pathname)) return null;
-    return `${u.protocol}//${u.host}`.toLowerCase();
-  } catch {
-    return null;
-  }
-}
 
 function targetFromForm(f: TargetForm): Target | null {
   if (f.tab === 'image' && f.image.trim()) {
@@ -381,7 +371,7 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
             <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>Give only the origin, e.g. http://quickpizza:3333, without a path.</p>
           )}
           <div className="atlas-card" style={{ padding: '12px 16px', fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
-            ATLAS sends load only to endpoints an administrator has allowlisted, so it cannot be pointed at a service you do not run. Nothing is deployed: the endpoint is health-checked before each round and stays running afterwards. To add one, ask an administrator to extend <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>ATLAS_ALLOWED_ENDPOINTS</span>.
+            ATLAS sends load only to endpoints an administrator has allowlisted, so it cannot be pointed at a service you do not run. Nothing is deployed: the endpoint is health-checked before each round and stays running afterwards. To add one, ask an administrator (Settings → Allowed endpoints).
           </div>
         </div>
       )}

@@ -236,9 +236,9 @@ class Engine:
     async def _preparing(self, ctx: StepContext) -> StepResult:
         """Start parallel work, advance both branches, and join when the experiment and the service are ready."""
         record = ctx.record
-        if record.spec_value("target.type") != "docker_image":
-            # MS2 provisions the service under test itself: the Executor runs only against a READY deployment.
-            reason = "only docker_image targets can run in MS2 (ATLAS provisions the service under test)"
+        if record.spec_value("target.type") not in ("docker_image", "endpoint"):
+            # A deployed image or an allowlisted running endpoint; the Executor runs only against a READY deployment.
+            reason = "only docker_image and endpoint targets can run"
             record.last_error, record.stop_reason = reason, StopReason.FAILURE
             ctx.emit("campaign.unsupported_target", reason, level="error", target_type=record.spec_value("target.type"))
             return StepResult(Phase.REPORTING)
@@ -283,6 +283,18 @@ class Engine:
     async def _branch_a(self, ctx: StepContext, rnd: RoundState) -> None:
         """Branch A: Experiment Planning Agent, then Policy Validator."""
         record = ctx.record
+        if rnd.planning == "PLANNING" and record.spec_value("objective.type") == "flow_verification":
+            # A user flow is one fixed run of the user's size; there is no load to search, so no planning agent.
+            experiment = ExperimentRecord(
+                iteration=rnd.iteration, spec=flow_experiment(record.spec),
+                justification={"rationale": "user flow: run the journey as the user sized it"},
+            )
+            record.experiments[experiment.id] = experiment
+            rnd.experiment_id, rnd.planning = experiment.id, "POLICY_CHECK"
+            run = dig(record.spec, "flow.run", {}) or {}
+            ctx.emit("planning.proposed",
+                     f"flow run: {run.get('users', 1)} user(s) x {run.get('journeys_per_user', 1)} journey(s)",
+                     experiment_id=experiment.id)
         if rnd.planning == "PLANNING":
             reply = await self._call(ctx, "planning", await self._planning_context(record, rnd))
             record.planning_results.append({"iteration": rnd.iteration, **reply.model_dump(mode="json")})
@@ -393,6 +405,11 @@ class Engine:
             return
         try:
             context = self._provisioning_context(record, rnd)
+            if record.spec_value("target.type") == "endpoint":
+                # Nothing to deploy: the harness registers the allowlisted, healthy endpoint as this round's deployment.
+                rnd.deployment_created = True  # a registration may exist after a lost response; cleanup forgets it
+                result = await self._call(ctx, "register_endpoint", context)
+                return await self._deployment_update(ctx, rnd, result)
             if rnd.provisioning == "GENERATING":
                 reply: m.ProvisioningResult = await self._call(ctx, "provisioning", context)
                 if reply.status != m.ProvisioningStatus.PROPOSE:
@@ -556,6 +573,14 @@ class Engine:
     async def _analyzing(self, ctx: StepContext) -> StepResult:
         record = ctx.record
         experiment = self._experiment(record)
+        flow = (experiment.evidence or {}).get("flow")
+        if flow is not None:
+            # The flow evidence already names the failing step and its responses; it is stated as-is rather than
+            # sent to the analysis model, which never receives the flow's inputs.
+            experiment.feedback = {"findings": [flow.get("summary") or ""], "hypotheses": []}
+            ctx.emit("analysis.skipped", f"user flow {flow.get('verdict')}: {flow.get('summary')}",
+                     experiment_id=experiment.id)
+            return StepResult(Phase.EVALUATING)
         request = m.AnalysisRequest(
             campaign_id=record.id, campaign_spec=record.spec, latest_evidence=experiment.evidence
         )
@@ -634,6 +659,19 @@ class Engine:
         return StepResult(Phase.REPORTING)
 
 
+def flow_experiment(spec: dict[str, Any]) -> dict[str, Any]:
+    """The single ExperimentSpec of a flow_verification campaign: run.users users, each running the journey
+    run.journeys_per_user times within run.max_duration_sec (k6 per-vu-iterations)."""
+    run = dig(spec, "flow.run", {}) or {}
+    users, journeys = int(run.get("users", 1)), int(run.get("journeys_per_user", 3))
+    load = {
+        "executor": "per-vu-iterations", "rate_rps": users, "duration_seconds": int(run.get("max_duration_sec", 300)),
+        "warmup_seconds": 0, "pre_allocated_vus": users, "max_vus": users, "iterations": journeys,
+    }
+    threshold = float(run.get("pass_threshold", 1.0))
+    return {"load": load, "hypothesis": f"at least {threshold:.0%} of {users * journeys} journeys complete"}
+
+
 def _run_summary(execution: m.ExecutionRecord) -> dict[str, Any]:
     """What the coordinator keeps of an ExecutionRecord: everything except the echoed request."""
     return {
@@ -645,7 +683,7 @@ def _run_summary(execution: m.ExecutionRecord) -> dict[str, Any]:
 
 def _title(spec: dict[str, Any]) -> str:
     objective = (dig(spec, "objective.type") or "campaign").replace("_", " ").capitalize()
-    target = dig(spec, "target.image") or dig(spec, "target.url") or "target"
+    target = dig(spec, "target.image") or dig(spec, "target.git.url") or dig(spec, "target.url") or "target"
     return f"{objective} of {target}"
 
 

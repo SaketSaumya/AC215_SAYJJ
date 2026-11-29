@@ -180,9 +180,28 @@ def test_missing_port_is_asked_then_filled_in_round_two():
     assert "remi/shop:1.0" in part and "Which port" in part and "<user_message>8080</user_message>" in part
 
 
-def test_git_repo_is_unsupported():
-    r = ask(FakeLLM({"target": {"type": "git_repo"}, "specs": [CAPACITY]}))
-    assert r.status is UnderstandingStatus.UNSUPPORTED
+def test_git_repo_without_a_link_asks_for_the_repository():
+    r = ask(FakeLLM({"target": {"type": "git_repo", "port": 8080}, "specs": [CAPACITY]}))
+    assert r.status is UnderstandingStatus.INCOMPLETE
+    assert r.missing_fields == ["target.upload"] and r.draft.target["type"] == "docker_image"
+
+
+def test_git_repo_link_becomes_a_docker_image_built_from_source():
+    llm = FakeLLM({"target": {"type": "git_repo", "url": "https://github.com/org/app", "port": 8080},
+                   "specs": [CAPACITY]})
+    r = ask(llm)
+    assert r.status is UnderstandingStatus.RESOLVED
+    target = r.specs[0].target
+    assert target.type.value == "docker_image" and target.url is None and target.image is None
+    assert target.git.url == "https://github.com/org/app" and target.git.ref is None
+
+
+def test_form_git_source_with_ref_is_kept():
+    spec = {"target": {"type": "docker_image", "git": {"url": "https://gitlab.com/o/app", "ref": "v1.2"},
+                       "port": 80}, "specs": [CAPACITY]}
+    r = ask(FakeLLM({}), intent="", spec=spec)
+    assert r.status is UnderstandingStatus.RESOLVED
+    assert r.specs[0].target.git.ref == "v1.2"
 
 
 def test_more_than_three_rounds_is_unsupported():
@@ -565,3 +584,24 @@ def test_structured_only_shared_form_supports_single_campaign():
     assert result.status == UnderstandingStatus.RESOLVED
     assert len(result.specs) == 1
     assert result.specs[0].constraints.budget.max_cost_usd == 20
+
+
+FLOW = {"inputs": [{"name": "password", "value": "s3cret-pass", "secret": True}],
+        "steps": [{"name": "Log in", "method": "POST", "path": "/login", "body": {"password": "{{password}}"}}]}
+
+
+def test_user_flow_is_kept_but_never_shown_to_the_model():
+    first = {"target": {"type": "docker_image", "image": "repo/app:1", "port": 80},
+             "specs": [{"objective": {"type": "flow_verification"}, "workload": {"method": "POST", "path": "/login"},
+                        "flow": FLOW, "constraints": {"execution": {"max_concurrency": "abc"}}}]}
+    r = ask(FakeLLM({}), intent="", spec=first)  # an invalid value forces a clarification round
+    assert r.status is UnderstandingStatus.INCOMPLETE and r.draft.specs[0]["flow"]["steps"][0]["name"] == "Log in"
+
+    llm = FakeLLM({"target": {"type": "docker_image", "image": "repo/app:1", "port": 80},
+                   "specs": [{"objective": {"type": "flow_verification"},
+                              "workload": {"method": "POST", "path": "/login"},
+                              "constraints": {"execution": {"max_concurrency": 10}}, "flow": {"steps": []}}]})
+    r = ask(llm, intent="use 10 concurrent users", draft=r.draft, round_id="r2")
+    assert "s3cret-pass" not in llm.prompts[0] and '"flow"' not in llm.prompts[0]
+    assert r.status is UnderstandingStatus.RESOLVED, r
+    assert r.specs[0].flow.steps[0].name == "Log in"  # the draft's flow, not the model's empty one

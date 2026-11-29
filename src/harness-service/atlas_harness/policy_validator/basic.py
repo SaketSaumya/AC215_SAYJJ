@@ -33,7 +33,16 @@ def check_experiment_rules(experiment: ExperimentSpec, campaign: CampaignSpec, b
     approved_budget = campaign.constraints.budget
     seconds = load.total_duration_seconds
     violations = []
-    if load.rate_rps > limits.max_rps:
+    if load.executor == "per-vu-iterations":
+        # A user flow: a fixed number of users repeating the journey; rate_rps only states the user count.
+        flow = campaign.flow
+        if campaign.objective.type.value != "flow_verification" or flow is None:
+            violations.append("load.executor: per-vu-iterations runs only a flow_verification campaign")
+        elif (load.max_vus, load.iterations) != (flow.run.users, flow.run.journeys_per_user):
+            violations.append("load: preserve the user's flow run size (users and journeys per user)")
+        if load.max_vus > limits.max_concurrency:
+            violations.append(f"execution.max_concurrency: {load.max_vus} users > {limits.max_concurrency}")
+    elif load.rate_rps > limits.max_rps:
         violations.append(f"execution.max_rps: {load.rate_rps} > {limits.max_rps}")
     if seconds > limits.max_experiment_duration_sec:
         violations.append(f"execution.max_experiment_duration_sec: {seconds} > {limits.max_experiment_duration_sec}")

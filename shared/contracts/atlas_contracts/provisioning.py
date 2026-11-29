@@ -83,7 +83,8 @@ class ProvisioningWorkerResult(_Model):
     status: DeploymentStatus
     project_name: str
     service_name: str
-    backend: Literal["compose", "kubernetes"] = "compose"
+    # "external": an allowlisted running endpoint registered by the harness; nothing is deployed or removed.
+    backend: Literal["compose", "kubernetes", "external"] = "compose"
     namespace: str | None = None
     deployment_uid: str | None = None
     service_uid: str | None = None
@@ -95,8 +96,12 @@ class ProvisioningWorkerResult(_Model):
     @model_validator(mode="after")
     def matches_status(self):
         if self.status == DeploymentStatus.READY:
-            resources_ready = (bool(self.host_endpoint and self.container_ids) if self.backend == "compose"
-                               else bool(self.namespace and self.deployment_uid and self.service_uid))
+            if self.backend == "compose":
+                resources_ready = bool(self.host_endpoint and self.container_ids)
+            elif self.backend == "kubernetes":
+                resources_ready = bool(self.namespace and self.deployment_uid and self.service_uid)
+            else:
+                resources_ready = not self.container_ids
             if not self.service_endpoint or not resources_ready or self.reason:
                 raise ValueError("READY requires an endpoint and backend-specific resource identities, without a failure reason")
         elif self.service_endpoint is not None or self.host_endpoint is not None:

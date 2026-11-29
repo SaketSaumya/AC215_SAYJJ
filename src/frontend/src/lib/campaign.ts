@@ -64,12 +64,16 @@ export function stageIndex(phase: Phase): number {
   return i < 0 ? 0 : i;
 }
 
-/** "ghcr.io/grafana/quickpizza-local:latest" -> "quickpizza-local"; "http://host:3333/x" -> "host:3333". */
+/** "ghcr.io/grafana/quickpizza-local:latest" -> "quickpizza-local"; "http://host:3333/x" -> "host:3333";
+ *  a repository "https://github.com/org/app.git" -> "app". */
 export function serviceName(target: string | null | undefined): string {
   if (!target) return 'unknown target';
   if (/^https?:\/\//.test(target)) {
     try {
-      return new URL(target).host;
+      const url = new URL(target);
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (url.protocol === 'https:' && parts.length >= 2) return parts[parts.length - 1].replace(/\.git$/, '');
+      return url.host;
     } catch {
       return target;
     }

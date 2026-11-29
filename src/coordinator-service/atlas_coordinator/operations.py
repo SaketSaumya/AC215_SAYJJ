@@ -43,7 +43,7 @@ _AGENT_TIMEOUT = 45.0
 # wait long and resend at most once (each resend is another model call against the free quota).
 _MODEL_TIMEOUT = 300.0
 _HARNESS_TIMEOUT = 10.0
-_DEPLOY_TIMEOUT = 300.0  # 10s lock + 240s operation + up to 10s failure inspection
+_DEPLOY_TIMEOUT = 900.0  # 10s lock + 240s operation + 600s Git clone and build + up to 10s failure inspection
 
 OPERATIONS: dict[str, Operation] = {
     op.name: op
@@ -95,6 +95,18 @@ OPERATIONS: dict[str, Operation] = {
             _MODEL_TIMEOUT,
             retries=0,
         ),
+        # FlowDraftingAgent.draft(FlowDraftRequest) -> FlowDraftResult   (Saumya). Not resent: the agent makes at
+        # most two model calls itself, and a resend would spend more of the free quota.
+        Operation(
+            "flow_drafting",
+            "agents",
+            "POST",
+            "/internal/v1/flow-drafting",
+            m.FlowDraftRequest,
+            m.FlowDraftResult,
+            _MODEL_TIMEOUT,
+            retries=0,
+        ),
         # --- harness-service ---
         # RequestValidator.validate(request_id, user_id, specs, total_budget_usd) -> CampaignValidationResult (Remi)
         Operation(
@@ -139,6 +151,27 @@ OPERATIONS: dict[str, Operation] = {
             retries=1,
             idempotency_key=_paths("context.campaign_id", "context.deployment_id"),
         ),
+        # Running endpoint: the harness checks the allowlist and health, then records it as an "external" READY
+        # deployment (FAILED when not allowed or unhealthy). Status and cleanup use the deployment operations.
+        Operation(
+            "register_endpoint",
+            "harness",
+            "POST",
+            "/internal/v1/endpoints",
+            m.ProvisioningContext,
+            m.ProvisioningWorkerResult,
+            30.0,
+            retries=1,
+            idempotency_key=_paths("campaign_id", "deployment_id"),
+        ),
+        Operation("allowed_endpoints", "harness", "GET", "/internal/v1/endpoints", None, None, _HARNESS_TIMEOUT),
+        # The endpoint allowlist with each entry's source, and an administrator's changes (admin API only).
+        Operation("endpoint_allowlist", "harness", "GET", "/internal/v1/endpoint-allowlist", None, None,
+                  _HARNESS_TIMEOUT),
+        Operation("add_allowed_endpoint", "harness", "POST", "/internal/v1/endpoint-allowlist",
+                  m.AddAllowedEndpoint, m.AllowlistEntry, _HARNESS_TIMEOUT, retries=0),
+        Operation("remove_allowed_endpoint", "harness", "POST", "/internal/v1/endpoint-allowlist/remove",
+                  m.RemoveAllowedEndpoint, None, _HARNESS_TIMEOUT, retries=0),
         # ProvisioningWorker.get_status(campaign_id, deployment_id) / cleanup(campaign_id, deployment_id)
         Operation(
             "get_deployment",

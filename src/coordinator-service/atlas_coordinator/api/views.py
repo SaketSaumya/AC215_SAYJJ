@@ -5,6 +5,7 @@ from typing import Any
 from atlas_coordinator.workflow.estimate import compute_estimate, reported_stop_reason, reported_stop_decisions
 from atlas_coordinator.workflow.models import CampaignRecord
 from atlas_coordinator.workflow.phases import WAITING_PHASES, Status
+from atlas_contracts.flow import mask_secrets
 
 
 def health(record: CampaignRecord) -> str:
@@ -37,6 +38,10 @@ def campaign_summary(record: CampaignRecord) -> dict[str, Any]:
         headline = f"≈ {capacity['point_rps']:g} rps (between {capacity['lower_rps']:g} and {capacity['upper_rps']:g})"
     elif capacity["lower_rps"]:
         headline = f"at least {capacity['lower_rps']:g} rps"
+    flows = [e.evidence["flow"] for e in sorted(record.experiments.values(), key=lambda e: e.iteration)
+             if (e.evidence or {}).get("flow")]
+    if flows:
+        headline = f"flow {flows[-1]['verdict']}: {flows[-1]['completed']}/{flows[-1]['journeys']} journeys"
     method, path = record.spec_value("workload.method"), record.spec_value("workload.path")
     return {
         "id": record.id,
@@ -45,7 +50,8 @@ def campaign_summary(record: CampaignRecord) -> dict[str, Any]:
         "phase": record.phase.value,
         "stop_reason": reported_stop_reason(record),
         "objective": record.spec_value("objective.type"),
-        "target": record.spec_value("target.image") or record.spec_value("target.url") or ("Uploaded image" if record.upload else None),
+        "target": record.spec_value("target.image") or record.spec_value("target.git.url")
+        or record.spec_value("target.url") or ("Uploaded image" if record.upload else None),
         "endpoint": f"{method} {path}" if method and path else None,  # runs are comparable only for the same request
         "session_id": record.session_id,
         "campaign_index": record.campaign_index,
@@ -59,8 +65,9 @@ def campaign_summary(record: CampaignRecord) -> dict[str, Any]:
 
 
 def campaign_detail(record: CampaignRecord, last_event_seq: int = 0) -> dict[str, Any]:
+    """Secret flow inputs are masked everywhere in it (spec, specs, validation): they never leave the coordinator."""
     latest = record.latest_spec
-    return {
+    return mask_secrets({
         **campaign_summary(record),
         "upload_id": record.upload_id,
         "iteration": record.iteration,
@@ -80,7 +87,7 @@ def campaign_detail(record: CampaignRecord, last_event_seq: int = 0) -> dict[str
         "stop_requested": record.stop_requested_at is not None,
         "last_error": record.last_error,
         "last_event_seq": last_event_seq,
-    }
+    })
 
 
 def experiment_view(record: CampaignRecord, experiment_id: str) -> dict[str, Any]:

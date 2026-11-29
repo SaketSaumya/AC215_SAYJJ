@@ -19,6 +19,7 @@ from atlas_coordinator.workflow.phases import Phase, WORKING_PHASES
 SEED_TARGETS = [
     {
         "id": "quickpizza",
+        "owner_id": None,
         "name": "QuickPizza",
         "approved": True,
         "target": {
@@ -37,6 +38,7 @@ class MemoryStore:
         self._events: dict[str, list[dict[str, Any]]] = {}
         self._flags: dict[str, Any] = {"launches_enabled": True}
         self._users: dict[str, dict[str, Any]] = {}
+        self._targets: list[dict[str, Any]] = copy.deepcopy(SEED_TARGETS)
         self._seq = 0
         self._lock = asyncio.Lock()
 
@@ -122,8 +124,24 @@ class MemoryStore:
     async def upsert_user(self, user_id: str, email: str, role: str = "user") -> None:
         self._users[user_id] = {"id": user_id, "email": email, "role": role}
 
-    async def list_targets(self) -> list[dict[str, Any]]:
-        return copy.deepcopy(SEED_TARGETS)
+    async def list_targets(self, owner_id: str | None = None) -> list[dict[str, Any]]:
+        return [
+            {key: copy.deepcopy(t[key]) for key in ("id", "name", "approved", "target")}
+            for t in self._targets
+            if owner_id is None or t["owner_id"] in (None, owner_id)
+        ]
+
+    async def approve_target(self, entry: dict[str, Any]) -> str:
+        image = entry["target"]["image"]
+        for t in self._targets:
+            if t["owner_id"] is None and t["target"].get("image") == image:
+                return t["id"]
+        for t in self._targets:
+            if t["id"] == entry["id"]:
+                t.update(name=entry["name"], target=copy.deepcopy(entry["target"]), approved=True)
+                return t["id"]
+        self._targets.append({**copy.deepcopy(entry), "approved": True})
+        return entry["id"]
 
     async def close(self) -> None:
         return None

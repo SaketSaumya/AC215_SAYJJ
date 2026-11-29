@@ -14,6 +14,7 @@ from atlas_coordinator.api.schemas import (
     Reason,
 )
 from atlas_coordinator.api.views import campaign_detail, campaign_summary
+from atlas_coordinator.api.routers.targets import remember_approved_targets
 from atlas_coordinator.api.routers.uploads import resolve_upload
 from atlas_coordinator.config import Settings
 from atlas_coordinator.store.base import Store
@@ -90,6 +91,8 @@ async def approve(
     if siblings:
         ids = [s.id for s in siblings]
         saved = await update_campaign(store, record.id, lambda r: commands.link_siblings(r, ids))
+    if saved.approved_spec is not None:
+        await remember_approved_targets(store, saved.owner_id, saved.approved_spec.specs)
     return await _detail(store, saved)
 
 

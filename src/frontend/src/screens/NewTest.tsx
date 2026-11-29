@@ -11,6 +11,7 @@ import { AgentPanel, type AgentQuestion, type AgentState } from '../components/A
 import { ErrorNote, MethodBadge, MockTag, SectionLabel, SourceBadge, chartAxis, type Source } from '../components/ui';
 import { usePoll, useEvents } from '../api/hooks';
 import { campaignsApi } from '../api/campaigns';
+import { provisioningApi } from '../api/provisioning';
 import { EMPTY_TARGETS, FIELD_PATHS, descriptionTargets, mergeDescription, reviewedRequest, type UserTargets, type PreviewSpec } from '../panels/clarification/descriptionForm';
 import { clarificationApi } from '../api/clarification';
 import { ApiError } from '../api/client';
@@ -20,14 +21,19 @@ import { UnderstoodCard } from '../panels/clarification/UnderstoodCard';
 import { ValidationCard } from '../panels/clarification/ValidationCard';
 import { buildPlanParams, deepMerge, editsPatch, userSpecFrom, type PlanParam } from '../panels/clarification/plan';
 import { TargetPicker } from '../panels/provisioning/TargetPicker';
+import { FlowEditor } from '../panels/flow/FlowEditor';
+import { FlowPlan } from '../panels/flow/FlowViews';
+import { EMPTY_ASSIST, EMPTY_FLOW, flowCampaignSpec, flowProblems, trialSpec, type FlowAssist, type FlowDraft } from '../panels/flow/flowModel';
+import { FlowDrafter, FlowTrial, requestDraft, type TrialState } from '../panels/flow/FlowAssistant';
 import { eventsToDecisions } from '../panels/campaigns/events';
 import { MOCK_CALIBRATION } from '../lib/mocks';
 import { imageReference, splitImageRef } from '../lib/imageRef';
 import { isPreApproval, specOf } from '../lib/campaign';
 import { navigate, paths } from '../lib/router';
 import { usd } from '../lib/format';
+import { endpointOrigin } from '../lib/endpoints';
 
-type Mode = 'atlas' | 'user' | null;
+type Mode = 'atlas' | 'user' | 'flow' | null;
 type SourceTab = 'git' | 'image' | 'endpoint' | 'upload';
 
 const STEPS = ['Source', 'Describe', 'Test Plan', 'Review'];
@@ -81,12 +87,16 @@ function requestError(t: UserTargets): string | null {
 }
 
 function formFromQuery(target: string | null): TargetForm {
-  const base: TargetForm = { tab: 'image', gitUrl: '', branch: 'main', image: '', tag: 'latest', port: '', healthPath: '/', url: '' };
+  const base: TargetForm = { tab: 'image', gitUrl: '', branch: '', image: '', tag: 'latest', port: '', healthPath: '/', url: '' };
   if (!target) return base;
+  if (GIT_URL.test(target) && new URL(target).pathname.split('/').filter(Boolean).length >= 2) return { ...base, tab: 'git', gitUrl: target };
   if (/^https?:\/\//.test(target)) return { ...base, tab: 'endpoint', url: target };
   const m = target.match(/^(.*?)(?::([^/:]+))?$/);
   return { ...base, image: m?.[1] ?? target, tag: m?.[2] ?? 'latest' };
 }
+
+// Public https repositories only (the GitSource contract); "/org/repo" with an optional ".git".
+const GIT_URL = /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/[A-Za-z0-9._~/-]+$/;
 
 function targetFromForm(f: TargetForm): Target | null {
   if (f.tab === 'image' && f.image.trim()) {
@@ -97,6 +107,19 @@ function targetFromForm(f: TargetForm): Target | null {
       ...(port ? { port } : {}),
       ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}),
     };
+  }
+  if (f.tab === 'git' && GIT_URL.test(f.gitUrl.trim())) {
+    const port = Number(f.port);
+    return {
+      type: 'docker_image',
+      git: { url: f.gitUrl.trim().replace(/\/+$/, ''), ...(f.branch.trim() ? { ref: f.branch.trim() } : {}) },
+      ...(port ? { port } : {}),
+      ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}),
+    };
+  }
+  if (f.tab === 'endpoint') {
+    const origin = endpointOrigin(f.url);
+    if (origin) return { type: 'endpoint', url: origin, ...(f.healthPath.trim() ? { health_path: f.healthPath.trim() } : {}) };
   }
   if (f.tab === 'upload' && f.uploadId) return { type: 'docker_image', ...(Number(f.port) ? { port: Number(f.port) } : {}), health_path: f.healthPath.trim() || '/' };
   return null;
@@ -229,6 +252,34 @@ function ImageUpload({ form, setForm, locked }: { form: TargetForm; setForm: (f:
   </fieldset>;
 }
 
+function AllowedEndpoints({ selected, onPick }: { selected: string | null; onPick: (url: string) => void }) {
+  const { colors } = useTheme();
+  const allowed = usePoll(provisioningApi.allowedEndpoints, null, []);
+  if (allowed.error) return <ErrorNote error={allowed.error} prefix="Endpoint allowlist" />;
+  const items = allowed.data?.items ?? [];
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <span style={{ fontSize: 11, color: colors.textMuted, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif' }}>
+        Allowed endpoints
+      </span>
+      {allowed.loading && !items.length && <span style={{ fontSize: 12, color: colors.textMuted }}>Loading…</span>}
+      {!allowed.loading && !items.length && <span style={{ fontSize: 12, color: colors.textMuted }}>None yet: ask an administrator.</span>}
+      {items.map(url => {
+        const on = selected === endpointOrigin(url);
+        return (
+          <button key={url} onClick={() => onPick(url)} style={{
+            all: 'unset', cursor: 'pointer', fontSize: 12, fontFamily: 'JetBrains Mono, monospace', padding: '4px 12px', borderRadius: 3,
+            color: on ? '#2FD37A' : colors.text, background: on ? 'rgba(47,211,122,0.08)' : colors.surface,
+            border: `1px solid ${on ? 'rgba(47,211,122,0.35)' : colors.borderStrong}`,
+          }}>
+            {on ? '✓ ' : ''}{url}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: TargetForm) => void; locked: boolean }) {
   const { colors } = useTheme();
   const tabs: { id: SourceTab; label: string }[] = [
@@ -254,11 +305,27 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 200px', gap: 14 }}>
             <Field label="Repository URL"><input className="atlas-input" value={form.gitUrl} onChange={e => set({ gitUrl: e.target.value })} placeholder="https://github.com/org/repo" /></Field>
-            <Field label="Branch / Commit"><input className="atlas-input" value={form.branch} onChange={e => set({ branch: e.target.value })} /></Field>
+            <Field label="Branch / Tag / Commit"><input className="atlas-input" value={form.branch} onChange={e => set({ branch: e.target.value })} placeholder="default branch" /></Field>
           </div>
-          <div className="atlas-card" style={{ padding: '12px 16px', borderColor: 'rgba(242,169,59,0.3)', fontSize: 12, color: '#F2A93B', lineHeight: 1.6 }}>
-            ⚠ Git repositories are out of scope for now: the Request Validator rejects <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>git_repo</span> targets. Build an image and use Container Image, or test a running endpoint. <MockTag label="placeholder" />
+          {form.gitUrl.trim() && !target && (
+            <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>Use the repository's https link, e.g. https://github.com/org/repo (no credentials, SSH or http).</p>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <Field label="Container Port" hint="The port the built container listens on. Optional: the agent asks if it can't tell."><input className="atlas-input" value={form.port} onChange={e => set({ port: e.target.value.replace(/\D/g, '') })} placeholder="8080" /></Field>
+            <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
           </div>
+          <div className="atlas-card" style={{ padding: '12px 16px', fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
+            ATLAS clones this branch, tag or commit from an allowed Git host (GitHub, GitLab, Bitbucket and Codeberg unless an administrator adds others) and builds the <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>Dockerfile</span> at its top level before each deployment. The first build can take a few minutes; later rounds reuse Docker's layer cache.
+          </div>
+          {target?.git && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {['docker_image · built from source', target.git.url.replace(/^https:\/\//, ''), target.git.ref ? `ref ${target.git.ref}` : 'default branch', target.port ? `port ${target.port}` : 'port: agent decides'].map((label, i) => (
+                <span key={i} style={{ fontSize: 12, color: '#2FD37A', background: 'rgba(47,211,122,0.08)', border: '1px solid rgba(47,211,122,0.25)', padding: '4px 12px', borderRadius: 3, fontFamily: 'JetBrains Mono, monospace' }}>
+                  ✓ {label}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -293,11 +360,18 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
 
       {form.tab === 'endpoint' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Field label="Endpoint URL">
-            <input className="atlas-input" value={form.url} onChange={e => set({ url: e.target.value })} placeholder="http://quickpizza:3333" />
-          </Field>
-          <div className="atlas-card" style={{ padding: '12px 16px', borderColor: 'rgba(242,169,59,0.3)', fontSize: 12, color: '#F2A93B', lineHeight: 1.6 }}>
-            ⚠ Not in MS2: ATLAS provisions the service under test itself, and the Executor only runs against a deployment it created. Use Container Image. <MockTag label="placeholder" />
+          <AllowedEndpoints selected={target?.url ?? null} onPick={url => set({ url })} />
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
+            <Field label="Endpoint URL" hint="The service's origin (scheme, host and port); the request path is set in Describe.">
+              <input className="atlas-input" value={form.url} onChange={e => set({ url: e.target.value })} placeholder="http://quickpizza:3333" />
+            </Field>
+            <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
+          </div>
+          {form.url.trim() && !target && (
+            <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>Give only the origin, e.g. http://quickpizza:3333, without a path.</p>
+          )}
+          <div className="atlas-card" style={{ padding: '12px 16px', fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
+            ATLAS sends load only to endpoints an administrator has allowlisted, so it cannot be pointed at a service you do not run. Nothing is deployed: the endpoint is health-checked before each round and stays running afterwards. To add one, ask an administrator (Settings → Allowed endpoints).
           </div>
         </div>
       )}
@@ -322,6 +396,7 @@ function StepDescribe(props: {
   filling: boolean;
   previewContent: React.ReactNode;
   multipleCampaigns: boolean;
+  flowEditor: React.ReactNode; // shown instead of the description and targets in User flow mode
 }) {
   const { colors } = useTheme();
   const { mode, setMode, targets: t, setTargets, locked } = props;
@@ -330,10 +405,11 @@ function StepDescribe(props: {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
         <SectionLabel style={{ marginBottom: 12 }}>How would you like to set test parameters?</SectionLabel>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 10 }}>
           {[
             { value: 'atlas' as Mode, title: 'Let ATLAS decide', desc: 'The Request Understanding Agent reads your description and proposes targets. You approve or edit each one.' },
             { value: 'user' as Mode, title: "I'll set the targets", desc: 'Fill the form from your description, then review and edit the targets before continuing.' },
+            { value: 'flow' as Mode, title: 'User flow', desc: 'Check that a journey across several requests works end to end: log in, search, add to cart, check out.' },
           ].map(opt => (
             <button
               key={opt.value!}
@@ -354,7 +430,7 @@ function StepDescribe(props: {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 24 }}>
+      {mode === 'flow' ? props.flowEditor : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 24 }}>
         <div>
           <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
             <label className="atlas-label">
@@ -423,7 +499,7 @@ function StepDescribe(props: {
           <CompletenessMeter items={props.completeness} />
         </div>
         {props.understood}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -497,6 +573,10 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   const [form, setForm] = useState<TargetForm>(() => formFromQuery(initialTarget ?? null));
   const [mode, setMode] = useState<Mode>(null);
   const [description, setDescription] = useState('');
+  const [flowDraft, setFlowDraft] = useState<FlowDraft>(EMPTY_FLOW);
+  const [flowHow, setFlowHow] = useState<'atlas' | 'manual'>('atlas');
+  const [flowAssist, setFlowAssist] = useState<FlowAssist>(EMPTY_ASSIST);
+  const [trial, setTrial] = useState<TrialState | null>(null);
   const [targets, setTargets] = useState<UserTargets>(EMPTY_TARGETS);
   const [preview, setPreview] = useState<{ specs: PreviewSpec[]; description: string; target: string; uploadId?: string; questions: string[] } | null>(null);
   const [rates, setRates] = useState<string[]>([]);
@@ -536,7 +616,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       const resolved = specOf(detail);
       if (resolved) setForm(f => (f.image || f.url ? f : formFromQuery(resolved.target.image ?? resolved.target.url ?? null)));
       if (!description) setDescription(poll.data?.messages.find(m => m.role === 'user')?.content.replace('(structured spec only)', '') ?? '');
-      if (!mode) setMode('atlas');
+      if (!mode) setMode(resolved?.objective?.type === 'flow_verification' ? 'flow' : 'atlas');
     } else if (lastPhase.current !== 'AWAITING_APPROVAL' && detail.phase === 'AWAITING_APPROVAL') {
       setStep(s => Math.max(s, 2));
       toast('Plan ready: the request was validated', '#2FD37A');
@@ -555,6 +635,10 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     setMode(null);
     setDescription('');
     setTargets(EMPTY_TARGETS);
+    setFlowDraft(EMPTY_FLOW);
+    setFlowHow('atlas');
+    setFlowAssist(EMPTY_ASSIST);
+    setTrial(null);
     setPreview(null);
     setRates([]);
     setTouched(new Set());
@@ -634,6 +718,17 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     setBusy(true);
     setActionError(null);
     try {
+      if (mode === 'flow') {
+        // A user flow goes straight to validation: no description to read, and the flow never reaches a model.
+        const created = await campaignsApi.create({
+          intent: '',
+          spec: { target, specs: [flowCampaignSpec(flowDraft)] },
+          ...(form.targetId ? { target_id: form.targetId } : {}),
+          ...(form.tab === 'upload' ? { upload_id: form.uploadId } : {}),
+        });
+        navigate(paths.draft(created.id), true);
+        return;
+      }
       const partial = mode === 'user' ? partialFromTargets(targets) : null;
       const created = await campaignsApi.create({
         intent: preview ? '' : description.trim() || defaultIntent(target, targets, mode),
@@ -647,6 +742,24 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Try it once: a 1 × 1 flow campaign, approved by the FlowTrial panel (the click is the approval). */
+  const createTrial = async () => {
+    if (!target) throw new ApiError(422, 'NO_TARGET', 'Choose a source first.');
+    const created = await campaignsApi.create({
+      intent: '',
+      title: `Trial · ${flowDraft.name.trim() || 'User flow'}`,
+      spec: { target, specs: [trialSpec(flowDraft)] },
+      ...(form.targetId ? { target_id: form.targetId } : {}),
+      ...(form.tab === 'upload' ? { upload_id: form.uploadId } : {}),
+    });
+    return created.id;
+  };
+  const repairFlow = async (failure: import('../api/types').FlowFailure) => {
+    const next = await requestDraft(flowAssist, flowDraft, failure);
+    setFlowDraft(next.flow);
+    setFlowAssist(next.assist);
   };
 
   const answer = async (text: string) => {
@@ -756,12 +869,17 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
 
   // Navigation
   const working = phase === 'UNDERSTANDING' || phase === 'VALIDATING';
-  const sourceOk = !!target && (form.tab === 'image' || form.tab === 'upload');
+  const sourceOk = !!target && (form.tab === 'image' || form.tab === 'upload' || form.tab === 'git' || form.tab === 'endpoint');
   const hasEdits = Object.keys(edits).length > 0;
   let next: { label: string; onClick: () => void; disabled?: boolean } | null = null;
   if (step === 0) next = { label: 'Continue →', onClick: () => setStep(1), disabled: !sourceOk };
   else if (step === 1) {
-    if (!campaignId) {
+    if (!campaignId && mode === 'flow') {
+      // In "Let ATLAS draft it", nothing to validate until there is a draft the user has seen.
+      const undrafted = flowHow === 'atlas' && flowDraft === EMPTY_FLOW;
+      next = { label: busy ? 'Working…' : 'Validate flow →', onClick: submit, disabled: busy || !sourceOk || undrafted || Object.keys(flowProblems(flowDraft)).length > 0 };
+    }
+    else if (!campaignId) {
       const needsFill = !!description.trim() && (!preview || previewStale);
       const invalidRates = preview && preview.specs.some((s, i) =>
         (targets.objective || s.objective?.type) === 'performance_characterization' &&
@@ -839,6 +957,22 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 fillDescription={fillDescription}
                 filling={busy}
                 multipleCampaigns={(preview?.specs.length ?? 0) > 1}
+                flowEditor={campaignId && spec?.flow
+                  ? <FlowPlan flow={spec.flow} />
+                  : <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }} role="radiogroup" aria-label="How to write the flow">
+                      {([['atlas', 'Let ATLAS draft it'], ['manual', "I'll write the steps"]] as const).map(([value, label]) => (
+                        <button key={value} type="button" role="radio" aria-checked={flowHow === value} className={`tab-btn ${flowHow === value ? 'active' : ''}`}
+                          disabled={!!campaignId || busy} onClick={() => setFlowHow(value)}>{label}</button>
+                      ))}
+                    </div>
+                    {flowHow === 'atlas' && <FlowDrafter assist={flowAssist} setAssist={setFlowAssist} flow={flowDraft} setFlow={setFlowDraft} locked={!!campaignId || busy} />}
+                    {(flowHow === 'manual' || flowDraft !== EMPTY_FLOW) && <>
+                      <FlowEditor flow={flowDraft} setFlow={setFlowDraft} locked={!!campaignId || busy} quickPizza={!!target?.image?.includes('quickpizza') || !!target?.url?.includes('quickpizza')} />
+                      <FlowTrial flow={flowDraft} trial={trial} setTrial={setTrial} createTrial={createTrial} locked={!!campaignId || busy}
+                        canRepair={!!flowAssist.docText && !!flowAssist.description.trim()} onRepair={repairFlow} />
+                    </>}
+                  </div>}
                 previewContent={preview && <div className="atlas-card" style={{ marginTop: 12, padding: 16 }}>
                   <strong>{previewStale ? 'Description changed — fill the form again before continuing.' : 'Form populated — review and edit below.'}</strong>
                   <p style={{ fontSize: 12 }}>Common values apply to every campaign. Blank shared fields retain each campaign’s own value. Unspecified settings use platform defaults. Filling again refreshes the campaign list.</p>
@@ -878,9 +1012,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
           {step === 2 && detail && (
             <div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 20, flexWrap: 'wrap' }}>
-                <SectionLabel>{mode === 'user' ? 'Your plan, with agent-filled values marked' : 'Agent-proposed plan: review and edit any value'}</SectionLabel>
+                <SectionLabel>{spec?.flow ? 'Your user flow, checked by the Request Validator' : mode === 'user' ? 'Your plan, with agent-filled values marked' : 'Agent-proposed plan: review and edit any value'}</SectionLabel>
                 <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-                  <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} disabled={!hasEdits} onClick={() => setEdits({})}>Reset to agent values</button>
+                  {!spec?.flow && <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} disabled={!hasEdits} onClick={() => setEdits({})}>Reset to agent values</button>}
                   <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} disabled={hasEdits || phase !== 'AWAITING_APPROVAL'} onClick={() => setStep(3)}>Accept all</button>
                 </div>
               </div>
@@ -895,8 +1029,9 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 </div>
               )}
               <ValidationCard validation={detail.validation} />
-              {mode !== 'user' && <CalibrationPreview />}
-              <PlanTable params={params} editable={phase === 'AWAITING_APPROVAL'} onEdit={(id, value) => setEdits(e => ({ ...e, [id]: value }))} />
+              {spec?.flow && <FlowPlan flow={spec.flow} />}
+              {!spec?.flow && mode !== 'user' && <CalibrationPreview />}
+              {!spec?.flow && <PlanTable params={params} editable={phase === 'AWAITING_APPROVAL'} onEdit={(id, value) => setEdits(e => ({ ...e, [id]: value }))} />}
               {hasEdits && (
                 <div className="atlas-card" style={{ marginTop: 14, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, borderColor: colors.borderStrong }}>
                   <span style={{ fontSize: 12, color: colors.textMuted, flex: 1 }}>
@@ -907,7 +1042,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                   </button>
                 </div>
               )}
-              {spec && (
+              {spec && !spec.flow && (
                 <div style={{ marginTop: 20 }}>
                   <SectionLabel style={{ marginBottom: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
                     Endpoints <MockTag label="one per campaign" title="Traffic mixes across several endpoints are not in the contract yet" />
@@ -929,7 +1064,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
           )}
           {step === 3 && detail && (
             <>
-              <StepReview params={params} detail={detail} specIndex={specIndex} />
+              {spec?.flow ? <div style={{ maxWidth: 760, marginBottom: 24 }}><FlowPlan flow={spec.flow} /></div> : <StepReview params={params} detail={detail} specIndex={specIndex} />}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
                 <Skull status={busy ? 'running' : 'healthy'} size="lg" pulse={busy} />
                 <button
@@ -942,7 +1077,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 </button>
                 <p style={{ fontSize: 12, color: colors.textMuted, textAlign: 'center', margin: 0 }}>
                   Approves spec v{detail.spec_version}
-                  {detail.specs.length > 1 ? ` (${detail.specs.length} linked campaigns)` : ''}: ATLAS provisions an isolated sandbox each round and starts the load-test loop.
+                  {detail.specs.length > 1 ? ` (${detail.specs.length} linked campaigns)` : ''}: {spec?.flow ? 'ATLAS prepares the service and runs the journeys once.' : 'ATLAS provisions an isolated sandbox each round and starts the load-test loop.'}
                 </p>
               </div>
             </>

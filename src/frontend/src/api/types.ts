@@ -41,14 +41,85 @@ export interface Target {
   url?: string | null;
   image?: string | null;
   upload?: { kind: 'image_tar' | 'dockerfile_zip'; path: string; sha256?: string | null } | null;
+  git?: { url: string; ref?: string | null } | null; // built from source (docker_image); ref = branch, tag or commit
   port?: number | null;
   health_path?: string | null;
   env?: Record<string, string>;
 }
 
+// User flow (objective flow_verification): a journey across API calls. See atlas_contracts.campaign.UserFlow.
+export type FlowCheckOp = 'exists' | 'equals' | 'not_empty' | 'contains';
+
+export interface FlowStep {
+  name: string;
+  method: string;
+  path: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+  expect?: {
+    status?: number | null;
+    checks?: { path: string; op: FlowCheckOp; value?: unknown }[];
+    max_latency_ms?: number | null;
+  };
+  extract?: Record<string, string>; // variable name -> JSON path
+}
+
+export interface UserFlow {
+  name: string;
+  inputs: { name: string; value: string; secret?: boolean }[]; // secret values come back masked
+  steps: FlowStep[];
+  run: { users: number; journeys_per_user: number; pass_threshold: number; max_duration_sec: number };
+}
+
+export interface FlowStepResult {
+  index: number;
+  name: string;
+  method: string;
+  path: string;
+  ok: number;
+  failed: number;
+  failures: { reason: string; count: number; sample: string | null }[];
+  p50_ms: number | null;
+  p95_ms: number | null;
+}
+
+export interface FlowResult {
+  name: string;
+  journeys: number;
+  planned_journeys: number;
+  completed: number;
+  completion_rate: number | null;
+  pass_threshold: number;
+  verdict: 'PASS' | 'FAIL';
+  summary: string;
+  steps: FlowStepResult[];
+}
+
+// Flow Drafting (atlas_contracts.flow_draft): ATLAS drafts or repairs a flow from a description and an API document.
+export interface FlowFailure { step_index: number; reason: string; sample?: string | null }
+
+export interface FlowDraftBody {
+  description: string;
+  api_document: string;
+  api_document_name?: string;
+  inputs: { name: string; secret: boolean }[]; // names only: values never leave the browser for the agent
+  current_flow?: UserFlow; // repair: the flow that was tried, with input values blank
+  failure?: FlowFailure;
+}
+
+export interface FlowDraftResult {
+  status: 'DRAFTED' | 'FAILED';
+  flow: UserFlow | null;
+  added_inputs: string[];
+  step_notes: string[];
+  notes: string[];
+  reason: string | null;
+}
+
 export interface CampaignSpec {
   target: Target;
-  objective: { type: 'capacity_estimation' | 'performance_characterization' | string };
+  objective: { type: 'capacity_estimation' | 'performance_characterization' | 'flow_verification' | string };
+  flow?: UserFlow | null;
   slo: { p95_latency_ms?: number | null; p99_latency_ms?: number | null; max_error_rate?: number | null };
   workload: {
     method: string;
@@ -220,6 +291,7 @@ export interface Report {
   remaining_budget: CampaignDetail['remaining_budget'];
   defaults_applied: string[];
   notes: string;
+  flow?: FlowResult | null; // flow_verification campaigns
   generated_at: string;
 }
 
@@ -344,6 +416,7 @@ export interface Evidence {
   achieved_rps?: number;
   metrics?: { name: string; type: string; value: number; unit: string }[];
   service?: ServiceResources;
+  flow?: FlowResult; // flow_verification campaigns
 }
 
 export interface Feedback {
@@ -414,6 +487,20 @@ export interface User {
   id: string;
   email: string;
   role: 'user' | 'admin' | string;
+}
+
+// Running-endpoint allowlist (admin API, kept and enforced by the harness).
+export interface AllowlistEntry {
+  origin: string;
+  source: 'config' | 'admin';  // config: ATLAS_ALLOWED_ENDPOINTS, changed only there
+  note: string;
+  added_by?: string | null;
+  added_at?: string | null;
+}
+
+export interface EndpointAllowlist {
+  editable: boolean;  // false where the list is managed in the deployment's configuration only
+  items: AllowlistEntry[];
 }
 
 export interface Readiness {

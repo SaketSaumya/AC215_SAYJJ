@@ -26,7 +26,15 @@ def deployment_names(context: ProvisioningContext) -> tuple[str, str]:
 def image_for_context(context: ProvisioningContext) -> str:
     if context.campaign.target.upload is not None:
         return f"atlas-upload/{deployment_names(context)[0]}:local"
+    if context.campaign.target.git is not None:
+        return f"atlas-git/{deployment_names(context)[0]}:local"
     return context.campaign.target.image or ""
+
+
+def builds_locally(context: ProvisioningContext) -> bool:
+    """The image is loaded from an upload or built from a repository on this host, never pulled."""
+    target = context.campaign.target
+    return target.upload is not None or target.git is not None
 
 
 def bundle_hash(compose_yaml: str) -> str:
@@ -38,7 +46,11 @@ def validate_context(context: ProvisioningContext) -> None:
     if target.type != TargetType.DOCKER_IMAGE:
         raise ValueError("Provisioning requires a docker_image target; existing endpoints bypass it")
     # Avoid Compose interpolation and control characters; registry validity is Docker's check.
-    if target.upload is not None:
+    if sum(x is not None for x in (target.image, target.upload, target.git)) > 1:
+        raise ValueError("Give one image source: an image reference, an upload or a Git repository")
+    if target.git is not None:
+        pass  # the URL and ref patterns are enforced by the GitSource contract
+    elif target.upload is not None:
         if target.upload.kind != UploadKind.IMAGE_TAR:
             raise ValueError("Provisioning supports docker-save image tar uploads; Dockerfile zip builds are not supported")
     elif not target.image or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,511}", target.image):

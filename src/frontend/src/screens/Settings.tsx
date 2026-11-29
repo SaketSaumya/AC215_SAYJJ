@@ -1,5 +1,6 @@
 // Settings: appearance and accessibility (local, from the design) plus the platform: coordinator connection,
-// development role and the admin kill switch (PUT /api/v1/admin/kill-switch, stops every active campaign).
+// development role, the admin kill switch (PUT /api/v1/admin/kill-switch, stops every active campaign) and the
+// running-endpoint allowlist (/api/v1/admin/endpoints; the harness keeps and enforces it).
 import { useState } from 'react';
 import { useTheme, THEMES, type ThemeName } from '../context/ThemeContext';
 import { useSession } from '../context/SessionContext';
@@ -11,6 +12,8 @@ import { Modal } from '../components/ui';
 import { usePoll } from '../api/hooks';
 import { platformApi } from '../api/campaigns';
 import { ApiError } from '../api/client';
+import type { AllowlistEntry } from '../api/types';
+import { endpointOrigin } from '../lib/endpoints';
 
 const THEME_ORDER: ThemeName[] = ['dark', 'dim', 'bone', 'contrast'];
 
@@ -261,6 +264,131 @@ function PlatformSection() {
   );
 }
 
+const MONO = 'JetBrains Mono, monospace';
+
+function AllowedEndpointsSection() {
+  const { colors } = useTheme();
+  const { session } = useSession();
+  const toast = useToast();
+  const isAdmin = session?.role === 'admin';
+  const list = usePoll(() => (isAdmin ? platformApi.endpointAllowlist() : Promise.resolve(null)), isAdmin ? 15000 : null, [isAdmin]);
+  const [url, setUrl] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<AllowlistEntry | null>(null);
+  const origin = endpointOrigin(url);
+  const editable = list.data?.editable ?? false;
+
+  const add = async () => {
+    if (!origin) return;
+    setBusy(true);
+    try {
+      const entry = await platformApi.allowEndpoint(origin, note.trim());
+      toast(`${entry.origin} is allowed`, '#2FD37A');
+      setUrl('');
+      setNote('');
+      await list.refresh();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Could not add the endpoint', '#E0303F');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (entry: AllowlistEntry) => {
+    setBusy(true);
+    try {
+      await platformApi.removeEndpoint(entry.origin);
+      toast(`${entry.origin} removed`, '#F2A93B');
+      setRemoving(null);
+      await list.refresh();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Could not remove the endpoint', '#E0303F');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const items = list.data?.items ?? [];
+  return (
+    <section style={{ marginBottom: 44 }}>
+      <SectionHeader title="Allowed endpoints" subtitle="Running services the Running Endpoint source may send load to" />
+      {!isAdmin ? (
+        <div className="atlas-card" style={{ padding: '16px 20px', fontSize: 12, color: colors.textMuted }}>
+          Admin only. Turn on "Act as admin" to see and change the list.
+        </div>
+      ) : (
+        <div className="atlas-card" style={{ overflow: 'hidden' }}>
+          {list.error && !list.data && (
+            <div role="alert" style={{ padding: '14px 20px', fontSize: 12, color: '#E0303F' }}>Could not load the allowlist.</div>
+          )}
+          {list.data && items.length === 0 && (
+            <div style={{ padding: '14px 20px', fontSize: 12, color: colors.textMuted }}>No endpoints are allowed yet.</div>
+          )}
+          {items.map(entry => (
+            <div key={entry.origin} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 20px', borderBottom: `1px solid ${colors.border}` }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontFamily: MONO, fontSize: 13, color: colors.text, overflowWrap: 'anywhere' }}>{entry.origin}</div>
+                <div style={{ fontSize: 11, color: colors.textMuted, marginTop: 3 }}>
+                  {entry.source === 'config'
+                    ? 'Set in the deployment configuration (ATLAS_ALLOWED_ENDPOINTS)'
+                    : `Added by ${entry.added_by ?? 'an administrator'}${entry.added_at ? ` · ${new Date(entry.added_at).toLocaleDateString()}` : ''}`}
+                  {entry.note ? ` · ${entry.note}` : ''}
+                </div>
+              </div>
+              {entry.source === 'admin' && editable && (
+                <button className="btn-ghost" disabled={busy} onClick={() => setRemoving(entry)} style={{ flexShrink: 0, padding: '6px 14px' }}>
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+          {list.data && !editable && (
+            <div style={{ padding: '14px 20px', fontSize: 12, color: colors.textMuted, lineHeight: 1.5 }}>
+              On this deployment the list is managed in its configuration (<span style={{ fontFamily: MONO }}>ATLAS_ALLOWED_ENDPOINTS</span> on the harness), because sign-in does not yet verify who an administrator is.
+            </div>
+          )}
+          {list.data && editable && (
+            <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <input className="atlas-input" aria-label="Endpoint URL" value={url} onChange={e => setUrl(e.target.value)}
+                  placeholder="https://staging.example.com" style={{ flex: '2 1 240px', fontFamily: MONO }} />
+                <input className="atlas-input" aria-label="Note" value={note} maxLength={200} onChange={e => setNote(e.target.value)}
+                  placeholder="Note (whose service it is)" style={{ flex: '1 1 160px' }} />
+                <button className="btn-primary" disabled={busy || !origin} onClick={add} style={{ flexShrink: 0 }}>
+                  {busy ? 'Saving…' : 'Allow endpoint'}
+                </button>
+              </div>
+              {url.trim() && !origin && (
+                <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>
+                  Enter an origin: scheme, host and port, such as https://staging.example.com or http://shop:8080, without a path.
+                </p>
+              )}
+              <p style={{ margin: 0, fontSize: 12, color: colors.textMuted, lineHeight: 1.5 }}>
+                Only add services you or your team run: ATLAS sends load to anything on this list. Removing an endpoint stops new runs against it.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+      {removing && (
+        <Modal onClose={() => setRemoving(null)} width={440}>
+          <div style={{ textAlign: 'center' }}>
+            <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 18, letterSpacing: '0.12em', color: colors.text, margin: '4px 0 8px', textTransform: 'uppercase' }}>Remove endpoint?</h2>
+            <p style={{ fontSize: 14, color: colors.textMuted, marginBottom: 24, lineHeight: 1.6 }}>
+              <span style={{ fontFamily: MONO, color: colors.text }}>{removing.origin}</span> can no longer be tested, and runs not yet started against it are refused.
+            </p>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+              <button className="btn-ghost" onClick={() => setRemoving(null)}>Cancel</button>
+              <button className="btn-danger" disabled={busy} onClick={() => remove(removing)}>{busy ? 'Removing…' : 'Remove'}</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
 export function Settings() {
   const { theme, setTheme, colors, a11y, setA11y } = useTheme();
   const { current } = useWorkspace();
@@ -379,6 +507,8 @@ export function Settings() {
       </section>
 
       <PlatformSection />
+
+      <AllowedEndpointsSection />
 
       {/* ── Status color preview ───────────────────────────────────────────── */}
       <section style={{ marginBottom: 44 }}>

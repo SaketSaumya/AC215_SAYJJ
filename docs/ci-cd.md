@@ -1,6 +1,6 @@
 # CI/CD pipeline (MS4 and overlapping MS5 work)
 
-For the configured identities and remaining account/approval blockers, see
+For the configured identities and current deployment activation status, see
 [the setup status](ci-cd-setup.md).
 
 This change wires the **existing** application tests into GitHub Actions. It does

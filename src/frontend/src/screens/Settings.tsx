@@ -178,7 +178,7 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
 
 function PlatformSection() {
   const { colors } = useTheme();
-  const { session, setRole } = useSession();
+  const { mode, session, setRole } = useSession();
   const { online, ready } = useApiStatus();
   const toast = useToast();
   const isAdmin = session?.role === 'admin';
@@ -205,7 +205,8 @@ function PlatformSection() {
     ['Coordinator', online === null ? 'checking…' : online ? 'reachable' : 'offline', online ? '#2FD37A' : online === false ? '#E0303F' : undefined],
     ['Workflow runner', ready ? (ready.workflow ? 'on' : 'off') : '—'],
     ['Stubbed services', ready ? ready.stubbed_services.join(', ') || 'none (real HTTP)' : '—', ready?.stubbed_services.length ? '#F2A93B' : undefined],
-    ['Signed in as', `${session?.user?.id ?? session?.userId ?? 'dev-user'} · ${session?.email ?? ''}`],
+    ['Sign-in', mode === 'google' ? 'Google' : 'development (X-Dev headers)'],
+    ['Signed in as', `${session?.user?.id ?? session?.userId ?? 'dev-user'} · ${session?.email ?? ''}${isAdmin ? ' · admin' : ''}`],
   ];
 
   return (
@@ -220,12 +221,14 @@ function PlatformSection() {
         ))}
       </div>
       <div className="atlas-card" style={{ overflow: 'hidden' }}>
-        <Toggle
-          checked={isAdmin}
-          onChange={v => setRole(v ? 'admin' : 'user')}
-          label="Act as admin (development)"
-          description="Sends X-Dev-Role: admin so the admin endpoints work. Real roles come with real sign-in."
-        />
+        {mode === 'dev' && (
+          <Toggle
+            checked={isAdmin}
+            onChange={v => setRole(v ? 'admin' : 'user')}
+            label="Act as admin (development)"
+            description="Sends X-Dev-Role: admin so the admin endpoints work. With Google sign-in, the role comes from the coordinator."
+          />
+        )}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, padding: '16px 20px' }}>
           <div>
             <div style={{ fontSize: 14, color: colors.text, marginBottom: 3, fontWeight: 500 }}>Global kill switch</div>
@@ -234,7 +237,9 @@ function PlatformSection() {
                 ? enabled
                   ? 'Launches are enabled. Turning the kill switch on stops every active campaign and blocks new ones.'
                   : 'Kill switch is ON: new campaigns and approvals are refused.'
-                : 'Admin only. Turn on "Act as admin" to use it.'}
+                : mode === 'dev'
+                  ? 'Admin only. Turn on "Act as admin" to use it.'
+                  : 'Admin only.'}
             </div>
           </div>
           <button
@@ -268,7 +273,7 @@ const MONO = 'JetBrains Mono, monospace';
 
 function AllowedEndpointsSection() {
   const { colors } = useTheme();
-  const { session } = useSession();
+  const { mode, session } = useSession();
   const toast = useToast();
   const isAdmin = session?.role === 'admin';
   const list = usePoll(() => (isAdmin ? platformApi.endpointAllowlist() : Promise.resolve(null)), isAdmin ? 15000 : null, [isAdmin]);
@@ -315,7 +320,7 @@ function AllowedEndpointsSection() {
       <SectionHeader title="Allowed endpoints" subtitle="Running services the Running Endpoint source may send load to" />
       {!isAdmin ? (
         <div className="atlas-card" style={{ padding: '16px 20px', fontSize: 12, color: colors.textMuted }}>
-          Admin only. Turn on "Act as admin" to see and change the list.
+          {mode === 'dev' ? 'Admin only. Turn on "Act as admin" to see and change the list.' : 'Admin only.'}
         </div>
       ) : (
         <div className="atlas-card" style={{ overflow: 'hidden' }}>

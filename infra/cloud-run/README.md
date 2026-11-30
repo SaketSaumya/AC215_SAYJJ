@@ -56,10 +56,18 @@ gcloud run services update-traffic atlas-frontend --project atlas-513600 \
 ## Real bounded verification
 
 ```bash
+ATLAS_SMOKE_ID_TOKEN=$(gcloud auth print-identity-token \
+  --impersonate-service-account=SMOKE_SERVICE_ACCOUNT_EMAIL \
+  --audiences=OAUTH_CLIENT_ID --include-email) \
 python3 scripts/smoke_public.py \
   --base https://atlas-frontend-137413154615.europe-west1.run.app \
   --output /tmp/atlas-public-smoke
 ```
+
+The script first checks that `/readyz` reports `auth_mode: google`, then signs in with the service account's
+Google ID token (the account must be listed in the coordinator's `ATLAS_SERVICE_SIGN_IN`) and sends the public
+`Origin` on every request. Against a deployment that still uses development sign-in, add `--allow-dev-mode` and
+leave out the token.
 
 This creates and approves a real pinned QuickPizza campaign only after verifying
 the normalized spec's limits: 10 RPS, one experiment, 20 seconds per experiment,

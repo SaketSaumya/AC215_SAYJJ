@@ -507,4 +507,13 @@ export interface Readiness {
   status: string;
   stubbed_services: string[];
   workflow: boolean;
+  auth_mode?: AuthMode;
+}
+
+// Sign-in the coordinator expects (ATLAS_AUTH_MODE): development headers or Google ID token + session cookie.
+export type AuthMode = 'dev' | 'google';
+
+export interface AuthConfig {
+  mode: AuthMode;
+  google_client_id: string | null; // the OAuth client's ID; public
 }

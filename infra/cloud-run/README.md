@@ -43,6 +43,14 @@ invocation and limits frontend scaling to three instances; the backend keeps
 its own execution constraints. Infrastructure charges remain separate from
 campaign budgets.
 
+Users sign in with Google. The page is public, but the coordinator accepts only
+people allowed by the `atlas-sign-in` ConfigMap (see
+[../kubernetes/application/README.md](../kubernetes/application/README.md#sign-in)).
+deploy.sh sets `ATLAS_DEV_USER_HEADER` and `ATLAS_DEV_ROLE_HEADER` to empty
+values, so nginx drops the development headers. The Cloud Run URLs are the OAuth
+client's authorised JavaScript origins and the coordinator's `ATLAS_PUBLIC_ORIGINS`;
+a new URL must be added to both.
+
 Before a rollout, save the current revision for rollback:
 
 ```bash
@@ -56,10 +64,18 @@ gcloud run services update-traffic atlas-frontend --project atlas-513600 \
 ## Real bounded verification
 
 ```bash
+ATLAS_SMOKE_ID_TOKEN=$(gcloud auth print-identity-token \
+  --impersonate-service-account=SMOKE_SERVICE_ACCOUNT_EMAIL \
+  --audiences=OAUTH_CLIENT_ID --include-email) \
 python3 scripts/smoke_public.py \
   --base https://atlas-frontend-137413154615.europe-west1.run.app \
   --output /tmp/atlas-public-smoke
 ```
+
+The script first checks that `/readyz` reports `auth_mode: google`, then signs in with the service account's
+Google ID token (the account must be listed in the coordinator's `ATLAS_SERVICE_SIGN_IN`) and sends the public
+`Origin` on every request. Against a deployment that still uses development sign-in, add `--allow-dev-mode` and
+leave out the token.
 
 This creates and approves a real pinned QuickPizza campaign only after verifying
 the normalized spec's limits: 10 RPS, one experiment, 20 seconds per experiment,

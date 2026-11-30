@@ -52,6 +52,10 @@ class DevLogin(Body):
     email: str | None = None
 
 
+class GoogleSignIn(BaseModel):
+    credential: str = Field(min_length=1, max_length=4096)  # the Google ID token from Google Identity Services
+
+
 # --- responses --------------------------------------------------------------------------------------------------
 
 

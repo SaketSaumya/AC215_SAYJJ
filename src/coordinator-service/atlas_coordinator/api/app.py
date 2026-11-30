@@ -3,12 +3,16 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from atlas_coordinator import __version__
-from atlas_coordinator.api.errors import install_error_handlers
+from atlas_coordinator.api.errors import error_body, install_error_handlers
 from atlas_coordinator.api.routers import ROUTERS
+from atlas_coordinator.auth.google import GoogleVerifier, TokenVerifier
+from atlas_coordinator.auth.origin import cross_site_reason, parse_origins
+from atlas_coordinator.auth.service import SignInService
 from atlas_coordinator.clients.gateway import ServiceGateway
 from atlas_coordinator.config import Settings, get_settings
 from atlas_coordinator.store.base import DocumentStore, Store
@@ -33,6 +37,7 @@ def create_app(
     store: Store | None = None,
     documents: DocumentStore | None = None,
     gateway: ServiceGateway | None = None,
+    verifier: TokenVerifier | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -68,6 +73,21 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    if settings.auth_mode == "google":
+        # Google sign-in (atlas_coordinator.auth). Tests pass a fake verifier, so they never call Google.
+        app.state.sign_in = SignInService(settings, store, verifier or GoogleVerifier(settings.google_client_id))
+        allowed_origins = parse_origins(settings.public_origins)
+        auth_log = logging.getLogger("atlas_coordinator.auth")
+
+        @app.middleware("http")
+        async def refuse_cross_site_writes(request: Request, call_next):
+            reason = cross_site_reason(request.method, request.url.path, request.headers, allowed_origins)
+            if reason:
+                auth_log.warning("cross-site request refused: %s %s (%s)", request.method, request.url.path, reason)
+                return JSONResponse(error_body("CROSS_SITE_REQUEST", "this request must come from the ATLAS site"),
+                                    status_code=403)
+            return await call_next(request)
+
     install_error_handlers(app)
     for router in ROUTERS:
         app.include_router(router)

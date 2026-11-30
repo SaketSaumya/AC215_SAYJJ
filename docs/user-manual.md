@@ -189,13 +189,14 @@ After changing code, rebuild only the changed service: `docker compose -f infra/
 
 | Screen | What it shows | Data |
 |---|---|---|
+| **Sign in** | With development sign-in (`ATLAS_AUTH_MODE=dev`, the Compose default), any email; `dev@atlas.local` is the seeded user. With `ATLAS_AUTH_MODE=google`, **Sign in with Google**: who may sign in and who is an administrator are set on the coordinator (`ATLAS_ALLOWED_SIGN_IN`, `ATLAS_ADMIN_EMAILS`). A session lasts 12 hours and ends after 1 hour unused; the app then returns here. | live |
 | **Services** | One row per tested target: last run, capacity, trend against the previous run of the same request (method and path), status. **Test** starts a new test for that target. A banner links to running campaigns. | live |
 | **New Test** | Four steps (Source, Describe, Test Plan, Review). **I'll set the targets** takes the request's method, path, headers and JSON body, with one-click presets for QuickPizza. **User flow** checks a multi-step journey (log in → … → check out): **Let ATLAS draft it** writes the steps from a description of the journey and the service's API document (OpenAPI, or a text reference), and **I'll write the steps** builds them by hand. Either way you review every step, values passed between steps and the run size in the form; **Try it once** runs one journey first, and **Ask ATLAS to fix step N** repairs a failing step from the trial's result. See [User flows](design/user-flows.md). The right-hand **ATLAS Agent** panel shows the agents' decisions and, when the Request Understanding Agent needs more information, its question with an answer box. The campaign id is in the URL (`#/new/<id>`), so a refresh resumes the conversation. | live. **Running Endpoint** loads an allowlisted service without deploying anything (administrators manage the list in **Settings → Allowed endpoints**). **Git Repository** builds an https repository on an allowlisted Git host (github.com, gitlab.com, bitbucket.org and codeberg.org unless an administrator changes `ATLAS_ALLOWED_GIT_HOSTS`; branch, tag or commit; default branch when blank) from its top-level Dockerfile before each deployment |
 | **Live Run** | The skull (green: within target, amber: needs attention, red: failure), the round's stages, branch A (plan → policy) and branch B (Compose file → authorize → deploy), KPIs, per-experiment charts, the capacity estimate and the event log. **Kill Switch** stops this campaign: the run is cancelled, the sandbox removed, and a partial report still written. | live |
 | **Results** | For a user flow, **Overview** shows the verdict (PASS/FAIL), journeys completed, and a per-step timeline with the failing step, its reason and a response sample. Otherwise, tabs: **Overview** (verdict, how the test was defined, KPIs, latency vs load, diagnosis, recommendations), **Endpoints**, **Metrics** (every experiment with its plan, policy decisions and run), **Sandbox** (every deployment and its Compose file), **Logs**, **History** (the planner's history, Stop Evaluator decisions, policy decisions). **Download JSON** saves the report. | live; per-endpoint mix and peak CPU/memory are placeholders |
 | **History** | Every campaign as a run, with capacity and p95 trends, filters and a two-run comparison. | live |
 | **Secrets** | Secrets, external endpoints and members are demo data. The **Audit Log** is real (built from campaign events). | mostly mock |
-| **Settings** | Themes and accessibility options. **Platform** shows whether the coordinator is reachable, which services are stubbed (none in Compose) and who you are signed in as. **Act as admin** unlocks the **global kill switch**, which stops every active campaign and blocks new ones until re-enabled, and **Allowed endpoints**, the running services the Running Endpoint source may load: add an origin (with a note on whose service it is) or remove one you added. Entries from `ATLAS_ALLOWED_ENDPOINTS` are shown but can only be changed in the configuration; where editing is off, the whole list is read-only. | live |
+| **Settings** | Themes and accessibility options. **About → Privacy** opens the privacy notice (`/privacy.html`): what ATLAS stores about people who sign in. **Platform** shows whether the coordinator is reachable, which services are stubbed (none in Compose) and who you are signed in as. Administrators get the **global kill switch** (in development, turn on **Act as admin**; with Google sign-in the role comes from `ATLAS_ADMIN_EMAILS`), which stops every active campaign and blocks new ones until re-enabled, and **Allowed endpoints**, the running services the Running Endpoint source may load: add an origin (with a note on whose service it is) or remove one you added. Entries from `ATLAS_ALLOWED_ENDPOINTS` are shown but can only be changed in the configuration; where editing is off, the whole list is read-only. | live |
 
 Anything shown with an amber dashed **MOCK** or **PLACEHOLDER** tag is not backed by the backend yet. Signing in with a different email creates a separate user: each user sees only their own campaigns. The run slot is shared: the Policy Validator lets one load test run at a time, so a second campaign waits (`DEFERRED`) while another one measures.
 
@@ -219,13 +220,13 @@ Main endpoints, by owner:
 
 | Owner | Endpoints (`/api/v1/...`) |
 |---|---|
-| Saumya | `campaigns` (create, list, get, `approve`, `decline`, `stop`, `events`, `report`), `auth/dev-login`, `me`, `admin/kill-switch`, `/readyz` |
+| Saumya | `campaigns` (create, list, get, `approve`, `decline`, `stop`, `events`, `report`), `auth/config`, `auth/nonce`, `auth/google`, `auth/logout`, `auth/dev-login`, `me`, `admin/kill-switch`, `admin/users/{id}/sessions`, `/readyz` |
 | Remi | `campaigns/{id}/messages` (answers to the agent), `draft`, `specs` |
 | Lareina | `campaigns/{id}/planning`, `experiments`, `runs/{run_id}`, `history` |
 | Akul | `targets`, `campaigns/{id}/deployments` |
 | Yuanke | `campaigns/{id}/evidence`, `estimate`, `feedback`, `stop-decisions`, `policy-decisions` |
 
-Development sign-in: requests without headers act as `dev-user`. Add `-H 'X-Dev-User: someone'` to act as another user and `-H 'X-Dev-Role: admin'` for admin endpoints.
+Development sign-in (`ATLAS_AUTH_MODE=dev`, the default): requests without headers act as `dev-user`. Add `-H 'X-Dev-User: someone'` to act as another user and `-H 'X-Dev-Role: admin'` for admin endpoints. With `ATLAS_AUTH_MODE=google` the coordinator ignores these headers and needs a session from `POST /api/v1/auth/google` ([api.md](design/api.md#health-and-authentication-saumya)).
 
 The internal APIs (`localhost:9100`, `localhost:9200`) are published for debugging only; the frontend and scripts never call them. Their routes are listed in [src/agents-service/README.md](../src/agents-service/README.md) and [src/harness-service/README.md](../src/harness-service/README.md).
 
@@ -233,7 +234,7 @@ The internal APIs (`localhost:9100`, `localhost:9200`) are published for debuggi
 
 | Data | Store | Table, collection or folder |
 |---|---|---|
-| Users, sessions (ready for real sign-in), kill switch | PostgreSQL | `users`, `user_sessions`, `platform_settings` |
+| Users, Google sign-in sessions (token hashes only), kill switch | PostgreSQL | `users`, `user_sessions`, `platform_settings` |
 | Approved targets (QuickPizza seeded; each image the user approves a campaign for is added to their list) | PostgreSQL | `targets` |
 | Campaigns: status, phase, lease, version, and the full working record (conversation, spec versions, rounds, budget) as JSONB | PostgreSQL | `campaigns` |
 | Event log the UI polls | PostgreSQL | `campaign_events` |
@@ -309,6 +310,12 @@ Coordinator (`ATLAS_*` environment variables; full list in `src/coordinator-serv
 | `ATLAS_SERVICE_CPU`, `ATLAS_SERVICE_MEMORY_MB` | `0.5`, `256` | size of the service under test |
 | `ATLAS_CAPACITY_PRECISION` | `0.10` | stop when the capacity interval is this narrow |
 | `ATLAS_DEV_USER_ID`, `ATLAS_DEV_USER_ROLE` | `dev-user`, `user` | the development sign-in |
+| `ATLAS_AUTH_MODE` | `dev` | `dev`: the `X-Dev-*` headers pick the user. `google`: Google ID tokens and session cookies |
+| `ATLAS_GOOGLE_CLIENT_ID`, `ATLAS_PUBLIC_ORIGINS` | empty | google mode, both required: the OAuth client ID, and the exact origins the UI is served from (other origins cannot write) |
+| `ATLAS_ADMIN_EMAILS`, `ATLAS_ALLOWED_SIGN_IN` | empty | google mode: administrators, and who may sign in (empty: any verified Google account). Emails, or `@domain` for a Workspace domain; only Gmail, Workspace and service accounts match |
+| `ATLAS_SERVICE_SIGN_IN` | empty | google mode: service accounts that may sign in without a nonce (the public smoke test) |
+| `ATLAS_SESSION_HOURS`, `ATLAS_SESSION_IDLE_MINUTES` | `12`, `60` | google mode: session length, and inactivity after which it ends |
+| `ATLAS_SIGN_IN_PER_MINUTE`, `ATLAS_TRUSTED_PROXY_HOPS` | `10`, `0` | google mode: sign-in attempts per client per minute; proxies in front that append to `X-Forwarded-For` (0: use the connection's address) |
 
 agents-service (details in [its README](../src/agents-service/README.md)):
 
@@ -324,7 +331,7 @@ agents-service (details in [its README](../src/agents-service/README.md)):
 
 harness-service (details in [its README](../src/harness-service/README.md)): `ATLAS_RUNTIME_DIR` (Compose: `${PWD}/runtime-artifacts`, mounted at the same path), `ATLAS_K6_IMAGE` (`grafana/k6:1.0.0`), `ATLAS_K6_CPU` / `ATLAS_K6_MEMORY_MB` (`1.0` / `512`), `ATLAS_PROBE_MODE` (Compose: `network`), `ATLAS_READINESS_TIMEOUT_SECONDS` (`90`), `ATLAS_MAX_CONCURRENT_RUNS` (`1`), `ATLAS_PREPULL_IMAGES`.
 
-Frontend: `ATLAS_API_URL` is where the dev server (`src/frontend/.env.example`) or nginx (`docker run -e ATLAS_API_URL=...`) proxies `/api`.
+Frontend: `ATLAS_API_URL` is where the dev server (`src/frontend/.env.example`) or nginx (`docker run -e ATLAS_API_URL=...`) proxies `/api`. In the container, `ATLAS_DEV_USER_HEADER` and `ATLAS_DEV_ROLE_HEADER` set what nginx forwards as `X-Dev-User` and `X-Dev-Role`: the browser's headers by default, nothing when set to an empty value (for a coordinator in google mode).
 
 Compose: `infra/compose/.env` (copy `.env.example`) overrides the local database passwords, the stub setting, the poll intervals and the agent settings. These are laptop-only credentials; cloud deployments will use secrets.
 

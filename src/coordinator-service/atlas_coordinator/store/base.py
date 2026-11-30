@@ -9,7 +9,8 @@
 `ATLAS_STORE=database` selects PostgreSQL + MongoDB, `memory` (the default) the in-memory pair.
 """
 
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from atlas_contracts.planning import ExperimentSummary
@@ -19,6 +20,20 @@ from atlas_coordinator.workflow.models import CampaignRecord
 
 class StaleRecord(Exception):
     """The record changed since it was read (optimistic concurrency on row_version)."""
+
+
+class EmailInUse(Exception):
+    """Another user already has this email (users.email is unique)."""
+
+
+@dataclass(frozen=True)
+class SessionUser:
+    """A live session and the user it belongs to."""
+
+    user_id: str
+    email: str
+    hosted_domain: str | None
+    last_seen_at: datetime
 
 
 class Store(Protocol):
@@ -46,6 +61,30 @@ class Store(Protocol):
     async def set_flag(self, key: str, value: Any) -> None: ...
 
     async def upsert_user(self, user_id: str, email: str, role: str = "user") -> None: ...
+
+    # ---- Google sign-in (atlas_coordinator.auth). Sessions are looked up by the SHA-256 of their token. ----
+
+    async def upsert_google_user(self, subject: str, email: str, display_name: str | None,
+                                 hosted_domain: str | None, role: str) -> str:
+        """Create or refresh the user for Google account `subject` and return its id (`google:<subject>`). Raises
+        EmailInUse when another user has the email."""
+
+    async def create_session(self, session_id: str, user_id: str, token_hash: str, now: datetime,
+                             expires_at: datetime) -> None: ...
+
+    async def session_user(self, token_hash: str, now: datetime, idle: timedelta) -> SessionUser | None:
+        """The session's user, or None when the session is unknown, revoked, past `expires_at` or unused for
+        longer than `idle`."""
+
+    async def touch_session(self, token_hash: str, now: datetime) -> None: ...
+
+    async def revoke_session(self, token_hash: str, now: datetime) -> None: ...
+
+    async def revoke_user_sessions(self, user_id: str, now: datetime) -> int:
+        """Revoke every live session of the user; returns how many."""
+
+    async def delete_old_sessions(self, before: datetime, limit: int = 100) -> int:
+        """Delete up to `limit` sessions that expired or were revoked before `before`; returns how many."""
 
     async def list_targets(self, owner_id: str | None = None) -> list[dict[str, Any]]:
         """Shared targets plus `owner_id`'s own (all targets when owner_id is None)."""

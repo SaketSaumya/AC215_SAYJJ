@@ -17,10 +17,11 @@ import { Settings } from './screens/Settings';
 import { navigate, paths, useRoute } from './lib/router';
 
 function Routes() {
-  const { session, signOut } = useSession();
+  const { mode, session, signOut } = useSession();
   const toast = useToast();
   const route = useRoute();
 
+  if (mode === null) return <div style={{ minHeight: '100vh' }} aria-busy="true" />; // asking the coordinator which sign-in
   if (!session) {
     return <Login onLogin={() => { navigate(route.name === 'notfound' ? paths.home : window.location.hash.slice(1) || paths.home); toast('Authenticated successfully', '#2FD37A'); }} />;
   }
@@ -67,8 +68,8 @@ function Routes() {
   return (
     <Layout
       active={active}
-      onLogout={() => {
-        signOut();
+      onLogout={async () => {
+        await signOut();
         toast('Signed out', '#B9B2A3');
       }}
     >

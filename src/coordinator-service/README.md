@@ -102,5 +102,5 @@ atlas_coordinator/
 - **Service changes between rounds:** not in `ExperimentSpec` yet; every round deploys the approved service size.
 - **HTTP bootstraps:** Remi's, Akul's and Lareina's components expose Python methods; the internal HTTP routes in `operations.py` are the coordinator's proposal for those service wrappers.
 - **Supervisor:** placement is still open ([open issue 29](../../docs/design/open-issues.md#29-four-container-runtime-integration-2026-10-13)). Stop requests already work through the workflow runner.
-- **Authentication:** development sign-in only (`X-Dev-User` / `X-Dev-Role` headers simulate other users).
+- **Authentication:** `ATLAS_AUTH_MODE=dev` (the default) keeps development sign-in (`X-Dev-User` / `X-Dev-Role` headers simulate other users). `ATLAS_AUTH_MODE=google` verifies Google ID tokens and keeps server-side sessions (`atlas_coordinator/auth/`); the frontend reads the mode from `GET /api/v1/auth/config` and shows the matching sign-in.
 - **Platform policy and token budgets:** the Policy Validator and agents-service will enforce them; the coordinator only sends the allowance and records usage.

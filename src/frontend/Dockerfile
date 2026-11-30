@@ -13,7 +13,11 @@ RUN npm run build
 FROM nginx:1.27-alpine
 # The official image renders /etc/nginx/templates/*.template with envsubst at start-up (only defined variables);
 # NGINX_ENTRYPOINT_LOCAL_RESOLVERS makes it export NGINX_LOCAL_RESOLVERS from /etc/resolv.conf first.
+# ATLAS_DEV_*_HEADER: what nginx forwards as X-Dev-User / X-Dev-Role (see the template). The default passes the
+# browser's header through; set both to "" where the coordinator uses Google sign-in.
 ENV ATLAS_API_URL=http://coordinator:9000 \
+    ATLAS_DEV_USER_HEADER=\$http_x_dev_user \
+    ATLAS_DEV_ROLE_HEADER=\$http_x_dev_role \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html

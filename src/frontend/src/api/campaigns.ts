@@ -1,7 +1,7 @@
 // Owner: Saumya. Campaign lifecycle, events, final report (api/routers/campaigns.py), sign-in, health, kill switch.
 import { campaignPath, http } from './client';
 import type {
-  AllowlistEntry, CampaignDetail, EndpointAllowlist, Experiment, CampaignSummary, EventPage, Page, Readiness, Report, User,
+  AllowlistEntry, AuthConfig, CampaignDetail, EndpointAllowlist, Experiment, CampaignSummary, EventPage, Page, Readiness, Report, User,
 } from './types';
 
 export interface CreateCampaignBody {
@@ -44,6 +44,11 @@ export const platformApi = {
   ready: () => http.get<Readiness>('/readyz'),
   me: () => http.get<User>('/api/v1/me'),
   devLogin: (email: string) => http.post<User>('/api/v1/auth/dev-login', { email }),
+  authConfig: () => http.get<AuthConfig>('/api/v1/auth/config'),
+  // google mode: a one-time value for the next sign-in; the coordinator also keeps it in an HttpOnly cookie
+  signInNonce: () => http.get<{ nonce: string }>('/api/v1/auth/nonce'),
+  googleSignIn: (credential: string) => http.post<User>('/api/v1/auth/google', { credential }),
+  logout: () => http.post<null>('/api/v1/auth/logout'),
   getKillSwitch: () => http.get<{ launches_enabled: boolean }>('/api/v1/admin/kill-switch'),
   setKillSwitch: (launchesEnabled: boolean, reason?: string) =>
     http.put<{ launches_enabled: boolean; stopped_campaigns?: number }>('/api/v1/admin/kill-switch', {

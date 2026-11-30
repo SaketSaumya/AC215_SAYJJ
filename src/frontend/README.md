@@ -14,7 +14,11 @@ cd src/coordinator-service && uv run python -m atlas_coordinator      # http://l
 cd src/frontend && npm install && npm run dev                         # http://localhost:3000
 ```
 
-- Sign in with any email. `dev@atlas.local` is the coordinator's seeded dev user, so campaigns created with curl or tests show up too. Other emails become separate users (`X-Dev-User`), and the password is not checked.
+- Sign-in follows the coordinator's `ATLAS_AUTH_MODE` (read from `GET /api/v1/auth/config`):
+  - `dev` (the default): sign in with any email. `dev@atlas.local` is the coordinator's seeded dev user, so campaigns created with curl or tests show up too. Other emails become separate users (`X-Dev-User`), and the password is not checked. **Settings → Act as admin** sends `X-Dev-Role: admin`.
+  - `google`: the Login screen shows **Sign in with Google** (Google Identity Services, in Google's sign-in popup; the browser must allow popups opened by a click). The coordinator keeps the session in an HttpOnly cookie, so the frontend stores nothing; `GET /me` gives the user and role, and any `NOT_SIGNED_IN` answer returns to Login. The OAuth client accepts `http://localhost:3000`, so it works with the dev server on its usual port; with the consent screen in Testing, only its test users can sign in.
+  - If the coordinator can't be reached, the frontend falls back to development sign-in.
+  - `public/privacy.html` (served at `/privacy.html`, linked from Login) says what ATLAS stores about people who sign in. Google requires it to publish the OAuth consent screen; keep it in step with what the coordinator stores.
 - To point the proxy at another coordinator, set `ATLAS_API_URL` (see `.env.example`).
 - For faster stub campaigns, start the coordinator with `ATLAS_RUN_POLL_SECONDS=2 ATLAS_READINESS_POLL_SECONDS=2`.
 
@@ -29,11 +33,13 @@ docker run --rm -p 3000:3000 -e ATLAS_API_URL=http://host.docker.internal:9000 a
 
 In the container, nginx serves `dist/` and proxies `/api`, `/readyz` and `/healthz` to `ATLAS_API_URL` (default `http://coordinator:9000`, the coordinator's Compose service name). It looks the coordinator up again every 10 seconds through the container's own DNS server (read from `/etc/resolv.conf` at start-up), so restarting or rebuilding the coordinator never leaves the frontend pointing at an old address, and the same image works under Compose and with a plain `docker run`.
 
+`ATLAS_DEV_USER_HEADER` and `ATLAS_DEV_ROLE_HEADER` set what nginx forwards as `X-Dev-User` and `X-Dev-Role`. By default it passes the browser's headers through, for development sign-in. Where the coordinator uses Google sign-in, set both to an empty value (`-e ATLAS_DEV_USER_HEADER= -e ATLAS_DEV_ROLE_HEADER=`) and nginx drops them.
+
 ## Screens and where their data comes from
 
 | Screen | Live data | Mock or placeholder |
 |---|---|---|
-| Login | `POST /auth/dev-login` (development sign-in) | Google sign-in and account creation |
+| Login | `GET /auth/config`; google mode: `GET /auth/nonce`, `POST /auth/google`; dev mode: `POST /auth/dev-login`. Sign out: `POST /auth/logout` | Account creation in dev mode (any email works) |
 | Services | `GET /campaigns` grouped by target, plus `GET /targets`: capacity, trend (against the previous run of the same `endpoint`), status, regressions | none |
 | New Test | `POST /campaigns`, then the request conversation (`/messages` answers, `NEEDS_INPUT` questions in the agent panel), validation, then the plan from `spec` + `field_sources`, then `POST /approve`. Editing a validated plan declines it and resubmits your values. *I'll set the targets* sends the workload's method, path, headers and JSON body (QuickPizza presets fill them) | Git repository, running endpoint (MS2 provisions every service under test) and image upload sources; the calibration ("find the limits") preview |
 | Live Run | `GET /campaigns/{id}` (phase, round, branch A/B), `/experiments`, `/events` (log and agent decisions), `/stop` (kill switch) | Per-second k6 time series (charts show one point per experiment) |
@@ -80,5 +86,4 @@ Routes use the URL hash, so deep links work on any static server: `#/`, `#/new`,
 - **Persistence:** with the Compose stack (or `ATLAS_STORE=database`) everything survives restarts; the coordinator's default in-memory store does not.
 - **Live metrics:** the Executor doesn't stream k6 metrics yet, so live charts update once per experiment.
 - **Uploads:** `Target.upload` exists in the contract, but there is no upload endpoint.
-- **Real auth:** sessions, Google sign-in and roles replace `X-Dev-User` / `X-Dev-Role` later.
 - **Tests:** there are no frontend tests yet (Vitest + Testing Library would fit this stack).

@@ -10,13 +10,13 @@ import json
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, exc, or_, select, update
+from sqlalchemy import and_, delete, exc, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from atlas_persistence.schema import campaign_events, campaigns, platform_settings, targets, users
+from atlas_persistence.schema import campaign_events, campaigns, platform_settings, targets, user_sessions, users
 
-from atlas_coordinator.store.base import StaleRecord
+from atlas_coordinator.store.base import EmailInUse, SessionUser, StaleRecord
 from atlas_coordinator.workflow.models import CampaignRecord
 from atlas_coordinator.workflow.phases import Phase, WORKING_PHASES
 
@@ -221,6 +221,76 @@ class PostgresStore:
                 await conn.execute(statement)
         except exc.IntegrityError:  # the email belongs to another development user id; keep the existing row
             pass
+
+    async def upsert_google_user(self, subject: str, email: str, display_name: str | None,
+                                 hosted_domain: str | None, role: str) -> str:
+        user_id = f"google:{subject}"
+        values = {"email": email, "display_name": display_name, "role": role, "hosted_domain": hosted_domain}
+        statement = insert(users).values(id=user_id, auth_provider="google", auth_subject=subject, **values)
+        statement = statement.on_conflict_do_update(index_elements=[users.c.id], set_=values)
+        try:
+            async with self.engine.begin() as conn:
+                await conn.execute(statement)
+        except exc.IntegrityError as error:  # users.email is unique: another user has this address
+            raise EmailInUse(email) from error
+        return user_id
+
+    async def create_session(self, session_id: str, user_id: str, token_hash: str, now: datetime,
+                             expires_at: datetime) -> None:
+        async with self.engine.begin() as conn:
+            await conn.execute(user_sessions.insert().values(
+                id=session_id, user_id=user_id, token_hash=token_hash, created_at=now, expires_at=expires_at,
+                last_seen_at=now,
+            ))
+
+    async def session_user(self, token_hash: str, now: datetime, idle: timedelta) -> SessionUser | None:
+        query = (
+            select(users.c.id, users.c.email, users.c.hosted_domain, user_sessions.c.last_seen_at)
+            .select_from(user_sessions.join(users, users.c.id == user_sessions.c.user_id))
+            .where(
+                user_sessions.c.token_hash == token_hash,
+                user_sessions.c.revoked_at.is_(None),
+                user_sessions.c.expires_at > now,
+                user_sessions.c.last_seen_at > now - idle,
+            )
+        )
+        async with self.engine.connect() as conn:
+            row = (await conn.execute(query)).first()
+        return SessionUser(row.id, row.email, row.hosted_domain, row.last_seen_at) if row else None
+
+    async def touch_session(self, token_hash: str, now: datetime) -> None:
+        async with self.engine.begin() as conn:
+            await conn.execute(
+                update(user_sessions).where(user_sessions.c.token_hash == token_hash).values(last_seen_at=now)
+            )
+
+    async def revoke_session(self, token_hash: str, now: datetime) -> None:
+        async with self.engine.begin() as conn:
+            await conn.execute(
+                update(user_sessions)
+                .where(user_sessions.c.token_hash == token_hash, user_sessions.c.revoked_at.is_(None))
+                .values(revoked_at=now)
+            )
+
+    async def revoke_user_sessions(self, user_id: str, now: datetime) -> int:
+        async with self.engine.begin() as conn:
+            result = await conn.execute(
+                update(user_sessions)
+                .where(user_sessions.c.user_id == user_id, user_sessions.c.revoked_at.is_(None))
+                .values(revoked_at=now)
+            )
+        return result.rowcount or 0
+
+    async def delete_old_sessions(self, before: datetime, limit: int = 100) -> int:
+        old = (
+            select(user_sessions.c.id)
+            .where(or_(user_sessions.c.expires_at < before, user_sessions.c.revoked_at < before))
+            .limit(limit)
+            .scalar_subquery()
+        )
+        async with self.engine.begin() as conn:
+            result = await conn.execute(delete(user_sessions).where(user_sessions.c.id.in_(old)))
+        return result.rowcount or 0
 
     async def list_targets(self, owner_id: str | None = None) -> list[dict[str, Any]]:
         query = select(targets.c.id, targets.c.name, targets.c.approved, targets.c.target).order_by(

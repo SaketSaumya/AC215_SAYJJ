@@ -47,7 +47,7 @@ class Clock:
 
 
 @pytest.fixture
-def settings(settings: Settings) -> Settings:
+def settings(settings: Settings, backend: str) -> Settings:  # backend: pytest 8.4 loses its params otherwise
     """The shared settings (memory or database), in google mode."""
     return settings.model_copy(update={
         "auth_mode": "google", "google_client_id": CLIENT_ID, "public_origins": ORIGIN,
@@ -94,6 +94,8 @@ def error(response) -> str:
 async def test_config_and_readiness_report_google_mode(client):
     assert (await client.get("/api/v1/auth/config")).json() == {"mode": "google", "google_client_id": CLIENT_ID}
     assert (await client.get("/readyz")).json()["auth_mode"] == "google"
+    # deployment checks read the active-campaign count without a session (scripts/ci/deploy_gke.sh)
+    assert (await client.get("/readyz/campaigns")).json() == {"active_campaigns": 0}
 
 
 async def test_sign_in_sets_a_host_only_secure_cookie_and_sign_out_ends_the_session(client):

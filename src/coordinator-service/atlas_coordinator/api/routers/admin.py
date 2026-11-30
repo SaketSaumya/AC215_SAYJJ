@@ -76,3 +76,14 @@ async def remove_endpoint(origin: str, request: Request, user: User = Depends(re
     except ServiceCallError as exc:
         raise _harness_error(exc) from exc
     return {"removed": origin}
+
+
+# ---------- sessions ----------
+
+@router.delete("/users/{user_id}/sessions")
+async def revoke_user_sessions(user_id: str, request: Request, admin: User = Depends(require_admin)) -> dict:
+    """Sign a user out everywhere (Google sign-in). Their next request needs a new sign-in."""
+    if request.app.state.settings.auth_mode != "google":
+        raise ApiError(404, "NOT_FOUND", "sessions exist only with Google sign-in")
+    revoked = await request.app.state.sign_in.revoke_user(user_id, by=admin.id)
+    return {"user_id": user_id, "revoked_sessions": revoked}

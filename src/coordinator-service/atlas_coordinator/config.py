@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -57,6 +57,29 @@ class Settings(BaseSettings):
     dev_user_email: str = "dev@atlas.local"
     dev_user_role: str = "user"  # set to "admin" to use the admin endpoints in development
     cors_origins: str = "http://localhost:3000"
+
+    # Sign-in. "dev" trusts the X-Dev-User / X-Dev-Role headers (local work, tests, Compose). "google" verifies a
+    # Google ID token, keeps a server-side session in an HttpOnly cookie and ignores the X-Dev-* headers
+    # (atlas_coordinator.auth).
+    auth_mode: Literal["dev", "google"] = "dev"
+    google_client_id: str = ""  # the OAuth client's ID; public, not a secret
+    public_origins: str = ""  # comma-separated exact origins the UI is served from; other Origins cannot write
+    admin_emails: str = ""  # comma-separated; only addresses Google is authoritative for count
+    allowed_sign_in: str = ""  # emails or @domain (a Google Workspace domain); empty: any verified Google account
+    service_sign_in: str = ""  # service-account emails that may sign in without a nonce (the public smoke test)
+    session_hours: float = Field(default=12, gt=0)  # absolute session lifetime
+    session_idle_minutes: float = Field(default=60, gt=0)  # a session unused this long ends
+    sign_in_per_minute: int = Field(default=10, ge=1)  # per client address, on POST /auth/google
+    trusted_proxy_hops: int = Field(default=0, ge=0)  # proxies that append to X-Forwarded-For; 0: use the peer address
+
+    @model_validator(mode="after")
+    def _google_mode_needs_a_client(self) -> "Settings":
+        if self.auth_mode == "google":
+            missing = [name for name in ("google_client_id", "public_origins") if not getattr(self, name).strip()]
+            if missing:
+                names = ", ".join(f"ATLAS_{name.upper()}" for name in missing)
+                raise ValueError(f"ATLAS_AUTH_MODE=google needs {names}")
+        return self
 
     @property
     def default_service(self) -> dict:

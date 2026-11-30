@@ -24,8 +24,8 @@ Base path: `/api/v1`.
 | Topic | Rule |
 |---|---|
 | Format | JSON bodies; responses use the contract models from [contracts.md](contracts.md) where they exist |
-| Authentication | Session cookie `atlas_session` (`HttpOnly`, `SameSite=Lax`) or `Authorization: Bearer <token>`. All endpoints except `/healthz`, `/readyz` and `/auth/*` require a session |
-| Authorization | Users see only their own campaigns, targets and documents. Endpoints marked **admin** require `role = admin` |
+| Authentication | `ATLAS_AUTH_MODE=dev` (default): the `X-Dev-User` / `X-Dev-Role` headers pick the user. `ATLAS_AUTH_MODE=google`: a Google ID token starts a server-side session in the `__Host-atlas_session` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`; 12 hours, ends after 1 hour idle); the `X-Dev-*` headers are ignored, and POST, PUT, PATCH and DELETE under `/api/` must carry an `Origin` from `ATLAS_PUBLIC_ORIGINS`. All endpoints except `/healthz`, `/readyz` and `/auth/*` require a session |
+| Authorization | Users see only their own campaigns, targets and documents. Endpoints marked **admin** require `role = admin`. In google mode the role is decided on every request from `ATLAS_ADMIN_EMAILS`, and `ATLAS_ALLOWED_SIGN_IN` (emails, or `@domain` for a Google Workspace domain) is also checked on every request; only Gmail addresses, Workspace accounts and service accounts can match either list |
 | Pagination | `?limit=` (default 20, maximum 100) and `?cursor=` (opaque); responses include `next_cursor` |
 | Errors | `{"error": {"code": "...", "message": "...", "details": {...}}}` |
 | Long work | Endpoints that start work return `202 Accepted` with the campaign; progress comes from polling |
@@ -33,12 +33,13 @@ Base path: `/api/v1`.
 | Status | Code examples | When |
 |---|---|---|
 | 400 | `BAD_REQUEST` | Malformed input |
-| 401 | `UNAUTHENTICATED` | No session or an expired one |
-| 403 | `FORBIDDEN` | Another user's resource; not an admin |
+| 401 | `NOT_SIGNED_IN`, `INVALID_TOKEN`, `EMAIL_NOT_VERIFIED` | No session or an expired one; a sign-in token that could not be verified |
+| 403 | `FORBIDDEN`, `SIGN_IN_NOT_ALLOWED`, `CROSS_SITE_REQUEST` | Another user's resource; not an admin; an account not on `ATLAS_ALLOWED_SIGN_IN`; a write from another origin |
 | 404 | `NOT_FOUND` | |
-| 409 | `INVALID_STATE`, `STALE_SPEC_VERSION` | For example approving when the campaign is not awaiting approval, or approving an old version |
+| 409 | `INVALID_STATE`, `STALE_SPEC_VERSION`, `EMAIL_IN_USE` | For example approving when the campaign is not awaiting approval, or approving an old version; signing in with an email another account already has |
 | 422 | `VALIDATION_ERROR` | Body does not match the schema |
-| 429 | `TOO_MANY_CAMPAIGNS` | Per-user concurrent campaign limit reached |
+| 429 | `TOO_MANY_CAMPAIGNS`, `TOO_MANY_REQUESTS` | Per-user concurrent campaign limit reached; too many sign-in attempts from one client |
+| 503 | `SIGN_IN_UNAVAILABLE` | Google's signing keys could not be fetched |
 
 ## Endpoints
 
@@ -47,11 +48,13 @@ Base path: `/api/v1`.
 | Method | Path | Body | Response |
 |---|---|---|---|
 | GET | `/healthz` | | `200 {"status": "ok"}` if the process is alive |
-| GET | `/readyz` | | `200` if the database is reachable, otherwise `503` |
-| POST | `/auth/dev-login` | `{"email": "dev@atlas.local"}` (only when `AUTH_MODE=dev`) | `200 User` and sets the cookie |
-| POST | `/auth/google` | `{"id_token": "..."}` (later, `AUTH_MODE=google`) | `200 User` and sets the cookie |
-| POST | `/auth/logout` | | `204`; revokes the session |
-| GET | `/me` | | `200 User` |
+| GET | `/readyz` | | `200 {"status", "stubbed_services", "workflow", "auth_mode"}` |
+| GET | `/auth/config` | | `200 {"mode": "dev" \| "google", "google_client_id"}`: which sign-in the UI shows |
+| GET | `/auth/nonce` | | google mode: `200 {"nonce"}` and a 5-minute `__Host-atlas_nonce` cookie; the nonce goes to Google Identity Services and comes back inside the ID token. `404` in dev mode |
+| POST | `/auth/google` | `{"credential": "<Google ID token>"}` | google mode: `200 User` and sets the session cookie. `401 INVALID_TOKEN` (signature, issuer, audience, expiry, or nonce), `401 EMAIL_NOT_VERIFIED`, `403 SIGN_IN_NOT_ALLOWED`, `409 EMAIL_IN_USE`, `429 TOO_MANY_REQUESTS`, `503 SIGN_IN_UNAVAILABLE`. Service accounts in `ATLAS_SERVICE_SIGN_IN` may sign in without a nonce. `404` in dev mode |
+| POST | `/auth/logout` | | `204`; in google mode revokes the session and clears the cookie |
+| POST | `/auth/dev-login` | `{"email": "dev@atlas.local"}` | dev mode: `200 User`. `404` in google mode |
+| GET | `/me` | | `200 User`; `401 NOT_SIGNED_IN` without a live session |
 
 ```json
 // User
@@ -183,6 +186,7 @@ Base path: `/api/v1`.
 | GET | `/admin/endpoints` | | `200 {"editable", "items": [AllowlistEntry]}`: each entry's `origin` and `source` (`config` from `ATLAS_ALLOWED_ENDPOINTS`, or `admin` with `added_by`, `added_at`, `note`) |
 | POST | `/admin/endpoints` | `{"url", "note"?}` | `201 AllowlistEntry`; `422 INVALID_ENDPOINT` (not an origin, already allowed); `403 ALLOWLIST_READ_ONLY` where editing is off |
 | DELETE | `/admin/endpoints` | `?origin=` | `200 {"removed"}`; `422` for a configured entry or one not on the list; `403 ALLOWLIST_READ_ONLY` |
+| DELETE | `/admin/users/{user_id}/sessions` | | google mode: `200 {"user_id", "revoked_sessions"}`; the user must sign in again. `404` in dev mode |
 
 ## Internal service APIs (draft)
 

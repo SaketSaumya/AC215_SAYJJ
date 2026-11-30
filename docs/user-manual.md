@@ -225,7 +225,7 @@ Main endpoints, by owner:
 | Akul | `targets`, `campaigns/{id}/deployments` |
 | Yuanke | `campaigns/{id}/evidence`, `estimate`, `feedback`, `stop-decisions`, `policy-decisions` |
 
-Development sign-in: requests without headers act as `dev-user`. Add `-H 'X-Dev-User: someone'` to act as another user and `-H 'X-Dev-Role: admin'` for admin endpoints.
+Development sign-in (`ATLAS_AUTH_MODE=dev`, the default): requests without headers act as `dev-user`. Add `-H 'X-Dev-User: someone'` to act as another user and `-H 'X-Dev-Role: admin'` for admin endpoints. With `ATLAS_AUTH_MODE=google` the coordinator ignores these headers and needs a session from `POST /api/v1/auth/google` ([api.md](design/api.md#health-and-authentication-saumya)).
 
 The internal APIs (`localhost:9100`, `localhost:9200`) are published for debugging only; the frontend and scripts never call them. Their routes are listed in [src/agents-service/README.md](../src/agents-service/README.md) and [src/harness-service/README.md](../src/harness-service/README.md).
 
@@ -233,7 +233,7 @@ The internal APIs (`localhost:9100`, `localhost:9200`) are published for debuggi
 
 | Data | Store | Table, collection or folder |
 |---|---|---|
-| Users, sessions (ready for real sign-in), kill switch | PostgreSQL | `users`, `user_sessions`, `platform_settings` |
+| Users, Google sign-in sessions (token hashes only), kill switch | PostgreSQL | `users`, `user_sessions`, `platform_settings` |
 | Approved targets (QuickPizza seeded; each image the user approves a campaign for is added to their list) | PostgreSQL | `targets` |
 | Campaigns: status, phase, lease, version, and the full working record (conversation, spec versions, rounds, budget) as JSONB | PostgreSQL | `campaigns` |
 | Event log the UI polls | PostgreSQL | `campaign_events` |
@@ -309,6 +309,12 @@ Coordinator (`ATLAS_*` environment variables; full list in `src/coordinator-serv
 | `ATLAS_SERVICE_CPU`, `ATLAS_SERVICE_MEMORY_MB` | `0.5`, `256` | size of the service under test |
 | `ATLAS_CAPACITY_PRECISION` | `0.10` | stop when the capacity interval is this narrow |
 | `ATLAS_DEV_USER_ID`, `ATLAS_DEV_USER_ROLE` | `dev-user`, `user` | the development sign-in |
+| `ATLAS_AUTH_MODE` | `dev` | `dev`: the `X-Dev-*` headers pick the user. `google`: Google ID tokens and session cookies |
+| `ATLAS_GOOGLE_CLIENT_ID`, `ATLAS_PUBLIC_ORIGINS` | empty | google mode, both required: the OAuth client ID, and the exact origins the UI is served from (other origins cannot write) |
+| `ATLAS_ADMIN_EMAILS`, `ATLAS_ALLOWED_SIGN_IN` | empty | google mode: administrators, and who may sign in (empty: any verified Google account). Emails, or `@domain` for a Workspace domain; only Gmail, Workspace and service accounts match |
+| `ATLAS_SERVICE_SIGN_IN` | empty | google mode: service accounts that may sign in without a nonce (the public smoke test) |
+| `ATLAS_SESSION_HOURS`, `ATLAS_SESSION_IDLE_MINUTES` | `12`, `60` | google mode: session length, and inactivity after which it ends |
+| `ATLAS_SIGN_IN_PER_MINUTE`, `ATLAS_TRUSTED_PROXY_HOPS` | `10`, `0` | google mode: sign-in attempts per client per minute; proxies in front that append to `X-Forwarded-For` (0: use the connection's address) |
 
 agents-service (details in [its README](../src/agents-service/README.md)):
 

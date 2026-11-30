@@ -1,0 +1,40 @@
+[
+  {
+    "iteration": 1,
+    "attempt": 1,
+    "deployment_id": "1da78a03-116f-4283-b7a9-1ca520c31f5f",
+    "status": "READY",
+    "service": {
+      "cpu": 0.5,
+      "memory_mb": 1024
+    },
+    "service_endpoint": "http://target-3d44a27000218974fc3fc19f.atlas-targets.svc.cluster.local:3333",
+    "host_endpoint": null,
+    "worker": {
+      "reason": null,
+      "status": "DELETED",
+      "backend": "kubernetes",
+      "namespace": "atlas-targets",
+      "campaign_id": "e7436290-6ee9-4aff-aa88-8cc7efbc06ec",
+      "service_uid": null,
+      "project_name": "atlas-3d44a27000218974fc3fc19f",
+      "service_name": "target-3d44a27000218974fc3fc19f",
+      "container_ids": [],
+      "deployment_id": "1da78a03-116f-4283-b7a9-1ca520c31f5f",
+      "host_endpoint": null,
+      "deployment_uid": null,
+      "service_endpoint": null
+    },
+    "cleaned": true,
+    "proposal": {
+      "reason": null,
+      "status": "PROPOSE",
+      "backend": "kubernetes",
+      "campaign_id": "e7436290-6ee9-4aff-aa88-8cc7efbc06ec",
+      "compose_yaml": null,
+      "service_name": "target-3d44a27000218974fc3fc19f",
+      "deployment_id": "1da78a03-116f-4283-b7a9-1ca520c31f5f",
+      "kubernetes_yaml": "apiVersion: v1\nkind: List\nitems:\n- apiVersion: apps/v1\n  kind: Deployment\n  metadata:\n    name: target-3d44a27000218974fc3fc19f\n    namespace: atlas-targets\n    labels:\n      atlas.managed: 'true'\n      atlas.deployment: atlas-3d44a27000218974fc3fc19f\n  spec:\n    replicas: 1\n    selector:\n      matchLabels:\n        atlas.managed: 'true'\n        atlas.deployment: atlas-3d44a27000218974fc3fc19f\n    strategy:\n      type: Recreate\n    progressDeadlineSeconds: 240\n    template:\n      metadata:\n        labels:\n          atlas.managed: 'true'\n          atlas.deployment: atlas-3d44a27000218974fc3fc19f\n      spec:\n        automountServiceAccountToken: false\n        containers:\n        - name: target\n          image: ghcr.io/grafana/quickpizza-local@sha256:29dbf276f9d7f82a20c250f8bfcf6e482491118c8a8a6db7cc6fe163e59a9b79\n          imagePullPolicy: Always\n          ports:\n          - name: http\n            containerPort: 3333\n            protocol: TCP\n          resources:\n            requests:\n              cpu: 500m\n              memory: 1024Mi\n            limits:\n              cpu: 500m\n              memory: 1024Mi\n          readinessProbe:\n            httpGet:\n              path: /\n              port: 3333\n            periodSeconds: 3\n            timeoutSeconds: 2\n            failureThreshold: 3\n          securityContext:\n            allowPrivilegeEscalation: false\n            capabilities:\n              drop:\n              - ALL\n        securityContext:\n          seccompProfile:\n            type: RuntimeDefault\n- apiVersion: v1\n  kind: Service\n  metadata:\n    name: target-3d44a27000218974fc3fc19f\n    namespace: atlas-targets\n    labels:\n      atlas.managed: 'true'\n      atlas.deployment: atlas-3d44a27000218974fc3fc19f\n  spec:\n    type: ClusterIP\n    selector:\n      atlas.managed: 'true'\n      atlas.deployment: atlas-3d44a27000218974fc3fc19f\n    ports:\n    - name: http\n      port: 3333\n      targetPort: 3333\n      protocol: TCP\n"
+    }
+  }
+]

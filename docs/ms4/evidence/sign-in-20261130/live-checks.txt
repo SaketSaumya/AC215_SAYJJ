@@ -1,0 +1,51 @@
+# Live checks, 2026-11-30 21:44 UTC
+
+## Deployed images (GKE namespace atlas)
+DEPLOYMENT          IMAGE
+atlas-agents        us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents@sha256:a4c9f713c001a774a27bbc7c060d3f540b02c00650d803bcad03119d31f7033e
+atlas-coordinator   us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator@sha256:12de548d7a40a3474a9c4bf59dda7825a3fcc31a1a289f1a5365c41c3f6d88ed
+atlas-frontend      us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend@sha256:dccda8f782964a53d40e9416f253bb35e2f0a33f54a72c6468ff751d8af18306
+atlas-harness       us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness@sha256:04ecef0220e0fafe24784d7322b5d956f73e9b75e84f8bb94703bf4709c01294
+
+## Cloud Run
+atlas-frontend-00006-g6h	us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend@sha256:dccda8f782964a53d40e9416f253bb35e2f0a33f54a72c6468ff751d8af18306
+
+## Database schema revision
+0002_google_sign_in
+
+## In-cluster readiness (kubectl port-forward)
+GET :19000/readyz
+{"status":"ready","stubbed_services":[],"workflow":true,"auth_mode":"google"}
+GET :19000/readyz/campaigns
+{"active_campaigns":0}
+GET :19100/readyz
+{"status":"ready","agents":{"request_understanding":"gemini","planning":"gemini","provisioning":"gemini","analysis":"gemini","flow_drafting":"gemini"},"analysis_history":"mongodb","gemini_model":"gemini-3.5-flash-lite","llm_provider":"vertex"}
+GET :19200/readyz
+{"status":"ready","runtime_dir":"/atlas-runtime","k6_image":"grafana/k6:1.0.0","executor_backend":"kubernetes","provisioning_backend":"kubernetes","active_runs":0}
+
+## Public site (https://atlas-frontend-137413154615.europe-west1.run.app)
+GET /                      -> 200
+GET /readyz                -> 200
+GET /api/v1/auth/config    -> 200
+GET /privacy.html          -> 200
+GET /docs                  -> 200
+GET /openapi.json          -> 200
+
+GET /api/v1/auth/config:
+{"mode":"google","google_client_id":"137413154615-7807oju6didm9jaf6j3dduh699pv2ks3.apps.googleusercontent.com"}
+
+## Development headers no longer grant access
+GET /api/v1/campaigns, no headers:
+{"error":{"code":"NOT_SIGNED_IN","message":"sign in to continue","details":null}} [HTTP 401]
+GET /api/v1/campaigns, X-Dev-User: dev-user:
+{"error":{"code":"NOT_SIGNED_IN","message":"sign in to continue","details":null}} [HTTP 401]
+GET /api/v1/admin/endpoints, X-Dev-User: admin, X-Dev-Role: admin:
+{"error":{"code":"NOT_SIGNED_IN","message":"sign in to continue","details":null}} [HTTP 401]
+
+## Cross-site write refused
+POST /api/v1/auth/google, Origin: https://evil.example:
+{"error":{"code":"CROSS_SITE_REQUEST","message":"this request must come from the ATLAS site","details":null}} [HTTP 403]
+POST /api/v1/auth/google, no Origin:
+{"error":{"code":"CROSS_SITE_REQUEST","message":"this request must come from the ATLAS site","details":null}} [HTTP 403]
+POST /api/v1/auth/google, public Origin, invalid token:
+{"error":{"code":"INVALID_TOKEN","message":"the sign-in could not be verified","details":null}} [HTTP 401]

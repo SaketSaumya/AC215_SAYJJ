@@ -16,8 +16,9 @@ cd src/frontend && npm install && npm run dev                         # http://l
 
 - Sign-in follows the coordinator's `ATLAS_AUTH_MODE` (read from `GET /api/v1/auth/config`):
   - `dev` (the default): sign in with any email. `dev@atlas.local` is the coordinator's seeded dev user, so campaigns created with curl or tests show up too. Other emails become separate users (`X-Dev-User`), and the password is not checked. **Settings → Act as admin** sends `X-Dev-Role: admin`.
-  - `google`: the Login screen shows **Sign in with Google** (Google Identity Services, with FedCM). The coordinator keeps the session in an HttpOnly cookie, so the frontend stores nothing; `GET /me` gives the user and role, and any `NOT_SIGNED_IN` answer returns to Login. Add `http://localhost:3000` to the OAuth client's authorised JavaScript origins to use it locally.
+  - `google`: the Login screen shows **Sign in with Google** (Google Identity Services, in Google's sign-in popup; the browser must allow popups opened by a click). The coordinator keeps the session in an HttpOnly cookie, so the frontend stores nothing; `GET /me` gives the user and role, and any `NOT_SIGNED_IN` answer returns to Login. The OAuth client accepts `http://localhost:3000`, so it works with the dev server on its usual port; with the consent screen in Testing, only its test users can sign in.
   - If the coordinator can't be reached, the frontend falls back to development sign-in.
+  - `public/privacy.html` (served at `/privacy.html`, linked from Login) says what ATLAS stores about people who sign in. Google requires it to publish the OAuth consent screen; keep it in step with what the coordinator stores.
 - To point the proxy at another coordinator, set `ATLAS_API_URL` (see `.env.example`).
 - For faster stub campaigns, start the coordinator with `ATLAS_RUN_POLL_SECONDS=2 ATLAS_READINESS_POLL_SECONDS=2`.
 

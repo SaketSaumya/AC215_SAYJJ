@@ -275,7 +275,8 @@ export function Login({ onLogin }: { onLogin: () => void }) {
               <div role="alert" style={{ fontSize: 13, color: '#E0303F' }}>Google sign-in is not configured on this deployment.</div>
             )}
             <div style={{ fontSize: 11, color: colors.textMuted, opacity: 0.8, textAlign: 'center' }}>
-              {loading ? 'Signing in…' : 'Sign in with your Google account.'}
+              {loading ? 'Signing in…' : 'Sign in with your Google account.'}{' '}
+              <a href="/privacy.html" style={{ color: colors.textMuted, textUnderlineOffset: 3 }}>Privacy</a>
             </div>
           </div>
         ) : (

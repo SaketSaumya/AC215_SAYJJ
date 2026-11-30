@@ -1,4 +1,4 @@
-// "Sign in with Google" from Google Identity Services (ID-token flow, FedCM where the browser supports it).
+// "Sign in with Google" from Google Identity Services (ID-token flow, Google's sign-in popup).
 // Each attempt carries a nonce from the coordinator (GET /auth/nonce), which also sets it in a short-lived HttpOnly
 // cookie; the coordinator accepts the ID token only if its nonce matches that cookie. The nonce is refreshed after a
 // refused attempt and before the cookie's 5 minutes run out.
@@ -87,7 +87,10 @@ export function GoogleSignInButton({
           context: 'signin',
           ux_mode: 'popup',
           auto_select: false,
-          use_fedcm_for_button: true,
+          // Google's popup, not FedCM: in a browser that exposes FedCM but cannot complete it (seen in an embedded
+          // Chromium), the FedCM button fails silently and gives the page no error to show. The popup works wherever
+          // popups opened by a click are allowed. One Tap, which requires FedCM in Chrome, is not used.
+          use_fedcm_for_button: false,
           callback: async (response: CredentialResponse) => {
             const ok = response.credential ? await handler.current(response.credential) : false;
             if (!ok && mounted.current) setAttempt(n => n + 1);

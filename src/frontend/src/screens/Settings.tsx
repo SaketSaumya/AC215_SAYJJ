@@ -1,7 +1,7 @@
 // Settings: appearance and accessibility (local, from the design) plus the platform: coordinator connection,
 // development role, the admin kill switch (PUT /api/v1/admin/kill-switch, stops every active campaign) and the
 // running-endpoint allowlist (/api/v1/admin/endpoints; the harness keeps and enforces it).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTheme, THEMES, type ThemeName } from '../context/ThemeContext';
 import { useSession } from '../context/SessionContext';
 import { useApiStatus } from '../context/ApiStatusContext';
@@ -544,13 +544,19 @@ export function Settings() {
       <section>
         <SectionHeader title="About" />
         <div className="atlas-card" style={{ padding: '18px 20px' }}>
-          {[
+          {([
             ['Product', 'ATLAS Performance Platform'],
             ['Frontend', `v${__APP_VERSION__} (React)`],
             ['Workspace', `${current.name} (mock)`],
             ['Course', 'AC215 · Team SAYJJ'],
             ['Runs on', 'local Docker Compose (MS2)'],
-          ].map(([k, v], i, arr) => (
+            // public/privacy.html: what ATLAS stores about people who sign in
+            ['Privacy', (
+              <a href="/privacy.html" target="_blank" rel="noopener" style={{ color: colors.text, textUnderlineOffset: 3 }}>
+                What ATLAS stores about you ↗
+              </a>
+            )],
+          ] as [string, ReactNode][]).map(([k, v], i, arr) => (
             <div key={k} style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               padding: '9px 0',

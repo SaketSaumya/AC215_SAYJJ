@@ -43,6 +43,14 @@ invocation and limits frontend scaling to three instances; the backend keeps
 its own execution constraints. Infrastructure charges remain separate from
 campaign budgets.
 
+Users sign in with Google. The page is public, but the coordinator accepts only
+people allowed by the `atlas-sign-in` ConfigMap (see
+[../kubernetes/application/README.md](../kubernetes/application/README.md#sign-in)).
+deploy.sh sets `ATLAS_DEV_USER_HEADER` and `ATLAS_DEV_ROLE_HEADER` to empty
+values, so nginx drops the development headers. The Cloud Run URLs are the OAuth
+client's authorised JavaScript origins and the coordinator's `ATLAS_PUBLIC_ORIGINS`;
+a new URL must be added to both.
+
 Before a rollout, save the current revision for rollback:
 
 ```bash

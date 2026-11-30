@@ -39,3 +39,11 @@ async def test_a_read_only_allowlist_is_reported_as_such(client, app):
     assert (await client.get(ROUTE, headers=ADMIN)).json()["editable"] is False
     refused = await client.post(ROUTE, json={"url": "https://staging.example.com"}, headers=ADMIN)
     assert refused.status_code == 403 and refused.json()["error"]["code"] == "ALLOWLIST_READ_ONLY"
+
+
+async def test_deployment_checks_count_active_campaigns_without_signing_in(client):
+    assert (await client.get("/readyz/campaigns")).json() == {"active_campaigns": 0}
+    created = await client.post("/api/v1/campaigns", json={"intent": "Find the capacity of quickpizza"},
+                                headers={"X-Dev-User": "someone-else"})
+    assert created.status_code == 202, created.text
+    assert (await client.get("/readyz/campaigns")).json() == {"active_campaigns": 1}  # every owner's, no headers

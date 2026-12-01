@@ -1,68 +1,68 @@
 # CI/CD pipeline (MS4 and overlapping MS5 work)
 
-For the configured identities and current deployment activation status, see
-[the setup status](ci-cd-setup.md).
+The pipeline reuses the team's application tests and adds focused tests for its
+release-safety checks. Application test development and continuous training remain
+separate work. Current identities, grants and variables are in the
+[deployment configuration](ci-cd-setup.md).
 
-This change wires the **existing** application tests into GitHub Actions. It does
-not add test cases, change application behavior, or implement continuous training.
-The ML pipeline under `ml/request-extraction` remains owned separately.
-
-## Requirements covered
+## Requirements and jobs
 
 Sources: [MS4](https://harvard-iacs.github.io/2026-AC215/milestone4/) and
 [MS5](https://harvard-iacs.github.io/2026-AC215/milestone5/).
 
-| Requirement | Pipeline implementation |
+| Requirement | Implementation |
 | --- | --- |
-| MS4: validate every push/PR | `.github/workflows/ci.yml` has unfiltered push and pull-request triggers |
-| Builds and linting | Four Docker images, frontend production build, Python correctness lint, TypeScript static checks |
-| Existing unit/integration/system tests | Contracts, all three Python services, frontend unit tests, PostgreSQL/MongoDB integration, Docker provisioning/k6 integration, existing HTTP smoke script |
-| Results and coverage | JUnit artifacts and backend coverage in XML, JSON and browsable HTML; 70% line coverage enforced (above MS4's 50%) |
-| MS5: tests for every application container | Coordinator, agents, harness and frontend existing suites; all four images built |
-| MS5: exposed-API integration on PRs | `scripts/smoke_e2e.py` calls the containerized frontend/nginx and coordinator API |
-| MS5: deploy on merge to main | Successful main push calls the reusable GKE deployment workflow once configured |
+| MS4 builds and linting | Four Docker images, frontend production build, Python correctness lint and TypeScript checks |
+| Automated unit/integration/system tests | Existing contracts, services, frontend, database, Docker and HTTP smoke suites |
+| Coverage and results | 70% aggregate backend line gate (above MS4's 50%); JUnit, XML/JSON/HTML coverage and gap reports |
+| MS5 exposed API checks on PRs | Existing smoke campaign through frontend/nginx and the coordinator's HTTP API |
+| MS5 deploy-on-main | Reusable deployment workflow after successful main CI, with the repository CD gate enabled |
 
-The frontend check uses the existing TypeScript compiler; this change does not
-introduce ESLint. The existing smoke script exercises HTTP through nginx, not a
-browser DOM. Browser interaction tests and any remaining test-authoring work are
-outside this pipeline change. Cloud LLM calls, real model inference and the ML
-training/serving container are outside this CI/CD scope.
+`ci.yml` handles pushes, PR updates and manual dispatch. For a feature branch with
+an open PR, the push run only performs event selection and the PR run executes the
+checks. Standalone branch pushes, main pushes and manual runs execute the full
+suite. A failed PR lookup fails the event job; it cannot silently report a green
+**CI passed** result. A first push immediately followed by opening a PR may still
+produce two runs, since the PR did not exist at push time.
 
-## Jobs and reproducibility
+The backend job uses disposable PostgreSQL/MongoDB containers and fails tests
+instead of silently skipping database cases. The root pytest configuration covers
+all three services, contracts, script/infrastructure tests and existing helper
+imports. CI installs pinned dependencies from `requirements-ci.txt`. Before using
+them, it recompiles the input against current package declarations and fails on a
+diff; it also checks each service's `uv.lock` against its metadata. The universal
+resolution is consistent on Linux and macOS. Existing pins are retained unless
+requirements change or an explicit upgrade is requested. This checks declared
+dependency compatibility; the shared CI environment does not claim exact version
+parity with every service image. pytest is explicitly aligned to the coordinator's
+current 9.1.1 dev lock.
 
-The backend job runs tests against disposable PostgreSQL and MongoDB service
-containers, so database cases cannot silently skip for missing connection URLs.
-The root pytest configuration now includes coordinator tests and handles duplicate
-test filenames plus the existing sibling-helper imports. Test implementations are
-unchanged.
+Frontend installation uses `npm ci`; the existing TypeScript compiler supplies
+static checks. No ESLint policy is introduced. The container job runs the existing
+opt-in Docker/k6 tests, builds each application image once, and starts Compose.
+The migration service reuses the coordinator image.
 
-Python test dependencies are pinned in `requirements-ci.txt`, generated from
-`requirements-ci.in`. Service Docker builds continue to use their existing frozen
-`uv.lock` files. Frontend installation uses the existing `package-lock.json`.
-To refresh the test lock deliberately:
+The existing smoke test uses real HTTP, nginx, coordinator workflow and databases,
+with agent/harness calls stubbed inside the coordinator. The actual agents and
+harness containers must still become healthy. Their own behavior is covered by
+existing service/Docker suites. This is not browser DOM or live cloud-inference
+coverage. Fork PRs need no cloud credentials.
 
-```bash
-uv pip compile --python-version 3.12 requirements-ci.in -o requirements-ci.txt
-```
+Download `backend-reports`, `frontend-reports` and `container-reports` from Actions.
+Coverage includes all Python application/shared packages, including unimported
+modules; no application modules are excluded to increase the percentage. HTML
+shows missing lines, JSON includes function details, and `coverage-gaps.md` lists
+functions/modules needing tests. External LLM, Kubernetes and GCS calls may be
+mocked even in covered code. Use **CI passed** as the required PR check.
 
-The container job enables the existing opt-in Docker tests, then builds each
-application image once (the migration service reuses the coordinator image).
-The smoke test uses real HTTP, frontend/nginx, coordinator workflow, PostgreSQL
-and MongoDB, with `agents,harness` stubbed inside the coordinator. The actual agents
-and harness containers must still start and pass their health checks; their own
-logic is covered by their existing unit and Docker integration tests. No cloud
-credentials are required for CI, including fork PRs.
+## Local checks and lock maintenance
 
-Download `backend-reports`, `frontend-reports` and `container-reports` from the
-Actions run for test results, coverage and Compose logs. Protect `main` with the
-**CI passed** required check. That check fails if any required job fails or skips.
-
-## Run the checks locally
-
-From the repository root, using Python 3.12, uv, Node 22 and Docker Compose:
+Use Python 3.12, uv 0.13.10, Node 22 and Docker Compose. From the repository root:
 
 ```bash
 uv venv --python 3.12
+uv pip compile --python-version 3.12 --universal requirements-ci.in -o requirements-ci.txt
+git diff --exit-code -- requirements-ci.txt
 uv pip sync requirements-ci.txt
 .venv/bin/flake8 src shared scripts infra/kubernetes/databases
 .venv/bin/pytest -m 'not docker and not database' --cov --cov-report=term-missing
@@ -73,7 +73,12 @@ node --test tests/*.test.mjs
 npm run build
 ```
 
-For database tests, provide **disposable test databases** (the tests truncate data):
+When package declarations or tooling change, run the compile command and commit
+its reviewed output. For a deliberate package upgrade, add `--upgrade-package NAME`.
+Service images retain their own frozen production locks.
+
+To include database tests, point these variables at **disposable test databases**;
+the suite truncates test data:
 
 ```bash
 export ATLAS_TEST_POSTGRES_URL='postgresql+asyncpg://atlas:atlas@localhost:5432/atlas_test'
@@ -83,109 +88,67 @@ export ATLAS_TEST_MONGO_URL='mongodb://root:atlas-root@localhost:27017/?authSour
   --cov-report=json:reports/coverage.json
 ```
 
-Run the container job's commands on a disposable runner or a machine without an
-existing `atlas` Compose stack occupying ports 3000/9000/9100/9200/15432/27017.
-Do not run its `down --volumes` against a development stack containing wanted data.
-The Docker integration tests create uniquely named workloads and clean them up.
+Run container-job commands on a disposable runner or isolated Compose project.
+Its `down --volumes` must not target a development stack containing wanted data.
 
-## Enable MS5 deployment
+## Deployment behavior
 
-CI works immediately when this branch is pushed. CD remains off until the team's
-GitHub/GCP identity is configured; there is no service-account key in this repo.
+`CD_ENABLED=false` currently prevents a merge from starting a rollout. When enabled,
+a successful main push calls `deploy.yml` in the main-only `production` environment.
+Cloud Build receives only tracked `src`, `shared` and `.dockerignore`; credentials
+are excluded. Images are tagged with the tested commit and deployed by digest.
+Deployments are serialized and not interrupted by newer pushes; superseded commits
+skip rollout.
 
-1. Create the GitHub environment `production`, restricted to `main`. Set
-   environment reviewers only if the team wants manual approval on each release.
-2. Configure Google Workload Identity Federation for this repository's GitHub OIDC
-   identity, restricted to this repository, `main`, and the production environment.
-   See [Google's auth action setup](https://github.com/google-github-actions/auth#setup).
-3. Set these environment variables under `production`:
+The deploy job installs the coordinator's locked runtime dependencies to interpret
+Alembic migration heads. Before changing any image it uses Kubernetes service-proxy
+GET requests to obtain:
 
-   | Variable | Value |
-   | --- | --- |
-   | `GCP_WORKLOAD_IDENTITY_PROVIDER` | Full `projects/…/locations/global/workloadIdentityPools/…/providers/…` resource |
-   | `GCP_DEPLOY_SERVICE_ACCOUNT` | Service account email used by GitHub |
-   | `GCP_BUILD_SERVICE_ACCOUNT` | Dedicated Cloud Build service account email |
-   | `GCP_BUILD_SOURCE_BUCKET` | Existing bucket for tracked build source |
-   | `GCP_PROJECT` | Default `atlas-513600` |
-   | `GCP_REGION` | Default `us-east1`; Cloud Build and Artifact Registry region |
-   | `IMAGE_REPOSITORY` | Default `atlas-images` |
-   | `GKE_CLUSTER` | Default `atlas-dev-cluster` |
-   | `GKE_LOCATION` | Default `us-east1` |
-   | `GKE_NAMESPACE` | Default `atlas` |
+- `/readyz`: Google authentication must be live, with no stubbed production services.
+- `/readyz/campaigns`: a valid zero active-campaign count.
+- `/readyz/schema`: actual database revisions matching the **incoming release's**
+  Alembic heads exactly. Missing, behind, ahead or unavailable schema state blocks rollout.
 
-4. Grant the federated deploy identity permission to submit/read Cloud Builds,
-   upload build source to the build staging bucket, impersonate the chosen Cloud
-   Build execution account where required, and obtain cluster credentials. Grant
-   Kubernetes RBAC for reading/patching the four deployments, observing rollouts,
-   and executing the readiness/preflight commands in their pods. The Cloud Build
-   execution identity needs Artifact Registry write and Cloud Logging write.
-   Keep database Secrets and existing application workload identities unchanged.
-5. Set the **repository-level** Actions variable `CD_ENABLED=true`. It must be
-   repository-level because the calling job evaluates it before entering the
-   production environment.
-6. Merge a green application PR to `main`. A merge produces the push event that
-   runs CI and then deployment. Do not bypass CI by invoking deployment directly.
-   To retry a failed deployment for the same main SHA, rerun its failed job.
+`/readyz/schema` is read-only and returns only revision IDs. A database failure or
+memory-only store returns 503 without exposing database details. It is separate
+from `/readyz`, so normal probes never query the database. Like `/readyz/campaigns`,
+it has no sign-in requirement and is not forwarded by frontend nginx.
 
-The cluster and its four `atlas-*` deployments must already exist, as in MS3.
-This pipeline does not provision a cluster, grant IAM, initialize databases or
-apply schema migrations. Schema-changing releases need a separately reviewed
-migration before rollout. A runner must be able to reach the cluster's API.
+There are no development admin headers, pod-exec calls, database credentials or
+migration-write permissions in CD. The preflight is not a distributed maintenance
+lock; use a quiet release window for the single-owner harness.
 
-## Release behavior and limits
+Only images change. Existing environment, Secrets, service accounts, probes,
+replicas and PVCs are preserved. Rollouts finish sequentially, then frontend proxy
+health/readiness responses are checked, including Google auth mode. On failure,
+previous images are restored on a best-effort basis; image mappings and evidence
+are uploaded. Loss of cluster access or abrupt runner termination can require
+manual restoration from `previous-images.tsv`.
 
-Cloud Build receives only a tracked-source archive of `src`, `shared` and
-`.dockerignore`, so the OIDC credential file is never uploaded. Images are tagged
-with the tested commit SHA; deployment verifies the successful build result and
-uses its image **digests**. A queued run skips rollout if a newer main commit exists.
-Deployment runs are serialized and are not canceled by newer pushes.
+## Bootstrap and schema-changing releases
 
-The script checks the existing deployments and refuses deployment while any user
-has an active campaign. This is a preflight check, not a distributed maintenance
-lock: use a quiet release window, especially for the single-owner harness. The
-application's existing development admin header is used only inside the
-coordinator pod; adapt this check when real authentication replaces development auth.
+Keep CD disabled until the coordinator exposes `/readyz/schema`. This endpoint is
+new in this PR, so the first coordinator image containing it must be rolled out
+once by an authorized operator using the existing
+[manual deployment procedure](../infra/kubernetes/application/README.md).
+Use the reviewed migrations/image; do not bypass the preflight or grant pod-exec
+to the GitHub deployer as a bootstrap shortcut.
 
-Only container images change. Database connections, Secrets, probes, service
-accounts, resource limits, replica counts and PVCs are preserved. Each rollout
-must complete before the next begins. Read-only nginx/API health checks follow;
-on failure, the script attempts to restore previous images and waits for those
-rollouts. `deployment-<SHA>` contains image mappings and rollout evidence. Rollback
-is best effort; loss of cluster access or a forcibly terminated runner can require
-manual recovery using `previous-images.tsv`.
+After the manual bootstrap, verify the internal endpoints through the API server:
 
-This deploys the GKE frontend, not the separately hosted Cloud Run public frontend.
-Updating the Cloud Run mirror remains a separate release step using the existing
-`infra/cloud-run/deploy.sh`. End-to-end cloud inference, scaling evidence,
-continuous training, model quality gates and model promotion are separate MS5 work.
+```bash
+kubectl -n atlas get --raw /api/v1/namespaces/atlas/services/coordinator:9000/proxy/readyz
+kubectl -n atlas get --raw /api/v1/namespaces/atlas/services/coordinator:9000/proxy/readyz/campaigns
+kubectl -n atlas get --raw /api/v1/namespaces/atlas/services/coordinator:9000/proxy/readyz/schema
+```
 
-## Coverage gaps
+Confirm Google sign-in is live, no campaigns are active, and database revisions
+match the intended release, then set the repository variable `CD_ENABLED=true`.
+For future schema-changing releases, an operator applies reviewed migrations
+before CD runs. Plan backward-compatible migrations and recovery separately;
+rolling back images does not roll back the database. The guard refuses both an
+outdated database and an unknown/newer revision.
 
-The coverage report includes all Python application packages and shared contracts
-and persistence code, including modules not imported by tests; no application
-modules are excluded to raise the percentage. The HTML report lists uncovered
-lines per module, and `coverage.json` includes function-level details. Use those
-artifacts and the generated `coverage-gaps.md` function/module inventory to assign
-remaining test work. The Actions summary shows the overall coverage result.
-Existing tests mock external LLM calls,
-Kubernetes APIs and GCS; real cloud outages, IAM failures and live inference need
-separate cloud verification. The 70% threshold is aggregate line coverage, not a
-claim that every function or module reaches 70%.
-
-## Local verification of this pipeline change
-
-Validated against main commit `e07e378` on November 25, 2026:
-
-- 694 existing backend tests passed with disposable PostgreSQL/MongoDB;
-  92.73% line coverage (5,690 of 6,136 lines).
-- 10 existing Docker integration tests passed, including real provisioning and k6 inspection.
-- Seven existing frontend unit tests, TypeScript checks and the Vite production build passed.
-- All four application images built; the isolated Compose stack became healthy;
-  the existing HTTP smoke test completed a campaign and verified its report/history/events.
-- Python lint, actionlint workflow validation and deployment shell syntax passed.
-- Offline command simulations verified successful rollout, restoration after rollout
-  failure, and rejection of active campaigns and invalid image digests.
-
-The local verification used a separate Compose project and alternate host ports;
-it did not modify the running development stack. A GitHub-hosted run and a live
-GKE rollout still require pushing the change and configuring the deployment identity.
+The pipeline targets GKE. The separately hosted Cloud Run frontend retains its
+existing release procedure. Cloud scaling evidence, continuous training, model
+quality gates and model promotion remain separate MS5 work.

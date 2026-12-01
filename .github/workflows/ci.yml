@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -14,8 +15,37 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  event:
+    name: Choose CI event
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_checks: ${{ steps.choose.outputs.run_checks }}
+    steps:
+      - name: Prefer the PR run when a branch already has an open PR
+        id: choose
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = push ] && [ "$REF_TYPE" = branch ] && [ "$BRANCH" != main ]; then
+            count=$(gh api --method GET "repos/$REPOSITORY/pulls" -f state=open -f "head=$OWNER:$BRANCH" --jq length)
+            if [ "$count" -gt 0 ]; then
+              echo 'run_checks=false' >> "$GITHUB_OUTPUT"
+              echo 'Checks run on the matching pull_request event.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo 'run_checks=true' >> "$GITHUB_OUTPUT"
+
   backend:
     name: Backend tests and coverage
+    needs: event
+    if: needs.event.outputs.run_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -49,6 +79,13 @@ jobs:
           enable-cache: true
           cache-dependency-glob: requirements-ci.txt
       - run: uv venv --python 3.12
+      - name: Check the CI dependency lock against current package declarations
+        run: |
+          uv pip compile --python-version 3.12 --universal requirements-ci.in -o requirements-ci.txt
+          git diff --exit-code -- requirements-ci.txt
+          for service in coordinator agents harness; do
+            uv lock --check --project "src/$service-service"
+          done
       - run: uv pip sync requirements-ci.txt
       - name: Python correctness lint
         run: .venv/bin/flake8 src shared scripts infra/kubernetes/databases
@@ -69,6 +106,8 @@ jobs:
 
   frontend:
     name: Frontend checks and build
+    needs: event
+    if: needs.event.outputs.run_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -95,6 +134,8 @@ jobs:
 
   containers:
     name: Container builds and HTTP smoke test
+    needs: event
+    if: needs.event.outputs.run_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -146,16 +187,17 @@ jobs:
 
   ci:
     name: CI passed
-    if: always()
-    needs: [backend, frontend, containers]
+    if: always() && needs.event.outputs.run_checks != 'false'
+    needs: [event, backend, frontend, containers]
     runs-on: ubuntu-latest
     steps:
       - name: Require every check
         env:
+          EVENT: ${{ needs.event.result }}
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
           CONTAINERS: ${{ needs.containers.result }}
-        run: test "$BACKEND" = success && test "$FRONTEND" = success && test "$CONTAINERS" = success
+        run: test "$EVENT" = success && test "$BACKEND" = success && test "$FRONTEND" = success && test "$CONTAINERS" = success
 
   deploy:
     name: Deploy main to GKE

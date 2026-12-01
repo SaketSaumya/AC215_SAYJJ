@@ -1,10 +1,11 @@
-# Resolve with: uv pip compile --python-version 3.12 requirements-ci.in -o requirements-ci.txt
+# Resolve with: uv pip compile --python-version 3.12 --universal requirements-ci.in -o requirements-ci.txt
 -e ./shared/contracts
 -e ./shared/persistence
 -e ./src/agents-service
 -e ./src/coordinator-service
 -e ./src/harness-service
-pytest>=8.3,<9
+# Match the coordinator's current dev lock; update deliberately with its tests.
+pytest==9.1.1
 pytest-asyncio>=0.24,<2
 pytest-cov>=5,<8
 flake8>=7.1,<8

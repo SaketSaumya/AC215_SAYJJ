@@ -10,13 +10,10 @@ rules:
     resourceNames: [atlas-harness, atlas-agents, atlas-coordinator, atlas-frontend]
     verbs: [get, list, watch, patch]
   - apiGroups: ['']
-    resources: [pods]
-    verbs: [get, list]
-  # kubectl exec deployment/... resolves dynamic pod names. Kubernetes RBAC
-  # cannot restrict pod exec by deployment label; this applies within atlas.
-  - apiGroups: ['']
-    resources: [pods/exec]
-    verbs: [create]
+    resources: [services/proxy]
+    # The API server authorizes the name:port URL segment as the resource name.
+    resourceNames: ['coordinator:9000', 'frontend:3000']
+    verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

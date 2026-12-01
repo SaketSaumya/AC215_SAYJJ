@@ -3,6 +3,10 @@
 set -euo pipefail
 build_result=${1:?Usage: bash scripts/ci/deploy_gke.sh CLOUD_BUILD_RESULT.json}
 namespace=${GKE_NAMESPACE:-atlas}
+repo_dir=$(cd "$(dirname "$0")/../.." && pwd)
+deploy_python=${ATLAS_DEPLOY_PYTHON:-$repo_dir/src/coordinator-service/.venv/bin/python}
+coordinator_proxy="/api/v1/namespaces/$namespace/services/coordinator:9000/proxy"
+frontend_proxy="/api/v1/namespaces/$namespace/services/frontend:3000/proxy"
 mkdir -p reports
 
 # Resolve only the four images produced by this successful build, never a mutable latest tag.
@@ -38,17 +42,15 @@ while IFS=$'\t' read -r deployment image; do
   printf '%s\t%s\n' "$deployment" "$previous" >> reports/previous-images.tsv
 done < reports/deploy-images.tsv
 
-# Refuse to restart the single-owner harness during an existing campaign.
+# Read-only internal endpoints: no dev-role headers, pod execution or DB credentials.
+# Missing endpoints, malformed replies and unavailable databases all stop before mutation.
 # This is a preflight check, not a distributed lock; use a quiet deployment window.
-kubectl -n "$namespace" exec deployment/atlas-coordinator -- \
-  uv run --no-sync python -c '
-import json, urllib.request
-req = urllib.request.Request("http://localhost:9000/api/v1/admin/campaigns", headers={"X-Dev-Role": "admin"})
-with urllib.request.urlopen(req, timeout=15) as response:
-    active = [c for c in json.load(response)["items"] if c["status"] == "ACTIVE"]
-if active:
-    raise SystemExit("Active campaigns exist; retry deployment after they finish")
-'
+kubectl --request-timeout=20s get --raw "$coordinator_proxy/readyz" > reports/preflight-ready.json
+kubectl --request-timeout=20s get --raw "$coordinator_proxy/readyz/campaigns" > reports/preflight-campaigns.json
+kubectl --request-timeout=20s get --raw "$coordinator_proxy/readyz/schema" > reports/preflight-schema.json
+"$deploy_python" "$repo_dir/scripts/ci/check_release.py" \
+  --readiness reports/preflight-ready.json --campaigns reports/preflight-campaigns.json \
+  --schema reports/preflight-schema.json
 
 changed=()
 rollback() {
@@ -75,10 +77,18 @@ while IFS=$'\t' read -r deployment image; do
 done < reports/deploy-images.tsv
 
 # Read-only HTTP checks through nginx. Do not launch a workload on production.
-kubectl -n "$namespace" exec deployment/atlas-frontend -- \
-  wget -qO- http://127.0.0.1:3000/healthz
-kubectl -n "$namespace" exec deployment/atlas-frontend -- \
-  wget -qO- http://127.0.0.1:3000/readyz
+kubectl --request-timeout=20s get --raw "$frontend_proxy/healthz" > reports/post-health.json
+kubectl --request-timeout=20s get --raw "$frontend_proxy/readyz" > reports/post-ready.json
+python3 - <<'PY'
+import json
+from pathlib import Path
+health = json.loads(Path('reports/post-health.json').read_text())
+ready = json.loads(Path('reports/post-ready.json').read_text())
+if health.get('status') != 'ok' or ready.get('status') != 'ready' or ready.get('auth_mode') != 'google':
+    raise SystemExit('Post-rollout health/sign-in check failed')
+if ready.get('stubbed_services') != []:
+    raise SystemExit('Post-rollout check found stubbed production services')
+PY
 kubectl -n "$namespace" get deployments atlas-harness atlas-agents atlas-coordinator atlas-frontend \
   -o wide > reports/deployments.txt
 printf 'Deployed commit %s to GKE namespace %s.\n' "$GITHUB_SHA" "$namespace"

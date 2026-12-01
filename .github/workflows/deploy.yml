@@ -27,6 +27,11 @@ jobs:
       GCP_BUILD_SOURCE_BUCKET: ${{ vars.GCP_BUILD_SOURCE_BUCKET }}
     steps:
       - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.10'
+      - name: Install locked release-check dependencies
+        run: uv sync --project src/coordinator-service --locked --no-dev --python 3.12
       - name: Require configured identity and main push
         env:
           WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}

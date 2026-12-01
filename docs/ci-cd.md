@@ -93,8 +93,9 @@ Its `down --volumes` must not target a development stack containing wanted data.
 
 ## Deployment behavior
 
-`CD_ENABLED=false` currently prevents a merge from starting a rollout. When enabled,
-a successful main push calls `deploy.yml` in the main-only `production` environment.
+`CD_ENABLED=true` is configured after the coordinator schema-status bootstrap.
+A successful main push calls `deploy.yml` in the main-only `production` environment.
+Merging the pipeline PR starts the first automatic deployment after CI succeeds.
 Cloud Build receives only tracked `src`, `shared` and `.dockerignore`; credentials
 are excluded. Images are tagged with the tested commit and deployed by digest.
 Deployments are serialized and not interrupted by newer pushes; superseded commits
@@ -127,9 +128,10 @@ manual restoration from `previous-images.tsv`.
 
 ## Bootstrap and schema-changing releases
 
-Keep CD disabled until the coordinator exposes `/readyz/schema`. This endpoint is
-new in this PR, so the first coordinator image containing it must be rolled out
-once by an authorized operator using the existing
+The existing cluster has completed this bootstrap; see the
+[verified configuration](ci-cd-setup.md). For a new cluster or an older coordinator,
+keep CD disabled until the coordinator exposes `/readyz/schema`. The first image
+containing it must be rolled out once by an authorized operator using the existing
 [manual deployment procedure](../infra/kubernetes/application/README.md).
 Use the reviewed migrations/image; do not bypass the preflight or grant pod-exec
 to the GitHub deployer as a bootstrap shortcut.

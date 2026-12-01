@@ -2,10 +2,19 @@
 
 ## Deployment gate
 
-`CD_ENABLED=false`. Merging this PR runs CI without starting a cloud rollout.
-Re-enable CD only after verifying Google sign-in and bootstrapping the internal
-schema-status endpoint described in [the release procedure](ci-cd.md#bootstrap-and-schema-changing-releases).
-The first GitHub OIDC → Cloud Build → GKE deployment is still unverified.
+`CD_ENABLED=true`. A merge to `main` runs CI and, if successful, starts deployment.
+The coordinator schema-status bootstrap is complete: the release preflight passes
+through the restricted deployer identity with Google sign-in, no active campaigns
+and database revision `0002_google_sign_in`.
+The first complete GitHub OIDC → Cloud Build → GKE workflow run remains unverified
+until the pipeline PR is merged; the operator bootstrap verified Cloud Build,
+coordinator rollout and the restricted Service-proxy checks.
+
+Bootstrap source: `1672dc6a88a8448c2eaa60c9349ffade9fca33f5`;
+Cloud Build: `c369d3be-12d0-4090-9c45-0998aab30722` (`us-east1`);
+coordinator digest: `sha256:e57e112b51555bafe4635b1b91bb07df9bdb9739b15623cae01671e8a36e019a`.
+Only the coordinator image changed; no database migration or permission expansion
+was needed. See [the release procedure](ci-cd.md#bootstrap-and-schema-changing-releases).
 
 ## Resources and variables
 

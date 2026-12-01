@@ -17,6 +17,11 @@ server {
         proxy_pass $atlas_api;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # Development sign-in headers. The image passes them through ($http_x_dev_user, for Compose and dev mode);
+        # a deployment with Google sign-in sets both variables to "" so nginx drops them. The coordinator ignores them
+        # in google mode anyway; this keeps them from reaching it at all.
+        proxy_set_header X-Dev-User "${ATLAS_DEV_USER_HEADER}";
+        proxy_set_header X-Dev-Role "${ATLAS_DEV_ROLE_HEADER}";
     }
     location = /readyz  { proxy_pass $atlas_api; }
     location = /healthz { proxy_pass $atlas_api; }

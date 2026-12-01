@@ -8,3 +8,19 @@ spec:
             - {name: ATLAS_TARGET_NAMESPACE, value: atlas-targets}
             - {name: ATLAS_SERVICE_CPU, value: '0.5'}
             - {name: ATLAS_SERVICE_MEMORY_MB, value: '1024'}
+            # Google sign-in. The client ID and the public origins are public values. The people lists live in the
+            # atlas-sign-in ConfigMap, created on the cluster (README.md), not in this repository. Without it the
+            # coordinator does not start, so a missing list cannot leave the site open.
+            - {name: ATLAS_AUTH_MODE, value: google}
+            - {name: ATLAS_GOOGLE_CLIENT_ID, value: 137413154615-7807oju6didm9jaf6j3dduh699pv2ks3.apps.googleusercontent.com}
+            - name: ATLAS_PUBLIC_ORIGINS
+              value: https://atlas-frontend-137413154615.europe-west1.run.app,https://atlas-frontend-nlpippodfa-ew.a.run.app
+            # Cloud Run's front end appends the client's address to X-Forwarded-For and nginx appends its peer, so
+            # the client is the second entry from the right.
+            - {name: ATLAS_TRUSTED_PROXY_HOPS, value: '2'}
+            - name: ATLAS_ADMIN_EMAILS
+              valueFrom: {configMapKeyRef: {name: atlas-sign-in, key: ATLAS_ADMIN_EMAILS}}
+            - name: ATLAS_ALLOWED_SIGN_IN
+              valueFrom: {configMapKeyRef: {name: atlas-sign-in, key: ATLAS_ALLOWED_SIGN_IN}}
+            - name: ATLAS_SERVICE_SIGN_IN
+              valueFrom: {configMapKeyRef: {name: atlas-sign-in, key: ATLAS_SERVICE_SIGN_IN}}

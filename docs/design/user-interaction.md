@@ -6,7 +6,7 @@ Screens, user flows and the request sequences behind them. The frontend is a Rea
 
 | Screen | Purpose | Main API calls | Built by |
 |---|---|---|---|
-| Sign in | Development login (MS2); Google sign-in later | `POST /auth/dev-login`, `GET /me` | Saumya (app shell) |
+| Sign in | Sign in with Google (`ATLAS_AUTH_MODE=google`) or development login (`dev`, the default). In google mode the session is an HttpOnly cookie, the role comes from the coordinator, and an ended session returns here | `GET /auth/config`, `GET /auth/nonce`, `POST /auth/google` or `POST /auth/dev-login`, `GET /me`, `POST /auth/logout` | Saumya (app shell) |
 | New test: Describe | Pick a target, describe the goal in natural language, optionally paste or edit a JSON spec, optionally fix the service configuration (CPU, memory, replicas) | `GET /targets`, `POST /campaigns` | Jiaqing (form), Akul (target picker, service configuration) |
 | Clarification | The agent's questions with the draft so far (found vs. missing fields) and the round number (at most 3) | `GET /campaigns/{id}/messages`, `GET /draft`, `POST /messages` | Jiaqing |
 | Test plan | Review the accepted spec: target and service configuration (marked "from you" or "chosen per experiment"), objective, SLOs, precision, workload, limits, budget, defaults applied, validation issues and resource estimate. Approve, edit or decline | `GET /campaigns/{id}`, `GET /campaigns/{id}/specs/{v}`, `POST /approve`, `POST /decline` | Jiaqing |

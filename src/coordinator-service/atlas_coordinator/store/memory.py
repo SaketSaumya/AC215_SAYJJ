@@ -9,7 +9,7 @@ from typing import Any
 from atlas_contracts.planning import ExperimentSummary
 from atlas_persistence.history import DEFAULT_LIMIT, summarize_all
 
-from atlas_coordinator.store.base import StaleRecord
+from atlas_coordinator.store.base import EmailInUse, SessionUser, StaleRecord
 from atlas_coordinator.store.projection import campaign_documents
 from atlas_coordinator.util import utcnow
 from atlas_coordinator.workflow.models import CampaignRecord
@@ -38,6 +38,7 @@ class MemoryStore:
         self._events: dict[str, list[dict[str, Any]]] = {}
         self._flags: dict[str, Any] = {"launches_enabled": True}
         self._users: dict[str, dict[str, Any]] = {}
+        self._sessions: dict[str, dict[str, Any]] = {}  # by token hash
         self._targets: list[dict[str, Any]] = copy.deepcopy(SEED_TARGETS)
         self._seq = 0
         self._lock = asyncio.Lock()
@@ -123,6 +124,54 @@ class MemoryStore:
 
     async def upsert_user(self, user_id: str, email: str, role: str = "user") -> None:
         self._users[user_id] = {"id": user_id, "email": email, "role": role}
+
+    async def upsert_google_user(self, subject: str, email: str, display_name: str | None,
+                                 hosted_domain: str | None, role: str) -> str:
+        user_id = f"google:{subject}"
+        async with self._lock:
+            if any(u["email"] == email and uid != user_id for uid, u in self._users.items()):
+                raise EmailInUse(email)
+            self._users[user_id] = {"id": user_id, "email": email, "display_name": display_name, "role": role,
+                                    "auth_provider": "google", "auth_subject": subject,
+                                    "hosted_domain": hosted_domain}
+        return user_id
+
+    async def create_session(self, session_id: str, user_id: str, token_hash: str, now: datetime,
+                             expires_at: datetime) -> None:
+        self._sessions[token_hash] = {"id": session_id, "user_id": user_id, "created_at": now,
+                                      "expires_at": expires_at, "last_seen_at": now, "revoked_at": None}
+
+    async def session_user(self, token_hash: str, now: datetime, idle: timedelta) -> SessionUser | None:
+        session = self._sessions.get(token_hash)
+        if (session is None or session["revoked_at"] is not None or session["expires_at"] <= now
+                or session["last_seen_at"] <= now - idle):
+            return None
+        user = self._users.get(session["user_id"])
+        if user is None:
+            return None
+        return SessionUser(user["id"], user["email"], user.get("hosted_domain"), session["last_seen_at"])
+
+    async def touch_session(self, token_hash: str, now: datetime) -> None:
+        if token_hash in self._sessions:
+            self._sessions[token_hash]["last_seen_at"] = now
+
+    async def revoke_session(self, token_hash: str, now: datetime) -> None:
+        session = self._sessions.get(token_hash)
+        if session and session["revoked_at"] is None:
+            session["revoked_at"] = now
+
+    async def revoke_user_sessions(self, user_id: str, now: datetime) -> int:
+        live = [s for s in self._sessions.values() if s["user_id"] == user_id and s["revoked_at"] is None]
+        for session in live:
+            session["revoked_at"] = now
+        return len(live)
+
+    async def delete_old_sessions(self, before: datetime, limit: int = 100) -> int:
+        old = [h for h, s in self._sessions.items()
+               if s["expires_at"] < before or (s["revoked_at"] is not None and s["revoked_at"] < before)][:limit]
+        for token_hash in old:
+            del self._sessions[token_hash]
+        return len(old)
 
     async def list_targets(self, owner_id: str | None = None) -> list[dict[str, Any]]:
         return [

@@ -29,17 +29,18 @@ TS = DateTime(timezone=True)
 users = Table(
     "users",
     metadata,
-    Column("id", Text, primary_key=True),  # "dev-user" in development; the identity provider's subject later
+    Column("id", Text, primary_key=True),  # "dev-user" in development; "google:<sub>" for Google accounts
     Column("email", Text, nullable=False, unique=True),
     Column("display_name", Text),
-    Column("role", Text, nullable=False, server_default="user"),  # user | admin
+    Column("role", Text, nullable=False, server_default="user"),  # user | admin; for the record (config decides)
     Column("auth_provider", Text, nullable=False, server_default="dev"),  # dev | google
     Column("auth_subject", Text),
+    Column("hosted_domain", Text),  # the Google Workspace domain (`hd`), refreshed at each sign-in
     Column("created_at", TS, nullable=False, server_default=func.now()),
     UniqueConstraint("auth_provider", "auth_subject", name="uq_users_auth"),
 )
 
-user_sessions = Table(  # ready for real sign-in: only the token's SHA-256 is stored
+user_sessions = Table(  # only the token's SHA-256 is stored
     "user_sessions",
     metadata,
     Column("id", Text, primary_key=True),
@@ -47,7 +48,9 @@ user_sessions = Table(  # ready for real sign-in: only the token's SHA-256 is st
     Column("token_hash", Text, nullable=False, unique=True),
     Column("created_at", TS, nullable=False, server_default=func.now()),
     Column("expires_at", TS, nullable=False),
+    Column("last_seen_at", TS, nullable=False, server_default=func.now()),  # for the idle timeout
     Column("revoked_at", TS),
+    Index("ix_user_sessions_user_id", "user_id"),
 )
 
 platform_settings = Table(

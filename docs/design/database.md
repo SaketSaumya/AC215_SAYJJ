@@ -17,19 +17,22 @@ erDiagram
     campaigns ||--o{ campaign_events : logs
 
     users {
-        text id PK "dev-user in development"
+        text id PK "dev-user, or google:sub"
         text email UK
         text display_name
         text role "user | admin"
         text auth_provider "dev | google"
         text auth_subject
+        text hosted_domain "Workspace hd"
         timestamptz created_at
     }
     user_sessions {
         text id PK
         text user_id FK
         text token_hash UK "SHA-256 only"
+        timestamptz created_at
         timestamptz expires_at
+        timestamptz last_seen_at "idle timeout"
         timestamptz revoked_at
     }
     platform_settings {
@@ -84,7 +87,7 @@ erDiagram
 | `deployments` | `<deployment>:<attempt>` | round deployment: Compose proposal, authorized bundle, worker result, endpoints | coordinator | debugging, cleanup audits |
 | `reports` | campaign id | final report | coordinator | report downloads |
 
-Indexes: `campaigns (next_run_at) WHERE status='ACTIVE'` (claim), `(owner_id, created_at DESC)` (lists), `(session_id)`; `campaign_events (campaign_id, seq)`; MongoDB `experiments (campaign_id, iteration)`, `planning_results (campaign_id, index)`, `deployments (campaign_id, iteration)`.
+Indexes: `campaigns (next_run_at) WHERE status='ACTIVE'` (claim), `(owner_id, created_at DESC)` (lists), `(session_id)`; `campaign_events (campaign_id, seq)`; `user_sessions (user_id)` (signing a user out everywhere); MongoDB `experiments (campaign_id, iteration)`, `planning_results (campaign_id, index)`, `deployments (campaign_id, iteration)`.
 
 The full relational model below is the longer-term target (rounds, runs, policy decisions and budget reservations as their own tables once the Policy Validator and harness services write their own records); in MS2 those live inside `campaigns.state` and the MongoDB documents.
 

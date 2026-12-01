@@ -1,16 +1,27 @@
 """One bounded, real cloud campaign through the public frontend (standard library only).
 
+ATLAS_SMOKE_ID_TOKEN=$(gcloud auth print-identity-token \
+    --impersonate-service-account=SMOKE_SERVICE_ACCOUNT_EMAIL --audiences=OAUTH_CLIENT_ID --include-email) \
 python scripts/smoke_public.py --base https://atlas-frontend-137413154615.europe-west1.run.app \
     --output /tmp/atlas-public-smoke
 
 Creates and approves one pinned QuickPizza campaign: 10 RPS, one experiment,
 20 seconds maximum per experiment, 60 seconds total runtime, $1 campaign budget.
 Cloud infrastructure charges are separate from that application budget.
+
+Sign-in: the deployment must report Google sign-in (/readyz auth_mode). The script signs in with the Google ID
+token in ATLAS_SMOKE_ID_TOKEN, minted for a service account listed in the coordinator's ATLAS_SERVICE_SIGN_IN,
+and sends the public Origin on every request. The token is read from the environment, not the command line, so it
+does not show in the process list. --allow-dev-mode runs against a deployment that still uses development sign-in.
 """
 
 import argparse
+import http.cookiejar
 import json
+import os
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -20,16 +31,24 @@ def main():
     parser.add_argument('--base', required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--check', help='Verify an existing completed campaign without creating a new one')
+    parser.add_argument('--allow-dev-mode', action='store_true',
+                        help='Accept a deployment that uses development sign-in (no Google sign-in)')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     base = args.base.rstrip('/')
+    parts = urllib.parse.urlsplit(base)
+    origin = parts.scheme + '://' + parts.netloc
+    # The session cookie (__Host-atlas_session) comes back from /auth/google and is sent on later requests.
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
     def call(method, path, body=None):
         data = None if body is None else json.dumps(body).encode()
+        # Origin: the coordinator refuses writes without the public origin in google mode.
         request = urllib.request.Request(base + path, data=data, method=method,
-                                         headers={'Content-Type': 'application/json'})
-        with urllib.request.urlopen(request, timeout=45) as response:
-            return json.load(response)
+                                         headers={'Content-Type': 'application/json', 'Origin': origin})
+        with opener.open(request, timeout=45) as response:
+            text = response.read()
+            return json.loads(text) if text else None
 
     def save(name, value):
         (args.output / (name + '.json')).write_text(json.dumps(value, indent=2) + '\n')
@@ -37,6 +56,26 @@ def main():
     ready = call('GET', '/readyz')
     assert ready['status'] == 'ready' and ready['stubbed_services'] == [] and ready['workflow'], ready
     save('readiness', ready)
+    mode = ready.get('auth_mode', 'dev')
+    if mode == 'google':
+        token = os.environ.get('ATLAS_SMOKE_ID_TOKEN', '').strip()
+        assert token, 'Set ATLAS_SMOKE_ID_TOKEN to a Google ID token for the smoke-test service account'
+        try:
+            user = call('POST', '/api/v1/auth/google', {'credential': token})
+        except urllib.error.HTTPError as error:
+            raise SystemExit('Sign-in refused: %s %s' % (error.code, error.read().decode(errors='replace')[:300]))
+        print('Signed in:', user['email'], flush=True)
+    else:
+        assert args.allow_dev_mode, ('The deployment reports auth_mode=%r, not google: anyone can act as any user. '
+                                     'Pass --allow-dev-mode to run anyway.' % mode)
+    try:
+        run(args, base, call, save)
+    finally:
+        if mode == 'google':
+            call('POST', '/api/v1/auth/logout')  # ends the session; it would otherwise last up to 12 hours
+
+
+def run(args, base, call, save):
     def verify(campaign_id):
         prefix = '/api/v1/campaigns/' + campaign_id
         campaign = call('GET', prefix)

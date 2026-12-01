@@ -7,6 +7,7 @@ from fastapi import Depends, Header, Request
 from pydantic import BaseModel
 
 from atlas_coordinator.api.errors import ApiError
+from atlas_coordinator.auth.sessions import SESSION_COOKIE
 from atlas_coordinator.config import Settings
 from atlas_coordinator.store.base import DocumentStore, StaleRecord, Store
 from atlas_coordinator.workflow.models import CampaignRecord
@@ -30,15 +31,20 @@ def get_documents(request: Request) -> DocumentStore:
     return request.app.state.documents
 
 
-def current_user(
+async def current_user(
+    request: Request,
     settings: Settings = Depends(get_settings),
     x_dev_user: str | None = Header(default=None),
     x_dev_role: str | None = Header(default=None),
 ) -> User:
-    """MS2 development sign-in: one seeded user. X-Dev-User / X-Dev-Role headers simulate other users in tests.
+    """The signed-in user.
 
-    Real sign-in (sessions, Google ID tokens) replaces this dependency later without changing the routers.
+    - google mode: the session cookie, checked against the allow and admin lists on every request
+      (atlas_coordinator.auth). The X-Dev-* headers are ignored.
+    - dev mode: one seeded user; the X-Dev-User / X-Dev-Role headers simulate other users in tests and Compose.
     """
+    if settings.auth_mode == "google":
+        return await request.app.state.sign_in.current(request.cookies.get(SESSION_COOKIE))
     user_id = x_dev_user or settings.dev_user_id
     email = settings.dev_user_email if user_id == settings.dev_user_id else f"{user_id}@atlas.local"
     return User(id=user_id, email=email, role=x_dev_role or settings.dev_user_role)

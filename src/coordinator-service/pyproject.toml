@@ -12,6 +12,7 @@ dependencies = [
     "httpx>=0.27",
     "atlas-contracts",
     "atlas-persistence",
+    "google-auth>=2.35",
 ]
 
 [dependency-groups]

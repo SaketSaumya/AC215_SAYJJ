@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS · Privacy</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root { --bg: #0B0B0B; --text: #F4EFE3; --muted: #B9B2A3; --border: #2A2724; }
+    @media (prefers-color-scheme: light) { :root { --bg: #EDE8DC; --text: #1A1714; --muted: #5C564C; --border: #CFC8B8; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 Inter, system-ui, sans-serif; }
+    main { max-width: 720px; margin: 0 auto; padding: 48px 16px 64px; }
+    h1 { font-family: 'Playfair Display', Georgia, serif; letter-spacing: 0.2em; text-transform: uppercase; font-size: 28px; margin: 0 0 4px; }
+    h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 18px; margin: 32px 0 8px; }
+    p, li { color: var(--text); }
+    .muted { color: var(--muted); font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    a { color: var(--text); text-underline-offset: 3px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ATLAS</h1>
+  <p class="muted">Privacy notice · last updated 29 November 2026</p>
+
+  <p>ATLAS runs bounded load-test campaigns against services its users choose. It is operated by a student team as
+    part of a course project. This notice explains what ATLAS stores about the people who sign in, and why.</p>
+
+  <h2>What ATLAS receives from Google</h2>
+  <p>When you choose <em>Sign in with Google</em>, Google sends ATLAS a signed token containing your Google account
+    identifier, email address, whether Google has verified that address, your name, and, for Google Workspace
+    accounts, your organisation's domain. ATLAS asks Google for nothing else: no access to your Gmail, Drive,
+    contacts or any other Google data.</p>
+
+  <h2>What ATLAS stores</h2>
+  <table>
+    <tr><th>Data</th><th>Why</th><th>How long</th></tr>
+    <tr><td>Google account identifier, email address, name, Workspace domain</td>
+      <td>To recognise you on your next sign-in, check that you are allowed to use ATLAS, and show who owns each
+        campaign</td>
+      <td>Until the account is removed by the operators</td></tr>
+    <tr><td>Sign-in session: a hash of the session token, and when it started, was last used and ends</td>
+      <td>To keep you signed in. The session itself lives in a cookie your browser sends only to ATLAS; it cannot
+        be read by page scripts</td>
+      <td>12 hours at most, or 1 hour without use; the record is deleted 7 days after it ends</td></tr>
+    <tr><td>Campaigns you create: descriptions, settings, results and the agents' decisions</td>
+      <td>This is the service ATLAS provides</td>
+      <td>Until deleted by the operators</td></tr>
+    <tr><td>Service logs: sign-in events with your ATLAS user id and network address</td>
+      <td>Security: spotting repeated failed sign-ins and misuse</td>
+      <td>About 30 days (Google Cloud Logging)</td></tr>
+  </table>
+
+  <h2>Cookies</h2>
+  <p>ATLAS sets two cookies, both strictly necessary: <code>__Host-atlas_session</code>, which keeps you signed in,
+    and <code>__Host-atlas_nonce</code>, a one-time value that lasts at most 5 minutes during sign-in. Google sets
+    its own cookies when you sign in with Google; see Google's privacy policy. ATLAS uses no analytics or
+    advertising cookies.</p>
+
+  <h2>Who can see it</h2>
+  <p>Your campaigns are visible to you and to ATLAS administrators. The data is kept in the project's Google Cloud
+    environment and is not sold or shared with advertisers. Campaign descriptions and results are sent to Google's
+    Gemini models (Vertex AI) to plan and analyse the tests; your sign-in details are not.</p>
+
+  <h2>Your choices</h2>
+  <p>You can sign out at any time, which ends your session immediately. You can also remove ATLAS's access in your
+    Google account under <em>Security → Your connections to third-party apps &amp; services</em>. To have your
+    account and campaigns deleted, contact the operators at the support email shown on Google's sign-in screen for
+    ATLAS.</p>
+
+  <p class="muted"><a href="/">Back to ATLAS</a></p>
+</main>
+</body>
+</html>

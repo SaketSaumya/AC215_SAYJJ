@@ -18,7 +18,8 @@ export class ApiError extends Error {
   }
 }
 
-// Development sign-in: the coordinator reads X-Dev-User / X-Dev-Role (api/deps.py). Real sessions replace this.
+// Who the requests act as. Development sign-in sends X-Dev-User / X-Dev-Role (api/deps.py); Google sign-in sends
+// nothing here, because the session lives in an HttpOnly cookie the browser attaches by itself.
 interface ApiIdentity {
   userId?: string;
   role?: string;
@@ -28,6 +29,14 @@ let identity: ApiIdentity = {};
 
 export function setApiIdentity(next: ApiIdentity) {
   identity = next;
+}
+
+// Called when the coordinator answers NOT_SIGNED_IN (google mode: no session, or it ended), so the app returns to
+// Login. Sign-in calls are excluded: their failures are shown on the Login screen.
+let onSignedOut: (() => void) | null = null;
+
+export function setSignedOutHandler(handler: (() => void) | null) {
+  onSignedOut = handler;
 }
 
 // Empty base: the Vite dev server (and nginx in the container) proxy /api to coordinator-service.
@@ -44,6 +53,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     response = await fetch(BASE + path, {
       method,
       headers,
+      credentials: 'same-origin', // the session cookie; the UI and the API share one origin
       body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -62,6 +72,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (!response.ok) {
     const envelope = data?.error;
+    if (envelope?.code === 'NOT_SIGNED_IN' && !path.startsWith('/api/v1/auth/')) onSignedOut?.();
     if (envelope) throw new ApiError(response.status, envelope.code, envelope.message, envelope.details);
     const detail = data?.detail;
     const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map(d => d.msg).join('; ') : response.statusText;

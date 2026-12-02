@@ -1,0 +1,11 @@
+[run]
+branch = True
+source =
+    atlas_coordinator
+    atlas_agents
+    atlas_harness
+
+[report]
+fail_under = 50
+precision = 2
+show_missing = True

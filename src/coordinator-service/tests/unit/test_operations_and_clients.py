@@ -111,6 +111,29 @@ async def test_transient_errors_are_retried_then_raised():
     assert info.value.retryable and len(calls) == get_operation("get_run").retries + 1
 
 
+@pytest.mark.parametrize("error", [httpx.ReadTimeout, httpx.ConnectError])
+async def test_gateway_retries_transport_failure_with_the_same_idempotency_key(error):
+    requests = []
+
+    def handler(request):
+        requests.append((request.headers["idempotency-key"], request.content))
+        if len(requests) == 1:
+            raise error("temporary failure", request=request)
+        return httpx.Response(200, json={"status": "APPROVED", "authorized_plan": {"run_id": "r1"}})
+
+    gateway = _gateway(handler)
+    try:
+        request = m.PolicyRequest(experiment_id="e1", attempt=2, experiment_spec={}, campaign_spec={})
+        reply = await gateway.call("policy_decision", request, campaign_id="c1")
+    finally:
+        await gateway.aclose()
+
+    assert reply.status == "APPROVED"
+    first, second = requests
+    assert first == second
+    assert first[0] == "e1:2"
+
+
 async def test_client_errors_are_not_retried():
     calls = []
 

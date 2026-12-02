@@ -1,0 +1,9 @@
+# Install from the repository root with Python 3.12+.
+-e shared/contracts
+-e shared/persistence
+-e src/coordinator-service
+-e src/agents-service
+-e src/harness-service
+pytest>=8.3,<10
+pytest-asyncio>=0.24,<2
+pytest-cov>=5,<8

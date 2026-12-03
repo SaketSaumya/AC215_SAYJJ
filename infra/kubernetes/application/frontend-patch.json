@@ -1,0 +1,20 @@
+{
+  "spec": {
+    "template": {
+      "spec": {
+        "containers": [
+          {
+            "name": "atlas-frontend",
+            "readinessProbe": {
+              "httpGet": {"path": "/healthz", "port": 3000},
+              "periodSeconds": 3,
+              "timeoutSeconds": 2,
+              "failureThreshold": 3,
+              "successThreshold": 1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

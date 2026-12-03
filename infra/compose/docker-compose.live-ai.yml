@@ -1,0 +1,16 @@
+# Apply only to a disposable stack. CI passes the key at startup, never into builds.
+services:
+  agents-service:
+    env_file: !reset []
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ATLAS_LLM_PROVIDER: developer
+      ATLAS_REQUEST_UNDERSTANDING: gemini
+      ATLAS_PLANNING: gemini
+      ATLAS_PROVISIONING: gemini
+      ATLAS_ANALYSIS: gemini
+      ATLAS_GEMINI_RETRY_ATTEMPTS: '2'
+  coordinator:
+    environment:
+      ATLAS_STUB_SERVICES: ''
+      ATLAS_MAX_RUN_ATTEMPTS: '1'

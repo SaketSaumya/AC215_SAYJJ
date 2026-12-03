@@ -15,13 +15,21 @@ from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerS
 
 @pytest.fixture
 def ctx():
-    return ProvisioningContext(campaign_id="c", deployment_id="d", campaign=CampaignSpec.model_validate({
-        "target": {"type": "docker_image", "image": "nginx:alpine", "port": 80, "health_path": "/"},
-        "objective": {"type": "performance_characterization"},
-        "workload": {"method": "GET", "path": "/", "target_rps": 10},
-        "constraints": {"budget": {"max_experiments": 1, "max_total_runtime_sec": 60, "max_cost_usd": 1},
-                        "execution": {"max_rps": 100, "max_concurrency": 10, "max_experiment_duration_sec": 30}},
-    }))
+    return ProvisioningContext(
+        campaign_id="c",
+        deployment_id="d",
+        campaign=CampaignSpec.model_validate(
+            {
+                "target": {"type": "docker_image", "image": "nginx:alpine", "port": 80, "health_path": "/"},
+                "objective": {"type": "performance_characterization"},
+                "workload": {"method": "GET", "path": "/", "target_rps": 10},
+                "constraints": {
+                    "budget": {"max_experiments": 1, "max_total_runtime_sec": 60, "max_cost_usd": 1},
+                    "execution": {"max_rps": 100, "max_concurrency": 10, "max_experiment_duration_sec": 30},
+                },
+            }
+        ),
+    )
 
 
 class FakeDocker:
@@ -47,14 +55,27 @@ class FakeDocker:
         if "ps" in args:
             return "container-1" if self.exists else ""
         if args[0] == "inspect":
-            return json.dumps([{
-                "Id": "container-1",
-                "Config": {"Labels": {"atlas.managed": "true", "atlas.deployment": self.project,
-                    "com.docker.compose.project": "foreign" if self.foreign else self.project,
-                    "com.docker.compose.service": self.service}},
-                "State": {"Running": not self.stopped, "Status": "exited" if self.stopped else "running", "ExitCode": 1},
-                "NetworkSettings": {"Ports": {"80/tcp": [{"HostPort": "45678"}]}},
-            }])
+            return json.dumps(
+                [
+                    {
+                        "Id": "container-1",
+                        "Config": {
+                            "Labels": {
+                                "atlas.managed": "true",
+                                "atlas.deployment": self.project,
+                                "com.docker.compose.project": "foreign" if self.foreign else self.project,
+                                "com.docker.compose.service": self.service,
+                            }
+                        },
+                        "State": {
+                            "Running": not self.stopped,
+                            "Status": "exited" if self.stopped else "running",
+                            "ExitCode": 1,
+                        },
+                        "NetworkSettings": {"Ports": {"80/tcp": [{"HostPort": "45678"}]}},
+                    }
+                ]
+            )
         return ""
 
 
@@ -64,8 +85,11 @@ async def healthy(endpoint, path, timeout):
 
 def setup(tmp_path, ctx, **settings):
     runner = FakeDocker(ctx)
-    worker = ProvisioningWorker(WorkerSettings(state_dir=tmp_path, readiness_timeout_seconds=0.05,
-                               poll_interval_seconds=0.005, **settings), runner, healthy)
+    worker = ProvisioningWorker(
+        WorkerSettings(state_dir=tmp_path, readiness_timeout_seconds=0.05, poll_interval_seconds=0.005, **settings),
+        runner,
+        healthy,
+    )
     proposal = asyncio.run(ProvisioningAgent(TemplateGenerator()).propose(ctx))
     return worker, runner, worker.authorize(ctx, proposal)
 
@@ -135,8 +159,10 @@ def test_failures_remain_cleanable(tmp_path, ctx, failure):
     elif failure == "stopped":
         runner.stopped = True
     else:
+
         async def unhealthy(*args):
             return False
+
         worker.probe = unhealthy
     result = asyncio.run(worker.deploy(authorized))
     assert result.status.value == "FAILED" and result.reason
@@ -166,9 +192,11 @@ def test_foreign_container_is_never_removed_or_reconciled(tmp_path, ctx):
 def test_network_probe_uses_executor_address(tmp_path, ctx):
     worker, _, authorized = setup(tmp_path, ctx, probe_mode="network")
     addresses = []
+
     async def probe(endpoint, path, timeout):
         addresses.append((endpoint, path))
         return True
+
     worker.probe = probe
     result = asyncio.run(worker.deploy(authorized))
     assert addresses == [(result.service_endpoint, "/")]
@@ -176,13 +204,16 @@ def test_network_probe_uses_executor_address(tmp_path, ctx):
 
 def test_lock_serializes_deployment_and_cleanup(tmp_path, ctx):
     worker, _, authorized = setup(tmp_path, ctx)
+
     async def scenario():
         started = asyncio.Event()
         proceed = asyncio.Event()
+
         async def probe(*args):
             started.set()
             await proceed.wait()
             return True
+
         worker.probe = probe
         deploy = asyncio.create_task(worker.deploy(authorized))
         await started.wait()
@@ -192,16 +223,20 @@ def test_lock_serializes_deployment_and_cleanup(tmp_path, ctx):
         proceed.set()
         assert (await deploy).status.value == "READY"
         assert (await cleanup).status.value == "DELETED"
+
     asyncio.run(scenario())
 
 
 def test_cancelled_deploy_is_recorded_and_cleanable(tmp_path, ctx):
     worker, _, authorized = setup(tmp_path, ctx)
+
     async def scenario():
         started = asyncio.Event()
+
         async def probe(*args):
             started.set()
             await asyncio.sleep(100)
+
         worker.probe = probe
         task = asyncio.create_task(worker.deploy(authorized))
         await started.wait()
@@ -210,13 +245,16 @@ def test_cancelled_deploy_is_recorded_and_cleanable(tmp_path, ctx):
             await task
         assert worker.get_status("c", "d").status.value == "FAILED"
         assert (await worker.cleanup("c", "d")).status.value == "DELETED"
+
     asyncio.run(scenario())
 
 
 def test_command_timeout_produces_failure(tmp_path, ctx):
     worker, runner, authorized = setup(tmp_path, ctx, command_timeout_seconds=0.01)
+
     async def stuck(args, timeout):
         await asyncio.sleep(10)
+
     runner.run = stuck
     result = asyncio.run(worker.deploy(authorized))
     assert result.status.value == "FAILED" and "timed out" in result.reason
@@ -234,6 +272,7 @@ def test_http_reachability_and_health_probe_against_real_local_server():
             finally:
                 writer.close()
                 await writer.wait_closed()
+
         server = await asyncio.start_server(serve, "127.0.0.1", 0)
         async with server:
             port = server.sockets[0].getsockname()[1]
@@ -241,17 +280,20 @@ def test_http_reachability_and_health_probe_against_real_local_server():
             assert await probe_endpoint(endpoint, None, 1)
             assert await probe_endpoint(endpoint, "/", 1)
             assert not await probe_endpoint(endpoint, "/bad", 1)
+
     asyncio.run(scenario())
 
 
 def test_transient_probe_timeout_is_retried(tmp_path, ctx):
     worker, _, authorized = setup(tmp_path, ctx, probe_timeout_seconds=0.005)
     attempts = []
+
     async def probe(*args):
         attempts.append(True)
         if len(attempts) == 1:
             await asyncio.sleep(1)
         return True
+
     worker.probe = probe
     assert asyncio.run(worker.deploy(authorized)).status.value == "READY"
     assert len(attempts) == 2
@@ -260,10 +302,13 @@ def test_transient_probe_timeout_is_retried(tmp_path, ctx):
 def test_docker_cli_kills_process_on_timeout(tmp_path, monkeypatch):
     import os
     import sys
+
     script = tmp_path / "docker"
     pid_file = tmp_path / "pid"
-    script.write_text(f"#!{sys.executable}\nimport os,time\nfrom pathlib import Path\n"
-                      f"Path({str(pid_file)!r}).write_text(str(os.getpid()))\ntime.sleep(30)\n")
+    script.write_text(
+        f"#!{sys.executable}\nimport os,time\nfrom pathlib import Path\n"
+        f"Path({str(pid_file)!r}).write_text(str(os.getpid()))\ntime.sleep(30)\n"
+    )
     script.chmod(0o755)
     monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ.get("PATH", ""))
     with pytest.raises(TimeoutError):
@@ -276,12 +321,14 @@ def test_docker_cli_kills_process_on_timeout(tmp_path, monkeypatch):
 def test_crash_record_can_be_reconciled_by_new_worker(tmp_path, ctx):
     from atlas_harness.provisioning_worker.store import DeploymentRecord, atomic_write
     from atlas_contracts.provisioning import DeploymentStatus
+
     worker, runner, authorized = setup(tmp_path, ctx)
     project, _ = deployment_names(ctx)
     # Simulate a process dying after Docker created the target but before READY was persisted.
     atomic_write(worker.store.directory(project) / "compose.yaml", authorized.compose_yaml)
-    worker.store.write(project, DeploymentRecord(authorized=authorized,
-                       result=worker._result(ctx, DeploymentStatus.DEPLOYING)))
+    worker.store.write(
+        project, DeploymentRecord(authorized=authorized, result=worker._result(ctx, DeploymentStatus.DEPLOYING))
+    )
     runner.exists = True
     restarted = ProvisioningWorker(worker.settings, runner, healthy)
     result = asyncio.run(restarted.deploy(authorized))
@@ -295,13 +342,20 @@ def test_cleanup_still_works_after_operator_lowers_caps(tmp_path, ctx):
     assert asyncio.run(stricter.cleanup("c", "d")).status.value == "DELETED"
 
 
-@pytest.mark.parametrize("status,expected_fallback,expected_health", [
-    (200, True, True), (404, True, False), (405, True, False), (503, False, False),
-    (None, False, False),
-])
+@pytest.mark.parametrize(
+    "status,expected_fallback,expected_health",
+    [
+        (200, True, True),
+        (404, True, False),
+        (405, True, False),
+        (503, False, False),
+        (None, False, False),
+    ],
+)
 def test_readiness_requires_http_and_distinguishes_health_path(status, expected_fallback, expected_health):
     async def scenario():
         methods = []
+
         async def serve(reader, writer):
             try:
                 request = await reader.read(1024)
@@ -313,25 +367,28 @@ def test_readiness_requires_http_and_distinguishes_health_path(status, expected_
             finally:
                 writer.close()
                 await writer.wait_closed()
+
         server = await asyncio.start_server(serve, "127.0.0.1", 0)
         async with server:
             endpoint = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
             assert await probe_endpoint(endpoint, None, 1) is expected_fallback
             assert await probe_endpoint(endpoint, "/health", 1) is expected_health
         assert methods == [b"HEAD", b"GET"]
+
     asyncio.run(scenario())
 
 
 @pytest.mark.parametrize("operation", ["deploy", "cleanup"])
 def test_total_operation_deadline_bounds_multiple_slow_commands(tmp_path, ctx, operation):
-    worker, docker, authorized = setup(tmp_path, ctx, deploy_timeout_seconds=0.02,
-                                        cleanup_timeout_seconds=0.02)
+    worker, docker, authorized = setup(tmp_path, ctx, deploy_timeout_seconds=0.02, cleanup_timeout_seconds=0.02)
     if operation == "cleanup":
         assert asyncio.run(worker.deploy(authorized)).status.value == "READY"
     original = docker.run
+
     async def slow(args, timeout):
         await asyncio.sleep(0.015)
         return await original(args, timeout)
+
     docker.run = slow
     result = asyncio.run(worker.deploy(authorized) if operation == "deploy" else worker.cleanup("c", "d"))
     assert result.status.value == "FAILED" and "timed out" in result.reason.lower()
@@ -352,6 +409,7 @@ def test_orphan_sweep_protects_active_and_recent_records(tmp_path, ctx):
     import os
     import time
     from atlas_contracts.provisioning import OrphanCleanupRequest
+
     worker, docker, authorized = setup(tmp_path, ctx)
     asyncio.run(worker.deploy(authorized))
     request = OrphanCleanupRequest(active_campaign_ids=[], older_than_seconds=300)
@@ -370,6 +428,7 @@ def test_orphan_sweep_preserves_foreign_containers(tmp_path, ctx):
     import os
     import time
     from atlas_contracts.provisioning import OrphanCleanupRequest
+
     worker, docker, authorized = setup(tmp_path, ctx)
     asyncio.run(worker.deploy(authorized))
     docker.foreign = True
@@ -382,6 +441,7 @@ def test_orphan_sweep_preserves_foreign_containers(tmp_path, ctx):
 
 def test_orphan_age_is_rechecked_after_lock(tmp_path, ctx):
     import time
+
     worker, docker, authorized = setup(tmp_path, ctx)
     asyncio.run(worker.deploy(authorized))
     assert asyncio.run(worker.cleanup("c", "d", older_than=time.time() - 300)) is None
@@ -394,6 +454,7 @@ def test_upload_validation_import_order_and_failure(tmp_path, ctx, image_archive
     from atlas_contracts.campaign import Upload
     from atlas_contracts.compose import image_for_context
     from atlas_contracts.image_archive import inspect_image_archive
+
     path = image_archive()
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     image_id = inspect_image_archive(path)
@@ -406,6 +467,7 @@ def test_upload_validation_import_order_and_failure(tmp_path, ctx, image_archive
     root = tmp_path / "other" if case == "outside_root" else tmp_path
     worker, runner, authorized = setup(tmp_path / "state", ctx, upload_root=root)
     original = runner.run
+
     async def run(args, timeout):
         result = await original(args, timeout)
         if args[:2] == ["image", "load"] and case == "load_failure":
@@ -413,6 +475,7 @@ def test_upload_validation_import_order_and_failure(tmp_path, ctx, image_archive
         if args[:2] in (["image", "inspect"], ["image", "ls"]):
             return image_id
         return result
+
     runner.run = run
     result = asyncio.run(worker.deploy(authorized))
     if case != "valid":
@@ -435,6 +498,7 @@ def test_upload_validation_import_order_and_failure(tmp_path, ctx, image_archive
 def test_git_source_is_cloned_built_and_tagged_per_deployment(tmp_path, ctx, case):
     from atlas_contracts.campaign import GitSource
     from atlas_contracts.compose import image_for_context
+
     git = GitSource(url="https://github.com/org/app", ref="v1")
     target = ctx.campaign.target.model_copy(update={"image": None, "git": git})
     ctx = ctx.model_copy(update={"campaign": ctx.campaign.model_copy(update={"target": target})})
@@ -485,6 +549,7 @@ def test_git_source_is_cloned_built_and_tagged_per_deployment(tmp_path, ctx, cas
 
 def test_git_source_off_the_host_allowlist_is_never_cloned(tmp_path, ctx):
     from atlas_contracts.campaign import GitSource
+
     git = GitSource(url="https://127.0.0.1.nip.io/org/app")  # as if it got past the Request Validator
     target = ctx.campaign.target.model_copy(update={"image": None, "git": git})
     ctx = ctx.model_copy(update={"campaign": ctx.campaign.model_copy(update={"target": target})})
@@ -502,6 +567,7 @@ def test_git_source_off_the_host_allowlist_is_never_cloned(tmp_path, ctx):
 
 def test_git_does_not_follow_redirects():
     from atlas_harness.provisioning_worker.runtime import _GIT_CONFIG
+
     assert "http.followRedirects=false" in _GIT_CONFIG
 
 
@@ -517,5 +583,6 @@ def test_probe_never_sends_a_health_check_off_the_origin(monkeypatch):
 
 def test_fetch_git_rejects_non_https_and_reports_git_errors(tmp_path):
     from atlas_harness.provisioning_worker.runtime import fetch_git
+
     with pytest.raises(CommandError, match="git fetch failed"):
         asyncio.run(fetch_git(f"file://{tmp_path}/nowhere", None, tmp_path / "src", 30))

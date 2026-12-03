@@ -57,9 +57,9 @@ export function Home() {
   const campaigns = usePoll(() => campaignsApi.list(), 5000, []);
   const targets = usePoll(provisioningApi.targets, null, []);
 
-  const items = campaigns.data?.items ?? [];
-  const seeded = (targets.data?.items ?? []).map(t => t.target.image ?? t.target.url ?? '').filter(Boolean);
-  const rows = useMemo(() => buildRows(items, seeded), [items, seeded.join('|')]);
+  const items = useMemo(() => campaigns.data?.items ?? [], [campaigns.data]);
+  const seeded = useMemo(() => (targets.data?.items ?? []).map(t => t.target.image ?? t.target.url ?? '').filter(Boolean), [targets.data]);
+  const rows = useMemo(() => buildRows(items, seeded), [items, seeded]);
 
   const finished = items.filter(c => c.status !== 'ACTIVE');
   const passing = finished.filter(c => c.health === 'green').length;

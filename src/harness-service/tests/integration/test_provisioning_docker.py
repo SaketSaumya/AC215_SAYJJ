@@ -1,4 +1,5 @@
 """Opt in with ATLAS_DOCKER_TESTS=1; creates only uniquely named test deployments."""
+
 import asyncio
 import importlib.util
 import json
@@ -13,8 +14,12 @@ from atlas_agents.provisioning.service import ProvisioningAgent
 from atlas_harness.provisioning_worker.runtime import DockerCLI, probe_endpoint
 from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerSettings
 
-pytestmark = [pytest.mark.docker, pytest.mark.skipif(os.getenv("ATLAS_DOCKER_TESTS") != "1",
-                                                   reason="Set ATLAS_DOCKER_TESTS=1 for real Docker deployment")]
+pytestmark = [
+    pytest.mark.docker,
+    pytest.mark.skipif(
+        os.getenv("ATLAS_DOCKER_TESTS") != "1", reason="Set ATLAS_DOCKER_TESTS=1 for real Docker deployment"
+    ),
+]
 
 
 def test_actual_deployment_resources_executor_network_retry_and_cleanup(tmp_path):
@@ -40,8 +45,22 @@ def test_actual_deployment_resources_executor_network_retry_and_cleanup(tmp_path
             assert inspected["HostConfig"]["NanoCpus"] == 500_000_000
             assert inspected["HostConfig"]["Memory"] == 256 * 1024 * 1024
             # A separate container uses the same address the executor receives.
-            body = await cli.run(["run", "--rm", "--name", helper, "--network", "atlas-local", "--entrypoint",
-                                  "wget", image, "-qO-", result.service_endpoint + "/"], 30)
+            body = await cli.run(
+                [
+                    "run",
+                    "--rm",
+                    "--name",
+                    helper,
+                    "--network",
+                    "atlas-local",
+                    "--entrypoint",
+                    "wget",
+                    image,
+                    "-qO-",
+                    result.service_endpoint + "/",
+                ],
+                30,
+            )
             assert "Welcome to nginx" in body
             retried = await worker.deploy(authorized)
             assert retried.status.value == "READY"
@@ -57,9 +76,11 @@ def test_actual_deployment_resources_executor_network_retry_and_cleanup(tmp_path
             removed = await worker.cleanup(context.campaign_id, context.deployment_id)
             assert removed is not None and removed.status.value == "DELETED", removed
         assert (await worker.cleanup(context.campaign_id, context.deployment_id)).status.value == "DELETED"
-        remaining = await cli.run(["ps", "--all", "--quiet", "--filter",
-                                   f"label=com.docker.compose.project={result.project_name}"], 10)
+        remaining = await cli.run(
+            ["ps", "--all", "--quiet", "--filter", f"label=com.docker.compose.project={result.project_name}"], 10
+        )
         assert not remaining
+
     asyncio.run(scenario())
 
 
@@ -81,9 +102,15 @@ def test_real_startup_failures_are_reported_and_cleaned(tmp_path, demo_module, c
         port = 81 if case == "wrong_port" else 80
         health = "/atlas-missing-" + uuid.uuid4().hex if case == "http_404" else None
         ctx = await demo_module.build_context(image, port, health, "failure-tests", uuid.uuid4().hex)
-        worker = ProvisioningWorker(WorkerSettings(state_dir=tmp_path, readiness_timeout_seconds=2,
-                                   command_timeout_seconds=30, poll_interval_seconds=0.1,
-                                   probe_timeout_seconds=0.3))
+        worker = ProvisioningWorker(
+            WorkerSettings(
+                state_dir=tmp_path,
+                readiness_timeout_seconds=2,
+                command_timeout_seconds=30,
+                poll_interval_seconds=0.1,
+                probe_timeout_seconds=0.3,
+            )
+        )
         proposal = await ProvisioningAgent(TemplateGenerator()).propose(ctx)
         authorized = worker.authorize(ctx, proposal)
         try:
@@ -99,32 +126,47 @@ def test_real_startup_failures_are_reported_and_cleaned(tmp_path, demo_module, c
         finally:
             removed = await worker.cleanup(ctx.campaign_id, ctx.deployment_id)
             assert removed is not None and removed.status.value == "DELETED", removed
-        remaining = await DockerCLI().run(["ps", "--all", "--quiet", "--filter",
-                                           f"label=com.docker.compose.project={removed.project_name}"], 10)
+        remaining = await DockerCLI().run(
+            ["ps", "--all", "--quiet", "--filter", f"label=com.docker.compose.project={removed.project_name}"], 10
+        )
         assert not remaining
+
     asyncio.run(scenario())
 
 
 @pytest.mark.parametrize("source", ["registry", "upload"])
 def test_two_real_campaigns_have_isolated_ports_and_cleanup(tmp_path, demo_module, source):
     from atlas_contracts.provisioning import ServiceResources
+
     async def scenario():
         image = os.getenv("ATLAS_TEST_IMAGE", "nginx:alpine")
         deployment_id = uuid.uuid4().hex
-        contexts = [await demo_module.build_context(image, 80, "/", campaign, deployment_id)
-                    for campaign in ("isolation-a", "isolation-b")]
+        contexts = [
+            await demo_module.build_context(image, 80, "/", campaign, deployment_id)
+            for campaign in ("isolation-a", "isolation-b")
+        ]
         if source == "upload":
             import hashlib
             from atlas_contracts.campaign import Upload
+
             path = tmp_path / "image.tar"
             await DockerCLI().run(["image", "save", "--output", str(path), image], 60)
             upload = Upload(kind="image_tar", path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-            contexts = [ctx.model_copy(update={"campaign": ctx.campaign.model_copy(update={
-                "target": ctx.campaign.target.model_copy(update={"image": None, "upload": upload})})}) for ctx in contexts]
+            contexts = [
+                ctx.model_copy(
+                    update={
+                        "campaign": ctx.campaign.model_copy(
+                            update={"target": ctx.campaign.target.model_copy(update={"image": None, "upload": upload})}
+                        )
+                    }
+                )
+                for ctx in contexts
+            ]
         contexts[1] = contexts[1].model_copy(update={"service": ServiceResources(cpu=0.25, memory_mb=128)})
         worker = ProvisioningWorker(WorkerSettings(state_dir=tmp_path))
-        authorized = [worker.authorize(ctx, await ProvisioningAgent(TemplateGenerator()).propose(ctx))
-                      for ctx in contexts]
+        authorized = [
+            worker.authorize(ctx, await ProvisioningAgent(TemplateGenerator()).propose(ctx)) for ctx in contexts
+        ]
         try:
             first, second = await asyncio.gather(*(worker.deploy(item) for item in authorized))
             assert first.status.value == second.status.value == "READY"
@@ -139,18 +181,23 @@ def test_two_real_campaigns_have_isolated_ports_and_cleanup(tmp_path, demo_modul
             assert worker.get_status(contexts[1].campaign_id, deployment_id).status.value == "READY"
             if source == "upload":
                 from atlas_contracts.compose import image_for_context
-                assert not (await DockerCLI().run(["image", "ls", "--quiet", image_for_context(contexts[0])], 10)).strip()
+
+                assert not (
+                    await DockerCLI().run(["image", "ls", "--quiet", image_for_context(contexts[0])], 10)
+                ).strip()
                 assert (await DockerCLI().run(["image", "ls", "--quiet", image_for_context(contexts[1])], 10)).strip()
         finally:
             for ctx in contexts:
                 removed = await worker.cleanup(ctx.campaign_id, ctx.deployment_id)
                 assert removed is not None and removed.status.value == "DELETED", removed
+
     asyncio.run(scenario())
 
 
 def test_real_orphan_cleanup_protects_active_campaign_then_removes_stale_target(tmp_path, demo_module):
     import time
     from atlas_contracts.provisioning import OrphanCleanupRequest
+
     async def scenario():
         context = await demo_module.build_context("nginx:alpine", 80, "/", "orphan-test", uuid.uuid4().hex)
         worker = ProvisioningWorker(WorkerSettings(state_dir=tmp_path))
@@ -169,4 +216,5 @@ def test_real_orphan_cleanup_protects_active_campaign_then_removes_stale_target(
         finally:
             result = await worker.cleanup(context.campaign_id, context.deployment_id)
             assert result is not None and result.status.value == "DELETED"
+
     asyncio.run(scenario())

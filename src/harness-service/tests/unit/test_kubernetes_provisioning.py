@@ -1,4 +1,5 @@
 """Agent -> authorization -> target lifecycle without Docker, Gemini or a cluster."""
+
 import asyncio
 from copy import deepcopy
 import json
@@ -11,7 +12,7 @@ from atlas_agents.provisioning.agent import TemplateGenerator, GeminiGenerator
 from atlas_agents.provisioning.service import ProvisioningAgent
 from atlas_contracts.compose import names_for_ids
 from atlas_contracts.kubernetes import kubernetes_document
-from atlas_contracts.provisioning import ProvisioningContext, ProvisioningResult
+from atlas_contracts.provisioning import ProvisioningContext
 from atlas_harness.provisioning_worker.kubernetes import KubernetesProvisioningWorker, KubernetesSettings, TargetKubeApi
 
 
@@ -51,8 +52,12 @@ class FakeKube:
 
 @pytest.fixture
 def context(execution_input):
-    return ProvisioningContext(campaign_id="campaign-1", deployment_id="deployment-1",
-        campaign=execution_input.campaign_spec, backend="kubernetes")
+    return ProvisioningContext(
+        campaign_id="campaign-1",
+        deployment_id="deployment-1",
+        campaign=execution_input.campaign_spec,
+        backend="kubernetes",
+    )
 
 
 async def reachable(*args):
@@ -60,7 +65,9 @@ async def reachable(*args):
 
 
 def worker(kube):
-    return KubernetesProvisioningWorker(KubernetesSettings(readiness_timeout_seconds=.03, poll_interval_seconds=.001), kube=kube, probe=reachable)
+    return KubernetesProvisioningWorker(
+        KubernetesSettings(readiness_timeout_seconds=0.03, poll_interval_seconds=0.001), kube=kube, probe=reachable
+    )
 
 
 async def authorized(w, context):
@@ -90,6 +97,7 @@ def test_agent_deploy_restart_cleanup(context):
         assert (await worker(kube).get_status(context.campaign_id, context.deployment_id)).status == "DELETED"
         assert (await restarted.deploy(bundle)).status == "FAILED"  # tombstone prevents resurrection
         assert (await restarted.cleanup(context.campaign_id, context.deployment_id)).status == "DELETED"
+
     asyncio.run(scenario())
 
 
@@ -116,6 +124,7 @@ def test_untrusted_manifest_rejected_without_cluster_calls(context, mutation):
         with pytest.raises(ValueError):
             w.authorize(context, proposal.model_copy(update={"kubernetes_yaml": yaml.safe_dump(document)}))
         assert not kube.objects
+
     asyncio.run(scenario())
 
 
@@ -123,14 +132,17 @@ def test_namespace_cpu_limits_hash_and_identity(context):
     async def scenario():
         w = worker(FakeKube())
         bundle = await authorized(w, context)
-        for update in ({"bundle_sha256": "0" * 64},
-                       {"context": context.model_copy(update={"namespace": "atlas"})},
-                       {"context": context.model_copy(update={"service": context.service.model_copy(update={"cpu": 8.0})})}):
+        for update in (
+            {"bundle_sha256": "0" * 64},
+            {"context": context.model_copy(update={"namespace": "atlas"})},
+            {"context": context.model_copy(update={"service": context.service.model_copy(update={"cpu": 8.0})})},
+        ):
             with pytest.raises(ValueError):
                 await w.deploy(bundle.model_copy(update=update))
         proposal = await ProvisioningAgent(TemplateGenerator()).propose(context)
         with pytest.raises(ValueError):
             w.authorize(context, proposal.model_copy(update={"campaign_id": "someone-else"}))
+
     asyncio.run(scenario())
 
 
@@ -143,6 +155,7 @@ def test_failure_survives_restart_and_is_cleanable(context):
         assert result.status == "FAILED" and "ImagePullBackOff" in result.reason
         assert (await worker(kube).get_status(context.campaign_id, context.deployment_id)).reason == result.reason
         assert (await worker(kube).cleanup(context.campaign_id, context.deployment_id)).status == "DELETED"
+
     asyncio.run(scenario())
 
 
@@ -154,6 +167,7 @@ def test_api_denial_is_not_ready(context):
         result = await w.deploy(await authorized(w, context))
         assert result.status == "FAILED" and "403" in result.reason
         assert (await w.cleanup(context.campaign_id, context.deployment_id)).status == "DELETED"
+
     asyncio.run(scenario())
 
 
@@ -167,17 +181,28 @@ def test_foreign_resource_is_not_adopted_or_deleted(context):
         assert (await w.cleanup(context.campaign_id, context.deployment_id)).status == "FAILED"
         assert kube.objects["deployments", name]["metadata"]["uid"] == "foreign"
         assert not kube.deleted
+
     asyncio.run(scenario())
 
 
 def test_record_does_not_contain_workload_credentials(context):
     async def scenario():
-        secret_context = context.model_copy(update={"campaign": context.campaign.model_copy(update={
-            "workload": context.campaign.workload.model_copy(update={"headers": {"Authorization": "test-private-value"}})})})
+        secret_context = context.model_copy(
+            update={
+                "campaign": context.campaign.model_copy(
+                    update={
+                        "workload": context.campaign.workload.model_copy(
+                            update={"headers": {"Authorization": "test-private-value"}}
+                        )
+                    }
+                )
+            }
+        )
         kube = FakeKube()
         w = worker(kube)
         await w.deploy(await authorized(w, secret_context))
         assert "test-private-value" not in json.dumps(list(kube.objects.values()))
+
     asyncio.run(scenario())
 
 
@@ -191,6 +216,7 @@ def test_partial_create_is_recovered(context):
         result = await worker(kube).deploy(bundle)
         assert result.status == "READY"
         assert len([k for k in kube.objects if k[0] == "deployments"]) == 1
+
     asyncio.run(scenario())
 
 
@@ -200,6 +226,7 @@ def test_gemini_receives_only_deployment_data(context):
             assert "Authorization" not in prompt
             assert "Kubernetes List" in prompt
             return kubernetes_document(context)
+
     result = asyncio.run(ProvisioningAgent(GeminiGenerator(LLM())).propose(context))
     assert result.status == "PROPOSE"
 
@@ -208,9 +235,11 @@ def test_uid_precondition_on_delete(tmp_path):
     token = tmp_path / "token"
     token.write_text("test")
     captured = []
+
     def handler(request):
         captured.append(json.loads(request.content))
         return httpx.Response(200, json={})
+
     async def scenario():
         api = TargetKubeApi("atlas-targets", base_url="https://kube.test", token_path=token)
         await api._client.aclose()
@@ -218,6 +247,7 @@ def test_uid_precondition_on_delete(tmp_path):
         assert api._path("deployments", "test") == "/apis/apps/v1/namespaces/atlas-targets/deployments/test"
         await api.delete_owned("services", "test", "original-uid")
         await api.close()
+
     asyncio.run(scenario())
     assert captured[0]["preconditions"] == {"uid": "original-uid"}
     assert captured[0]["propagationPolicy"] == "Foreground"
@@ -226,11 +256,13 @@ def test_uid_precondition_on_delete(tmp_path):
 def test_readiness_requires_reachable_service(context):
     async def unreachable(*args):
         return False
+
     async def scenario():
         w = worker(FakeKube())
         w.probe = unreachable
         result = await w.deploy(await authorized(w, context))
         assert result.status == "FAILED" and result.service_endpoint is None
+
     asyncio.run(scenario())
 
 
@@ -245,6 +277,7 @@ def test_autopilot_resource_change_is_not_silently_accepted(context):
         container["resources"]["requests"]["memory"] = "1Gi"
         status = await w.get_status(context.campaign_id, context.deployment_id)
         assert status.status == "FAILED" and "changed" in status.reason
+
     asyncio.run(scenario())
 
 
@@ -252,18 +285,25 @@ def test_async_worker_api_routes(context, tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     import atlas_harness.api.app as api
     from atlas_harness.config import HarnessSettings
+
     kube = FakeKube()
+
     async def close():
         pass
+
     kube.close = close
     monkeypatch.setattr("atlas_harness.provisioning_worker.kubernetes.TargetKubeApi", lambda namespace: kube)
     # Inject the probe on the instantiated worker; no HTTP traffic or Docker is used.
-    app = api.create_app(HarnessSettings(provisioning_backend="kubernetes", runtime_dir=tmp_path, probe_endpoints=False))
+    app = api.create_app(
+        HarnessSettings(provisioning_backend="kubernetes", runtime_dir=tmp_path, probe_endpoints=False)
+    )
     app.state.worker.probe = reachable
     proposal = asyncio.run(ProvisioningAgent(TemplateGenerator()).propose(context))
     with TestClient(app) as client:
-        response = client.post("/internal/v1/provisioning/authorize", json={
-            "context": context.model_dump(mode="json"), "proposal": proposal.model_dump(mode="json")})
+        response = client.post(
+            "/internal/v1/provisioning/authorize",
+            json={"context": context.model_dump(mode="json"), "proposal": proposal.model_dump(mode="json")},
+        )
         assert response.status_code == 200, response.text
         result = client.post("/internal/v1/deployments", json=response.json())
         assert result.status_code == 200 and result.json()["status"] == "READY"
@@ -274,6 +314,7 @@ def test_async_worker_api_routes(context, tmp_path, monkeypatch):
 
 def test_orphan_cleanup_uses_authoritative_inventory(context):
     from atlas_contracts.provisioning import OrphanCleanupRequest
+
     async def scenario():
         kube = FakeKube()
         w = worker(kube)
@@ -285,12 +326,14 @@ def test_orphan_cleanup_uses_authoritative_inventory(context):
         assert (await w.cleanup_orphans(OrphanCleanupRequest(active_campaign_ids=[context.campaign_id]))).skipped == 1
         assert not kube.deleted
         assert (await w.cleanup_orphans(OrphanCleanupRequest(active_campaign_ids=[]))).deleted == 1
+
     asyncio.run(scenario())
 
 
 def test_uploaded_image_has_actionable_registry_requirement(context):
     # Common validation accepts an IMAGE_TAR; Kubernetes explicitly requires publishing it first.
     from atlas_contracts.campaign import Upload
+
     upload = Upload.model_validate({"kind": "image_tar", "path": "/tmp/test.tar", "sha256": "a" * 64})
     target = context.campaign.target.model_copy(update={"upload": upload, "image": None})
     ctx = context.model_copy(update={"campaign": context.campaign.model_copy(update={"target": target})})
@@ -320,17 +363,20 @@ def test_unknown_cleanup_retires_identity_before_queued_deploy(context):
         restarted = worker(kube)
         assert (await restarted.get_status(context.campaign_id, context.deployment_id)).status == "DELETED"
         assert (await restarted.deploy(bundle)).status == "FAILED"
+
     asyncio.run(scenario())
 
 
 def test_interrupted_unknown_cleanup_still_blocks_deploy(context):
     class InterruptedKube(FakeKube):
         fail_marker = True
+
         async def create(self, kind, body):
             if self.fail_marker and body["metadata"]["name"].endswith("-deleted"):
                 response = httpx.Response(503, request=httpx.Request("POST", "https://kube.test"))
                 response.raise_for_status()
             return await super().create(kind, body)
+
     async def scenario():
         kube = InterruptedKube()
         w = worker(kube)
@@ -341,6 +387,7 @@ def test_interrupted_unknown_cleanup_still_blocks_deploy(context):
         assert not any(kind in {"deployments", "services"} for kind, _ in kube.objects)
         kube.fail_marker = False
         assert (await restarted.cleanup(context.campaign_id, context.deployment_id)).status == "DELETED"
+
     asyncio.run(scenario())
 
 
@@ -356,6 +403,7 @@ async def old_deployment(w, kube, context):
 
 def test_repeated_sweep_skips_deleted_records_without_gets(context):
     from atlas_contracts.provisioning import OrphanCleanupRequest
+
     async def scenario():
         kube = FakeKube()
         w = worker(kube)
@@ -363,37 +411,46 @@ def test_repeated_sweep_skips_deleted_records_without_gets(context):
         request = OrphanCleanupRequest(active_campaign_ids=[])
         assert (await w.cleanup_orphans(request)).deleted == 1
         deleted = list(kube.deleted)
+
         async def no_get(*args):
             raise AssertionError("A retired deployment must not trigger GETs or cleanup on later sweeps")
+
         kube.get = no_get
         # Terminal state survives restart; no in-memory cache is required to skip it.
         result = await worker(kube).cleanup_orphans(request)
         assert result.deleted == 0 and result.failed == 0 and result.skipped == 1
         assert kube.deleted == deleted
+
     asyncio.run(scenario())
 
 
 def test_sweep_does_not_double_count_concurrent_cleanup(context):
     from atlas_contracts.provisioning import OrphanCleanupRequest
+
     async def scenario():
         kube = FakeKube()
         w = worker(kube)
         await old_deployment(w, kube, context)
         original_list = kube.list
+
         async def stale_snapshot(kind, selector):
             snapshot = await original_list(kind, selector)
             await w.cleanup(context.campaign_id, context.deployment_id)
             return snapshot
+
         kube.list = stale_snapshot
         result = await w.cleanup_orphans(OrphanCleanupRequest(active_campaign_ids=[]))
         assert result.deleted == 0 and result.failed == 0 and result.skipped == 1
+
     asyncio.run(scenario())
 
 
 def test_bounded_sweep_rotates_past_stuck_cleanup(context, monkeypatch):
     from atlas_contracts.provisioning import OrphanCleanupRequest
     import atlas_harness.provisioning_worker.kubernetes as module
-    monkeypatch.setattr(module, "ORPHAN_CLEANUP_TIMEOUT_SECONDS", .03)
+
+    monkeypatch.setattr(module, "ORPHAN_CLEANUP_TIMEOUT_SECONDS", 0.03)
+
     async def scenario():
         kube = FakeKube()
         w = worker(kube)
@@ -403,6 +460,7 @@ def test_bounded_sweep_rotates_past_stuck_cleanup(context, monkeypatch):
         stuck_id = projects[0][1].deployment_id
         original_cleanup = w.cleanup
         cancelled = 0
+
         async def sometimes_stuck(campaign_id, deployment_id, **kwargs):
             nonlocal cancelled
             if deployment_id == stuck_id:
@@ -411,6 +469,7 @@ def test_bounded_sweep_rotates_past_stuck_cleanup(context, monkeypatch):
                 finally:
                     cancelled += 1
             return await original_cleanup(campaign_id, deployment_id, **kwargs)
+
         w.cleanup = sometimes_stuck
         request = OrphanCleanupRequest(active_campaign_ids=[])
         first = await asyncio.wait_for(w.cleanup_orphans(request), 1)
@@ -420,4 +479,5 @@ def test_bounded_sweep_rotates_past_stuck_cleanup(context, monkeypatch):
         assert (second.deleted, second.failed, second.skipped) == (1, 1, 3)
         assert cancelled == 2
         assert len(kube.deleted) == 8  # all four healthy targets' Deployments and Services
+
     asyncio.run(scenario())

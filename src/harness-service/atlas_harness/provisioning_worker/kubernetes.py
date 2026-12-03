@@ -3,6 +3,7 @@
 The configured target namespace is the authority boundary. ConfigMaps contain only
 resource manifests and lifecycle metadata, never the CampaignSpec/auth headers.
 """
+
 import asyncio
 import json
 import time
@@ -15,12 +16,14 @@ from pydantic import BaseModel, Field
 from atlas_contracts.compose import bundle_hash, names_for_ids
 from atlas_contracts.kubernetes import check_manifests
 from atlas_contracts.provisioning import (
-    AuthorizedProvisioning, DeploymentStatus as Status, OrphanCleanupReply,
-    ProvisioningStatus, ProvisioningWorkerResult,
+    AuthorizedProvisioning,
+    DeploymentStatus as Status,
+    OrphanCleanupReply,
+    ProvisioningStatus,
+    ProvisioningWorkerResult,
 )
 from atlas_harness.executor.k6.k8s_runtime import InClusterKubeApi
 from .runtime import probe_endpoint
-
 
 ORPHAN_LIST_TIMEOUT_SECONDS = 15
 ORPHAN_CLEANUP_TIMEOUT_SECONDS = 60
@@ -44,10 +47,17 @@ class TargetKubeApi(InClusterKubeApi):
         return super()._path(kind, name)
 
     async def delete_owned(self, kind, name, uid):
-        response = await self._client.request("DELETE", self._path(kind, name), headers=self._headers(), json={
-            "apiVersion": "v1", "kind": "DeleteOptions", "propagationPolicy": "Foreground",
-            "preconditions": {"uid": uid},
-        })
+        response = await self._client.request(
+            "DELETE",
+            self._path(kind, name),
+            headers=self._headers(),
+            json={
+                "apiVersion": "v1",
+                "kind": "DeleteOptions",
+                "propagationPolicy": "Foreground",
+                "preconditions": {"uid": uid},
+            },
+        )
         if response.status_code not in (200, 202, 404):
             response.raise_for_status()
 
@@ -59,8 +69,18 @@ def _quantity(value):
     match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)(m|Ki|Mi|Gi|Ti|k|M|G|T)?", str(value))
     if not match:
         raise ValueError("Unsupported resource quantity")
-    factors = {None: 1, "m": Decimal("0.001"), "Ki": 1024, "Mi": 1024**2,
-               "Gi": 1024**3, "Ti": 1024**4, "k": 1000, "M": 1000**2, "G": 1000**3, "T": 1000**4}
+    factors = {
+        None: 1,
+        "m": Decimal("0.001"),
+        "Ki": 1024,
+        "Mi": 1024**2,
+        "Gi": 1024**3,
+        "Ti": 1024**4,
+        "k": 1000,
+        "M": 1000**2,
+        "G": 1000**3,
+        "T": 1000**4,
+    }
     return Decimal(match[1]) * factors[match[2]]
 
 
@@ -82,7 +102,11 @@ def _contains(actual, expected):
                 return False
         return True
     if isinstance(expected, list):
-        return isinstance(actual, list) and len(actual) == len(expected) and all(_contains(a, b) for a, b in zip(actual, expected))
+        return (
+            isinstance(actual, list)
+            and len(actual) == len(expected)
+            and all(_contains(a, b) for a, b in zip(actual, expected))
+        )
     return actual == expected
 
 
@@ -112,17 +136,26 @@ class KubernetesProvisioningWorker:
         if proposal.status != ProvisioningStatus.PROPOSE or proposal.backend != "kubernetes":
             raise ValueError("Expected a Kubernetes proposal")
         if (proposal.campaign_id, proposal.deployment_id, proposal.service_name) != (
-            context.campaign_id, context.deployment_id, names_for_ids(context.campaign_id, context.deployment_id)[1]
+            context.campaign_id,
+            context.deployment_id,
+            names_for_ids(context.campaign_id, context.deployment_id)[1],
         ):
             raise ValueError("Proposal identity differs from coordinator context")
-        bundle = AuthorizedProvisioning(backend="kubernetes", context=context,
-            kubernetes_yaml=proposal.kubernetes_yaml, bundle_sha256=bundle_hash(proposal.kubernetes_yaml))
+        bundle = AuthorizedProvisioning(
+            backend="kubernetes",
+            context=context,
+            kubernetes_yaml=proposal.kubernetes_yaml,
+            bundle_sha256=bundle_hash(proposal.kubernetes_yaml),
+        )
         self._validate(bundle)
         return bundle
 
     def _metadata(self, project, name):
-        return {"name": name, "namespace": self.settings.namespace,
-                "labels": {"atlas.managed": "true", "atlas.deployment": project}}
+        return {
+            "name": name,
+            "namespace": self.settings.namespace,
+            "labels": {"atlas.managed": "true", "atlas.deployment": project},
+        }
 
     def _owned(self, obj, project):
         return _contains(obj.get("metadata", {}).get("labels", {}), self._metadata(project, "")["labels"])
@@ -155,9 +188,16 @@ class KubernetesProvisioningWorker:
 
     def _result(self, info, status, **fields):
         project, service = names_for_ids(info["campaign_id"], info["deployment_id"])
-        return ProvisioningWorkerResult(campaign_id=info["campaign_id"], deployment_id=info["deployment_id"],
-            status=status, project_name=project, service_name=service, backend="kubernetes",
-            namespace=self.settings.namespace, **fields)
+        return ProvisioningWorkerResult(
+            campaign_id=info["campaign_id"],
+            deployment_id=info["deployment_id"],
+            status=status,
+            project_name=project,
+            service_name=service,
+            backend="kubernetes",
+            namespace=self.settings.namespace,
+            **fields,
+        )
 
     async def _marker(self, project, suffix):
         marker = await self.kube.get("configmaps", project + suffix)
@@ -166,8 +206,15 @@ class KubernetesProvisioningWorker:
         return marker
 
     async def _mark(self, project, suffix, data):
-        return await self._create_once("configmaps", {"apiVersion": "v1", "kind": "ConfigMap",
-            "metadata": self._metadata(project, project + suffix), "data": data})
+        return await self._create_once(
+            "configmaps",
+            {
+                "apiVersion": "v1",
+                "kind": "ConfigMap",
+                "metadata": self._metadata(project, project + suffix),
+                "data": data,
+            },
+        )
 
     async def get_status(self, campaign_id, deployment_id):
         info = await self._record(campaign_id, deployment_id)
@@ -192,14 +239,21 @@ class KubernetesProvisioningWorker:
             objects.append(obj)
         deployment, service = objects
         status = deployment.get("status", {})
-        if (status.get("observedGeneration", 0) >= deployment["metadata"].get("generation", 1)
-                and status.get("readyReplicas", 0) == 1 and status.get("updatedReplicas", 0) == 1):
+        if (
+            status.get("observedGeneration", 0) >= deployment["metadata"].get("generation", 1)
+            and status.get("readyReplicas", 0) == 1
+            and status.get("updatedReplicas", 0) == 1
+        ):
             endpoint = f"http://{name}.{self.settings.namespace}.svc.cluster.local:{info['port']}"
             if not await self.probe(endpoint, info.get("health_path"), 2):
                 return self._result(info, Status.DEPLOYING)
-            return self._result(info, Status.READY,
-                deployment_uid=deployment["metadata"]["uid"], service_uid=service["metadata"]["uid"],
-                service_endpoint=endpoint)
+            return self._result(
+                info,
+                Status.READY,
+                deployment_uid=deployment["metadata"]["uid"],
+                service_uid=service["metadata"]["uid"],
+                service_endpoint=endpoint,
+            )
         return self._result(info, Status.DEPLOYING)
 
     async def deploy(self, bundle):
@@ -209,9 +263,11 @@ class KubernetesProvisioningWorker:
                 return await self._deploy(bundle)
         except (TimeoutError, httpx.HTTPError) as exc:
             code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else type(exc).__name__
-            return self._result({"campaign_id": bundle.context.campaign_id,
-                                 "deployment_id": bundle.context.deployment_id}, Status.FAILED,
-                                reason=f"Kubernetes API operation failed ({code}); inspect permissions/connectivity and clean up")
+            return self._result(
+                {"campaign_id": bundle.context.campaign_id, "deployment_id": bundle.context.deployment_id},
+                Status.FAILED,
+                reason=f"Kubernetes API operation failed ({code}); inspect permissions/connectivity and clean up",
+            )
 
     async def _deploy(self, bundle):
         manifests = self._validate(bundle)
@@ -221,17 +277,32 @@ class KubernetesProvisioningWorker:
             # DELETE can win the lock before the first deploy has created a record.
             # Check durable retirement before writing anything, including that record.
             if await self._marker(project, "-deleting") or await self._marker(project, "-deleted"):
-                return self._result({"campaign_id": context.campaign_id, "deployment_id": context.deployment_id},
-                                    Status.FAILED, reason="Deployment has been retired; use a new deployment ID")
+                return self._result(
+                    {"campaign_id": context.campaign_id, "deployment_id": context.deployment_id},
+                    Status.FAILED,
+                    reason="Deployment has been retired; use a new deployment ID",
+                )
             prior = await self._record(context.campaign_id, context.deployment_id)
             if prior and prior["hash"] != bundle.bundle_sha256:
                 raise ValueError("Deployment ID already belongs to another manifest bundle")
-            info = prior or {"campaign_id": context.campaign_id, "deployment_id": context.deployment_id,
-                "hash": bundle.bundle_sha256, "port": context.campaign.target.port,
+            info = prior or {
+                "campaign_id": context.campaign_id,
+                "deployment_id": context.deployment_id,
+                "hash": bundle.bundle_sha256,
+                "port": context.campaign.target.port,
                 "health_path": context.campaign.target.health_path,
-                "created_at": time.time(), "manifests": manifests}
-            await self._create_once("configmaps", {"apiVersion": "v1", "kind": "ConfigMap",
-                "metadata": self._metadata(project, project), "data": {"record": json.dumps(info)}})
+                "created_at": time.time(),
+                "manifests": manifests,
+            }
+            await self._create_once(
+                "configmaps",
+                {
+                    "apiVersion": "v1",
+                    "kind": "ConfigMap",
+                    "metadata": self._metadata(project, project),
+                    "data": {"record": json.dumps(info)},
+                },
+            )
             previous = await self.get_status(context.campaign_id, context.deployment_id)
             if previous.status in {Status.READY, Status.FAILED, Status.DELETED}:
                 return previous
@@ -293,7 +364,9 @@ class KubernetesProvisioningWorker:
                 await self._mark(project, "-deleted", {"state": "deleted"})
                 return self._result(info, Status.DELETED)
             except (TimeoutError, httpx.HTTPError, ValueError) as exc:
-                return self._result(info, Status.FAILED, reason=f"Target cleanup incomplete ({type(exc).__name__}); retry cleanup")
+                return self._result(
+                    info, Status.FAILED, reason=f"Target cleanup incomplete ({type(exc).__name__}); retry cleanup"
+                )
 
     async def cleanup_orphans(self, request):
         # One bounded batch per sweep. No overlapping sweep queues, and rotate
@@ -301,15 +374,17 @@ class KubernetesProvisioningWorker:
         if self._sweep_lock.locked():
             return OrphanCleanupReply()
         async with self._sweep_lock:
-            records = await asyncio.wait_for(self.kube.list("configmaps", "atlas.managed=true"), ORPHAN_LIST_TIMEOUT_SECONDS)
+            records = await asyncio.wait_for(
+                self.kube.list("configmaps", "atlas.managed=true"), ORPHAN_LIST_TIMEOUT_SECONDS
+            )
             counts = {"deleted": 0, "failed": 0, "skipped": 0}
             # The single list snapshot already includes retirement markers. Avoid
             # a GET/cleanup sequence for every historical deployment on every pass.
             deleted = {
-                obj["metadata"]["name"][:-len("-deleted")]
+                obj["metadata"]["name"][: -len("-deleted")]
                 for obj in records
                 if obj.get("metadata", {}).get("name", "").endswith("-deleted")
-                and self._owned(obj, obj["metadata"]["name"][:-len("-deleted")])
+                and self._owned(obj, obj["metadata"]["name"][: -len("-deleted")])
             }
             candidates = []
             for record in records:
@@ -324,8 +399,10 @@ class KubernetesProvisioningWorker:
                     expected, _ = names_for_ids(info["campaign_id"], info["deployment_id"])
                     if name != expected or not self._owned(record, expected):
                         raise ValueError("Orphan record identity mismatch")
-                    if (info["campaign_id"] in request.active_campaign_ids
-                            or time.time() - info["created_at"] < request.older_than_seconds):
+                    if (
+                        info["campaign_id"] in request.active_campaign_ids
+                        or time.time() - info["created_at"] < request.older_than_seconds
+                    ):
                         counts["skipped"] += 1
                         continue
                 except (ValueError, KeyError, TypeError):

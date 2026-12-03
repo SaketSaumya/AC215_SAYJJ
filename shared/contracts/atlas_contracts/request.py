@@ -56,7 +56,8 @@ class CampaignRequest(_Model):
     # one request can become several campaigns, and the Coordinator gives each its own campaign_id.
     session_id: str
     intent: str | None = None          # natural-language goal or answer to a question
-    spec: dict[str, Any] | None = None # legacy specs: per-campaign patches; new form: shared_settings + total_budget_usd
+    # legacy specs: per-campaign patches; new form: shared_settings + total_budget_usd
+    spec: dict[str, Any] | None = None
     # shared_settings are broadcast only after description conflicts are clarified.
     # conflict_resolution may be "form" or "description" for explicit API answers.
     draft: RequestDraft | None = None  # loaded by the Coordinator; None in the first round

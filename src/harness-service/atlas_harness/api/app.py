@@ -48,7 +48,9 @@ from atlas_harness.provisioning_worker.external import ExternalEndpoints
 from atlas_harness.provisioning_worker.kubernetes import KubernetesProvisioningWorker, KubernetesSettings
 from atlas_harness.provisioning_worker.worker import ProvisioningWorker, WorkerSettings
 from atlas_harness.request_validator.validator import (
-    HttpProbe, RequestValidator, no_probe,
+    HttpProbe,
+    RequestValidator,
+    no_probe,
 )
 from atlas_harness.result_processor.k6 import process
 from atlas_harness.result_processor.retrieval import ArtifactUnavailable, ensure_raw_metrics
@@ -105,14 +107,18 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
     root = settings.runtime_dir.resolve()
     # Running endpoints: the configured list plus an administrator's additions, read on every use.
     allowlist = EndpointAllowlist(root / "allowlist" / "endpoints.json", editable=settings.endpoint_allowlist_editable)
-    validator = RequestValidator(probe=HttpProbe() if settings.probe_endpoints else no_probe,
-                                 allowed_endpoints=allowlist.origins)
+    validator = RequestValidator(
+        probe=HttpProbe() if settings.probe_endpoints else no_probe, allowed_endpoints=allowlist.origins
+    )
     if settings.provisioning_backend == "kubernetes":
-        worker = KubernetesProvisioningWorker(KubernetesSettings(
-            namespace=settings.target_namespace,
-            readiness_timeout_seconds=settings.target_readiness_timeout_seconds,
-            max_cpu=settings.max_service_cpu, max_memory_mb=settings.max_service_memory_mb,
-        ))
+        worker = KubernetesProvisioningWorker(
+            KubernetesSettings(
+                namespace=settings.target_namespace,
+                readiness_timeout_seconds=settings.target_readiness_timeout_seconds,
+                max_cpu=settings.max_service_cpu,
+                max_memory_mb=settings.max_service_memory_mb,
+            )
+        )
     else:
         worker = ProvisioningWorker(
             WorkerSettings(
@@ -192,7 +198,9 @@ def create_app(settings: HarnessSettings | None = None) -> FastAPI:
 
     @app.post("/internal/v1/request-validation")
     async def request_validation(body: ValidationBody) -> dict:
-        result = await run_in_threadpool(validator.validate, body.request_id, body.user_id, body.specs, body.total_budget_usd or 0.0)
+        result = await run_in_threadpool(
+            validator.validate, body.request_id, body.user_id, body.specs, body.total_budget_usd or 0.0
+        )
         return result.model_dump(mode="json")
 
     @app.post("/internal/v1/policy/decisions")

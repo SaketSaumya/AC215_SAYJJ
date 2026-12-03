@@ -87,7 +87,7 @@ jobs:
             uv lock --check --project "src/$service-service"
           done
       - run: uv pip sync requirements-ci.txt
-      - name: Python correctness lint
+      - name: Python style and correctness lint
         run: .venv/bin/flake8 src shared scripts infra/kubernetes/databases
       - name: Existing unit, contract and database integration tests
         env:
@@ -122,6 +122,8 @@ jobs:
           cache: npm
           cache-dependency-path: src/frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: ESLint (including React Hooks)
+        run: npm run lint
       - name: TypeScript static checks
         run: npm run typecheck
       - name: Existing frontend unit tests
@@ -144,9 +146,8 @@ jobs:
       ATLAS_PLANNING: rules
       ATLAS_PROVISIONING: template
       ATLAS_ANALYSIS: rules
-      # Existing smoke test exercises nginx, the API, workflow and real databases.
-      # Cloud LLMs and workload execution are deterministic stubs in this test.
-      ATLAS_STUB_SERVICES: agents,harness
+      # Real HTTP agents, Docker target provisioning and k6; no cloud credential needed.
+      ATLAS_STUB_SERVICES: ''
       ATLAS_READINESS_POLL_SECONDS: '0.1'
       ATLAS_RUN_POLL_SECONDS: '0.1'
     steps:
@@ -170,8 +171,8 @@ jobs:
           # migrate reuses the coordinator image; build that tag only once.
           docker compose -f infra/compose/docker-compose.yml build coordinator agents-service harness-service frontend
           docker compose -f infra/compose/docker-compose.yml up -d --no-build --wait --wait-timeout 300
-      - name: Existing end-to-end test over exposed HTTP API
-        run: .venv/bin/python scripts/smoke_e2e.py --base http://localhost:3000 --timeout 180 | tee reports/http-smoke.log
+      - name: Real campaign over the exposed HTTP API
+        run: .venv/bin/python scripts/smoke_live.py --agent-mode rules --report reports/system.xml
       - name: Capture container logs
         if: always()
         run: |

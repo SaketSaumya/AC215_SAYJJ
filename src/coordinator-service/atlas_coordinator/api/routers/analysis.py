@@ -31,10 +31,16 @@ async def feedback(record: CampaignRecord = Depends(load_campaign)) -> list[dict
             continue
         item = {"experiment_id": e.id, "iteration": e.iteration, **e.analysis}
         if e.evidence and not evidence_is_usable(e.evidence):
-            item["feedback"] = {**(item.get("feedback") or {}), "findings": [
-                f"Requested {e.evidence.get('offered_rps')} rps; measured {e.evidence.get('achieved_rps')} rps. "
-                "Incomplete evidence does not establish performance at the requested rate."
-            ], "recommendations": ["Check load-generator limits and shared host resources before retesting the requested rate."]}
+            item["feedback"] = {
+                **(item.get("feedback") or {}),
+                "findings": [
+                    f"Requested {e.evidence.get('offered_rps')} rps; measured {e.evidence.get('achieved_rps')} rps. "
+                    "Incomplete evidence does not establish performance at the requested rate."
+                ],
+                "recommendations": [
+                    "Check load-generator limits and shared host resources before retesting the requested rate."
+                ],
+            }
         items.append(item)
     return items
 

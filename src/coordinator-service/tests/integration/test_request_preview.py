@@ -7,6 +7,7 @@ BODY = {"description": "Find capacity of quickpizza with p95 under 50ms", "targe
 async def test_preview_uses_agent_without_creating_campaign(client, app, monkeypatch):
     calls = []
     original = app.state.gateway.call
+
     async def spy(name, payload, **kwargs):
         calls.append((name, payload))
         return await original(name, payload, **kwargs)

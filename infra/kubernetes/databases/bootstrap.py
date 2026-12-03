@@ -18,7 +18,9 @@ CONTEXT = "gke_atlas-513600_us-east1_atlas-dev-cluster"
 def kubectl(*args, stdin=None):
     result = subprocess.run(
         ["kubectl", "--context", CONTEXT, "-n", NAMESPACE, *args],
-        input=stdin, text=True, capture_output=True,
+        input=stdin,
+        text=True,
+        capture_output=True,
     )
     if result.returncode:
         # Never echo stdin or captured output: Secret data may be present.
@@ -28,7 +30,10 @@ def kubectl(*args, stdin=None):
 
 def guard_context():
     current = subprocess.run(
-        ["kubectl", "config", "current-context"], text=True, capture_output=True, check=True,
+        ["kubectl", "config", "current-context"],
+        text=True,
+        capture_output=True,
+        check=True,
     ).stdout.strip()
     if current != CONTEXT:
         raise RuntimeError("Select atlas-dev-cluster in project atlas-513600 before continuing.")
@@ -44,8 +49,11 @@ def read_secret(name):
 
 def create_secret(name, values):
     body = {
-        "apiVersion": "v1", "kind": "Secret", "type": "Opaque",
-        "metadata": {"name": name, "namespace": NAMESPACE}, "stringData": values,
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "type": "Opaque",
+        "metadata": {"name": name, "namespace": NAMESPACE},
+        "stringData": values,
     }
     kubectl("create", "-f", "-", "-o", "name", stdin=json.dumps(body))
     print(f"Created Secret {name} (values hidden).")
@@ -60,7 +68,10 @@ def application_secrets(admin):
             "ATLAS_MONGO_DATABASE": "atlas",
         },
         "atlas-agents-db": {
-            "ATLAS_ANALYSIS_MONGO_URL": f"mongodb://atlas_agent_ro:{admin['ATLAS_AGENT_RO_PASSWORD']}@mongo:27017/atlas?authSource=atlas",
+            "ATLAS_ANALYSIS_MONGO_URL": (
+                f"mongodb://atlas_agent_ro:{admin['ATLAS_AGENT_RO_PASSWORD']}"
+                "@mongo:27017/atlas?authSource=atlas"
+            ),
             "ATLAS_ANALYSIS_MONGO_DATABASE": "atlas",
         },
     }
@@ -75,7 +86,10 @@ def init_secrets():
         pvcs = json.loads(kubectl("get", "pvc", "-o", "json"))["items"]
         existing_apps = any(read_secret(name) is not None for name in ("atlas-coordinator-db", "atlas-agents-db"))
         if existing_apps or any(item["metadata"]["name"] in ("data-postgres-0", "data-mongo-0") for item in pvcs):
-            raise RuntimeError("Existing database storage/config found without admin Secret; restore it rather than regenerate passwords.")
+            raise RuntimeError(
+                "Existing database storage/config found without admin Secret; "
+                "restore it rather than regenerate passwords."
+            )
         admin = {key: secrets.token_hex(24) for key in required}
         create_secret("atlas-db-admin", admin)
     else:
@@ -106,7 +120,9 @@ for host, port in [('postgres', 5432), ('mongo', 27017)]:
     try:
         kubectl("exec", "deployment/atlas-agents", "--", "python", "-c", network_check)
     except RuntimeError:
-        raise RuntimeError("Client network check failed: verify atlas-agents can resolve and connect to both database Services.") from None
+        raise RuntimeError(
+            "Client network check failed: verify atlas-agents can resolve and connect to both database Services."
+        ) from None
     print("PASS Service network: Agents can reach PostgreSQL and MongoDB (TCP check).")
     if persistence:
         sql = "SELECT 1 / count(*)::integer FROM public.atlas_db_smoke WHERE id = 1;"
@@ -116,16 +132,28 @@ for host, port in [('postgres', 5432), ('mongo', 27017)]:
         ON CONFLICT (id) DO NOTHING;
         SELECT 1 / count(*)::integer FROM public.atlas_db_smoke WHERE id = 1;"""
     kubectl(
-        "exec", "-i", "statefulset/postgres", "--", "sh", "-c",
+        "exec",
+        "-i",
+        "statefulset/postgres",
+        "--",
+        "sh",
+        "-c",
         'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -h 127.0.0.1 -U atlas -d atlas -v ON_ERROR_STOP=1',
         stdin=sql,
     )
     print("PASS PostgreSQL: local authenticated connection and persisted marker.")
-    setup = "" if persistence else "writer.getCollection('_atlas_db_smoke').updateOne({_id:'marker'}, {$set:{note:'database connectivity check'}}, {upsert:true});"
+    setup = (
+        ""
+        if persistence
+        else ("writer.getCollection('_atlas_db_smoke').updateOne({_id:'marker'}, "
+              "{$set:{note:'database connectivity check'}}, {upsert:true});")
+    )
     js = """
-const writer = new Mongo('mongodb://atlas:' + process.env.ATLAS_MONGO_PASSWORD + '@127.0.0.1:27017/atlas?authSource=atlas').getDB('atlas');
+const writer = new Mongo('mongodb://atlas:' + process.env.ATLAS_MONGO_PASSWORD +
+    '@127.0.0.1:27017/atlas?authSource=atlas').getDB('atlas');
 SETUP
-const reader = new Mongo('mongodb://atlas_agent_ro:' + process.env.ATLAS_AGENT_RO_PASSWORD + '@127.0.0.1:27017/atlas?authSource=atlas').getDB('atlas');
+const reader = new Mongo('mongodb://atlas_agent_ro:' + process.env.ATLAS_AGENT_RO_PASSWORD +
+    '@127.0.0.1:27017/atlas?authSource=atlas').getDB('atlas');
 if (!reader.getCollection('_atlas_db_smoke').findOne({_id:'marker'})) quit(2);
 let denied = false;
 try { reader.getCollection('_atlas_db_smoke').insertOne({_id:'must-not-write'}); }

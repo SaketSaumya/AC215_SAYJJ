@@ -27,18 +27,18 @@ interface FieldDef {
   kind: ParamKind;
   unit?: string;
   show?: (spec: CampaignSpec) => boolean;
-  format?: (value: any, spec: CampaignSpec) => string;
+  format?: (value: unknown, spec: CampaignSpec) => string;
 }
 
 const FIELDS: FieldDef[] = [
-  { id: 'target', path: 'target', name: 'Target', kind: 'readonly', format: t => t?.image || t?.url || (t?.upload ? 'Uploaded Docker image' : '—') },
+  { id: 'target', path: 'target', name: 'Target', kind: 'readonly', format: (_, s) => s.target?.image || s.target?.url || (s.target?.upload ? 'Uploaded Docker image' : '—') },
   {
     id: 'objective', path: 'objective.type', name: 'Objective', kind: 'readonly',
-    format: v => (v === 'capacity_estimation' ? 'Capacity search' : v === 'performance_characterization' ? 'Characterize at a rate' : v ?? '—'),
+    format: v => (v === 'capacity_estimation' ? 'Capacity search' : v === 'performance_characterization' ? 'Characterize at a rate' : String(v ?? '—')),
   },
   { id: 'p95', path: 'slo.p95_latency_ms', name: 'p95 Latency Target', kind: 'number', unit: 'ms' },
   { id: 'error-budget', path: 'slo.max_error_rate', name: 'Error Budget', kind: 'percent' },
-  { id: 'endpoint', path: 'workload', name: 'Endpoint', kind: 'endpoint', format: w => (w ? `${w.method} ${w.path}` : '—') },
+  { id: 'endpoint', path: 'workload', name: 'Endpoint', kind: 'endpoint', format: (_, s) => (s.workload ? `${s.workload.method} ${s.workload.path}` : '—') },
   {
     id: 'target-rps', path: 'workload.target_rps', name: 'Target Requests / s', kind: 'number', unit: 'req/s',
     show: s => s.objective?.type === 'performance_characterization' || s.workload?.target_rps != null,
@@ -51,33 +51,38 @@ const FIELDS: FieldDef[] = [
   { id: 'max-cost', path: 'constraints.budget.max_cost_usd', name: 'Budget', kind: 'number', unit: 'USD' },
 ];
 
-export function dig(obj: any, path: string): any {
-  return path.split('.').reduce((acc, key) => (acc == null ? undefined : acc[key]), obj);
+function record(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
-export function setPath(obj: Record<string, any>, path: string, value: unknown): Record<string, any> {
+export function dig(obj: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((acc, key) => record(acc)[key], obj);
+}
+
+export function setPath(obj: Record<string, unknown>, path: string, value: unknown): Record<string, unknown> {
   const keys = path.split('.');
   const out = { ...obj };
-  let cur: Record<string, any> = out;
+  let cur: Record<string, unknown> = out;
   keys.forEach((key, i) => {
     if (i === keys.length - 1) cur[key] = value;
     else {
-      cur[key] = { ...(cur[key] ?? {}) };
-      cur = cur[key];
+      const child = { ...record(cur[key]) };
+      cur[key] = child;
+      cur = child;
     }
   });
   return out;
 }
 
-export function deepMerge<T extends Record<string, any>>(base: T, patch: Record<string, any>): T {
-  const out: Record<string, any> = { ...base };
+export function deepMerge<T extends object>(base: T, patch: Record<string, unknown>): T {
+  const out: Record<string, unknown> = { ...record(base) };
   for (const [k, v] of Object.entries(patch)) {
-    out[k] = v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' ? deepMerge(out[k], v) : v;
+    out[k] = v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' ? deepMerge(record(out[k]), record(v)) : v;
   }
   return out as T;
 }
 
-function fmtValue(def: FieldDef, value: any, spec: CampaignSpec): string {
+function fmtValue(def: FieldDef, value: unknown, spec: CampaignSpec): string {
   if (def.format) return def.format(value, spec);
   if (value === null || value === undefined) return '—';
   if (def.kind === 'percent') return `${+(Number(value) * 100).toFixed(3)}%`;
@@ -87,10 +92,10 @@ function fmtValue(def: FieldDef, value: any, spec: CampaignSpec): string {
 }
 
 /** Source of a spec path from field_sources ("user" | "default"), then from what the user typed, else the agent. */
-function sourceOf(path: string, index: number, fieldSources: Record<string, string>, userSpec: Record<string, any> | null): Source {
+function sourceOf(path: string, index: number, fieldSources: Record<string, string>, userSpec: Record<string, unknown> | null): Source {
   const prefixes = path === 'target' ? ['target.'] : [`specs[${index}].${path}`];
   const hits = Object.entries(fieldSources).filter(([key]) => prefixes.some(p => key === p || key.startsWith(p.endsWith('.') ? p : `${p}.`)));
-  const typed = path === 'target' ? userSpec?.target : dig(userSpec?.specs?.[index], path);
+  const typed = path === 'target' ? userSpec?.target : dig(userSpec, `specs.${index}.${path}`);
   if (hits.some(([, v]) => v === 'user') || (typed !== undefined && typed !== null && typed !== '')) return 'YOU';
   if (hits.some(([, v]) => v === 'default')) return 'DEFAULT';
   return 'AGENT';
@@ -108,7 +113,7 @@ export function buildPlanParams(args: {
   spec: CampaignSpec;
   index?: number;
   fieldSources: Record<string, string>;
-  userSpec: Record<string, any> | null;
+  userSpec: Record<string, unknown> | null;
   validation?: Validation | null;
   service?: ServiceResources;
   edits?: Record<string, unknown>;
@@ -169,8 +174,8 @@ export function editText(param: PlanParam): string {
 }
 
 /** The edits as a partial spec ({slo: {p95_latency_ms: 250}, ...}), for re-submitting the request. */
-export function editsPatch(spec: CampaignSpec, params: PlanParam[], edits: Record<string, unknown>): Record<string, any> {
-  let out: Record<string, any> = {};
+export function editsPatch(spec: CampaignSpec, params: PlanParam[], edits: Record<string, unknown>): Record<string, unknown> {
+  let out: Record<string, unknown> = {};
   for (const p of params) {
     if (!(p.id in edits)) continue;
     out = p.kind === 'endpoint' ? setPath(out, 'workload', { ...spec.workload, ...(edits[p.id] as object) }) : setPath(out, p.path, edits[p.id]);
@@ -179,7 +184,7 @@ export function editsPatch(spec: CampaignSpec, params: PlanParam[], edits: Recor
 }
 
 /** Everything the user typed as structured JSON across the conversation (later messages win). */
-export function userSpecFrom(messages: { role: string; data: { spec?: Record<string, unknown> | null } }[] | undefined): Record<string, any> | null {
-  const specs = (messages ?? []).filter(m => m.role === 'user' && m.data?.spec).map(m => m.data.spec as Record<string, any>);
-  return specs.length ? specs.reduce((acc, s) => deepMerge(acc, s), {} as Record<string, any>) : null;
+export function userSpecFrom(messages: { role: string; data: { spec?: Record<string, unknown> | null } }[] | undefined): Record<string, unknown> | null {
+  const specs = (messages ?? []).filter(m => m.role === 'user' && m.data?.spec).map(m => m.data.spec as Record<string, unknown>);
+  return specs.length ? specs.reduce((acc, s) => deepMerge(acc, s), {} as Record<string, unknown>) : null;
 }

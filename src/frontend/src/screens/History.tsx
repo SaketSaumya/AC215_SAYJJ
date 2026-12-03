@@ -60,7 +60,7 @@ export function History() {
   const [targetFilter, setTargetFilter] = useState('all');
 
   const campaigns = usePoll(() => campaignsApi.list(), 8000, []);
-  const items = campaigns.data?.items ?? [];
+  const items = useMemo(() => campaigns.data?.items ?? [], [campaigns.data]);
   const signature = items.map(c => `${c.id}:${c.status}:${c.experiments}`).join(',');
   const enriched = usePoll(
     () =>
@@ -92,7 +92,8 @@ export function History() {
       const prev = c.target ? lastCapByTarget.get(c.target) : undefined;
       if (capacity != null && c.target) lastCapByTarget.set(c.target, capacity);
       const sources = Object.entries(e?.detail.field_sources ?? {}).filter(([k]) => !k.startsWith('target.'));
-      const typed = (e?.userSpec?.specs ?? []).some((spec: Record<string, unknown>) => Object.keys(spec ?? {}).length > 0);
+      const specs = e?.userSpec?.specs;
+      const typed = Array.isArray(specs) && specs.some(spec => Object.keys(spec ?? {}).length > 0);
       const users = sources.filter(([, v]) => v === 'user').length + (typed ? 1 : 0);
       const origin: Origin = users && sources.some(([, v]) => v === 'default') ? 'mixed' : users ? 'user' : 'agent';
       const spec = specOf(e?.detail);

@@ -17,17 +17,17 @@ export function RecommendationsCard({ feedback, onRetest }: { feedback: Feedback
       {recs.length === 0 && <div style={{ fontSize: 12, color: colors.textMuted }}>No recommendations.</div>}
       {recs.map((rec, i) => (
         <div key={i} style={{ marginBottom: 16, paddingBottom: 16, borderBottom: i < recs.length - 1 ? `1px solid ${colors.border}` : 'none' }}>
-          <div style={{ fontSize: 13, color: colors.text, fontFamily: 'Playfair Display, serif', letterSpacing: '0.03em', marginBottom: 10, lineHeight: 1.5 }}>{rec}</div>
+          <div style={{ fontSize: 13, color: colors.text, fontFamily: 'var(--font-display)', letterSpacing: '0.03em', marginBottom: 10, lineHeight: 1.5 }}>{rec}</div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button
-              onClick={() => navigator.clipboard?.writeText(rec).then(() => toast('Copied', '#2FD37A'))}
-              style={{ background: 'none', border: `1px solid ${colors.border}`, borderRadius: 3, padding: '3px 10px', color: colors.textMuted, fontSize: 11, cursor: 'pointer', fontFamily: 'Playfair Display, serif', letterSpacing: '0.06em' }}
+              onClick={() => navigator.clipboard?.writeText(rec).then(() => toast('Copied', 'var(--atlas-ok)'))}
+              style={{ background: 'none', border: `1px solid ${colors.border}`, borderRadius: 3, padding: '3px 10px', color: colors.textMuted, fontSize: 11, cursor: 'pointer', fontFamily: 'var(--font-display)', letterSpacing: '0.06em' }}
             >
               Copy
             </button>
             <button
               onClick={onRetest}
-              style={{ background: 'none', border: `1px solid ${colors.borderStrong}`, borderRadius: 3, padding: '3px 10px', color: colors.text, fontSize: 11, cursor: 'pointer', fontFamily: 'Playfair Display, serif', letterSpacing: '0.06em' }}
+              style={{ background: 'none', border: `1px solid ${colors.borderStrong}`, borderRadius: 3, padding: '3px 10px', color: colors.text, fontSize: 11, cursor: 'pointer', fontFamily: 'var(--font-display)', letterSpacing: '0.06em' }}
             >
               Re-test
             </button>

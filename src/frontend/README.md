@@ -44,9 +44,8 @@ In the container, nginx serves `dist/` and proxies `/api`, `/readyz` and `/healt
 | New Test | `POST /campaigns`, then the request conversation (`/messages` answers, `NEEDS_INPUT` questions in the agent panel), validation, then the plan from `spec` + `field_sources`, then `POST /approve`. Editing a validated plan declines it and resubmits your values. *I'll set the targets* sends the workload's method, path, headers and JSON body (QuickPizza presets fill them) | Git repository, running endpoint (MS2 provisions every service under test) and image upload sources; the calibration ("find the limits") preview |
 | Live Run | `GET /campaigns/{id}` (phase, round, branch A/B), `/experiments`, `/events` (log and agent decisions), `/stop` (kill switch) | Per-second k6 time series (charts show one point per experiment) |
 | Results | `/report`, `/experiments`, `/feedback`, `/stop-decisions`, `/policy-decisions`, `/deployments`, `/events`, `/history` (the planner's history from the MongoDB evidence store, History tab), JSON download | Per-endpoint breakdown, peak CPU/memory, recommendation diffs and expected gains |
-| History | Every campaign with its estimate, evidence and plan origin; trends; comparison of two runs | Commit and branch columns (needs git targets, so the image tag is shown) |
-| Secrets | Audit log (built from campaign events); your own member row | Secrets, external endpoints, other members |
-| Settings | Coordinator status (`/readyz`), signed-in user, admin kill switch (`PUT /admin/kill-switch`) | Workspaces (the sidebar switcher) |
+| History | Every campaign with its estimate, evidence and plan origin; trends; comparison of two runs; activity log (key events from each campaign's events) | Commit and branch columns (needs git targets, so the image tag is shown) |
+| Settings | Coordinator status (`/readyz`), signed-in user, admin kill switch (`PUT /admin/kill-switch`) | none |
 
 Mocked parts carry an amber dashed **MOCK** or **PLACEHOLDER** tag in the UI, and their data lives in `src/lib/mocks.ts`.
 
@@ -72,14 +71,30 @@ Draft shapes (planning, policy, runs, evidence, analysis) have mostly optional f
 ```
 src/
 ├── api/          client.ts (fetch + error envelope), types.ts, hooks.ts (usePoll, useEvents), one module per owner
-├── components/   Skull, Layout (sidebar + offline banner), AgentPanel, WorkspaceSwitcher, ui.tsx (badges, cards, modal)
-├── context/      Theme (4 themes + accessibility), Session (dev sign-in), Toast, ApiStatus, Workspace (mock)
-├── lib/          router.ts (hash routes), campaign.ts (skull/status/stage helpers), format.ts, mocks.ts
+├── components/   Atlas (mascot + globe mark, atlas.css), Layout (sidebar + offline banner), Icon, AgentPanel,
+│                 AppearancePopover, ui.tsx (badges, cards, modal)
+├── context/      Theme (4 papers + accessibility), Session (dev or Google sign-in), Toast, ApiStatus
+├── lib/          router.ts (hash routes), campaign.ts (health/stage helpers), format.ts, mocks.ts
 ├── panels/       per-owner panels (see table)
-└── screens/      Login, Home (Services), NewTest, LiveRun, Results, History, Secrets, Settings
+└── screens/      Login, Home (Services), NewTest, LiveRun, Results, History, Settings, About
 ```
 
-Routes use the URL hash, so deep links work on any static server: `#/`, `#/new`, `#/new/<campaign>`, `#/campaigns/<id>/live`, `#/campaigns/<id>`, `#/history`, `#/secrets`, `#/settings`.
+Routes use the URL hash, so deep links work on any static server: `#/`, `#/new`, `#/new/<campaign>`, `#/campaigns/<id>/live`, `#/campaigns/<id>`, `#/history`, `#/settings`, `#/about` (also shown before sign-in).
+
+## Design
+
+The look follows the team's sketch of the mascot: ink on notebook paper. `index.css` holds the shared pieces (lined
+paper, hand-drawn card corners, marker buttons, highlighter navigation, squiggle underlines); every colour is a CSS
+variable set by `ThemeContext` for the chosen paper (Notebook, Blueprint, Chalkboard, High contrast), including the
+status colours `--atlas-ok`, `--atlas-warn` and `--atlas-bad`. Fonts: Kalam (headings, labels, buttons), Caveat
+(handwritten notes), Nunito (body) and JetBrains Mono (numbers, code).
+
+`<Atlas>` is the mascot, redrawn as SVG from the sketch (`public/brand/atlas-sketch.webp`). It takes the campaign's
+health (`status`), an optional `strain` (0–1), `eyeOffset`/`eyeIntensity` (where it looks and how close the cursor is),
+`eyesClosed`, `beams` (incoming traffic) and `interactive` (hover to smile, click to spin the globe). It reacts on the
+sign-in page (follows the cursor, shuts its eyes while a password is shown, cheers on success), in the agent panel
+(reads along while you type a description), on the live run (strains as p95 nears the target) and on the About page.
+`xs`/`sm` sizes draw only the globe mark. All animation stops with **Reduce motion** or the system setting.
 
 ## Not done yet
 
@@ -87,3 +102,8 @@ Routes use the URL hash, so deep links work on any static server: `#/`, `#/new`,
 - **Live metrics:** the Executor doesn't stream k6 metrics yet, so live charts update once per experiment.
 - **Uploads:** `Target.upload` exists in the contract, but there is no upload endpoint.
 - **Tests:** there are no frontend tests yet (Vitest + Testing Library would fit this stack).
+
+The layout adapts to the window rather than to a device list. Page gutters shrink with the width (`--page-x`,
+`--page-y`), grids wrap by available room (`repeat(auto-fit, minmax(…))`) and wide tables scroll sideways inside
+their card. Below 1200px the ATLAS Agent panel moves from beside the page to a compact strip above it (below it on
+Live Run, where the page already shows the mascot). Below 900px the sidebar becomes a drawer opened from a top bar.

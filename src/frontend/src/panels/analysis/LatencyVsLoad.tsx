@@ -18,12 +18,12 @@ export function LatencyVsLoad({ experiments, target, breakingRps }: { experiment
     const { cx, cy, payload } = props;
     if (cx == null || cy == null || !payload) return null;
     const isBreak = breakingRps != null && payload.rps === breakingRps;
-    const fill = payload.verdict === 'FAIL' ? '#E0303F' : '#2FD37A';
+    const fill = payload.verdict === 'FAIL' ? 'var(--atlas-bad)' : 'var(--atlas-ok)';
     return (
       <g>
         <circle cx={cx} cy={Math.min(cy, 9999)} r={isBreak ? 6 : 3.5} fill={fill} />
         {isBreak && (
-          <text x={cx + 10} y={cy - 8} fontSize={9} fill="#E0303F" fontFamily="JetBrains Mono">
+          <text x={cx + 10} y={cy - 8} fontSize={9} fill="var(--atlas-bad)" fontFamily="JetBrains Mono">
             Breaking point
           </text>
         )}
@@ -35,11 +35,11 @@ export function LatencyVsLoad({ experiments, target, breakingRps }: { experiment
     <div className="atlas-card" style={{ padding: '20px 20px 14px', marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <SectionLabel>Latency vs Load</SectionLabel>
-        <div style={{ display: 'flex', gap: 18, fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}>
+        <div style={{ display: 'flex', gap: 18, fontSize: 11, fontFamily: 'var(--font-mono)' }}>
           <span style={{ color: colors.text }}>— p95</span>
-          <span style={{ color: '#2FD37A' }}>● pass</span>
-          <span style={{ color: '#E0303F' }}>● fail</span>
-          {target != null && <span style={{ color: '#E0303F' }}>— target {target}ms</span>}
+          <span style={{ color: 'var(--atlas-ok)' }}>● pass</span>
+          <span style={{ color: 'var(--atlas-bad)' }}>● fail</span>
+          {target != null && <span style={{ color: 'var(--atlas-bad)' }}>— target {target}ms</span>}
         </div>
       </div>
       <ResponsiveContainer width="100%" height={220}>
@@ -48,8 +48,8 @@ export function LatencyVsLoad({ experiments, target, breakingRps }: { experiment
           <XAxis dataKey="rps" type="number" domain={['dataMin', 'dataMax']} {...chartAxis(colors)} label={{ value: 'req/s', position: 'insideBottomRight', offset: -2, fontSize: 11, fill: colors.textMuted }} />
           <YAxis domain={[0, Math.ceil(top / 50) * 50]} allowDataOverflow {...chartAxis(colors)} width={44} label={{ value: 'ms', angle: -90, position: 'insideLeft', fontSize: 11, fill: colors.textMuted }} />
           <Tooltip {...chartTooltip(colors)} labelFormatter={v => `${v} req/s`} />
-          {target != null && <ReferenceArea y1={target * 0.8} y2={target} fill="#F2A93B" fillOpacity={0.06} />}
-          {target != null && <ReferenceLine y={target} stroke="#E0303F" strokeDasharray="4 4" strokeWidth={1.5} />}
+          {target != null && <ReferenceArea y1={target * 0.8} y2={target} fill="var(--atlas-warn)" fillOpacity={0.06} />}
+          {target != null && <ReferenceLine y={target} stroke="var(--atlas-bad)" strokeDasharray="4 4" strokeWidth={1.5} />}
           <Line type="linear" dataKey="p95" name="p95 ms" stroke={colors.text} strokeWidth={1.5} dot={<Dot />} activeDot={{ r: 4 }} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>

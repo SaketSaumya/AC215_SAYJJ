@@ -14,10 +14,10 @@ export function EstimateCard({ estimate, precision = 0.1, compact }: { estimate?
   const scaleMax = Math.max(upper ?? 0, lower ?? 0) * 1.25 || 1;
 
   return (
-    <div className="atlas-card" style={{ padding: compact ? '14px 18px' : '18px 22px', borderColor: met ? 'rgba(47,211,122,0.3)' : undefined }}>
+    <div className="atlas-card" style={{ padding: compact ? '14px 18px' : '18px 22px', borderColor: met ? 'color-mix(in srgb, var(--atlas-ok) 30%, transparent)' : undefined }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <SectionLabel>Capacity Estimate</SectionLabel>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: met ? '#2FD37A' : colors.textMuted }}>
+        <span style={{ fontFamily: MONO, fontSize: 11, color: met ? 'var(--atlas-ok)' : colors.textMuted }}>
           {width == null ? `target width ≤ ${pct(precision, 0)}` : `width ${pct(width, 1)} ${met ? '≤' : '>'} ${pct(precision, 0)}`}
         </span>
       </div>
@@ -36,7 +36,7 @@ export function EstimateCard({ estimate, precision = 0.1, compact }: { estimate?
             style={{
               position: 'absolute', left: `${(lower / scaleMax) * 100}%`,
               width: upper != null ? `${((upper - lower) / scaleMax) * 100}%` : '2px',
-              top: 0, bottom: 0, background: met ? '#2FD37A' : '#F2A93B', opacity: 0.8, minWidth: 2,
+              top: 0, bottom: 0, background: met ? 'var(--atlas-ok)' : 'var(--atlas-warn)', opacity: 0.8, minWidth: 2,
             }}
           />
         )}

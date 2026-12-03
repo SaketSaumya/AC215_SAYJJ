@@ -6,8 +6,7 @@ import { useTheme, THEMES, type ThemeName } from '../context/ThemeContext';
 import { useSession } from '../context/SessionContext';
 import { useApiStatus } from '../context/ApiStatusContext';
 import { useToast } from '../context/ToastContext';
-import { useWorkspace } from '../context/WorkspaceContext';
-import { Skull } from '../components/Skull';
+import { Atlas } from '../components/Atlas';
 import { Modal } from '../components/ui';
 import { usePoll } from '../api/hooks';
 import { platformApi } from '../api/campaigns';
@@ -15,7 +14,7 @@ import { ApiError } from '../api/client';
 import type { AllowlistEntry } from '../api/types';
 import { endpointOrigin } from '../lib/endpoints';
 
-const THEME_ORDER: ThemeName[] = ['dark', 'dim', 'bone', 'contrast'];
+const THEME_ORDER: ThemeName[] = ['notebook', 'blueprint', 'chalkboard', 'ink'];
 
 function ThemeSwatch({ name, active, onSelect }: { name: ThemeName; active: boolean; onSelect: () => void }) {
   const { colors } = useTheme();
@@ -31,18 +30,19 @@ function ThemeSwatch({ name, active, onSelect }: { name: ThemeName; active: bool
         display: 'flex',
         flexDirection: 'column',
         gap: 0,
-        borderRadius: 6,
+        borderRadius: 'var(--sketch-radius)',
         overflow: 'hidden',
         border: active
           ? `2px solid ${colors.text}`
-          : `1px solid ${colors.border}`,
-        transition: 'border-color 0.15s, box-shadow 0.15s',
-        boxShadow: active ? `0 0 0 1px ${colors.text}` : 'none',
+          : `1.5px solid ${colors.border}`,
+        transition: 'border-color 0.15s, box-shadow 0.15s, transform 0.15s',
+        boxShadow: active ? 'var(--ink-shadow)' : 'none',
+        transform: active ? 'rotate(-0.5deg)' : 'none',
         flex: 1,
       }}
     >
       {/* Mini preview canvas */}
-      <div style={{ background: c.bg, padding: '16px 14px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ background: c.bg, backgroundImage: `repeating-linear-gradient(180deg, transparent 0 9px, ${c.rule} 9px 10px)`, padding: '16px 14px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {/* Mini sidebar + main layout */}
         <div style={{ display: 'flex', gap: 6, height: 60 }}>
           {/* Sidebar */}
@@ -63,18 +63,19 @@ function ThemeSwatch({ name, active, onSelect }: { name: ThemeName; active: bool
               {[0.7, 0.5, 0.35].map((o, i) => (
                 <div key={i} style={{ flex: 1, background: c.surface, borderRadius: 2, border: `1px solid ${c.border}`, opacity: o + 0.3 }}>
                   <div style={{ height: 2, background: c.text, opacity: 0.5, margin: '6px 4px 2px', borderRadius: 1 }} />
-                  <div style={{ height: 6, background: '#2FD37A', opacity: 0.8, margin: '0 4px', borderRadius: 1 }} />
+                  <div style={{ height: 6, background: c.ok, opacity: 0.8, margin: '0 4px', borderRadius: 1 }} />
                 </div>
               ))}
             </div>
           </div>
         </div>
-        {/* Mini skull + status bar */}
+        {/* Mini globe mark + status bar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 4, borderTop: `1px solid ${c.border}` }}>
-          <Skull status="healthy" size="xs" />
+          <span style={{ width: 12, height: 12, borderRadius: '50%', border: `2px solid ${c.text}`, background: c.highlight, flexShrink: 0 }} />
           <div style={{ flex: 1, height: 2, background: c.text, opacity: 0.2, borderRadius: 1 }} />
-          <div style={{ width: 16, height: 6, background: '#2FD37A', opacity: 0.7, borderRadius: 1 }} />
-          <div style={{ width: 12, height: 6, background: '#F2A93B', opacity: 0.7, borderRadius: 1 }} />
+          <div style={{ width: 16, height: 6, background: c.ok, opacity: 0.85, borderRadius: 1 }} />
+          <div style={{ width: 12, height: 6, background: c.warn, opacity: 0.85, borderRadius: 1 }} />
+          <div style={{ width: 10, height: 6, background: c.bad, opacity: 0.85, borderRadius: 1 }} />
         </div>
       </div>
 
@@ -89,11 +90,9 @@ function ThemeSwatch({ name, active, onSelect }: { name: ThemeName; active: bool
       }}>
         <div>
           <div style={{
-            fontFamily: 'Playfair Display, serif',
-            fontSize: 13,
-            fontWeight: 600,
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
+            fontFamily: 'var(--font-display)',
+            fontSize: 16,
+            fontWeight: 700,
             color: c.text,
             marginBottom: 2,
           }}>
@@ -139,8 +138,8 @@ function Toggle({ checked, onChange, label, description }: {
       <div
         style={{
           width: 40, height: 22, borderRadius: 11, flexShrink: 0, marginTop: 2,
-          background: checked ? '#2FD37A' : colors.surface2,
-          border: `1px solid ${checked ? '#2FD37A' : colors.borderStrong}`,
+          background: checked ? 'var(--atlas-ok)' : colors.surface2,
+          border: `1px solid ${checked ? 'var(--atlas-ok)' : colors.borderStrong}`,
           position: 'relative',
           transition: 'background 0.2s, border-color 0.2s',
         }}
@@ -149,7 +148,7 @@ function Toggle({ checked, onChange, label, description }: {
           position: 'absolute',
           top: 2, left: checked ? 20 : 2,
           width: 16, height: 16, borderRadius: '50%',
-          background: checked ? '#0B0B0B' : colors.textMuted,
+          background: checked ? colors.surface : colors.textMuted,
           transition: 'left 0.2s, background 0.2s',
         }} />
       </div>
@@ -162,9 +161,9 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
   return (
     <div style={{ marginBottom: 16 }}>
       <h2 style={{
-        fontFamily: 'Playfair Display, serif',
+        fontFamily: 'var(--font-display)',
         fontSize: 13, fontWeight: 600,
-        letterSpacing: '0.18em', textTransform: 'uppercase',
+        letterSpacing: '0.02em',
         color: colors.textMuted, margin: 0,
       }}>
         {title}
@@ -191,20 +190,20 @@ function PlatformSection() {
     setBusy(true);
     try {
       const res = await platformApi.setKillSwitch(launchesEnabled, launchesEnabled ? undefined : 'admin kill switch (frontend)');
-      toast(launchesEnabled ? 'Launches enabled' : `Kill switch on: ${res.stopped_campaigns ?? 0} campaign(s) stopping`, launchesEnabled ? '#2FD37A' : '#E0303F');
+      toast(launchesEnabled ? 'Launches enabled' : `Kill switch on: ${res.stopped_campaigns ?? 0} campaign(s) stopping`, launchesEnabled ? 'var(--atlas-ok)' : 'var(--atlas-bad)');
       setConfirm(false);
       await kill.refresh();
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : 'Kill switch failed', '#E0303F');
+      toast(e instanceof ApiError ? e.message : 'Kill switch failed', 'var(--atlas-bad)');
     } finally {
       setBusy(false);
     }
   };
 
   const rows: [string, string, string?][] = [
-    ['Coordinator', online === null ? 'checking…' : online ? 'reachable' : 'offline', online ? '#2FD37A' : online === false ? '#E0303F' : undefined],
+    ['Coordinator', online === null ? 'checking…' : online ? 'reachable' : 'offline', online ? 'var(--atlas-ok)' : online === false ? 'var(--atlas-bad)' : undefined],
     ['Workflow runner', ready ? (ready.workflow ? 'on' : 'off') : '—'],
-    ['Stubbed services', ready ? ready.stubbed_services.join(', ') || 'none (real HTTP)' : '—', ready?.stubbed_services.length ? '#F2A93B' : undefined],
+    ['Stubbed services', ready ? ready.stubbed_services.join(', ') || 'none (real HTTP)' : '—', ready?.stubbed_services.length ? 'var(--atlas-warn)' : undefined],
     ['Sign-in', mode === 'google' ? 'Google' : 'development (X-Dev headers)'],
     ['Signed in as', `${session?.user?.id ?? session?.userId ?? 'dev-user'} · ${session?.email ?? ''}${isAdmin ? ' · admin' : ''}`],
   ];
@@ -216,7 +215,7 @@ function PlatformSection() {
         {rows.map(([k, v, c], i) => (
           <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 0', borderBottom: i < rows.length - 1 ? `1px solid ${colors.border}` : 'none' }}>
             <span style={{ fontSize: 12, color: colors.textMuted }}>{k}</span>
-            <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 13, color: c ?? colors.text }}>{v}</span>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: c ?? colors.text }}>{v}</span>
           </div>
         ))}
       </div>
@@ -255,8 +254,8 @@ function PlatformSection() {
       {confirm && (
         <Modal onClose={() => setConfirm(false)} width={420} tone="danger">
           <div style={{ textAlign: 'center' }}>
-            <Skull status="failure" size="md" />
-            <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, letterSpacing: '0.15em', color: colors.text, margin: '16px 0 8px', textTransform: 'uppercase' }}>Stop every campaign?</h2>
+            <Atlas status="failure" size="md" />
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, letterSpacing: '0.02em', color: colors.text, margin: '16px 0 8px' }}>Stop every campaign?</h2>
             <p style={{ fontSize: 14, color: colors.textMuted, marginBottom: 24, lineHeight: 1.6 }}>All active campaigns are cancelled and cleaned up, and new launches are refused until you re-enable them.</p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
               <button className="btn-ghost" onClick={() => setConfirm(false)}>Cancel</button>
@@ -269,7 +268,7 @@ function PlatformSection() {
   );
 }
 
-const MONO = 'JetBrains Mono, monospace';
+const MONO = 'var(--font-mono)';
 
 function AllowedEndpointsSection() {
   const { colors } = useTheme();
@@ -289,12 +288,12 @@ function AllowedEndpointsSection() {
     setBusy(true);
     try {
       const entry = await platformApi.allowEndpoint(origin, note.trim());
-      toast(`${entry.origin} is allowed`, '#2FD37A');
+      toast(`${entry.origin} is allowed`, 'var(--atlas-ok)');
       setUrl('');
       setNote('');
       await list.refresh();
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : 'Could not add the endpoint', '#E0303F');
+      toast(e instanceof ApiError ? e.message : 'Could not add the endpoint', 'var(--atlas-bad)');
     } finally {
       setBusy(false);
     }
@@ -304,11 +303,11 @@ function AllowedEndpointsSection() {
     setBusy(true);
     try {
       await platformApi.removeEndpoint(entry.origin);
-      toast(`${entry.origin} removed`, '#F2A93B');
+      toast(`${entry.origin} removed`, 'var(--atlas-warn)');
       setRemoving(null);
       await list.refresh();
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : 'Could not remove the endpoint', '#E0303F');
+      toast(e instanceof ApiError ? e.message : 'Could not remove the endpoint', 'var(--atlas-bad)');
     } finally {
       setBusy(false);
     }
@@ -325,7 +324,7 @@ function AllowedEndpointsSection() {
       ) : (
         <div className="atlas-card" style={{ overflow: 'hidden' }}>
           {list.error && !list.data && (
-            <div role="alert" style={{ padding: '14px 20px', fontSize: 12, color: '#E0303F' }}>Could not load the allowlist.</div>
+            <div role="alert" style={{ padding: '14px 20px', fontSize: 12, color: 'var(--atlas-bad)' }}>Could not load the allowlist.</div>
           )}
           {list.data && items.length === 0 && (
             <div style={{ padding: '14px 20px', fontSize: 12, color: colors.textMuted }}>No endpoints are allowed yet.</div>
@@ -365,7 +364,7 @@ function AllowedEndpointsSection() {
                 </button>
               </div>
               {url.trim() && !origin && (
-                <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>
+                <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--atlas-warn)' }}>
                   Enter an origin: scheme, host and port, such as https://staging.example.com or http://shop:8080, without a path.
                 </p>
               )}
@@ -379,7 +378,7 @@ function AllowedEndpointsSection() {
       {removing && (
         <Modal onClose={() => setRemoving(null)} width={440}>
           <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 18, letterSpacing: '0.12em', color: colors.text, margin: '4px 0 8px', textTransform: 'uppercase' }}>Remove endpoint?</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, letterSpacing: '0.02em', color: colors.text, margin: '4px 0 8px' }}>Remove endpoint?</h2>
             <p style={{ fontSize: 14, color: colors.textMuted, marginBottom: 24, lineHeight: 1.6 }}>
               <span style={{ fontFamily: MONO, color: colors.text }}>{removing.origin}</span> can no longer be tested, and runs not yet started against it are refused.
             </p>
@@ -396,20 +395,19 @@ function AllowedEndpointsSection() {
 
 export function Settings() {
   const { theme, setTheme, colors, a11y, setA11y } = useTheme();
-  const { current } = useWorkspace();
 
   return (
     <div style={{
-      padding: '40px 48px',
+      padding: 'var(--page-y) var(--page-x)',
       maxWidth: 820,
       fontSize: `calc(14px * var(--atlas-text-scale))`,
     }}>
       {/* Header */}
       <div style={{ marginBottom: 40 }}>
         <h1 style={{
-          fontFamily: 'Playfair Display, serif',
+          fontFamily: 'var(--font-display)',
           fontSize: 28, fontWeight: 600,
-          letterSpacing: '0.2em', textTransform: 'uppercase',
+          letterSpacing: '0.02em',
           color: colors.text, margin: 0,
         }}>
           Settings
@@ -439,19 +437,19 @@ export function Settings() {
         </div>
 
         {/* Color swatch strip for current theme */}
-        <div className="atlas-card" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: colors.textMuted, fontFamily: 'Playfair Display, serif', whiteSpace: 'nowrap' }}>
+        <div className="atlas-card" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 14, letterSpacing: '0.02em', color: colors.textMuted, fontFamily: 'var(--font-display)', whiteSpace: 'nowrap' }}>
             Current palette
           </span>
-          <div style={{ display: 'flex', gap: 6, flex: 1 }}>
+          <div style={{ display: 'flex', gap: 6, flex: 1, flexWrap: 'wrap' }}>
             {[
               { color: colors.bg, label: 'Bg' },
               { color: colors.surface, label: 'Surface' },
               { color: colors.text, label: 'Text' },
               { color: colors.textMuted, label: 'Muted' },
-              { color: '#2FD37A', label: 'Pass' },
-              { color: '#F2A93B', label: 'Warn' },
-              { color: '#E0303F', label: 'Fail' },
+              { color: 'var(--atlas-ok)', label: 'Pass' },
+              { color: 'var(--atlas-warn)', label: 'Warn' },
+              { color: 'var(--atlas-bad)', label: 'Fail' },
             ].map(({ color, label }) => (
               <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                 <div style={{
@@ -464,8 +462,8 @@ export function Settings() {
             ))}
           </div>
           <span style={{
-            fontFamily: 'Playfair Display, serif', fontSize: 13, fontWeight: 600,
-            letterSpacing: '0.12em', textTransform: 'uppercase',
+            fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 600,
+            letterSpacing: '0.02em',
             color: colors.text,
           }}>
             {THEMES[theme].label}
@@ -484,7 +482,7 @@ export function Settings() {
             checked={a11y.reduceMotion}
             onChange={v => setA11y({ reduceMotion: v })}
             label="Reduce motion"
-            description="Disables skull pulse, chart animations, and all CSS transitions. Improves usability for motion-sensitive users."
+            description="Stops the mascot's animations, chart animations and all CSS transitions. Improves usability for motion-sensitive users."
           />
           <Toggle
             checked={a11y.largeText}
@@ -505,7 +503,7 @@ export function Settings() {
           <div style={{ padding: '14px 20px' }}>
             <div style={{ fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
               <span style={{ color: colors.text, fontWeight: 500 }}>Color usage note: </span>
-              ATLAS always pairs status colors (green / amber / red) with both a skull glyph icon and a text label (PASS / WARN / FAIL). No information is conveyed by color alone.
+              ATLAS always pairs status colors (green / amber / red) with both the ATLAS globe mark and a text label (PASS / WARN / FAIL). No information is conveyed by color alone.
             </div>
           </div>
         </div>
@@ -518,17 +516,17 @@ export function Settings() {
       {/* ── Status color preview ───────────────────────────────────────────── */}
       <section style={{ marginBottom: 44 }}>
         <SectionHeader title="Status Color Preview" />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
           {([
-            { status: 'healthy', color: '#2FD37A', label: 'PASS', desc: 'Within target, comfortable headroom' },
-            { status: 'warning', color: '#F2A93B', label: 'WARN', desc: 'Within target but <20% headroom' },
-            { status: 'failure', color: '#E0303F', label: 'FAIL', desc: 'SLO violated or test errored' },
+            { status: 'healthy', color: 'var(--atlas-ok)', label: 'PASS', desc: 'Within target, comfortable headroom' },
+            { status: 'warning', color: 'var(--atlas-warn)', label: 'WARN', desc: 'Within target but <20% headroom' },
+            { status: 'failure', color: 'var(--atlas-bad)', label: 'FAIL', desc: 'SLO violated or test errored' },
           ] as const).map(({ status, color, label, desc }) => (
-            <div key={status} className="atlas-card" style={{ padding: '16px 18px', borderColor: `${color}30` }}>
+            <div key={status} className="atlas-card" style={{ padding: '16px 18px', borderColor: `color-mix(in srgb, ${color} 45%, transparent)` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <Skull status={status} size="sm" />
+                <Atlas status={status} size="sm" />
                 <span style={{
-                  fontFamily: 'JetBrains Mono, monospace', fontSize: 12,
+                  fontFamily: 'var(--font-mono)', fontSize: 12,
                   color, letterSpacing: '0.1em', fontWeight: 600,
                 }}>
                   {label}
@@ -547,7 +545,6 @@ export function Settings() {
           {([
             ['Product', 'ATLAS Performance Platform'],
             ['Frontend', `v${__APP_VERSION__} (React)`],
-            ['Workspace', `${current.name} (mock)`],
             ['Course', 'AC215 · Team SAYJJ'],
             ['Runs on', 'local Docker Compose (MS2)'],
             // public/privacy.html: what ATLAS stores about people who sign in
@@ -563,7 +560,7 @@ export function Settings() {
               borderBottom: i < arr.length - 1 ? `1px solid ${colors.border}` : 'none',
             }}>
               <span style={{ fontSize: 12, color: colors.textMuted }}>{k}</span>
-              <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 13, color: colors.text }}>{v}</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: colors.text }}>{v}</span>
             </div>
           ))}
         </div>

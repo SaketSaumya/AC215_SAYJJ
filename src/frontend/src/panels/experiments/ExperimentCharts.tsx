@@ -34,9 +34,9 @@ export function ExperimentCharts({ experiments, spec }: { experiments: Experimen
       <div className="atlas-card" style={{ padding: '20px 20px 12px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <SectionLabel>p95 Latency per Experiment</SectionLabel>
-          <div style={{ display: 'flex', gap: 16, fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: colors.textMuted }}>
-            {target != null && <span style={{ color: '#E0303F' }}>— target {target}ms</span>}
-            {target != null && <span style={{ color: '#F2A93B' }}>■ warn band</span>}
+          <div style={{ display: 'flex', gap: 16, fontSize: 11, fontFamily: 'var(--font-mono)', color: colors.textMuted }}>
+            {target != null && <span style={{ color: 'var(--atlas-bad)' }}>— target {target}ms</span>}
+            {target != null && <span style={{ color: 'var(--atlas-warn)' }}>■ warn band</span>}
           </div>
         </div>
         <ResponsiveContainer width="100%" height={160}>
@@ -45,14 +45,14 @@ export function ExperimentCharts({ experiments, spec }: { experiments: Experimen
             <XAxis dataKey="label" {...axis} />
             <YAxis domain={[0, Math.ceil((maxP95 * 1.15) / 50) * 50 || 100]} {...axis} width={44} />
             <Tooltip {...tooltip} />
-            {target != null && <ReferenceLine y={target * 0.8} stroke="#F2A93B" strokeDasharray="4 4" strokeWidth={1} strokeOpacity={0.5} />}
-            {target != null && <ReferenceLine y={target} stroke="#E0303F" strokeDasharray="4 4" strokeWidth={1} />}
+            {target != null && <ReferenceLine y={target * 0.8} stroke="var(--atlas-warn)" strokeDasharray="4 4" strokeWidth={1} strokeOpacity={0.5} />}
+            {target != null && <ReferenceLine y={target} stroke="var(--atlas-bad)" strokeDasharray="4 4" strokeWidth={1} />}
             <Line type="linear" dataKey="p95" name="p95 ms" stroke={colors.text} strokeWidth={1.5} dot={{ r: 3, fill: colors.text }} isAnimationActive={false} connectNulls />
           </LineChart>
         </ResponsiveContainer>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
         <div className="atlas-card" style={{ padding: '20px 20px 12px' }}>
           <SectionLabel style={{ marginBottom: 14 }}>Requests per Second</SectionLabel>
           <ResponsiveContainer width="100%" height={120}>
@@ -73,9 +73,9 @@ export function ExperimentCharts({ experiments, spec }: { experiments: Experimen
               <CartesianGrid strokeDasharray="2 4" stroke={colors.border} />
               <XAxis dataKey="label" {...axis} />
               <YAxis {...axis} width={36} />
-              {errBudget != null && <ReferenceLine y={errBudget} stroke="#E0303F" strokeDasharray="4 4" strokeWidth={1} />}
+              {errBudget != null && <ReferenceLine y={errBudget} stroke="var(--atlas-bad)" strokeDasharray="4 4" strokeWidth={1} />}
               <Tooltip {...tooltip} />
-              <Line type="linear" dataKey="errPct" stroke="#E0303F" strokeWidth={1.5} dot={{ r: 2 }} name="Error %" isAnimationActive={false} connectNulls />
+              <Line type="linear" dataKey="errPct" stroke="var(--atlas-bad)" strokeWidth={1.5} dot={{ r: 2 }} name="Error %" isAnimationActive={false} connectNulls />
             </LineChart>
           </ResponsiveContainer>
         </div>

@@ -17,16 +17,16 @@ export function SandboxStatus({ round }: { round: RoundState | null }) {
   const at = STEPS.indexOf(state);
   const failed = state === 'FAILED' || state === 'CANCELLED';
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: colors.textMuted, flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, fontFamily: 'var(--font-mono)', color: colors.textMuted, flexWrap: 'wrap' }}>
       <span style={{ color: colors.text }}>B · sandbox</span>
       {STEPS.map((s, i) => (
-        <span key={s} style={{ color: failed ? '#E0303F' : i < at || state === 'READY' ? '#2FD37A' : i === at ? colors.text : colors.textMuted }}>
+        <span key={s} style={{ color: failed ? 'var(--atlas-bad)' : i < at || state === 'READY' ? 'var(--atlas-ok)' : i === at ? colors.text : colors.textMuted }}>
           {i > 0 && <span style={{ color: colors.border }}>— </span>}
           {i < at || state === 'READY' ? '✓ ' : ''}
           {LABEL[s]}
         </span>
       ))}
-      {failed && <span style={{ color: '#E0303F' }}>· {state}</span>}
+      {failed && <span style={{ color: 'var(--atlas-bad)' }}>· {state}</span>}
       {round.provision_attempt && round.provision_attempt > 1 && <span>· attempt {round.provision_attempt}</span>}
       {round.service_endpoint && <span title="Docker-network address used by the load generator">· {round.service_endpoint}</span>}
     </div>

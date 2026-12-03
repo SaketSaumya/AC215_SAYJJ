@@ -1,0 +1,836 @@
+----------------------------- REMOTE BUILD OUTPUT ------------------------------
+starting build "078fe15f-6304-430e-a8d0-52d0ac1e8fe6" using release legacy
+FETCHSOURCE
+Fetching storage object: gs://atlas-513600_cloudbuild/source/1796332514.444194-c70bb77278f044fa84a260ba6e0e5e0e.tgz#1796332515012803
+BUILD
+Starting Step #3 - "frontend"
+Starting Step #0 - "agents"
+Starting Step #1 - "coordinator"
+Starting Step #2 - "harness"
+Step #2 - "harness": Already have image (with digest): gcr.io/cloud-builders/docker
+Step #3 - "frontend": Already have image (with digest): gcr.io/cloud-builders/docker
+Step #1 - "coordinator": Already have image (with digest): gcr.io/cloud-builders/docker
+Step #0 - "agents": Already have image (with digest): gcr.io/cloud-builders/docker
+Step #3 - "frontend": Sending build context to Docker daemon  718.3kB
+Step #3 - "frontend": Step 1/11 : FROM node:22-alpine AS build
+Step #2 - "harness": Sending build context to Docker daemon  2.982MB
+Step #2 - "harness": Step 1/17 : FROM docker:28.3.3-cli AS docker-cli
+Step #1 - "coordinator": Sending build context to Docker daemon  2.982MB
+Step #1 - "coordinator": Step 1/14 : FROM python:3.12-slim-bookworm
+Step #0 - "agents": Sending build context to Docker daemon  2.982MB
+Step #0 - "agents": Step 1/14 : FROM python:3.12-slim-bookworm
+Step #3 - "frontend": 22-alpine: Pulling from library/node
+Step #2 - "harness": 28.3.3-cli: Pulling from library/docker
+Step #0 - "agents": 3.12-slim-bookworm: Pulling from library/python
+Step #1 - "coordinator": 3.12-slim-bookworm: Pulling from library/python
+Step #3 - "frontend": 881fc932939e: Already exists
+Step #3 - "frontend": 87aaee1f6667: Pulling fs layer
+Step #3 - "frontend": e868d1035e50: Pulling fs layer
+Step #3 - "frontend": 177fffbd7f51: Pulling fs layer
+Step #0 - "agents": b1dd3d113aab: Pulling fs layer
+Step #0 - "agents": 38f2d47d8c02: Pulling fs layer
+Step #0 - "agents": 35c1cb66845b: Pulling fs layer
+Step #0 - "agents": 700042941e8d: Pulling fs layer
+Step #0 - "agents": 700042941e8d: Waiting
+Step #2 - "harness": 9824c27679d3: Pulling fs layer
+Step #2 - "harness": 204159a651e8: Pulling fs layer
+Step #2 - "harness": 4f4fb700ef54: Pulling fs layer
+Step #2 - "harness": e6afb42f80a9: Pulling fs layer
+Step #2 - "harness": 3b91e98c2f38: Pulling fs layer
+Step #2 - "harness": 9b8785689f9e: Pulling fs layer
+Step #2 - "harness": 1dcb2040405e: Pulling fs layer
+Step #2 - "harness": 523cfaf8240c: Pulling fs layer
+Step #2 - "harness": a38463c47ca0: Pulling fs layer
+Step #2 - "harness": 3a425e051c95: Pulling fs layer
+Step #2 - "harness": 9824c27679d3: Waiting
+Step #2 - "harness": 204159a651e8: Waiting
+Step #2 - "harness": 4f4fb700ef54: Waiting
+Step #2 - "harness": e6afb42f80a9: Waiting
+Step #2 - "harness": 3b91e98c2f38: Waiting
+Step #2 - "harness": 9b8785689f9e: Waiting
+Step #2 - "harness": 1dcb2040405e: Waiting
+Step #2 - "harness": 523cfaf8240c: Waiting
+Step #2 - "harness": a38463c47ca0: Waiting
+Step #2 - "harness": 3a425e051c95: Waiting
+Step #1 - "coordinator": b1dd3d113aab: Pulling fs layer
+Step #1 - "coordinator": 38f2d47d8c02: Pulling fs layer
+Step #1 - "coordinator": 35c1cb66845b: Pulling fs layer
+Step #1 - "coordinator": 700042941e8d: Pulling fs layer
+Step #1 - "coordinator": 700042941e8d: Waiting
+Step #3 - "frontend": 177fffbd7f51: Download complete
+Step #3 - "frontend": e868d1035e50: Verifying Checksum
+Step #3 - "frontend": e868d1035e50: Download complete
+Step #1 - "coordinator": 38f2d47d8c02: Download complete
+Step #0 - "agents": 38f2d47d8c02: Download complete
+Step #0 - "agents": 700042941e8d: Verifying Checksum
+Step #0 - "agents": 700042941e8d: Download complete
+Step #1 - "coordinator": 700042941e8d: Verifying Checksum
+Step #1 - "coordinator": 700042941e8d: Download complete
+Step #0 - "agents": 35c1cb66845b: Verifying Checksum
+Step #0 - "agents": 35c1cb66845b: Download complete
+Step #1 - "coordinator": 35c1cb66845b: Verifying Checksum
+Step #1 - "coordinator": 35c1cb66845b: Download complete
+Step #2 - "harness": 9824c27679d3: Verifying Checksum
+Step #2 - "harness": 9824c27679d3: Download complete
+Step #2 - "harness": 4f4fb700ef54: Download complete
+Step #1 - "coordinator": b1dd3d113aab: Verifying Checksum
+Step #1 - "coordinator": b1dd3d113aab: Download complete
+Step #0 - "agents": b1dd3d113aab: Verifying Checksum
+Step #0 - "agents": b1dd3d113aab: Download complete
+Step #2 - "harness": e6afb42f80a9: Download complete
+Step #3 - "frontend": 87aaee1f6667: Verifying Checksum
+Step #3 - "frontend": 87aaee1f6667: Download complete
+Step #2 - "harness": 204159a651e8: Download complete
+Step #2 - "harness": a38463c47ca0: Verifying Checksum
+Step #2 - "harness": a38463c47ca0: Download complete
+Step #2 - "harness": 3a425e051c95: Verifying Checksum
+Step #2 - "harness": 3a425e051c95: Download complete
+Step #2 - "harness": 523cfaf8240c: Verifying Checksum
+Step #2 - "harness": 523cfaf8240c: Download complete
+Step #2 - "harness": 3b91e98c2f38: Download complete
+Step #2 - "harness": 1dcb2040405e: Verifying Checksum
+Step #2 - "harness": 1dcb2040405e: Download complete
+Step #2 - "harness": 9b8785689f9e: Verifying Checksum
+Step #2 - "harness": 9b8785689f9e: Download complete
+Step #2 - "harness": 9824c27679d3: Pull complete
+Step #2 - "harness": 204159a651e8: Pull complete
+Step #2 - "harness": 4f4fb700ef54: Pull complete
+Step #2 - "harness": e6afb42f80a9: Pull complete
+Step #2 - "harness": 3b91e98c2f38: Pull complete
+Step #1 - "coordinator": b1dd3d113aab: Pull complete
+Step #0 - "agents": b1dd3d113aab: Pull complete
+Step #0 - "agents": 38f2d47d8c02: Pull complete
+Step #1 - "coordinator": 38f2d47d8c02: Pull complete
+Step #3 - "frontend": 87aaee1f6667: Pull complete
+Step #2 - "harness": 9b8785689f9e: Pull complete
+Step #3 - "frontend": e868d1035e50: Pull complete
+Step #3 - "frontend": 177fffbd7f51: Pull complete
+Step #3 - "frontend": Digest: sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+Step #3 - "frontend": Status: Downloaded newer image for node:22-alpine
+Step #3 - "frontend":  ---> 8049382e2048
+Step #3 - "frontend": Step 2/11 : WORKDIR /app
+Step #0 - "agents": 35c1cb66845b: Pull complete
+Step #1 - "coordinator": 35c1cb66845b: Pull complete
+Step #0 - "agents": 700042941e8d: Pull complete
+Step #1 - "coordinator": 700042941e8d: Pull complete
+Step #1 - "coordinator": Digest: sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+Step #0 - "agents": Digest: sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+Step #0 - "agents": Status: Image is up to date for python:3.12-slim-bookworm
+Step #1 - "coordinator": Status: Downloaded newer image for python:3.12-slim-bookworm
+Step #1 - "coordinator":  ---> f4a31709c79e
+Step #1 - "coordinator": Step 2/14 : ENV DEBIAN_FRONTEND=noninteractive     LANG=C.UTF-8     PYTHONUNBUFFERED=1     UV_LINK_MODE=copy     UV_PROJECT_ENVIRONMENT=/home/app/.venv
+Step #0 - "agents":  ---> f4a31709c79e
+Step #0 - "agents": Step 2/14 : ENV DEBIAN_FRONTEND=noninteractive     LANG=C.UTF-8     PYTHONUNBUFFERED=1     UV_LINK_MODE=copy     UV_PROJECT_ENVIRONMENT=/home/app/.venv
+Step #2 - "harness": 1dcb2040405e: Pull complete
+Step #2 - "harness": 523cfaf8240c: Pull complete
+Step #2 - "harness": a38463c47ca0: Pull complete
+Step #0 - "agents":  ---> Running in 26182d1cc4c9
+Step #1 - "coordinator":  ---> Running in 69c47e421478
+Step #3 - "frontend":  ---> Running in 5d69fa08cce5
+Step #2 - "harness": 3a425e051c95: Pull complete
+Step #2 - "harness": Digest: sha256:0135662b510037ea581d99c2e5929c5e01185139c0b86986a418bd4da0b98a44
+Step #2 - "harness": Status: Downloaded newer image for docker:28.3.3-cli
+Step #2 - "harness":  ---> cd90901aced0
+Step #2 - "harness": Step 2/17 : FROM docker/compose-bin:v2.39.2 AS compose-bin
+Step #3 - "frontend": Removing intermediate container 5d69fa08cce5
+Step #3 - "frontend":  ---> 45c8294c4960
+Step #3 - "frontend": Step 3/11 : COPY package.json package-lock.json ./
+Step #0 - "agents": Removing intermediate container 26182d1cc4c9
+Step #0 - "agents":  ---> 9fe173a672ce
+Step #0 - "agents": Step 3/14 : RUN set -ex;     pip install --no-cache-dir --upgrade pip uv &&     useradd -ms /bin/bash app -d /home/app -u 1000 &&     mkdir -p /app/src/agents-service /app/shared &&     chown -R app:app /app
+Step #0 - "agents":  ---> Running in 01e01eba80aa
+Step #1 - "coordinator": Removing intermediate container 69c47e421478
+Step #1 - "coordinator":  ---> 2b9edf9da733
+Step #1 - "coordinator": Step 3/14 : RUN set -ex;     pip install --no-cache-dir --upgrade pip uv &&     useradd -ms /bin/bash app -d /home/app -u 1000 &&     mkdir -p /app/src/coordinator-service /app/shared /atlas-uploads &&     chown -R app:app /app /atlas-uploads
+Step #1 - "coordinator":  ---> Running in c9367ab51a41
+Step #3 - "frontend":  ---> 6c0292de7acc
+Step #3 - "frontend": Step 4/11 : RUN npm ci --no-audit --no-fund
+Step #3 - "frontend":  ---> Running in 15511498fa77
+Step #2 - "harness": v2.39.2: Pulling from docker/compose-bin
+Step #0 - "agents": [91m+ pip install --no-cache-dir --upgrade pip uv
+Step #1 - "coordinator": [91m+ pip install --no-cache-dir --upgrade pip uv
+Step #2 - "harness": 27f082d5731b: Pulling fs layer
+Step #2 - "harness": 27f082d5731b: Verifying Checksum
+Step #2 - "harness": 27f082d5731b: Download complete
+Step #2 - "harness": 27f082d5731b: Pull complete
+Step #2 - "harness": Digest: sha256:023f617349e1791bc03b6d79ac7cc469b2e26c3aa8614c615389aa364a09c6aa
+Step #2 - "harness": Status: Downloaded newer image for docker/compose-bin:v2.39.2
+Step #2 - "harness":  ---> 2f6b7a353191
+Step #2 - "harness": Step 3/17 : FROM python:3.12-slim-bookworm
+Step #2 - "harness":  ---> f4a31709c79e
+Step #2 - "harness": Step 4/17 : ENV DEBIAN_FRONTEND=noninteractive     LANG=C.UTF-8     PYTHONUNBUFFERED=1     UV_LINK_MODE=copy     UV_PROJECT_ENVIRONMENT=/opt/venv
+Step #2 - "harness":  ---> Running in d28316743695
+Step #2 - "harness": Removing intermediate container d28316743695
+Step #2 - "harness":  ---> c84429f508a9
+Step #2 - "harness": Step 5/17 : COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
+Step #2 - "harness":  ---> 1ee575c38dad
+Step #2 - "harness": Step 6/17 : COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/lib/docker/cli-plugins/docker-buildx
+Step #2 - "harness":  ---> 7859fed17f78
+Step #2 - "harness": Step 7/17 : COPY --from=compose-bin /docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
+Step #1 - "coordinator": [0mRequirement already satisfied: pip in /usr/local/lib/python3.12/site-packages (25.0.1)
+Step #0 - "agents": [0mRequirement already satisfied: pip in /usr/local/lib/python3.12/site-packages (25.0.1)
+Step #1 - "coordinator": Collecting pip
+Step #0 - "agents": Collecting pip
+Step #1 - "coordinator":   Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Step #0 - "agents":   Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Step #2 - "harness":  ---> f0ae41b50e97
+Step #2 - "harness": Step 8/17 : RUN set -ex; apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*;     pip install --no-cache-dir --upgrade pip uv && mkdir -p /app/src/harness-service /app/shared /atlas-uploads && chown 1000:1000 /atlas-uploads
+Step #2 - "harness":  ---> Running in 6c68f18efd06
+Step #1 - "coordinator": Collecting uv
+Step #1 - "coordinator":   Downloading uv-0.13.12-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (11 kB)
+Step #1 - "coordinator": Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+Step #0 - "agents": Collecting uv
+Step #0 - "agents":   Downloading uv-0.13.12-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (11 kB)
+Step #1 - "coordinator":    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 23.5 MB/s eta 0:00:00
+Step #0 - "agents": Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+Step #1 - "coordinator": Downloading uv-0.13.12-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (17.9 MB)
+Step #0 - "agents":    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 51.9 MB/s eta 0:00:00
+Step #0 - "agents": Downloading uv-0.13.12-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (17.9 MB)
+Step #1 - "coordinator":    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.9/17.9 MB 132.9 MB/s eta 0:00:00
+Step #2 - "harness": [91m+ [0m[91mapt-get[0m[91m update
+Step #0 - "agents":    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.9/17.9 MB 150.2 MB/s eta 0:00:00
+Step #2 - "harness": [0mGet:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+Step #2 - "harness": Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+Step #2 - "harness": Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+Step #1 - "coordinator": Installing collected packages: uv, pip
+Step #2 - "harness": Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+Step #0 - "agents": Installing collected packages: uv, pip
+Step #2 - "harness": Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+Step #1 - "coordinator":   Attempting uninstall: pip
+Step #1 - "coordinator":     Found existing installation: pip 25.0.1
+Step #2 - "harness": Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [386 kB]
+Step #0 - "agents":   Attempting uninstall: pip
+Step #0 - "agents":     Found existing installation: pip 25.0.1
+Step #1 - "coordinator":     Uninstalling pip-25.0.1:
+Step #0 - "agents":     Uninstalling pip-25.0.1:
+Step #1 - "coordinator":       Successfully uninstalled pip-25.0.1
+Step #0 - "agents":       Successfully uninstalled pip-25.0.1
+Step #2 - "harness": Fetched 9424 kB in 4s (2160 kB/s)
+Step #1 - "coordinator": Successfully installed pip-26.3 uv-0.13.12
+Step #1 - "coordinator": [91mWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+Step #0 - "agents": Successfully installed pip-26.3 uv-0.13.12
+Step #0 - "agents": [91mWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+Step #2 - "harness": Reading package lists...
+Step #2 - "harness": [91m+ apt-get[0m[91m install -y --no-install-recommends git ca-certificates
+Step #1 - "coordinator": [0m[91m+ useradd -ms /bin/bash app -d /home/app -u 1000
+Step #1 - "coordinator": [0m[91m+ mkdir[0m[91m -p /app/src/coordinator-service /app/shared[0m[91m /atlas-uploads
+Step #1 - "coordinator": [0m[91m+ [0m[91mchown[0m[91m -R[0m[91m app:app[0m[91m /app[0m[91m /atlas-uploads[0m[91m
+Step #0 - "agents": [0m[91m+ useradd -ms /bin/bash app -d /home/app -u 1000
+Step #0 - "agents": [0m[91m+ [0m[91mmkdir[0m[91m -p[0m[91m /app/src/agents-service[0m[91m /app/shared[0m[91m
+Step #0 - "agents": [0m[91m+ [0m[91mchown[0m[91m -R[0m[91m app:app[0m[91m /app[0m[91m
+Step #2 - "harness": [0mReading package lists...
+Step #2 - "harness": Building dependency tree...
+Step #2 - "harness": Reading state information...
+Step #2 - "harness": ca-certificates is already the newest version (20250419~deb12u2).
+Step #2 - "harness": The following additional packages will be installed:
+Step #2 - "harness":   git-man libbrotli1 libcurl3-gnutls liberror-perl libexpat1 libgdbm-compat4
+Step #2 - "harness":   libldap-2.5-0 libnghttp2-14 libperl5.36 libpsl5 librtmp1 libsasl2-2
+Step #2 - "harness":   libsasl2-modules-db libssh2-1 perl perl-modules-5.36
+Step #2 - "harness": Suggested packages:
+Step #2 - "harness":   gettext-base git-daemon-run | git-daemon-sysvinit git-doc git-email git-gui
+Step #2 - "harness":   gitk gitweb git-cvs git-mediawiki git-svn sensible-utils perl-doc
+Step #2 - "harness":   libterm-readline-gnu-perl | libterm-readline-perl-perl make
+Step #2 - "harness":   libtap-harness-archive-perl
+Step #2 - "harness": Recommended packages:
+Step #2 - "harness":   patch less ssh-client libldap-common publicsuffix libsasl2-modules
+Step #2 - "harness": The following NEW packages will be installed:
+Step #2 - "harness":   git git-man libbrotli1 libcurl3-gnutls liberror-perl libexpat1
+Step #2 - "harness":   libgdbm-compat4 libldap-2.5-0 libnghttp2-14 libperl5.36 libpsl5 librtmp1
+Step #2 - "harness":   libsasl2-2 libsasl2-modules-db libssh2-1 perl perl-modules-5.36
+Step #2 - "harness": 0 upgraded, 17 newly installed, 0 to remove and 6 not upgraded.
+Step #2 - "harness": Need to get 18.1 MB of archives.
+Step #2 - "harness": After this operation, 100 MB of additional disk space will be used.
+Step #2 - "harness": Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 perl-modules-5.36 all 5.36.0-7+deb12u4 [2817 kB]
+Step #3 - "frontend":
+Step #3 - "frontend": added 65 packages in 21s
+Step #3 - "frontend": [91mnpm notice
+Step #3 - "frontend": npm notice New major version of npm available! 10.9.9 -> 12.2.3
+Step #3 - "frontend": npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+Step #3 - "frontend": npm notice To update run: npm install -g npm@12.2.3
+Step #3 - "frontend": npm notice
+Step #2 - "harness": Get:2 http://deb.debian.org/debian bookworm/main amd64 libgdbm-compat4 amd64 1.23-3 [48.2 kB]
+Step #2 - "harness": Get:3 http://deb.debian.org/debian-security bookworm-security/main amd64 libperl5.36 amd64 5.36.0-7+deb12u4 [4208 kB]
+Step #2 - "harness": Get:4 http://deb.debian.org/debian-security bookworm-security/main amd64 perl amd64 5.36.0-7+deb12u4 [239 kB]
+Step #2 - "harness": Get:5 http://deb.debian.org/debian-security bookworm-security/main amd64 libbrotli1 amd64 1.0.9-2+deb12u1 [275 kB]
+Step #2 - "harness": Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg-10+deb12u1 [20.5 kB]
+Step #2 - "harness": Get:7 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-2 amd64 2.1.28+dfsg-10+deb12u1 [59.9 kB]
+Step #2 - "harness": Get:8 http://deb.debian.org/debian bookworm/main amd64 libldap-2.5-0 amd64 2.5.13+dfsg-5 [183 kB]
+Step #2 - "harness": Get:9 http://deb.debian.org/debian bookworm/main amd64 libnghttp2-14 amd64 1.52.0-1+deb12u3 [72.4 kB]
+Step #2 - "harness": Get:10 http://deb.debian.org/debian bookworm/main amd64 libpsl5 amd64 0.21.2-1 [58.7 kB]
+Step #2 - "harness": Get:11 http://deb.debian.org/debian bookworm/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2+b2 [60.8 kB]
+Step #2 - "harness": Get:12 http://deb.debian.org/debian-security bookworm-security/main amd64 libssh2-1 amd64 1.10.0-3+deb12u1 [176 kB]
+Step #2 - "harness": Get:13 http://deb.debian.org/debian bookworm/main amd64 libcurl3-gnutls amd64 7.88.1-10+deb12u15 [386 kB]
+Step #2 - "harness": Get:14 http://deb.debian.org/debian-security bookworm-security/main amd64 libexpat1 amd64 2.5.0-1+deb12u5 [108 kB]
+Step #2 - "harness": Get:15 http://deb.debian.org/debian bookworm/main amd64 liberror-perl all 0.17029-2 [29.0 kB]
+Step #2 - "harness": Get:16 http://deb.debian.org/debian bookworm/main amd64 git-man all 1:2.39.5-0+deb12u3 [2053 kB]
+Step #2 - "harness": Get:17 http://deb.debian.org/debian bookworm/main amd64 git amd64 1:2.39.5-0+deb12u3 [7264 kB]
+Step #2 - "harness": [91mdebconf: delaying package configuration, since apt-utils is not installed
+Step #2 - "harness": [0mFetched 18.1 MB in 0s (46.9 MB/s)
+Step #2 - "harness": Selecting previously unselected package perl-modules-5.36.
+Step #2 - "harness": (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6701 files and directories currently installed.)
+Step #2 - "harness": Preparing to unpack .../00-perl-modules-5.36_5.36.0-7+deb12u4_all.deb ...
+Step #2 - "harness": Unpacking perl-modules-5.36 (5.36.0-7+deb12u4) ...
+Step #0 - "agents": [0mRemoving intermediate container 01e01eba80aa
+Step #0 - "agents":  ---> 60761eed7d7f
+Step #0 - "agents": Step 4/14 : USER app
+Step #1 - "coordinator": [0mRemoving intermediate container c9367ab51a41
+Step #1 - "coordinator":  ---> c870297ea327
+Step #1 - "coordinator": Step 4/14 : USER app
+Step #0 - "agents":  ---> Running in 56c2ea5cecd0
+Step #1 - "coordinator":  ---> Running in 03c4b8673988
+Step #0 - "agents": Removing intermediate container 56c2ea5cecd0
+Step #0 - "agents":  ---> 9b64c34267cd
+Step #0 - "agents": Step 5/14 : WORKDIR /app/src/agents-service
+Step #1 - "coordinator": Removing intermediate container 03c4b8673988
+Step #1 - "coordinator":  ---> 519b2dc25e5e
+Step #1 - "coordinator": Step 5/14 : WORKDIR /app/src/coordinator-service
+Step #2 - "harness": Selecting previously unselected package libgdbm-compat4:amd64.
+Step #2 - "harness": Preparing to unpack .../01-libgdbm-compat4_1.23-3_amd64.deb ...
+Step #2 - "harness": Unpacking libgdbm-compat4:amd64 (1.23-3) ...
+Step #1 - "coordinator":  ---> Running in 41d9d21e8405
+Step #0 - "agents":  ---> Running in f2faec50ef58
+Step #2 - "harness": Selecting previously unselected package libperl5.36:amd64.
+Step #2 - "harness": Preparing to unpack .../02-libperl5.36_5.36.0-7+deb12u4_amd64.deb ...
+Step #2 - "harness": Unpacking libperl5.36:amd64 (5.36.0-7+deb12u4) ...
+Step #0 - "agents": Removing intermediate container f2faec50ef58
+Step #0 - "agents":  ---> 0a2733a31d97
+Step #0 - "agents": Step 6/14 : COPY --chown=app:app shared/contracts /app/shared/contracts
+Step #1 - "coordinator": Removing intermediate container 41d9d21e8405
+Step #1 - "coordinator":  ---> b0c42fd71847
+Step #1 - "coordinator": Step 6/14 : COPY --chown=app:app shared/contracts /app/shared/contracts
+Step #2 - "harness": Selecting previously unselected package perl.
+Step #2 - "harness": Preparing to unpack .../03-perl_5.36.0-7+deb12u4_amd64.deb ...
+Step #2 - "harness": Unpacking perl (5.36.0-7+deb12u4) ...
+Step #2 - "harness": Selecting previously unselected package libbrotli1:amd64.
+Step #2 - "harness": Preparing to unpack .../04-libbrotli1_1.0.9-2+deb12u1_amd64.deb ...
+Step #2 - "harness": Unpacking libbrotli1:amd64 (1.0.9-2+deb12u1) ...
+Step #1 - "coordinator":  ---> 3e1e4ec9360c
+Step #1 - "coordinator": Step 7/14 : COPY --chown=app:app shared/persistence /app/shared/persistence
+Step #0 - "agents":  ---> 8bc6f0009251
+Step #0 - "agents": Step 7/14 : COPY --chown=app:app shared/persistence /app/shared/persistence
+Step #2 - "harness": Selecting previously unselected package libsasl2-modules-db:amd64.
+Step #2 - "harness": Preparing to unpack .../05-libsasl2-modules-db_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+Step #2 - "harness": Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Step #2 - "harness": Selecting previously unselected package libsasl2-2:amd64.
+Step #2 - "harness": Preparing to unpack .../06-libsasl2-2_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+Step #2 - "harness": Unpacking libsasl2-2:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Step #2 - "harness": Selecting previously unselected package libldap-2.5-0:amd64.
+Step #2 - "harness": Preparing to unpack .../07-libldap-2.5-0_2.5.13+dfsg-5_amd64.deb ...
+Step #2 - "harness": Unpacking libldap-2.5-0:amd64 (2.5.13+dfsg-5) ...
+Step #2 - "harness": Selecting previously unselected package libnghttp2-14:amd64.
+Step #2 - "harness": Preparing to unpack .../08-libnghttp2-14_1.52.0-1+deb12u3_amd64.deb ...
+Step #2 - "harness": Unpacking libnghttp2-14:amd64 (1.52.0-1+deb12u3) ...
+Step #2 - "harness": Selecting previously unselected package libpsl5:amd64.
+Step #2 - "harness": Preparing to unpack .../09-libpsl5_0.21.2-1_amd64.deb ...
+Step #2 - "harness": Unpacking libpsl5:amd64 (0.21.2-1) ...
+Step #2 - "harness": Selecting previously unselected package librtmp1:amd64.
+Step #2 - "harness": Preparing to unpack .../10-librtmp1_2.4+20151223.gitfa8646d.1-2+b2_amd64.deb ...
+Step #2 - "harness": Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+Step #0 - "agents":  ---> d972e92fbf6b
+Step #0 - "agents": Step 8/14 : COPY --chown=app:app src/agents-service/pyproject.toml src/agents-service/uv.lock ./
+Step #2 - "harness": Selecting previously unselected package libssh2-1:amd64.
+Step #2 - "harness": Preparing to unpack .../11-libssh2-1_1.10.0-3+deb12u1_amd64.deb ...
+Step #2 - "harness": Unpacking libssh2-1:amd64 (1.10.0-3+deb12u1) ...
+Step #2 - "harness": Selecting previously unselected package libcurl3-gnutls:amd64.
+Step #2 - "harness": Preparing to unpack .../12-libcurl3-gnutls_7.88.1-10+deb12u15_amd64.deb ...
+Step #2 - "harness": Unpacking libcurl3-gnutls:amd64 (7.88.1-10+deb12u15) ...
+Step #1 - "coordinator":  ---> 8e3135f51843
+Step #1 - "coordinator": Step 8/14 : COPY --chown=app:app src/coordinator-service/pyproject.toml src/coordinator-service/uv.lock ./
+Step #2 - "harness": Selecting previously unselected package libexpat1:amd64.
+Step #2 - "harness": Preparing to unpack .../13-libexpat1_2.5.0-1+deb12u5_amd64.deb ...
+Step #2 - "harness": Unpacking libexpat1:amd64 (2.5.0-1+deb12u5) ...
+Step #2 - "harness": Selecting previously unselected package liberror-perl.
+Step #2 - "harness": Preparing to unpack .../14-liberror-perl_0.17029-2_all.deb ...
+Step #2 - "harness": Unpacking liberror-perl (0.17029-2) ...
+Step #2 - "harness": Selecting previously unselected package git-man.
+Step #2 - "harness": Preparing to unpack .../15-git-man_1%3a2.39.5-0+deb12u3_all.deb ...
+Step #2 - "harness": Unpacking git-man (1:2.39.5-0+deb12u3) ...
+Step #2 - "harness": Selecting previously unselected package git.
+Step #2 - "harness": Preparing to unpack .../16-git_1%3a2.39.5-0+deb12u3_amd64.deb ...
+Step #2 - "harness": Unpacking git (1:2.39.5-0+deb12u3) ...
+Step #0 - "agents":  ---> 685a716d754e
+Step #0 - "agents": Step 9/14 : RUN uv sync --frozen --no-dev --no-install-project
+Step #0 - "agents":  ---> Running in 373aaccfc1df
+Step #1 - "coordinator":  ---> 22e51e5d2658
+Step #1 - "coordinator": Step 9/14 : RUN uv sync --frozen --no-dev --no-install-project
+Step #1 - "coordinator":  ---> Running in 65f077141ebc
+Step #2 - "harness": Setting up libexpat1:amd64 (2.5.0-1+deb12u5) ...
+Step #2 - "harness": Setting up libpsl5:amd64 (0.21.2-1) ...
+Step #2 - "harness": Setting up libbrotli1:amd64 (1.0.9-2+deb12u1) ...
+Step #2 - "harness": Setting up libnghttp2-14:amd64 (1.52.0-1+deb12u3) ...
+Step #2 - "harness": Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Step #2 - "harness": Setting up perl-modules-5.36 (5.36.0-7+deb12u4) ...
+Step #2 - "harness": Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+Step #2 - "harness": Setting up libgdbm-compat4:amd64 (1.23-3) ...
+Step #2 - "harness": Setting up libsasl2-2:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Step #2 - "harness": Setting up git-man (1:2.39.5-0+deb12u3) ...
+Step #2 - "harness": Setting up libssh2-1:amd64 (1.10.0-3+deb12u1) ...
+Step #2 - "harness": Setting up libperl5.36:amd64 (5.36.0-7+deb12u4) ...
+Step #2 - "harness": Setting up libldap-2.5-0:amd64 (2.5.13+dfsg-5) ...
+Step #2 - "harness": Setting up perl (5.36.0-7+deb12u4) ...
+Step #2 - "harness": Setting up libcurl3-gnutls:amd64 (7.88.1-10+deb12u15) ...
+Step #2 - "harness": Setting up liberror-perl (0.17029-2) ...
+Step #2 - "harness": Setting up git (1:2.39.5-0+deb12u3) ...
+Step #2 - "harness": Processing triggers for libc-bin (2.36-9+deb12u14) ...
+Step #0 - "agents": [91mUsing [0m[91mCPython[0m[91m [0m[91m3[0m[91m.[0m[91m12[0m[91m.[0m[91m16[0m[91m interpreter at: [0m[91m/usr/local/bin/python3[0m[91m
+Step #0 - "agents": [0m[91mCreating virtual environment at: [0m[91m/home/app/.venv[0m[91m
+Step #0 - "agents": [0m[91m   Building atlas-persistence[0m[91m @ file:///app/shared/persistence[0m[91m
+Step #2 - "harness": [91m+ rm -rf /var/lib/apt/lists/auxfiles[0m[91m /var/lib/apt/lists/deb.debian.org_debian-security_dists_bookworm-security_InRelease /var/lib/apt/lists/deb.debian.org_debian-security_dists_bookworm-security_main_binary-amd64_Packages.lz4 /var/lib/apt/lists/deb.debian.org_debian_dists_bookworm-updates_InRelease /var/lib/apt/lists/deb.debian.org_debian_dists_bookworm-updates_main_binary-amd64_Packages.lz4[0m[91m /var/lib/apt/lists/deb.debian.org_debian_dists_bookworm_InRelease /var/lib/apt/lists/deb.debian.org_debian_dists_bookworm_main_binary-amd64_Packages.lz4 /var/lib/apt/lists/lock /var/lib/apt/lists/partial[0m[91m
+Step #0 - "agents": [0m[91m   [0m[91mBuilding atlas-contracts @ file:///app/shared/contracts
+Step #2 - "harness": [0m[91m+ pip install[0m[91m --no-cache-dir --upgrade pip uv
+Step #1 - "coordinator": [91mUsing CPython 3.12.16 interpreter at: /usr/local/bin/python3
+Step #1 - "coordinator": Creating virtual environment at: /home/app/.venv
+Step #1 - "coordinator": [0m[91m   Building atlas-persistence @ file:///app/shared/persistence
+Step #1 - "coordinator": [0m[91m   Building atlas-contracts @ file:///app/shared/contracts
+Step #0 - "agents": [0m[91mDownloading asyncpg (3.4MiB)
+Step #0 - "agents": [0m[91mDownloading cryptography (4.5MiB)
+Step #0 - "agents": Downloading pymongo (1.0MiB)
+Step #0 - "agents": Downloading pydantic-core (2.1MiB)
+Step #0 - "agents": [0m[91mDownloading uvloop (4.3MiB)
+Step #0 - "agents": Downloading sqlalchemy (3.3MiB)
+Step #1 - "coordinator": [0m[91mDownloading pydantic-core (2.1MiB)
+Step #1 - "coordinator": [0m[91mDownloading asyncpg (3.4MiB)
+Step #1 - "coordinator": [0m[91mDownloading[0m[91m [0m[91mcryptography [0m[91m(4.5MiB)
+Step #1 - "coordinator": Downloading sqlalchemy (3.3MiB)
+Step #1 - "coordinator": Downloading uvloop (4.3MiB)
+Step #1 - "coordinator": [0m[91mDownloading[0m[91m pymongo (1.0MiB)
+Step #1 - "coordinator": [0m[91m [0m[91mDownloaded[0m[91m [0m[91mpymongo[0m[91m
+Step #0 - "agents": [0m[91m Downloaded pydantic-core
+Step #0 - "agents": [0m[91m Downloaded pymongo
+Step #1 - "coordinator": [0m[91m [0m[91mDownloaded[0m[91m [0m[91mpydantic-core[0m[91m
+Step #0 - "agents": [0m[91m [0m[91mDownloaded[0m[91m [0m[91masyncpg[0m[91m
+Step #0 - "agents": [0m[91m Downloaded sqlalchemy
+Step #0 - "agents": [0m[91m Downloaded uvloop
+Step #0 - "agents": [0m[91m Downloaded cryptography
+Step #1 - "coordinator": [0m[91m Downloaded asyncpg
+Step #1 - "coordinator": [0m[91m Downloaded sqlalchemy
+Step #1 - "coordinator": [0m[91m Downloaded uvloop
+Step #1 - "coordinator": [0m[91m Downloaded cryptography
+Step #3 - "frontend": [0mRemoving intermediate container 15511498fa77
+Step #3 - "frontend":  ---> 1cc6a0b07f27
+Step #3 - "frontend": Step 5/11 : COPY . .
+Step #3 - "frontend":  ---> dbe3decf1736
+Step #3 - "frontend": Step 6/11 : RUN npm run build
+Step #3 - "frontend":  ---> Running in ecc4b8bf9e4f
+Step #3 - "frontend":
+Step #3 - "frontend": > atlas-frontend@0.1.0 build
+Step #3 - "frontend": > tsc --noEmit && vite build
+Step #3 - "frontend":
+Step #2 - "harness": [0mRequirement already satisfied: pip in /usr/local/lib/python3.12/site-packages (25.0.1)
+Step #2 - "harness": Collecting pip
+Step #2 - "harness":   Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Step #1 - "coordinator": [0m[91m      Built atlas-contracts @ file:///app/shared/contracts
+Step #1 - "coordinator": [0m[91m      Built atlas-persistence @ file:///app/shared/persistence
+Step #1 - "coordinator": [0m[91mPrepared 40 packages in 6.75s
+Step #0 - "agents": [0m[91m      Built atlas-persistence @ file:///app/shared/persistence
+Step #0 - "agents": [0m[91m      Built atlas-contracts @ file:///app/shared/contracts
+Step #0 - "agents": [0m[91mPrepared [0m[91m47 packages[0m[91m [0m[91min 7.30s[0m[91m
+Step #1 - "coordinator": [0m[91mInstalled 40 packages in 962ms
+Step #1 - "coordinator": [0m[91m + alembic==1.20.0
+Step #1 - "coordinator":  + annotated-doc==0.0.5
+Step #1 - "coordinator":  + annotated-types==0[0m[91m.8.0
+Step #1 - "coordinator":  + anyio==4.15.1
+Step #1 - "coordinator":  + asyncpg==0.30.0
+Step #1 - "coordinator":  + atlas-contracts==0.1.0 (from file:///app/shared/contracts)
+Step #1 - "coordinator":  + atlas-persistence==0.1.0 (from file:///app/shared/persistence)
+Step #1 - "coordinator":  + certifi==2026.7.22
+Step #1 - "coordinator":  + cffi==2.1.1
+Step #1 - "coordinator":  + click==8.5.0
+Step #1 - "coordinator":  + cryptography==50.0.2
+Step #1 - "coordinator":  + dnspython==2.9.0
+Step #1 - "coordinator":  + fastapi==0.143.0
+Step #1 - "coordinator":  + google-auth==2.63.1
+Step #1 - "coordinator":  + greenlet==3.5.6
+Step #1 - "coordinator":  + h11==0.16.0
+Step #1 - "coordinator":  + httpcore==1.0.9
+Step #1 - "coordinator":  + httptools==0.9.0
+Step #1 - "coordinator":  + httpx==0.28.1
+Step #1 - "coordinator":  + idna==3.20
+Step #1 - "coordinator":  + mako==1[0m[91m.4.3
+Step #1 - "coordinator":  + markupsafe==3.0.4
+Step #1 - "coordinator":  + opentelemetry-api==1.45.1
+Step #1 - "coordinator": [0m[91m +[0m[91m pyasn1==0.6.5
+Step #1 - "coordinator":  +[0m[91m pyasn1-modules==0.4.2
+Step #1 - "coordinator":  + pycparser==3[0m[91m.12
+Step #1 - "coordinator":  + pydantic==2[0m[91m.14.1
+Step #1 - "coordinator":  + pydantic-core==2.50.1
+Step #1 - "coordinator":  + pydantic-settings==2.15.0
+Step #1 - "coordinator":  + pymongo==4.19.0
+Step #1 - "coordinator":  + python-dotenv==1.2.4
+Step #1 - "coordinator":  + pyyaml==6.0.3
+Step #1 - "coordinator":  + sqlalchemy==2.0.55
+Step #1 - "coordinator":  + starlette==1.8.0
+Step #1 - "coordinator":  + typing-extensions==4.16.0
+Step #1 - "coordinator":  + typing-inspection==0.4.4
+Step #1 - "coordinator":  + uvicorn==0.54.0
+Step #1 - "coordinator":  + uvloop[0m[91m==0.23.0
+Step #1 - "coordinator":  + watchfiles==[0m[91m1.3.0
+Step #1 - "coordinator":  +[0m[91m websockets==17.2
+Step #0 - "agents": [0m[91mInstalled 47 packages in 1.18s
+Step #0 - "agents":  + alembic==1.20.0
+Step #0 - "agents":  + annotated-doc==0.0.5
+Step #0 - "agents":  + annotated-types==0.8.0
+Step #0 - "agents":  + anyio==4.15.1
+Step #0 - "agents":  + asyncpg==0.30.0
+Step #0 - "agents":  + atlas-contracts==0.1.0 (from file:///app/shared/contracts)
+Step #0 - "agents":  + atlas-persistence==0.1.0 (from file:///app/shared/persistence)
+Step #0 - "agents":  + certifi==2026.7.22
+Step #0 - "agents":  + cffi==2.1.1
+Step #0 - "agents":  + charset-normalizer==3.5.2
+Step #0 - "agents":  + click==8.5.0
+Step #0 - "agents":  + cryptography==50.0.2
+Step #0 - "agents":  + distro==1.9.0
+Step #0 - "agents":  + dnspython==2.9.0
+Step #0 - "agents":  + fastapi==0.143.5
+Step #0 - "agents":  + google-auth==2.62.0
+Step #0 - "agents":  + google-genai==1.75.0
+Step #0 - "agents":  + greenlet==3.5.6
+Step #0 - "agents":  + h11==0.16.0
+Step #0 - "agents":  + httpcore==1.0.9
+Step #0 - "agents":  + httptools==0.9.0
+Step #0 - "agents":  + httpx==0.28.1
+Step #0 - "agents":  + idna==3.20
+Step #0 - "agents":  + mako==1.4.3
+Step #0 - "agents":  + markupsafe==3.0.4
+Step #0 - "agents":  + opentelemetry-api==1.45.1
+Step #0 - "agents":  + pyasn1==0.6.4
+Step #0 - "agents":  + pyasn1-modules==0.4.2
+Step #0 - "agents":  + pycparser==3.11
+Step #0 - "agents":  + pydantic==2.14.1
+Step #0 - "agents":  + pydantic-core==2.50.1
+Step #0 - "agents":  + pydantic-settings==2.16.0
+Step #0 - "agents":  + pymongo==4.19.0
+Step #0 - "agents":  + python-dotenv==1.2.4
+Step #0 - "agents":  + pyyaml==6.0.3
+Step #0 - "agents":  + requests==2.34.2
+Step #0 - "agents":  + sniffio==1.3.1
+Step #0 - "agents":  + sqlalchemy==2.0.55
+Step #0 - "agents":  + starlette==1.8.0
+Step #0 - "agents":  + tenacity==9.1.4
+Step #0 - "agents":  + typing-extensions==4.16.0
+Step #0 - "agents":  + typing-inspection==0.4.4
+Step #0 - "agents":  + urllib3==2.8.0
+Step #0 - "agents":  + uvicorn==0.54.0
+Step #0 - "agents":  + uvloop==0.23.0
+Step #0 - "agents":  + watchfiles==1.3.0
+Step #0 - "agents":  + websockets==16.1.1
+Step #2 - "harness": Collecting uv
+Step #2 - "harness":   Downloading uv-0.13.12-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (11 kB)
+Step #2 - "harness": Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+Step #2 - "harness":    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 54.4 MB/s eta 0:00:00
+Step #2 - "harness": Downloading uv-0.13.12-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (17.9 MB)
+Step #2 - "harness":    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.9/17.9 MB 159.8 MB/s eta 0:00:00
+Step #2 - "harness": Installing collected packages: uv, pip
+Step #2 - "harness":   Attempting uninstall: pip
+Step #2 - "harness":     Found existing installation: pip 25.0.1
+Step #2 - "harness":     Uninstalling pip-25.0.1:
+Step #2 - "harness":       Successfully uninstalled pip-25.0.1
+Step #2 - "harness": [91mWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+Step #2 - "harness": [0mSuccessfully installed pip-26.3 uv-0.13.12
+Step #2 - "harness": [91m+ mkdir -p /app/src/harness-service /app/shared /atlas-uploads
+Step #2 - "harness": + chown 1000:1000 /atlas-uploads
+Step #1 - "coordinator": [0mRemoving intermediate container 65f077141ebc
+Step #1 - "coordinator":  ---> ec9eeb6924b6
+Step #1 - "coordinator": Step 10/14 : COPY --chown=app:app src/coordinator-service/ ./
+Step #1 - "coordinator":  ---> b98b6e3e7528
+Step #1 - "coordinator": Step 11/14 : RUN uv sync --frozen --no-dev
+Step #0 - "agents": [0mRemoving intermediate container 373aaccfc1df
+Step #0 - "agents":  ---> a433b493a820
+Step #0 - "agents": Step 10/14 : COPY --chown=app:app src/agents-service/ ./
+Step #1 - "coordinator":  ---> Running in d6705c3e76f1
+Step #0 - "agents":  ---> 80b31f2f2827
+Step #0 - "agents": Step 11/14 : RUN uv sync --frozen --no-dev
+Step #1 - "coordinator": [91m   Building atlas-coordinator @ file:///app/src/coordinator-service
+Step #0 - "agents":  ---> Running in 0dadb0a22e26
+Step #0 - "agents": [91m   Building atlas-agents @ file:///app/src/agents-service
+Step #1 - "coordinator": [0m[91m      [0m[91mBuilt atlas-coordinator[0m[91m @ file:///app/src/coordinator-service[0m[91m
+Step #1 - "coordinator": [0m[91mPrepared 1 package in 1.82s
+Step #1 - "coordinator": [0m[91mInstalled 1 package in 5ms
+Step #1 - "coordinator":  + atlas-coordinator[0m[91m==0.1.0 (from file:///app/src/coordinator-service)
+Step #1 - "coordinator": [0mRemoving intermediate container d6705c3e76f1
+Step #1 - "coordinator":  ---> 73136a54e07c
+Step #1 - "coordinator": Step 12/14 : EXPOSE 9000
+Step #1 - "coordinator":  ---> Running in d370bb7b791c
+Step #2 - "harness": [0mRemoving intermediate container 6c68f18efd06
+Step #2 - "harness":  ---> e9c6e5f8578b
+Step #2 - "harness": Step 9/17 : WORKDIR /app/src/harness-service
+Step #2 - "harness":  ---> Running in 813dd4dc70c8
+Step #1 - "coordinator": Removing intermediate container d370bb7b791c
+Step #1 - "coordinator":  ---> 192a49089e07
+Step #1 - "coordinator": Step 13/14 : ENTRYPOINT ["/bin/bash", "docker-entrypoint.sh"]
+Step #1 - "coordinator":  ---> Running in 19d910e64c2b
+Step #0 - "agents": [0m[91m      Built atlas-agents @ file:///app/src/agents-service
+Step #0 - "agents": [0m[91mPrepared 1 package in 1.79s
+Step #0 - "agents": Installed 1 package in 1ms
+Step #0 - "agents":  + atlas-agents==0.1.0 (from file:///app/src/agents-service)
+Step #2 - "harness": Removing intermediate container 813dd4dc70c8
+Step #2 - "harness":  ---> 103069621b1e
+Step #2 - "harness": Step 10/17 : COPY shared/contracts /app/shared/contracts
+Step #1 - "coordinator": Removing intermediate container 19d910e64c2b
+Step #1 - "coordinator":  ---> b3a76ec73d2a
+Step #1 - "coordinator": Step 14/14 : CMD ["serve"]
+Step #1 - "coordinator":  ---> Running in 78d326ab3007
+Step #1 - "coordinator": Removing intermediate container 78d326ab3007
+Step #1 - "coordinator":  ---> 05658f1d1586
+Step #0 - "agents": [0mRemoving intermediate container 0dadb0a22e26
+Step #0 - "agents":  ---> 765fcabcdc89
+Step #0 - "agents": Step 12/14 : EXPOSE 9100
+Step #1 - "coordinator": Successfully built 05658f1d1586
+Step #1 - "coordinator": Successfully tagged us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator:1a6171f907e605ccc9918d9aae52b86aa3e15c97
+Step #0 - "agents":  ---> Running in 997b45ab2c70
+Step #2 - "harness":  ---> 8914c86a08c6
+Step #2 - "harness": Step 11/17 : COPY src/harness-service/pyproject.toml src/harness-service/uv.lock ./
+Step #0 - "agents": Removing intermediate container 997b45ab2c70
+Step #0 - "agents":  ---> 562f1fa7320c
+Step #0 - "agents": Step 13/14 : ENTRYPOINT ["/bin/bash", "docker-entrypoint.sh"]
+Step #0 - "agents":  ---> Running in 90ab0e35bdb7
+Finished Step #1 - "coordinator"
+Step #0 - "agents": Removing intermediate container 90ab0e35bdb7
+Step #0 - "agents":  ---> 62576adb7416
+Step #0 - "agents": Step 14/14 : CMD ["serve"]
+Step #0 - "agents":  ---> Running in b7982b999001
+Step #2 - "harness":  ---> 0ad8996382bf
+Step #2 - "harness": Step 12/17 : RUN uv sync --frozen --no-dev --no-install-project
+Step #2 - "harness":  ---> Running in 39b73a97064c
+Step #0 - "agents": Removing intermediate container b7982b999001
+Step #0 - "agents":  ---> 39ff338590cb
+Step #0 - "agents": Successfully built 39ff338590cb
+Step #0 - "agents": Successfully tagged us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents:1a6171f907e605ccc9918d9aae52b86aa3e15c97
+Finished Step #0 - "agents"
+Step #2 - "harness": [91mUsing [0m[91mCPython[0m[91m [0m[91m3[0m[91m.[0m[91m12[0m[91m.[0m[91m16[0m[91m interpreter at: [0m[91m/usr/local/bin/python3[0m[91m
+Step #2 - "harness": [0m[91mCreating virtual environment at: [0m[91m/opt/venv[0m[91m
+Step #2 - "harness": [0m[91m   [0m[91mBuilding[0m[91m atlas-contracts[0m[91m @ file:///app/shared/contracts[0m[91m
+Step #2 - "harness": [0m[91mDownloading uvloop (4.3MiB)
+Step #2 - "harness": [0m[91mDownloading pydantic-core (2.1MiB)
+Step #2 - "harness": [0m[91m [0m[91mDownloaded[0m[91m [0m[91mpydantic-core[0m[91m
+Step #2 - "harness": [0m[91m [0m[91mDownloaded[0m[91m [0m[91muvloop[0m[91m
+Step #2 - "harness": [0m[91m      [0m[91mBuilt[0m[91m atlas-contracts[0m[91m @ file:///app/shared/contracts[0m[91m
+Step #2 - "harness": [0m[91mPrepared [0m[91m25 packages[0m[91m [0m[91min 1.63s[0m[91m
+Step #2 - "harness": [0m[91mInstalled [0m[91m25 packages[0m[91m [0m[91min 206ms[0m[91m
+Step #2 - "harness": [0m[91m [0m[91m+[0m[91m [0m[91mannotated-doc[0m[91m==[0m[91m0[0m[91m.[0m[91m0[0m[91m.[0m[91m5[0m[91m
+Step #2 - "harness": [0m[91m [0m[91m+[0m[91m [0m[91mannotated-types==0.8.0
+Step #2 - "harness":  + anyio==4.15.1
+Step #2 - "harness":  + atlas-contracts==0.1.0 (from file:///app/shared/contracts)
+Step #2 - "harness":  + certifi==2026.7.22
+Step #2 - "harness":  + click==8.5.0
+Step #2 - "harness":  + fastapi==0.143.5
+Step #2 - "harness":  + h11==0.16.0
+Step #2 - "harness":  + httpcore==1.0.9
+Step #2 - "harness":  + httptools==0.9.0
+Step #2 - "harness":  + httpx==0.28.1
+Step #2 - "harness":  + idna==3.20
+Step #2 - "harness":  + opentelemetry-api==1.45.1
+Step #2 - "harness":  + pydantic==2.14.1
+Step #2 - "harness":  + pydantic-core==2.50.1
+Step #2 - "harness":  + pydantic-settings==2.16.0
+Step #2 - "harness":  + python-dotenv==1.2.4
+Step #2 - "harness":  + pyyaml==6.0.3
+Step #2 - "harness":  + starlette==1.8.0
+Step #2 - "harness":  + typing-extensions==4.16.0
+Step #2 - "harness":  + typing-inspection==0.4.4
+Step #2 - "harness":  + uvicorn==0.54.0
+Step #2 - "harness":  + uvloop==0.23.0
+Step #2 - "harness":  + watchfiles==1.3.0
+Step #2 - "harness":  + websockets==17.2
+Step #2 - "harness": [0mRemoving intermediate container 39b73a97064c
+Step #2 - "harness":  ---> d48ae0768d43
+Step #2 - "harness": Step 13/17 : COPY src/harness-service/ ./
+Step #2 - "harness":  ---> 87e6dc311359
+Step #2 - "harness": Step 14/17 : RUN uv sync --frozen --no-dev
+Step #2 - "harness":  ---> Running in b676bec3b46d
+Step #2 - "harness": [91m   [0m[91mBuilding[0m[91m atlas-harness[0m[91m @ file:///app/src/harness-service[0m[91m
+Step #2 - "harness": [0m[91m      [0m[91mBuilt atlas-harness[0m[91m @ file:///app/src/harness-service[0m[91m
+Step #2 - "harness": [0m[91mPrepared [0m[91m1 package[0m[91m [0m[91min 774ms[0m[91m
+Step #2 - "harness": [0m[91mInstalled [0m[91m1 package[0m[91m [0m[91min 1ms[0m[91m
+Step #2 - "harness": [0m[91m [0m[91m+[0m[91m [0m[91matlas-harness[0m[91m==[0m[91m0[0m[91m.[0m[91m1[0m[91m.[0m[91m0[0m[91m (from [0m[91mfile[0m[91m:[0m[91m//[0m[91m/app/src/harness-service[0m[91m)[0m[91m
+Step #2 - "harness": [0mRemoving intermediate container b676bec3b46d
+Step #2 - "harness":  ---> 0bb6e9581366
+Step #2 - "harness": Step 15/17 : EXPOSE 9200
+Step #2 - "harness":  ---> Running in 5ddb7b68a6c6
+Step #2 - "harness": Removing intermediate container 5ddb7b68a6c6
+Step #2 - "harness":  ---> a17811943472
+Step #2 - "harness": Step 16/17 : ENTRYPOINT ["/bin/bash", "docker-entrypoint.sh"]
+Step #2 - "harness":  ---> Running in 5221fe6890dd
+Step #2 - "harness": Removing intermediate container 5221fe6890dd
+Step #2 - "harness":  ---> 9bccfa2bcf9f
+Step #2 - "harness": Step 17/17 : CMD ["serve"]
+Step #2 - "harness":  ---> Running in 326fff666e05
+Step #2 - "harness": Removing intermediate container 326fff666e05
+Step #2 - "harness":  ---> 586b1c17aa71
+Step #2 - "harness": Successfully built 586b1c17aa71
+Step #2 - "harness": Successfully tagged us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness:1a6171f907e605ccc9918d9aae52b86aa3e15c97
+Finished Step #2 - "harness"
+Step #3 - "frontend": vite v8.0.5 building client environment for production...
+Step #3 - "frontend": [2Ktransforming...✓ 648 modules transformed.
+Step #3 - "frontend": rendering chunks...
+Step #3 - "frontend": computing gzip size...
+Step #3 - "frontend": dist/index.html                   0.77 kB │ gzip:   0.41 kB
+Step #3 - "frontend": dist/assets/index-CthXEg43.css   20.27 kB │ gzip:   5.10 kB
+Step #3 - "frontend": dist/assets/index-CvwHGCbu.js   814.69 kB │ gzip: 236.02 kB
+Step #3 - "frontend":
+Step #3 - "frontend": ✓ built in 985ms
+Step #3 - "frontend": Removing intermediate container ecc4b8bf9e4f
+Step #3 - "frontend":  ---> 7c4ed2249f11
+Step #3 - "frontend": Step 7/11 : FROM nginx:1.27-alpine
+Step #3 - "frontend": 1.27-alpine: Pulling from library/nginx
+Step #3 - "frontend": f18232174bc9: Pulling fs layer
+Step #3 - "frontend": 61ca4f733c80: Pulling fs layer
+Step #3 - "frontend": b464cfdf2a63: Pulling fs layer
+Step #3 - "frontend": d7e507024086: Pulling fs layer
+Step #3 - "frontend": 81bd8ed7ec67: Pulling fs layer
+Step #3 - "frontend": 197eb75867ef: Pulling fs layer
+Step #3 - "frontend": 34a64644b756: Pulling fs layer
+Step #3 - "frontend": 39c2ddfd6010: Pulling fs layer
+Step #3 - "frontend": 34a64644b756: Waiting
+Step #3 - "frontend": 39c2ddfd6010: Waiting
+Step #3 - "frontend": 81bd8ed7ec67: Verifying Checksum
+Step #3 - "frontend": 81bd8ed7ec67: Download complete
+Step #3 - "frontend": b464cfdf2a63: Verifying Checksum
+Step #3 - "frontend": b464cfdf2a63: Download complete
+Step #3 - "frontend": 197eb75867ef: Verifying Checksum
+Step #3 - "frontend": 197eb75867ef: Download complete
+Step #3 - "frontend": d7e507024086: Verifying Checksum
+Step #3 - "frontend": d7e507024086: Download complete
+Step #3 - "frontend": 61ca4f733c80: Download complete
+Step #3 - "frontend": f18232174bc9: Verifying Checksum
+Step #3 - "frontend": f18232174bc9: Download complete
+Step #3 - "frontend": 34a64644b756: Verifying Checksum
+Step #3 - "frontend": 34a64644b756: Download complete
+Step #3 - "frontend": f18232174bc9: Pull complete
+Step #3 - "frontend": 39c2ddfd6010: Verifying Checksum
+Step #3 - "frontend": 39c2ddfd6010: Download complete
+Step #3 - "frontend": 61ca4f733c80: Pull complete
+Step #3 - "frontend": b464cfdf2a63: Pull complete
+Step #3 - "frontend": d7e507024086: Pull complete
+Step #3 - "frontend": 81bd8ed7ec67: Pull complete
+Step #3 - "frontend": 197eb75867ef: Pull complete
+Step #3 - "frontend": 34a64644b756: Pull complete
+Step #3 - "frontend": 39c2ddfd6010: Pull complete
+Step #3 - "frontend": Digest: sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+Step #3 - "frontend": Status: Downloaded newer image for nginx:1.27-alpine
+Step #3 - "frontend":  ---> 6769dc3a703c
+Step #3 - "frontend": Step 8/11 : ENV ATLAS_API_URL=http://coordinator:9000     ATLAS_DEV_USER_HEADER=\$http_x_dev_user     ATLAS_DEV_ROLE_HEADER=\$http_x_dev_role     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+Step #3 - "frontend":  ---> Running in db8537c314b2
+Step #3 - "frontend": Removing intermediate container db8537c314b2
+Step #3 - "frontend":  ---> f46c61dc089a
+Step #3 - "frontend": Step 9/11 : COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+Step #3 - "frontend":  ---> a9c65140f56e
+Step #3 - "frontend": Step 10/11 : COPY --from=build /app/dist /usr/share/nginx/html
+Step #3 - "frontend":  ---> 8245a78dc97f
+Step #3 - "frontend": Step 11/11 : EXPOSE 3000
+Step #3 - "frontend":  ---> Running in d8f010059c4a
+Step #3 - "frontend": Removing intermediate container d8f010059c4a
+Step #3 - "frontend":  ---> 04e959e37d2c
+Step #3 - "frontend": Successfully built 04e959e37d2c
+Step #3 - "frontend": Successfully tagged us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend:1a6171f907e605ccc9918d9aae52b86aa3e15c97
+Finished Step #3 - "frontend"
+PUSH
+Pushing us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents:1a6171f907e605ccc9918d9aae52b86aa3e15c97
+The push refers to repository [us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents]
+1e03a943608c: Preparing
+a61f30846313: Preparing
+1cdedf15ff35: Preparing
+bd2b7845ba21: Preparing
+d3b4c13a07ee: Preparing
+2e9c771b8519: Preparing
+cec82015e94a: Preparing
+084d83421e33: Preparing
+1883e6af60b2: Preparing
+72848163ac63: Preparing
+606229031e76: Preparing
+606229031e76: Waiting
+1883e6af60b2: Layer already exists
+72848163ac63: Layer already exists
+084d83421e33: Layer already exists
+1e03a943608c: Pushed
+d3b4c13a07ee: Pushed
+bd2b7845ba21: Pushed
+2e9c771b8519: Pushed
+a61f30846313: Pushed
+cec82015e94a: Pushed
+606229031e76: Pushed
+1cdedf15ff35: Pushed
+1a6171f907e605ccc9918d9aae52b86aa3e15c97: digest: sha256:b1ea90f09e38e06a2f0eff3e2bd29b7c0251abb209e6ce0721083b7bd694911c size: 2627
+Pushing us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator:1a6171f907e605ccc9918d9aae52b86aa3e15c97
+The push refers to repository [us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator]
+919b70a4daf4: Preparing
+39890876bd3f: Preparing
+68463a3fc8a1: Preparing
+bc6c8269eae2: Preparing
+b7174caf14b6: Preparing
+7c6f92c9696f: Preparing
+43ccc3f89dd1: Preparing
+084d83421e33: Preparing
+1883e6af60b2: Preparing
+72848163ac63: Preparing
+606229031e76: Preparing
+606229031e76: Waiting
+1883e6af60b2: Layer already exists
+084d83421e33: Layer already exists
+72848163ac63: Layer already exists
+606229031e76: Layer already exists
+7c6f92c9696f: Pushed
+b7174caf14b6: Pushed
+bc6c8269eae2: Pushed
+919b70a4daf4: Pushed
+39890876bd3f: Pushed
+43ccc3f89dd1: Pushed
+68463a3fc8a1: Pushed
+1a6171f907e605ccc9918d9aae52b86aa3e15c97: digest: sha256:5d880e3b225e63e7c60f33e9bf27794d9481298bb906a88179131d44f22ceee4 size: 2628
+Pushing us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness:1a6171f907e605ccc9918d9aae52b86aa3e15c97
+The push refers to repository [us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness]
+0386b069dfce: Preparing
+a080a47d1b5d: Preparing
+c01511cb269c: Preparing
+b450dd225af0: Preparing
+e72d7328bd33: Preparing
+48573eb9119b: Preparing
+02bbcdb4a91a: Preparing
+c2e9cef2edf5: Preparing
+4d063f751a22: Preparing
+084d83421e33: Preparing
+1883e6af60b2: Preparing
+72848163ac63: Preparing
+606229031e76: Preparing
+1883e6af60b2: Waiting
+72848163ac63: Waiting
+606229031e76: Waiting
+084d83421e33: Layer already exists
+1883e6af60b2: Layer already exists
+72848163ac63: Layer already exists
+e72d7328bd33: Pushed
+606229031e76: Layer already exists
+a080a47d1b5d: Pushed
+b450dd225af0: Pushed
+0386b069dfce: Pushed
+4d063f751a22: Pushed
+c2e9cef2edf5: Pushed
+02bbcdb4a91a: Pushed
+c01511cb269c: Pushed
+48573eb9119b: Pushed
+1a6171f907e605ccc9918d9aae52b86aa3e15c97: digest: sha256:838ba559c0f230e555c486651c92600636545e46291958e5f872d989f5615003 size: 3056
+Pushing us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend:1a6171f907e605ccc9918d9aae52b86aa3e15c97
+The push refers to repository [us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend]
+ebb901ff0808: Preparing
+38cdb180efe0: Preparing
+0d853d50b128: Preparing
+947e805a4ac7: Preparing
+811a4dbbf4a5: Preparing
+b8d7d1d22634: Preparing
+e244aa659f61: Preparing
+c56f134d3805: Preparing
+d71eae0084c1: Preparing
+08000c18d16d: Preparing
+811a4dbbf4a5: Layer already exists
+b8d7d1d22634: Layer already exists
+d71eae0084c1: Layer already exists
+947e805a4ac7: Layer already exists
+c56f134d3805: Layer already exists
+0d853d50b128: Layer already exists
+08000c18d16d: Layer already exists
+e244aa659f61: Layer already exists
+38cdb180efe0: Pushed
+ebb901ff0808: Pushed
+1a6171f907e605ccc9918d9aae52b86aa3e15c97: digest: sha256:3eb9de191d9636e8a9fddaf1620b7d96414a9dc5ef61b185dc5e184daec2d9f8 size: 2407
+DONE
+--------------------------------------------------------------------------------

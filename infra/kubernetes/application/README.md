@@ -71,7 +71,7 @@ k rollout resume deployment/atlas-coordinator && k rollout status deployment/atl
 - Harness: `harness-patch.yaml`
 - Coordinator: `coordinator-patch.yaml` (after the `atlas-sign-in` ConfigMap exists)
 - Agents: `../vertex/agents-patch.yaml`
-- Frontend: new image digest, existing `ATLAS_API_URL` retained; `ATLAS_DEV_USER_HEADER` and `ATLAS_DEV_ROLE_HEADER` set to empty values
+- Frontend: `frontend-patch.json` adds HTTP `/` readiness on port 3000 (the static app, independent of the coordinator); combine it with the new image digest. Existing `ATLAS_API_URL` retained; `ATLAS_DEV_USER_HEADER` and `ATLAS_DEV_ROLE_HEADER` set to empty values
 
 Wait for all rollouts. Check agents `/readyz` reports Vertex and every agent in
 `gemini` mode, coordinator `/readyz` has no stubs, and Harness is ready with its PVC.

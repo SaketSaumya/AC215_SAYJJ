@@ -9,6 +9,9 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+// jsdom does not implement element scrolling; Layout scrolls its main area to the top on every route change.
+Element.prototype.scrollTo ??= function scrollTo() {};
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

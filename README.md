@@ -169,7 +169,7 @@ ATLAS_PROVISIONING=template bash ../../scripts/start_local.sh   # the whole app 
 npx playwright install chromium && npm run test:e2e             # browser tests against it
 ```
 
-GitHub Actions runs all three in `.github/workflows/frontend-tests.yml`. See the [MS4 frontend test report](docs/ms4/frontend-test-report.md).
+GitHub Actions runs all three (`.github/workflows/frontend-tests.yml`, called from `ci.yml`); a failure blocks the deployment. See the [MS4 frontend test report](docs/ms4/frontend-test-report.md).
 
 Other Python suites:
 

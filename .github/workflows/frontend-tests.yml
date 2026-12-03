@@ -2,7 +2,9 @@ name: Frontend tests
 
 # MS4 Part 2: frontend unit tests with the 50% coverage gate, frontend ↔ coordinator integration tests, and browser
 # system tests against the whole application in Docker Compose. See docs/ms4/frontend-test-report.md.
-on: [push, pull_request]
+# Called from ci.yml, whose `ci` job (and with it the GKE deployment) requires all three suites to pass.
+on:
+  workflow_call:
 
 permissions:
   contents: read

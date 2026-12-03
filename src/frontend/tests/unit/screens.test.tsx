@@ -33,12 +33,24 @@ describe('sign-in and layout', () => {
     expect(await screen.findByText('Page not found')).toBeInTheDocument();
   });
 
-  it('renders the settings and secrets pages', async () => {
+  it('renders the settings and about pages', async () => {
     mockBackend();
     renderApp('#/settings');
     expect(await screen.findByRole('heading', { name: /settings/i })).toBeInTheDocument();
-    window.location.hash = '#/secrets';
-    expect(await screen.findByRole('heading', { name: /secrets/i })).toBeInTheDocument();
+    window.location.hash = '#/about';
+    expect(await screen.findByRole('heading', { name: /breaking point/i })).toBeInTheDocument();
+  });
+
+  it('shows the about page before sign-in', async () => {
+    mockBackend();
+    renderApp('#/about', { signedIn: false });
+    expect(await screen.findByRole('heading', { name: /breaking point/i })).toBeInTheDocument();
+  });
+
+  it('no longer has a secrets page', async () => {
+    mockBackend();
+    renderApp('#/secrets');
+    expect(await screen.findByText('Page not found')).toBeInTheDocument();
   });
 });
 

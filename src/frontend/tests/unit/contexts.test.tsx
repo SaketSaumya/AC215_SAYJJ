@@ -17,7 +17,7 @@ function ThemeProbe() {
     <>
       <span data-testid="theme">{theme}</span>
       <span data-testid="large">{String(a11y.largeText)}</span>
-      <button onClick={() => setTheme('bone')}>bone</button>
+      <button onClick={() => setTheme('blueprint')}>blueprint</button>
       <button onClick={() => setA11y({ largeText: true, reduceMotion: true })}>a11y</button>
     </>
   );
@@ -40,23 +40,33 @@ describe('ToastProvider', () => {
 });
 
 describe('ThemeProvider', () => {
-  it('defaults to dark and remembers the chosen theme and accessibility flags', async () => {
+  it('defaults to notebook and remembers the chosen theme and accessibility flags', async () => {
     render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
-    expect(screen.getByTestId('theme')).toHaveTextContent('dark');
-    await userEvent.click(screen.getByRole('button', { name: 'bone' }));
+    expect(screen.getByTestId('theme')).toHaveTextContent('notebook');
+    await userEvent.click(screen.getByRole('button', { name: 'blueprint' }));
     await userEvent.click(screen.getByRole('button', { name: 'a11y' }));
-    expect(screen.getByTestId('theme')).toHaveTextContent('bone');
+    expect(screen.getByTestId('theme')).toHaveTextContent('blueprint');
     expect(screen.getByTestId('large')).toHaveTextContent('true');
-    expect(localStorage.getItem('atlas-theme')).toBe('bone');
+    expect(localStorage.getItem('atlas-theme')).toBe('blueprint');
     expect(JSON.parse(localStorage.getItem('atlas-a11y')!)).toMatchObject({ largeText: true, reduceMotion: true });
-    expect(document.documentElement.dataset.theme).toBe('bone');
+    expect(document.documentElement.dataset.theme).toBe('blueprint');
     expect(document.documentElement.classList.contains('reduce-motion')).toBe(true);
   });
 
   it('restores a saved theme', () => {
-    localStorage.setItem('atlas-theme', 'contrast');
+    localStorage.setItem('atlas-theme', 'chalkboard');
     render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
-    expect(screen.getByTestId('theme')).toHaveTextContent('contrast');
+    expect(screen.getByTestId('theme')).toHaveTextContent('chalkboard');
+  });
+
+  it('migrates a theme saved before the redesign', () => {
+    localStorage.setItem('atlas-theme', 'contrast');
+    const { unmount } = render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+    expect(screen.getByTestId('theme')).toHaveTextContent('ink');
+    unmount();
+    localStorage.setItem('atlas-theme', 'dark');
+    render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+    expect(screen.getByTestId('theme')).toHaveTextContent('notebook');
   });
 });
 

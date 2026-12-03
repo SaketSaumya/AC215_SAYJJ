@@ -1,0 +1,18 @@
+# Coordinator sign-in log, 2026-11-30 (UTC)
+# Redacted: client addresses (<tester IPv6>) and the Brown account's Google subject (<brown account>).
+# The service account's subject is kept: it identifies atlas-smoke@atlas-513600.iam.gserviceaccount.com, not a person.
+
+2026-11-30 20:35:01,404 INFO atlas_coordinator.auth signed in: user=google:109076175915215395541 role=user client=<tester IPv6>
+2026-11-30 20:36:52,643 INFO atlas_coordinator.auth signed out
+2026-11-30 21:40:28,193 INFO atlas_coordinator.auth signed in: user=google:<brown account> role=user client=<tester IPv6>
+2026-11-30 21:44:55,402 WARNING atlas_coordinator.auth cross-site request refused: POST /api/v1/auth/google (requests from https://evil.example are not accepted)
+2026-11-30 21:44:55,782 WARNING atlas_coordinator.auth cross-site request refused: POST /api/v1/auth/google (the request has no Origin)
+2026-11-30 21:44:56,234 WARNING atlas_coordinator.auth sign-in refused: INVALID_TOKEN client=<tester IPv6> reason=Wrong number of segments in token: b'x'
+
+# users rows for Google sign-ins (email reduced to its domain)
+              id              |             email_domain             | hosted_domain | role 
+------------------------------+--------------------------------------+---------------+------
+ google:109076175915215395541 | atlas-513600.iam.gserviceaccount.com |               | user
+ google:<brown account>       | brown.edu                            | brown.edu     | user
+(2 rows)
+

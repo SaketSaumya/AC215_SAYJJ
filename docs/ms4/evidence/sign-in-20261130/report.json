@@ -1,0 +1,56 @@
+{
+  "campaign_id": "e7436290-6ee9-4aff-aa88-8cc7efbc06ec",
+  "status": "FINISHED",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": {
+    "type": "performance_characterization"
+  },
+  "estimate": {
+    "capacity": {
+      "lower_rps": 10.0,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 1,
+      "experiment_ids": [
+        "9ab053db-defd-46e2-b7c7-70338822e2c0"
+      ]
+    }
+  },
+  "uncertainty": [
+    "Only a single baseline run at 10 RPS has been executed, leaving the higher load behavior completely unknown.",
+    "No previous experiment history is available for this campaign."
+  ],
+  "limits": [
+    "no SLO failure observed up to 10 rps (max_rps 10)"
+  ],
+  "findings": [
+    "Experiment 9ab053db-defd-46e2-b7c7-70338822e2c0 completed successfully with an offered load of 10.0 RPS and achieved 10.0 RPS.",
+    "The observed p95 latency was 1.7796 ms, which passes the 300.0 ms SLO limit.",
+    "The observed error rate was 0.0, passing the max_error_rate SLO limit of 0.01 with all 100 requests returning status code 200."
+  ],
+  "hypotheses": [
+    "The service is significantly underloaded at 10.0 RPS, which may explain the very low latency and zero error rate (unverified)."
+  ],
+  "experiments": [
+    {
+      "experiment_id": "9ab053db-defd-46e2-b7c7-70338822e2c0",
+      "iteration": 1,
+      "offered_rps": 10.0,
+      "quality": "VALID",
+      "achieved_rps": 10.0,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    }
+  ],
+  "remaining_budget": {
+    "cost_usd": 0.985,
+    "experiments": 0,
+    "runtime_seconds": 45
+  },
+  "defaults_applied": [],
+  "notes": "This is a small cloud integration smoke test, not capacity search.",
+  "flow": null,
+  "generated_at": "2026-11-30T20:36:45.955160+00:00"
+}

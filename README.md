@@ -94,14 +94,16 @@ Two APIs are documented in [docs/ms3/api.md](docs/ms3/api.md), with their endpoi
 
 **ATLAS REST API** (Coordinator, `/api/v1`), the only entry point for the UI and scripts. On GKE it is reached through the frontend's proxy:
 
-**Public access for teaching staff:** [open ATLAS](https://atlas-frontend-137413154615.europe-west1.run.app/), [interactive API docs](https://atlas-frontend-137413154615.europe-west1.run.app/docs), [OpenAPI schema](https://atlas-frontend-137413154615.europe-west1.run.app/openapi.json). No GCP account or port-forward is required. Use `dev@atlas.local` and any password for development sign-in and shared demonstration results. [Cloud Run deployment and bounded end-to-end verification](infra/cloud-run/README.md) describe the public gateway and current supported workflow (fixed-RPS characterization; capacity search remains unsupported by the Gemini planner).
+**Public access for teaching staff:** [open ATLAS](https://atlas-frontend-137413154615.europe-west1.run.app/), [interactive API docs](https://atlas-frontend-137413154615.europe-west1.run.app/docs), [OpenAPI schema](https://atlas-frontend-137413154615.europe-west1.run.app/openapi.json). No GCP account or port-forward is required. Choose **Sign in with Google** with a Harvard or Brown Google account. Campaigns are private to their owner, so a new account starts with an empty list; the earlier demonstration runs are recorded in [docs/ms3/public-access-verification.md](docs/ms3/public-access-verification.md) and the sign-in rollout in [docs/ms4/sign-in-verification.md](docs/ms4/sign-in-verification.md). [Cloud Run deployment and bounded end-to-end verification](infra/cloud-run/README.md) describe the public gateway and current supported workflow (fixed-RPS characterization; capacity search remains unsupported by the Gemini planner).
+
+The API needs a signed-in session for everything except `/readyz`, `/api/v1/auth/*` and the documentation. A browser session works directly. A script signs in with a Google ID token, as `scripts/smoke_public.py` does for the `atlas-smoke` service account (team members holding the Token Creator role on it):
 
 ```bash
-kubectl --context gke_atlas-513600_us-east1_atlas-dev-cluster -n atlas port-forward service/frontend 3002:3000
-curl -s localhost:3002/readyz
-curl -s -X POST localhost:3002/api/v1/campaigns -H 'content-type: application/json' \
-  -d @docs/ms3/evidence/cloud-request.json
-curl -s localhost:3002/api/v1/campaigns/<id>
+curl -s https://atlas-frontend-137413154615.europe-west1.run.app/readyz
+ATLAS_SMOKE_ID_TOKEN=$(gcloud auth print-identity-token \
+    --impersonate-service-account=atlas-smoke@atlas-513600.iam.gserviceaccount.com \
+    --audiences=137413154615-7807oju6didm9jaf6j3dduh699pv2ks3.apps.googleusercontent.com --include-email) \
+python3 scripts/smoke_public.py --base https://atlas-frontend-137413154615.europe-west1.run.app --output /tmp/atlas-public-smoke
 ```
 
 **Request-extraction prediction API** (`POST /predict`, `GET /health`) on the Vertex AI endpoint:

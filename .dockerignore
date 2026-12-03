@@ -17,3 +17,6 @@ notes
 
 # Never include local credential directories in service image build contexts.
 **/secrets
+.bootstrap
+reports
+gha-creds-*.json

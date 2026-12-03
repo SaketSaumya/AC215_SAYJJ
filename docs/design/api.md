@@ -10,7 +10,7 @@ Base path: `/api/v1`.
 
 | Router | Endpoints | Owner |
 |---|---|---|
-| `health.py`, `auth.py` | `/healthz`, `/readyz`, `/readyz/campaigns`, `/auth/*`, `/me` | Saumya |
+| `health.py`, `auth.py` | `/healthz`, `/readyz`, `/readyz/campaigns`, `/readyz/schema`, `/auth/*`, `/me` | Saumya |
 | `campaigns.py` | create, list, detail, events, approve, decline, stop, final report | Saumya |
 | `admin.py` | kill switch, all campaigns, running-endpoint allowlist | Saumya |
 | `flows.py` | `POST /api/v1/flows/draft`: draft or repair a user flow with the Flow Drafting agent, for review; creates nothing ([user-flows.md](user-flows.md#atlas-drafts-the-flow)) | Saumya |
@@ -24,7 +24,7 @@ Base path: `/api/v1`.
 | Topic | Rule |
 |---|---|
 | Format | JSON bodies; responses use the contract models from [contracts.md](contracts.md) where they exist |
-| Authentication | `ATLAS_AUTH_MODE=dev` (default): the `X-Dev-User` / `X-Dev-Role` headers pick the user. `ATLAS_AUTH_MODE=google`: a Google ID token starts a server-side session in the `__Host-atlas_session` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`; 12 hours, ends after 1 hour idle); the `X-Dev-*` headers are ignored, and POST, PUT, PATCH and DELETE under `/api/` must carry an `Origin` from `ATLAS_PUBLIC_ORIGINS`. All endpoints except `/healthz`, `/readyz`, `/readyz/campaigns` and `/auth/*` require a session |
+| Authentication | `ATLAS_AUTH_MODE=dev` (default): the `X-Dev-User` / `X-Dev-Role` headers pick the user. `ATLAS_AUTH_MODE=google`: a Google ID token starts a server-side session in the `__Host-atlas_session` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`; 12 hours, ends after 1 hour idle); the `X-Dev-*` headers are ignored, and POST, PUT, PATCH and DELETE under `/api/` must carry an `Origin` from `ATLAS_PUBLIC_ORIGINS`. All endpoints except `/healthz`, `/readyz`, `/readyz/campaigns`, `/readyz/schema` and `/auth/*` require a session |
 | Authorization | Users see only their own campaigns, targets and documents. Endpoints marked **admin** require `role = admin`. In google mode the role is decided on every request from `ATLAS_ADMIN_EMAILS`, and `ATLAS_ALLOWED_SIGN_IN` (emails, or `@domain` for a Google Workspace domain) is also checked on every request; only Gmail addresses, Workspace accounts and service accounts can match either list |
 | Pagination | `?limit=` (default 20, maximum 100) and `?cursor=` (opaque); responses include `next_cursor` |
 | Errors | `{"error": {"code": "...", "message": "...", "details": {...}}}` |
@@ -50,6 +50,7 @@ Base path: `/api/v1`.
 | GET | `/healthz` | | `200 {"status": "ok"}` if the process is alive |
 | GET | `/readyz` | | `200 {"status", "stubbed_services", "workflow", "auth_mode"}` |
 | GET | `/readyz/campaigns` | | `200 {"active_campaigns"}`: the number of running campaigns, for deployment checks (a rollout waits for 0). No sign-in; not forwarded by nginx, and kept apart from `/readyz` so probes never query the database |
+| GET | `/readyz/schema` | | `200 {"revisions": [...]}`: actual database Alembic revisions for comparison with the incoming release. Returns 503 for unavailable or memory-only storage. No sign-in; not forwarded by nginx, and separate from regular probes |
 | GET | `/auth/config` | | `200 {"mode": "dev" \| "google", "google_client_id"}`: which sign-in the UI shows |
 | GET | `/auth/nonce` | | google mode: `200 {"nonce"}` and a 5-minute `__Host-atlas_nonce` cookie; the nonce goes to Google Identity Services and comes back inside the ID token. `404` in dev mode |
 | POST | `/auth/google` | `{"credential": "<Google ID token>"}` | google mode: `200 User` and sets the session cookie. `401 INVALID_TOKEN` (signature, issuer, audience, expiry, or nonce), `401 EMAIL_NOT_VERIFIED`, `403 SIGN_IN_NOT_ALLOWED`, `409 EMAIL_IN_USE`, `429 TOO_MANY_REQUESTS`, `503 SIGN_IN_UNAVAILABLE`. Service accounts in `ATLAS_SERVICE_SIGN_IN` may sign in without a nonce. `404` in dev mode |

@@ -37,6 +37,9 @@ class SessionUser:
 
 
 class Store(Protocol):
+    async def schema_revisions(self) -> tuple[str, ...] | None:
+        """Current database Alembic revisions, or None for a non-database store."""
+
     async def create(self, record: CampaignRecord) -> CampaignRecord: ...
 
     async def get(self, campaign_id: str) -> CampaignRecord | None: ...

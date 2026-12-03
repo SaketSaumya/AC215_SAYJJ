@@ -13,6 +13,7 @@ Start with the [application design](docs/ms4/application-design.md), or follow t
 | Target sources | Registry images, image archives, public Git builds and approved running endpoints in the local workflow | [Request contract](docs/architecture.md#1-request-contract); [provisioning](src/harness-service/atlas_harness/provisioning_worker/) |
 | Endpoint management | Administrators manage the running-endpoint allowlist in ATLAS | [Admin routes](src/coordinator-service/atlas_coordinator/api/routers/admin.py) |
 | Sign-in | Google token verification, server-side sessions and ownership checks; local development sign-in | [Sign-in verification](docs/ms4/sign-in-verification.md) |
+| Interface | Notebook-style layout, animated ATLAS mascot, About page, appearance controls and responsive screens | [Frontend guide](src/frontend/README.md); [redesign PR #32](https://github.com/SaketSaumya/AC215_SAYJJ/pull/32) |
 | CI | Push/PR builds, Python lint, TypeScript checks, coverage and container/HTTP tests | [Workflow](.github/workflows/ci.yml); [CI guide](docs/ci-cd.md) |
 | Backend/API tests | Service and API tests plus a three-service integration scenario | [Backend report](docs/ms4/backend-test-report.md) |
 | Frontend/system tests | Component tests, real-Coordinator integration and browser system tests | [Frontend testing PR #30](https://github.com/SaketSaumya/AC215_SAYJJ/pull/30) |

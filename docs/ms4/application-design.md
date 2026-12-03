@@ -37,7 +37,7 @@ flowchart LR
 
 Follow the [local walkthrough](local-walkthrough.md) to use these screens. [Flow design](../design/user-flows.md) explains drafting, validation and trial/repair controls.
 
-The current implementation, captured during the local walkthrough:
+The screenshots below record the local walkthrough at application source `d0b2897`. The subsequent [interface redesign](https://github.com/SaketSaumya/AC215_SAYJJ/pull/32) retains this review-and-results flow and adds a notebook-style layout, ATLAS mascot, About page and appearance controls.
 
 | Review the plan | Inspect the result |
 |---|---|

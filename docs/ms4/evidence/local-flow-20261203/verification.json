@@ -1,9 +1,9 @@
 {
-  "campaign_id": "8fa71241-e63c-4a00-8d69-f5a5538128bc",
+  "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
   "status": "FINISHED",
   "phase": "DONE",
   "stop_reason": "OBJECTIVE_REACHED",
-  "application_source_commit": "d0b2897844ed9327b802deec29a7af44e2d12a40",
+  "application_source_commit": "d56ead0db90c1f49c65d428dd5b3bc048b478ff4",
   "configuration": {
     "request_understanding": "rules",
     "planning": "rules",

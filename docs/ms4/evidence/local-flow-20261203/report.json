@@ -1,5 +1,5 @@
 {
-  "campaign_id": "8fa71241-e63c-4a00-8d69-f5a5538128bc",
+  "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
   "status": "FINISHED",
   "stop_reason": "OBJECTIVE_REACHED",
   "objective": {
@@ -23,7 +23,7 @@
   "hypotheses": [],
   "experiments": [
     {
-      "experiment_id": "eb1d040f-041f-4a8c-9e6b-2aaab827ac2a",
+      "experiment_id": "8543ef60-b50c-40f0-9ba6-480f0b638a99",
       "iteration": 1,
       "offered_rps": null,
       "quality": "VALID",
@@ -55,8 +55,8 @@
         "index": 0,
         "failed": 0,
         "method": "POST",
-        "p50_ms": 2.2,
-        "p95_ms": 2.2,
+        "p50_ms": 0.5,
+        "p95_ms": 0.5,
         "failures": []
       },
       {
@@ -66,8 +66,8 @@
         "index": 1,
         "failed": 0,
         "method": "POST",
-        "p50_ms": 27.5,
-        "p95_ms": 27.5,
+        "p50_ms": 37.3,
+        "p95_ms": 37.3,
         "failures": []
       },
       {
@@ -77,8 +77,8 @@
         "index": 2,
         "failed": 0,
         "method": "POST",
-        "p50_ms": 0.8,
-        "p95_ms": 0.8,
+        "p50_ms": 0.4,
+        "p95_ms": 0.4,
         "failures": []
       },
       {
@@ -101,5 +101,5 @@
     "completion_rate": 1,
     "planned_journeys": 1
   },
-  "generated_at": "2026-12-03T20:58:44.655643+00:00"
+  "generated_at": "2026-12-03T21:59:25.178711+00:00"
 }

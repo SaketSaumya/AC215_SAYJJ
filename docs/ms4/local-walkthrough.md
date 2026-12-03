@@ -40,9 +40,9 @@ Without a model key, choose a small fixed-RPS performance test, select the Quick
 
 ### Recorded local walkthrough — December 3, 2026
 
-Application source: `d0b2897844ed9327b802deec29a7af44e2d12a40`. The four images were built locally and run in an isolated Compose project, `atlas-ms4-docs`. All application services became healthy and the migration exited with code 0. MongoDB used host port 27117 because port 27017 was already occupied; internal connections still used `mongo:27017`.
+Application source: `d56ead0db90c1f49c65d428dd5b3bc048b478ff4`. The four container images were rebuilt locally from the version containing the notebook-style UI, and run in an isolated Compose project, `atlas-ms4-docs`. All application services became healthy and the migration exited with code 0. MongoDB used host port 27117 because port 27017 was already occupied; internal connections still used `mongo:27017`.
 
-A headless Chrome browser signed in with the development account, selected QuickPizza, loaded the four-step example, set one user and one journey, validated the plan and approved execution. Campaign `8fa71241-e63c-4a00-8d69-f5a5538128bc` finished with `OBJECTIVE_REACHED`, `VALID` evidence and a **PASS** flow verdict. Each of the four steps succeeded once. The event record confirms target cleanup. The Results screen displayed the saved report, and selecting the PASS entry in History reopened that same campaign. The Coordinator reported an empty stub list; this run used template provisioning and real k6, with no model calls.
+A headless Chrome browser signed in with the development account, selected QuickPizza, loaded the four-step example, set one user and one journey, validated the plan and approved execution. Campaign `df3b3933-b7c4-4057-a25e-68132f0611e1` finished with `OBJECTIVE_REACHED`, `VALID` evidence and a **PASS** flow verdict. Each of the four steps succeeded once. The event record confirms target cleanup. The Results screen displayed the saved report, and selecting the PASS entry in History reopened that same campaign. The Coordinator reported an empty stub list; this run used template provisioning and real k6, with no model calls.
 
 ![Editable QuickPizza flow](images/local-flow-editor.png)
 

@@ -37,7 +37,7 @@ flowchart LR
 
 Follow the [local walkthrough](local-walkthrough.md) to use these screens. [Flow design](../design/user-flows.md) explains drafting, validation and trial/repair controls.
 
-The screenshots below record the local walkthrough at application source `d0b2897`. The subsequent [interface redesign](https://github.com/SaketSaumya/AC215_SAYJJ/pull/32) retains this review-and-results flow and adds a notebook-style layout, ATLAS mascot, About page and appearance controls.
+The screenshots below come from a new local walkthrough at application source `d56ead0`, including the [interface redesign](https://github.com/SaketSaumya/AC215_SAYJJ/pull/32). They show the notebook-style layout and ATLAS mascot during plan review and after a successful four-step QuickPizza journey. The interface also includes an About page and appearance controls.
 
 | Review the plan | Inspect the result |
 |---|---|

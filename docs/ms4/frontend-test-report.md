@@ -8,10 +8,10 @@ These tests cover the React frontend, its exchange with the coordinator API, and
 |---|---|---|
 | Unit and component tests | Vitest, React Testing Library, jsdom | The API client: error envelope, FastAPI validation messages, network failures, sign-out on an expired session, uploads. The polling hooks: loading, errors, refresh, the event cursor, and stopping on unmount. The theme, toast and coordinator-status contexts, and the shared UI states and formatters. |
 | Screen tests | Same | The whole app rendered at a route, with routing, sign-in and layout. Services, History, Results (every tab), Live Run, Settings and Secrets in their loading, error, empty and offline states. The New Test flow: choosing a source, filling targets from a description, creating, reviewing and approving the plan, and showing a failed creation. |
-| Frontend ↔ backend integration | Vitest, a real coordinator | The frontend's own `src/api` modules call a coordinator started for the test (in-memory store, built-in agent and harness stubs). A capacity campaign runs from creation through approval to the final report. The suite reads every endpoint the Results screen uses, pages the event log, and checks the 404, 409, 422 and 403 errors and sign-in. |
+| Frontend ↔ backend integration | Vitest, a real coordinator | The frontend's own `src/api` modules call a coordinator started for the test (in-memory store, built-in agent and harness stubs). A capacity campaign runs from creation through approval to the final report. The suite reads every endpoint the Results screen uses, pages the event log, and checks sign-in and the 404, 409, 422 and 403 errors. A refused connection is reported as an offline coordinator. |
 | System (end to end) | Playwright, Chromium, Docker Compose | A browser drives the application started with `scripts/start_local.sh`: frontend, nginx, coordinator, agents-service, harness-service, PostgreSQL, MongoDB and k6. A user signs in, describes a test on the pre-approved QuickPizza image, approves the plan, watches Live Run, and reads the capacity in Results and History. Four further tests inject an unreachable coordinator, a failing campaign list, an empty account and an unknown campaign with `page.route`. |
 
-The screen tests answer from responses recorded from a real coordinator: one finished capacity campaign and one awaiting approval, in `src/frontend/tests/fixtures`. The integration suite compares the field names of the live responses with these recordings. If the API changes, that comparison fails, so the screen tests cannot pass against outdated data. The four older logic tests in `src/frontend/tests/*.test.mjs` still run under `node --test`.
+The screen tests answer from responses recorded from a real coordinator: one finished capacity campaign and one awaiting approval, in `src/frontend/tests/fixtures`. For every recorded endpoint (26 in all), the integration suite fetches the same endpoint from the live coordinator. It checks that every field of the recording, at any depth, still exists. If a field the screens read is renamed or removed, that check fails, so the screen tests cannot keep passing against outdated recordings. Renaming one nested field, `estimate.capacity.point_rps`, in a recording makes the check fail, as intended. New fields do not fail the check, and neither do keys that are data rather than structure (field sources, headers, event payloads). The four older logic tests in `src/frontend/tests/*.test.mjs` still run under `node --test`.
 
 ## Findings
 
@@ -26,7 +26,7 @@ On December 3, 2026, on macOS with Node 22.19:
 |---|---|---|
 | Unit, component and screen tests | `npm run test:coverage` | **52 passed** |
 | Older logic tests | `npm run test:logic` | 17 passed |
-| Integration | `npm run test:integration` | **14 passed**, 1 expected failure (the sign-in finding), in about 4 s |
+| Integration | `npm run test:integration` | **15 passed**, 1 expected failure (the sign-in finding), in about 4 s |
 | System, in Chromium | `npm run test:e2e` | **5 passed**. The campaign ran on real k6 in 3.2 minutes: 6 experiments, QuickPizza `GET /` held at least 1000 rps, the platform's default load limit. |
 
 Frontend coverage from the unit, component and screen tests:
@@ -36,6 +36,8 @@ Frontend coverage from the unit, component and screen tests:
 | **60.53%** | 56.94% | 50.24% | 44.55% |
 
 Coverage is measured over every file in `src/frontend/src`, except the entry point and type declarations. `npm run test:coverage` fails below 50% for lines or statements, the same threshold as the backend. The user-flow editor (`src/panels/flow`) has the lowest coverage, because its model is tested by the older `node --test` tests, which Vitest does not count.
+
+`npm run typecheck` checks the application and, through `tsconfig.test.json`, the tests and their configs. The production build (`npm run build`, also run in the Docker image) checks only the application, so a type error in a test cannot break the frontend image.
 
 ## Reproduce locally
 
@@ -57,6 +59,6 @@ npx playwright install chromium
 npm run test:e2e                                                 # report in playwright-report/index.html
 ```
 
-If port 27017 is already used by a local MongoDB, prefix the start command with `MONGO_HOST_PORT=27018`. `E2E_BASE_URL` points the tests at another deployment. The HTML report includes a screenshot of each step of the main flow.
+If port 27017 is already used by a local MongoDB, prefix the start command with `MONGO_HOST_PORT=27018`. `E2E_BASE_URL` points the tests at another deployment. The four error-state tests also pass against the Vite dev server (`npm run dev`), because they intercept only API paths. The HTML report includes a screenshot of each step of the main flow.
 
 GitHub Actions runs the three suites on every push and pull request in [`frontend-tests.yml`](../../.github/workflows/frontend-tests.yml) and uploads the coverage, JUnit and Playwright reports. CI has no model keys, so its Compose stack uses rule-based agents with the agent and harness stubs, as in the container smoke test, and a campaign finishes in seconds. Locally, the same browser test runs on real k6.

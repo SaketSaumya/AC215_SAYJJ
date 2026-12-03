@@ -161,7 +161,8 @@ To run the frontend tests from `src/frontend` (Node 22):
 npm ci
 npm run test:coverage      # unit, component and screen tests; fails below 50% coverage
 npm run test:integration   # the frontend's API modules against a real coordinator (needs uv)
-bash ../../scripts/start_local.sh && npx playwright install chromium && npm run test:e2e   # browser tests on Docker Compose
+ATLAS_PROVISIONING=template bash ../../scripts/start_local.sh   # the whole app in Docker Compose (template: no Gemini key needed)
+npx playwright install chromium && npm run test:e2e             # browser tests against it
 ```
 
 GitHub Actions runs all three in `.github/workflows/frontend-tests.yml`. See the [MS4 frontend test report](docs/ms4/frontend-test-report.md).

@@ -1,8 +1,8 @@
 // Frontend ↔ backend integration: the frontend's src/api modules against a real coordinator (agents and harness
 // stubbed). Checks what the screens rely on: the fields they read, the error envelope, permissions, the event
 // cursor, and that the responses recorded in tests/fixtures (used by the screen tests) still match the live API.
-import { beforeAll, describe, expect, it } from 'vitest';
-import { ApiError, setApiIdentity } from '../../src/api/client';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { ApiError, http, setApiIdentity } from '../../src/api/client';
 import { campaignsApi, platformApi } from '../../src/api/campaigns';
 import { clarificationApi } from '../../src/api/clarification';
 import { experimentsApi } from '../../src/api/experiments';
@@ -32,10 +32,30 @@ async function until(id: string, done: (d: CampaignDetail) => boolean, timeoutMs
 const failure = (request: Promise<unknown>) =>
   request.then(() => { throw new Error('expected the request to fail'); }, (e: ApiError) => e);
 
-/** The field names of a response (of its first item for a list), for comparing with a recorded fixture. */
-function shape(value: unknown): string[] {
-  const item = Array.isArray(value) ? value[0] : value;
-  return item && typeof item === 'object' ? Object.keys(item).sort() : [];
+// Fields whose keys are data (field names, headers, event payloads), not part of the response's shape.
+const MAPS = new Set(['field_sources', 'env', 'headers', 'body', 'data', 'details', 'labels']);
+
+/** Every field path of a response, nested objects and list items included ("items[].target.image"). */
+function fieldPaths(value: unknown, prefix = ''): string[] {
+  if (Array.isArray(value)) return value.flatMap(item => fieldPaths(item, `${prefix}[]`));
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, child]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    return [path, ...(MAPS.has(key) ? [] : fieldPaths(child, path))];
+  });
+}
+
+/**
+ * Fetch every endpoint of a recorded fixture from the live coordinator (CID → `id`) and check that each field the
+ * recording has, at any depth, still exists: a renamed or removed field fails here, before the screen tests could
+ * pass against an outdated recording.
+ */
+async function expectFixtureFields(fixture: Record<string, unknown>, id: string) {
+  for (const [path, recorded] of Object.entries(fixture)) {
+    const live = new Set(fieldPaths(await http.get(path.replace('CID', id))));
+    const missing = [...new Set(fieldPaths(recorded))].filter(p => !live.has(p));
+    expect(missing, `fields of ${path} missing from the live API`).toEqual([]);
+  }
 }
 
 describe('platform', () => {
@@ -89,8 +109,8 @@ describe('a capacity campaign, as New Test, Live Run and Results drive it', () =
     expect(messages.find(m => m.role === 'user')?.content).toContain('p95 under 300 ms');
   });
 
-  it('matches the recorded campaign the screen tests use', async () => {
-    expect(shape(detail)).toEqual(shape(awaiting['/api/v1/campaigns/CID']));
+  it('still has every field of the recorded campaign awaiting approval (the New Test screen tests)', async () => {
+    await expectFixtureFields(awaiting, detail.id);
   });
 
   it('refuses an approval of an outdated spec version', async () => {
@@ -115,29 +135,36 @@ describe('a capacity campaign, as New Test, Live Run and Results drive it', () =
     expect(list.items.map(c => c.id)).toContain(detail.id);
   });
 
-  it('serves every Results tab, in the shape the screen tests were recorded with', async () => {
+  it('serves every Results tab through the API modules the screen uses', async () => {
     const id = detail.id;
-    const live: Record<string, unknown> = {
-      '/api/v1/campaigns/CID': await campaignsApi.get(id),
-      '/api/v1/campaigns/CID/report': await campaignsApi.report(id),
-      '/api/v1/campaigns/CID/experiments': await experimentsApi.list(id),
-      '/api/v1/campaigns/CID/history': await experimentsApi.history(id),
-      '/api/v1/campaigns/CID/feedback': await analysisApi.feedback(id),
-      '/api/v1/campaigns/CID/stop-decisions': await analysisApi.stopDecisions(id),
-      '/api/v1/campaigns/CID/policy-decisions': await analysisApi.policyDecisions(id),
-      '/api/v1/campaigns/CID/evidence': await analysisApi.evidence(id),
-      '/api/v1/campaigns/CID/deployments': await provisioningApi.deployments(id),
-    };
-    for (const [path, body] of Object.entries(live)) {
-      expect(shape(body), path).toEqual(shape((finished as Record<string, unknown>)[path]));
-    }
+    const [experiments, history, feedback, stops, policy, evidence, deployments] = await Promise.all([
+      experimentsApi.list(id), experimentsApi.history(id), analysisApi.feedback(id), analysisApi.stopDecisions(id),
+      analysisApi.policyDecisions(id), analysisApi.evidence(id), provisioningApi.deployments(id),
+    ]);
+    expect(experiments.length).toBeGreaterThan(0);
+    expect(experiments.every(x => x.status === 'FINISHED' && x.evidence?.experiment_id === x.id)).toBe(true);
+    expect(history.length).toBe(experiments.length);
+    expect(feedback.length).toBe(experiments.length);
+    expect(stops.at(-1)?.decision).toBe('STOP');
+    expect(policy.every(p => p.status === 'APPROVED')).toBe(true);
+    expect(evidence.length).toBe(experiments.length);
+    expect(deployments.every(d => d.cleaned)).toBe(true); // every round's sandbox was removed
+  });
+
+  it('still has every field of the recorded finished campaign (the Home, History and Results screen tests)', async () => {
+    await expectFixtureFields(finished, detail.id);
   });
 
   it('pages the event log with ?after=, as Live Run polls it', async () => {
+    // Sequence numbers are global across campaigns (other campaigns may write in between): check order, not values.
     const first = await campaignsApi.events(detail.id, 0, 5);
-    expect(first.items.map(e => e.seq)).toEqual([1, 2, 3, 4, 5]);
-    const rest = await campaignsApi.events(detail.id, 5);
-    expect(rest.items[0].seq).toBe(6);
+    const seqs = first.items.map(e => e.seq);
+    expect(seqs).toHaveLength(5);
+    expect(seqs.every((s, i) => i === 0 || s > seqs[i - 1])).toBe(true);
+    expect(first.last_seq).toBe(seqs[4]);
+    const rest = await campaignsApi.events(detail.id, first.last_seq);
+    expect(rest.items.length).toBeGreaterThan(0);
+    expect(rest.items[0].seq).toBeGreaterThan(first.last_seq);
     expect(rest.items.every(e => e.campaign_id === detail.id)).toBe(true);
     const none = await campaignsApi.events(detail.id, rest.last_seq);
     expect(none.items).toEqual([]);
@@ -176,10 +203,15 @@ describe('errors the screens show', () => {
     expect((await campaignsApi.get(id)).id).toBe(id);
   });
 
-  it('reports an unreachable coordinator as offline', async () => {
-    const { http } = await import('../../src/api/client');
-    const error = await failure(http.get('http://127.0.0.1:1/readyz'));
-    expect(error).toMatchObject({ status: 0, code: 'NETWORK' });
+  it('reports a refused connection as an offline coordinator', async () => {
+    // A fresh copy of the client whose base URL is a closed port, so the request really is refused.
+    vi.stubEnv('VITE_API_BASE', 'http://127.0.0.1:1');
+    vi.resetModules();
+    const offline = await import('../../src/api/campaigns');
+    const error = await failure(offline.platformApi.ready());
+    expect(error).toMatchObject({ status: 0, code: 'NETWORK', message: 'The coordinator is not reachable.' });
     expect(error.offline).toBe(true);
+    vi.unstubAllEnvs();
+    vi.resetModules();
   });
 });

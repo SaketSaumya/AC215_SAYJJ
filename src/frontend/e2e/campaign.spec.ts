@@ -15,6 +15,8 @@ test('a user signs in, runs a capacity test on QuickPizza and reads the results'
     await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible();
   });
 
+  let campaignId = '';
+
   await test.step('describe the test: the pre-approved QuickPizza image, SLOs from a description, GET / preset', async () => {
     await page.getByRole('button', { name: 'New Test' }).first().click();
     await page.getByRole('button', { name: /quickpizza/i }).first().click();
@@ -36,10 +38,12 @@ test('a user signs in, runs a capacity test on QuickPizza and reads the results'
     await shot('2-plan');
     await page.getByRole('button', { name: 'Run Test with This Plan' }).click();
     await expect(page).toHaveURL(/#\/campaigns\/[^/]+\/live$/);
+    campaignId = new URL(page.url()).hash.split('/')[2];
   });
 
   await test.step('the campaign runs to the end in Live Run', async () => {
-    await expect(page.getByText('Approved: provisioning the sandbox')).toBeVisible();
+    // Live Run's own content (the toast after approval disappears after about 3 s).
+    await expect(page.getByRole('button', { name: /Results so far →|View Results →/ })).toBeVisible();
     await shot('3-live-run');
     await expect(page.getByRole('button', { name: 'View Results →' })).toBeVisible({ timeout: 8 * MINUTE });
   });
@@ -55,7 +59,9 @@ test('a user signs in, runs a capacity test on QuickPizza and reads the results'
   await test.step('the run appears in History', async () => {
     await page.goto('/#/history');
     await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
-    await expect(page.getByText(/quickpizza/i).first()).toBeVisible();
+    // Newest run first: its View button opens this campaign.
+    await page.getByRole('button', { name: 'View', exact: true }).first().click();
+    await expect(page).toHaveURL(new RegExp(`#/campaigns/${campaignId}$`));
   });
 });
 
@@ -63,7 +69,8 @@ test.describe('error, empty and offline states', () => {
   test.beforeEach(({ page }) => signedIn(page));
 
   test('the coordinator is unreachable: offline banner instead of empty data', async ({ page }) => {
-    await page.route(/\/(api|readyz)/, route => route.abort('connectionrefused'));
+    // API paths only: under `npm run dev`, module URLs such as /src/api/client.ts must still load.
+    await page.route(url => url.pathname.startsWith('/api/') || url.pathname === '/readyz', route => route.abort('connectionrefused'));
     await page.goto('/');
     await expect(page.getByText(/Coordinator offline/)).toBeVisible();
     await expect(page.getByText('Campaigns: The coordinator is not reachable.')).toBeVisible();

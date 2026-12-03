@@ -1,7 +1,7 @@
 // Right-hand "ATLAS Agent" panel from the design. Shows what the agents are doing (from campaign events) and, when the
 // Request Understanding Agent needs input, its questions with a free-text answer box (and optional quick chips).
 import { useEffect, useState, type ReactNode } from 'react';
-import { Skull } from './Skull';
+import { Atlas } from './Atlas';
 import { useTheme } from '../context/ThemeContext';
 
 export type AgentState = 'idle' | 'reading' | 'calibrating' | 'ready' | 'needs-input' | 'error';
@@ -31,7 +31,7 @@ const STATE_LABEL: Record<AgentState, string> = {
   error: 'Something went wrong',
 };
 
-const STATE_SKULL: Record<AgentState, 'idle' | 'healthy' | 'warning' | 'failure' | 'running'> = {
+const STATE_HEALTH: Record<AgentState, 'idle' | 'healthy' | 'warning' | 'failure' | 'running'> = {
   idle: 'idle',
   reading: 'idle',
   calibrating: 'running',
@@ -66,7 +66,7 @@ export function AgentPanel({ state, label, detail, decisions, question, footer }
   }, [state]);
 
   const statusColor =
-    state === 'ready' ? '#2FD37A' : state === 'needs-input' ? '#F2A93B' : state === 'error' ? '#E0303F' : colors.textMuted;
+    state === 'ready' ? 'var(--atlas-ok)' : state === 'needs-input' ? 'var(--atlas-warn)' : state === 'error' ? 'var(--atlas-bad)' : colors.textMuted;
 
   const send = (text: string) => {
     if (!text.trim() || !question) return;
@@ -75,34 +75,28 @@ export function AgentPanel({ state, label, detail, decisions, question, footer }
   };
 
   return (
-    <aside
-      style={{
-        width: 280, flexShrink: 0, borderLeft: `1px solid ${colors.border}`, background: colors.surface2,
-        position: 'sticky', top: 0, height: '100vh', overflowY: 'auto', display: 'flex', flexDirection: 'column',
-      }}
-    >
-      <div style={{ padding: '20px 18px 14px', borderBottom: `1px solid ${colors.border}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
-          <Skull
-            status={STATE_SKULL[state]}
-            size="sm"
-            pulse={state === 'calibrating'}
-            eyeOffset={state === 'reading' ? scan : undefined}
-            eyeIntensity={state === 'needs-input' ? 0.65 : state === 'reading' ? 0.2 : 0}
-          />
-          <span style={{ fontSize: 11, fontFamily: 'Playfair Display, serif', letterSpacing: '0.18em', color: colors.text, textTransform: 'uppercase' }}>
-            ATLAS Agent
-          </span>
-        </div>
-        <div style={{ fontSize: 11, color: statusColor, fontFamily: 'JetBrains Mono, monospace', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: 5 }}>
-          {(state === 'calibrating' || state === 'reading') && <span>···</span>}
+    <aside className="agent-panel" style={{ background: colors.surface2 }}>
+      <div className="agent-panel-head" style={{ borderBottom: `1.5px dashed ${colors.border}` }}>
+        <Atlas
+          status={STATE_HEALTH[state]}
+          size="lg"
+          pulse={state === 'calibrating'}
+          strain={state === 'calibrating' ? 0.45 : undefined}
+          eyeOffset={state === 'reading' ? scan : undefined}
+          eyeIntensity={state === 'needs-input' ? 0.65 : state === 'reading' ? 0.2 : 0}
+        />
+        <div className="agent-panel-title">
+        <div style={{ fontSize: 19, fontWeight: 700, fontFamily: 'var(--font-display)', color: colors.text, marginTop: 8 }}>ATLAS Agent</div>
+        <div style={{ fontSize: 19, color: statusColor, fontFamily: 'var(--font-hand)', lineHeight: 1.1, display: 'flex', alignItems: 'center', gap: 5 }}>
           {label ?? STATE_LABEL[state]}
+          {(state === 'calibrating' || state === 'reading') && <span className="live-dot" style={{ background: 'var(--atlas-accent)' }} />}
         </div>
         {detail && <div style={{ margin: '8px 0 0', fontSize: 11, color: colors.textMuted, lineHeight: 1.5 }}>{detail}</div>}
+        </div>
       </div>
 
       {question && (
-        <div style={{ padding: '14px 16px', borderBottom: `1px solid ${colors.border}`, background: 'rgba(242,169,59,0.04)' }}>
+        <div style={{ padding: '14px 16px', borderBottom: `1px solid ${colors.border}`, background: 'color-mix(in srgb, var(--atlas-warn) 4%, transparent)' }}>
           <p style={{ margin: '0 0 10px', fontSize: 12, color: colors.text, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{question.text}</p>
           {question.chips && question.chips.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: question.freeText ? 10 : 0 }}>
@@ -114,7 +108,7 @@ export function AgentPanel({ state, label, detail, decisions, question, footer }
                   style={{
                     all: 'unset', cursor: 'pointer', padding: '6px 12px', borderRadius: 3,
                     border: `1px solid ${colors.borderStrong}`, fontSize: 12, color: colors.text, background: colors.surface,
-                    fontFamily: 'Inter, sans-serif',
+                    fontFamily: 'var(--font-body)',
                   }}
                   onMouseEnter={e => (e.currentTarget.style.borderColor = colors.text)}
                   onMouseLeave={e => (e.currentTarget.style.borderColor = colors.borderStrong)}
@@ -153,8 +147,8 @@ export function AgentPanel({ state, label, detail, decisions, question, footer }
         </div>
       )}
 
-      <div style={{ flex: 1, padding: '14px 16px' }}>
-        <div style={{ fontSize: 10, letterSpacing: '0.12em', color: colors.textMuted, textTransform: 'uppercase', fontFamily: 'Playfair Display, serif', marginBottom: 10 }}>
+      <div className="agent-panel-decisions" style={{ flex: 1, padding: '14px 16px' }}>
+        <div style={{ fontSize: 13, letterSpacing: '0.02em', color: colors.textMuted, fontFamily: 'var(--font-display)', marginBottom: 10 }}>
           Decisions
         </div>
         {decisions.length === 0 ? (
@@ -164,10 +158,10 @@ export function AgentPanel({ state, label, detail, decisions, question, footer }
         ) : (
           decisions.map((d, i) => (
             <div key={i} style={{ marginBottom: 12, paddingBottom: 12, borderBottom: i < decisions.length - 1 ? `1px solid ${colors.border}` : 'none' }}>
-              <div style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'JetBrains Mono, monospace', marginBottom: 3 }}>{d.time}</div>
-              <div style={{ fontSize: 12, color: d.tone === 'error' ? '#E0303F' : d.tone === 'warn' ? '#F2A93B' : colors.text, lineHeight: 1.5 }}>{d.text}</div>
+              <div style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'var(--font-mono)', marginBottom: 3 }}>{d.time}</div>
+              <div style={{ fontSize: 12, color: d.tone === 'error' ? 'var(--atlas-bad)' : d.tone === 'warn' ? 'var(--atlas-warn)' : colors.text, lineHeight: 1.5 }}>{d.text}</div>
               {d.evidence && (
-                <span style={{ display: 'inline-block', marginTop: 4, fontSize: 10, color: colors.textMuted, background: colors.surface, padding: '2px 7px', borderRadius: 2, fontFamily: 'JetBrains Mono, monospace', wordBreak: 'break-all' }}>
+                <span style={{ display: 'inline-block', marginTop: 4, fontSize: 10, color: colors.textMuted, background: colors.surface, padding: '2px 7px', borderRadius: 2, fontFamily: 'var(--font-mono)', wordBreak: 'break-all' }}>
                   ↳ {d.evidence}
                 </span>
               )}

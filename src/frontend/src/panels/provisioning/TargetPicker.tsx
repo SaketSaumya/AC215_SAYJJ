@@ -11,7 +11,7 @@ export function TargetPicker({ onPick, selected }: { onPick: (target: Target, id
   if (!items.length) return null;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <span style={{ fontSize: 11, color: colors.textMuted, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif' }}>
+      <span style={{ fontSize: 14, color: colors.textMuted, letterSpacing: '0.02em', fontFamily: 'var(--font-display)' }}>
         Approved targets
       </span>
       {items.map(t => {
@@ -21,9 +21,9 @@ export function TargetPicker({ onPick, selected }: { onPick: (target: Target, id
             key={t.id}
             onClick={() => onPick(t.target, t.id)}
             style={{
-              all: 'unset', cursor: 'pointer', fontSize: 12, fontFamily: 'JetBrains Mono, monospace', padding: '4px 12px', borderRadius: 3,
-              color: on ? '#2FD37A' : colors.text, background: on ? 'rgba(47,211,122,0.08)' : colors.surface,
-              border: `1px solid ${on ? 'rgba(47,211,122,0.35)' : colors.borderStrong}`,
+              all: 'unset', cursor: 'pointer', fontSize: 12, fontFamily: 'var(--font-mono)', padding: '4px 12px', borderRadius: 3,
+              color: on ? 'var(--atlas-ok)' : colors.text, background: on ? 'color-mix(in srgb, var(--atlas-ok) 8%, transparent)' : colors.surface,
+              border: `1px solid ${on ? 'color-mix(in srgb, var(--atlas-ok) 35%, transparent)' : colors.borderStrong}`,
             }}
             title={t.target.image ?? t.target.url ?? ''}
           >

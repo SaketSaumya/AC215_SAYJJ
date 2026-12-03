@@ -10,22 +10,22 @@ function WhyDrawer({ param, onClose }: { param: PlanParam; onClose: () => void }
     <Modal onClose={onClose}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: '0.12em', color: colors.textMuted, textTransform: 'uppercase', fontFamily: 'Playfair Display, serif', marginBottom: 4 }}>
+          <div style={{ fontSize: 13, letterSpacing: '0.02em', color: colors.textMuted, fontFamily: 'var(--font-display)', marginBottom: 4 }}>
             Agent Reasoning
           </div>
-          <div style={{ fontSize: 16, color: colors.text, fontFamily: 'Playfair Display, serif', letterSpacing: '0.05em' }}>{param.name}</div>
+          <div style={{ fontSize: 16, color: colors.text, fontFamily: 'var(--font-display)', letterSpacing: '0.05em' }}>{param.name}</div>
         </div>
         <button onClick={onClose} aria-label="Close" style={{ all: 'unset', cursor: 'pointer', fontSize: 18, color: colors.textMuted }}>✕</button>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
         <SourceBadge source={param.source} />
         <ConfBar level={param.confidence} />
-        <span style={{ fontSize: 11, color: colors.textMuted, fontFamily: 'JetBrains Mono, monospace' }}>{param.confidence} confidence</span>
+        <span style={{ fontSize: 11, color: colors.textMuted, fontFamily: 'var(--font-mono)' }}>{param.confidence} confidence</span>
       </div>
-      <div style={{ fontSize: 22, fontFamily: 'JetBrains Mono, monospace', color: colors.text, marginBottom: 16, wordBreak: 'break-all' }}>{param.value}</div>
+      <div style={{ fontSize: 22, fontFamily: 'var(--font-mono)', color: colors.text, marginBottom: 16, wordBreak: 'break-all' }}>{param.value}</div>
       <div style={{ fontSize: 13, color: colors.textMuted, lineHeight: 1.7 }}>{param.why}</div>
-      {param.issue && <div style={{ marginTop: 12, fontSize: 13, color: '#F2A93B', lineHeight: 1.6 }}>⚠ Validator: {param.issue}</div>}
-      <div style={{ marginTop: 16, fontSize: 11, color: colors.textMuted, fontFamily: 'JetBrains Mono, monospace' }}>spec path: {param.path}</div>
+      {param.issue && <div style={{ marginTop: 12, fontSize: 13, color: 'var(--atlas-warn)', lineHeight: 1.6 }}>⚠ Validator: {param.issue}</div>}
+      <div style={{ marginTop: 16, fontSize: 11, color: colors.textMuted, fontFamily: 'var(--font-mono)' }}>spec path: {param.path}</div>
     </Modal>
   );
 }
@@ -59,7 +59,7 @@ export function PlanTable({ params, onEdit, editable = true }: {
           <thead>
             <tr style={{ borderBottom: `1px solid ${colors.border}` }}>
               {['Parameter', 'Value', 'Source', 'Confidence', ''].map((col, i) => (
-                <th key={i} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 10, color: colors.textMuted, fontWeight: 400, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif', whiteSpace: 'nowrap' }}>
+                <th key={i} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 13, color: colors.textMuted, fontWeight: 400, letterSpacing: '0.02em', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap' }}>
                   {col}
                 </th>
               ))}
@@ -71,7 +71,7 @@ export function PlanTable({ params, onEdit, editable = true }: {
                 key={p.id}
                 style={{
                   borderBottom: i < params.length - 1 ? `1px solid ${colors.border}` : 'none',
-                  background: p.confidence === 'low' ? 'rgba(242,169,59,0.04)' : p.edited ? `${colors.text}06` : 'transparent',
+                  background: p.confidence === 'low' ? 'color-mix(in srgb, var(--atlas-warn) 4%, transparent)' : p.edited ? `${colors.text}06` : 'transparent',
                 }}
               >
                 <td style={{ padding: '11px 16px', fontSize: 12, color: colors.textMuted }}>{p.name}</td>
@@ -92,17 +92,17 @@ export function PlanTable({ params, onEdit, editable = true }: {
                         />
                         <button
                           onClick={e => commit(p, (e.currentTarget.previousElementSibling as HTMLInputElement).value)}
-                          style={{ all: 'unset', cursor: 'pointer', fontSize: 11, color: '#2FD37A', padding: '0 4px' }}
+                          style={{ all: 'unset', cursor: 'pointer', fontSize: 11, color: 'var(--atlas-ok)', padding: '0 4px' }}
                         >
                           ✓
                         </button>
                       </div>
-                      {error && <div style={{ fontSize: 11, color: '#E0303F', marginTop: 4 }}>{error}</div>}
+                      {error && <div style={{ fontSize: 11, color: 'var(--atlas-bad)', marginTop: 4 }}>{error}</div>}
                     </div>
                   ) : (
-                    <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 13, color: p.value === '—' ? colors.textMuted : colors.text, display: 'flex', alignItems: 'center', gap: 6, wordBreak: 'break-all' }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: p.value === '—' ? colors.textMuted : colors.text, display: 'flex', alignItems: 'center', gap: 6, wordBreak: 'break-all' }}>
                       {p.value}
-                      {p.confidence === 'low' && <span style={{ fontSize: 10, color: '#F2A93B' }} title={p.issue}>⚠</span>}
+                      {p.confidence === 'low' && <span style={{ fontSize: 10, color: 'var(--atlas-warn)' }} title={p.issue}>⚠</span>}
                     </span>
                   )}
                 </td>
@@ -112,7 +112,7 @@ export function PlanTable({ params, onEdit, editable = true }: {
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                     <button
                       onClick={() => setWhyParam(p)}
-                      style={{ all: 'unset', cursor: 'pointer', fontSize: 11, color: colors.textMuted, fontFamily: 'Playfair Display, serif', letterSpacing: '0.06em', textDecoration: 'underline', textUnderlineOffset: 2 }}
+                      style={{ all: 'unset', cursor: 'pointer', fontSize: 11, color: colors.textMuted, fontFamily: 'var(--font-display)', letterSpacing: '0.06em', textDecoration: 'underline', textUnderlineOffset: 2 }}
                     >
                       why
                     </button>

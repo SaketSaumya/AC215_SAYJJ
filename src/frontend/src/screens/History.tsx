@@ -1,20 +1,21 @@
 // History: every campaign as a "run", with capacity and p95-at-capacity trends, filters and a two-run comparison.
 // Data: GET /campaigns, then each campaign's detail (estimate, field_sources) and evidence. Commit/branch columns
 // from the design need git-based targets, which are out of scope, so they show the image tag instead.
+// Activity: the key events of your campaigns (submitted, approved, stopped, ended), from each campaign's events.
 import { useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useTheme } from '../context/ThemeContext';
-import { Skull, SkullBadge } from '../components/Skull';
-import { EmptyState, ErrorNote, MONO, PageHeader, chartAxis, chartTooltip } from '../components/ui';
+import { Atlas, AtlasBadge } from '../components/Atlas';
+import { EmptyState, ErrorNote, MONO, PageHeader, SectionLabel, Table, chartAxis, chartTooltip, td } from '../components/ui';
 import { usePoll } from '../api/hooks';
 import { campaignsApi } from '../api/campaigns';
 import { clarificationApi } from '../api/clarification';
 import { userSpecFrom } from '../panels/clarification/plan';
 import { analysisApi } from '../api/analysis';
 import type { CampaignSummary, Evidence } from '../api/types';
-import { campaignRoute, evidenceUsable, errorRateOf, imageTag, p95Of, serviceName, skullFor, sloVerdict, specOf, type SkullStatus } from '../lib/campaign';
-import { dateTime, num } from '../lib/format';
-import { navigate } from '../lib/router';
+import { campaignRoute, evidenceUsable, errorRateOf, imageTag, p95Of, serviceName, healthFor, sloVerdict, specOf, type HealthStatus } from '../lib/campaign';
+import { dateTime, num, shortId } from '../lib/format';
+import { navigate, paths } from '../lib/router';
 
 type Origin = 'agent' | 'user' | 'mixed';
 
@@ -26,19 +27,19 @@ interface Run {
   p95: number | null;
   errors: number | null;
   delta: number | null;
-  status: SkullStatus;
+  status: HealthStatus;
   origin: Origin;
   p95Target: number | null;
 }
 
-const DOT: Record<SkullStatus, string> = { healthy: '#2FD37A', warning: '#F2A93B', failure: '#E0303F', running: '#2FD37A', idle: '#B9B2A3' };
+const DOT: Record<HealthStatus, string> = { healthy: 'var(--atlas-ok)', warning: 'var(--atlas-warn)', failure: 'var(--atlas-bad)', running: 'var(--atlas-ok)', idle: 'var(--atlas-text-muted)' };
 
 function OriginBadge({ origin }: { origin: Origin }) {
   const { colors } = useTheme();
   return (
     <span
       style={{
-        fontSize: 9, letterSpacing: '0.08em', fontFamily: 'Playfair Display, serif', textTransform: 'uppercase', padding: '2px 7px', borderRadius: 2,
+        fontSize: 12, letterSpacing: '0.02em', fontFamily: 'var(--font-display)', padding: '2px 7px', borderRadius: 2,
         border: `1px solid ${origin === 'user' ? colors.text : colors.border}`, background: origin === 'user' ? colors.text : 'transparent',
         color: origin === 'user' ? colors.bg : colors.textMuted,
       }}
@@ -55,7 +56,7 @@ function capAt(evidence: Evidence[]): Evidence | undefined {
 export function History() {
   const { colors } = useTheme();
   const [compare, setCompare] = useState<string[]>([]);
-  const [statusFilter, setStatusFilter] = useState<'all' | SkullStatus>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | HealthStatus>('all');
   const [targetFilter, setTargetFilter] = useState('all');
 
   const campaigns = usePoll(() => campaignsApi.list(), 8000, []);
@@ -103,7 +104,7 @@ export function History() {
         p95: p95Of(at),
         errors: errorRateOf(at),
         delta: capacity != null && prev ? Math.round(((capacity - prev) / prev) * 100) : null,
-        status: skullFor(c),
+        status: healthFor(c),
         origin,
         p95Target: spec?.slo.p95_latency_ms ?? null,
       };
@@ -120,17 +121,17 @@ export function History() {
   const pair = compare.map(id => runs.find(r => r.c.id === id)).filter(Boolean) as Run[];
   const target300 = inTarget.find(r => r.p95Target != null)?.p95Target ?? null;
 
-  const Dot = (props: { cx?: number; cy?: number; payload?: { status: SkullStatus } }) =>
+  const Dot = (props: { cx?: number; cy?: number; payload?: { status: HealthStatus } }) =>
     props.cx == null || props.cy == null || !props.payload ? null : <circle cx={props.cx} cy={props.cy} r={4} fill={DOT[props.payload.status]} />;
 
   return (
-    <div style={{ padding: '40px 48px', maxWidth: 1200 }}>
+    <div style={{ padding: 'var(--page-y) var(--page-x)', maxWidth: 1200 }}>
       <PageHeader
         title="History"
         subtitle={`${targetFilter === 'all' ? 'All services' : serviceName(targetFilter)} · ${inTarget.length} runs`}
         right={
           pair.length === 2 ? (
-            <div style={{ fontSize: 13, color: '#F2A93B', fontFamily: MONO }}>Comparing #{pair[0].n} ↔ #{pair[1].n}</div>
+            <div style={{ fontSize: 13, color: 'var(--atlas-warn)', fontFamily: MONO }}>Comparing #{pair[0].n} ↔ #{pair[1].n}</div>
           ) : undefined
         }
       />
@@ -138,7 +139,7 @@ export function History() {
       <ErrorNote error={campaigns.error} prefix="Campaigns" />
 
       {pair.length === 2 && (
-        <div className="atlas-card" style={{ marginBottom: 24, padding: '16px 20px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+        <div className="atlas-card" style={{ marginBottom: 24, padding: '16px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 16 }}>
           {[
             ['Capacity', pair.map(r => r.capacity), 'req/s'],
             ['p95 at capacity', pair.map(r => r.p95), 'ms'],
@@ -147,11 +148,11 @@ export function History() {
             const d = a != null && b != null && a ? Math.round((((b as number) - (a as number)) / (a as number)) * 100) : null;
             return (
               <div key={label as string}>
-                <div style={{ fontSize: 10, letterSpacing: '0.1em', color: colors.textMuted, textTransform: 'uppercase', fontFamily: 'Playfair Display, serif', marginBottom: 6 }}>{label as string}</div>
+                <div style={{ fontSize: 13, letterSpacing: '0.02em', color: colors.textMuted, fontFamily: 'var(--font-display)', marginBottom: 6 }}>{label as string}</div>
                 <div style={{ fontFamily: MONO, fontSize: 14, color: colors.text }}>
                   {num(a as number, 1)} → {num(b as number, 1)} <span style={{ fontSize: 11, color: colors.textMuted }}>{unit as string}</span>
                 </div>
-                {d != null && <div style={{ fontFamily: MONO, fontSize: 12, color: d >= 0 ? '#2FD37A' : '#E0303F' }}>{d >= 0 ? '▲' : '▼'} {Math.abs(d)}%</div>}
+                {d != null && <div style={{ fontFamily: MONO, fontSize: 12, color: d >= 0 ? 'var(--atlas-ok)' : 'var(--atlas-bad)' }}>{d >= 0 ? '▲' : '▼'} {Math.abs(d)}%</div>}
               </div>
             );
           })}
@@ -162,8 +163,8 @@ export function History() {
       )}
 
       {(firstFail || growth != null) && (
-        <div className="atlas-card" style={{ marginBottom: 24, borderColor: firstFail ? 'rgba(224,48,63,0.25)' : 'rgba(47,211,122,0.25)', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
-          <Skull status={firstFail ? 'failure' : 'healthy'} size="sm" />
+        <div className="atlas-card" style={{ marginBottom: 24, borderColor: firstFail ? 'color-mix(in srgb, var(--atlas-bad) 25%, transparent)' : 'color-mix(in srgb, var(--atlas-ok) 25%, transparent)', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Atlas status={firstFail ? 'failure' : 'healthy'} size="sm" />
           <span style={{ fontSize: 13, color: colors.textMuted }}>
             {firstFail && <>Run #{firstFail.n} ended {firstFail.c.stop_reason?.toLowerCase().replace(/_/g, ' ') ?? 'in failure'}. </>}
             {growth != null && <span style={{ color: colors.text }}>{measured.length} measured runs, capacity {growth >= 0 ? 'up' : 'down'} {Math.abs(growth)}% from first to latest.</span>}
@@ -172,19 +173,19 @@ export function History() {
       )}
 
       {trend.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 28 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16, marginBottom: 28 }}>
           {[
             { label: 'SLO Capacity (req/s)', key: 'capacity' as const, color: colors.text },
             { label: 'p95 Latency at Capacity (ms)', key: 'p95' as const, color: colors.textMuted },
           ].map(({ label, key, color }) => (
             <div key={key} className="atlas-card" style={{ padding: '18px 18px 12px' }}>
-              <div style={{ fontSize: 11, letterSpacing: '0.12em', color: colors.textMuted, textTransform: 'uppercase', fontFamily: 'Playfair Display, serif', marginBottom: 14 }}>{label}</div>
+              <div style={{ fontSize: 14, letterSpacing: '0.02em', color: colors.textMuted, fontFamily: 'var(--font-display)', marginBottom: 14 }}>{label}</div>
               <ResponsiveContainer width="100%" height={130}>
                 <LineChart data={trend} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                   <CartesianGrid strokeDasharray="2 4" stroke={colors.border} />
                   <XAxis dataKey="run" {...chartAxis(colors)} />
                   <YAxis {...chartAxis(colors)} width={40} />
-                  {key === 'p95' && target300 != null && <ReferenceLine y={target300} stroke="#E0303F" strokeDasharray="4 4" strokeWidth={1} strokeOpacity={0.5} />}
+                  {key === 'p95' && target300 != null && <ReferenceLine y={target300} stroke="var(--atlas-bad)" strokeDasharray="4 4" strokeWidth={1} strokeOpacity={0.5} />}
                   <Tooltip {...chartTooltip(colors)} />
                   <Line type="linear" dataKey={key} stroke={color} strokeWidth={1.5} dot={<Dot />} activeDot={{ r: 4 }} connectNulls isAnimationActive={false} />
                 </LineChart>
@@ -195,15 +196,15 @@ export function History() {
       )}
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 11, color: colors.textMuted, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif' }}>Filter:</span>
+        <span style={{ fontSize: 14, color: colors.textMuted, letterSpacing: '0.02em', fontFamily: 'var(--font-display)' }}>Filter:</span>
         {(['all', 'healthy', 'warning', 'failure', 'running'] as const).map(s => (
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
             style={{
               background: statusFilter === s ? `${colors.text}14` : 'transparent', border: `1px solid ${statusFilter === s ? colors.borderStrong : colors.border}`,
-              borderRadius: 3, padding: '4px 14px', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Playfair Display, serif',
-              color: s === 'healthy' ? '#2FD37A' : s === 'warning' ? '#F2A93B' : s === 'failure' ? '#E0303F' : colors.text,
+              borderRadius: 3, padding: '4px 14px', fontSize: 14, letterSpacing: '0.02em', cursor: 'pointer', fontFamily: 'var(--font-display)',
+              color: s === 'healthy' ? 'var(--atlas-ok)' : s === 'warning' ? 'var(--atlas-warn)' : s === 'failure' ? 'var(--atlas-bad)' : colors.text,
             }}
           >
             {s === 'healthy' ? 'pass' : s === 'warning' ? 'warn' : s === 'failure' ? 'fail' : s === 'running' ? 'live' : s}
@@ -226,7 +227,7 @@ export function History() {
             <thead>
               <tr style={{ borderBottom: `1px solid ${colors.border}` }}>
                 {['Compare', 'Run', 'Date', 'Tag', 'Campaign', 'Capacity', 'p95', 'Errors', 'Delta', 'Status', 'Plan', ''].map((col, i) => (
-                  <th key={i} style={{ padding: '11px 14px', textAlign: 'left', fontSize: 10, color: colors.textMuted, fontWeight: 400, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif', whiteSpace: 'nowrap' }}>{col}</th>
+                  <th key={i} style={{ padding: '11px 14px', textAlign: 'left', fontSize: 13, color: colors.textMuted, fontWeight: 400, letterSpacing: '0.02em', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap' }}>{col}</th>
                 ))}
               </tr>
             </thead>
@@ -251,18 +252,18 @@ export function History() {
                       {run.capacity != null ? num(run.capacity, 1) : run.lowerOnly != null ? `≥ ${num(run.lowerOnly)}` : '—'}{' '}
                       <span style={{ fontSize: 10, color: colors.textMuted }}>req/s</span>
                     </td>
-                    <td style={{ padding: '11px 14px', fontFamily: MONO, fontSize: 13, whiteSpace: 'nowrap', color: run.p95 != null && run.p95Target != null && run.p95 > run.p95Target * 0.8 ? '#F2A93B' : colors.text }}>
+                    <td style={{ padding: '11px 14px', fontFamily: MONO, fontSize: 13, whiteSpace: 'nowrap', color: run.p95 != null && run.p95Target != null && run.p95 > run.p95Target * 0.8 ? 'var(--atlas-warn)' : colors.text }}>
                       {run.p95 == null ? '—' : `${num(run.p95)}ms`}
                     </td>
                     <td style={{ padding: '11px 14px', fontFamily: MONO, fontSize: 13, color: colors.textMuted }}>{run.errors == null ? '—' : `${(run.errors * 100).toFixed(2)}%`}</td>
                     <td style={{ padding: '11px 14px', fontFamily: MONO, fontSize: 13, whiteSpace: 'nowrap' }}>
                       {run.delta != null && run.delta !== 0 ? (
-                        <span style={{ color: run.delta > 0 ? '#2FD37A' : '#E0303F' }}>{run.delta > 0 ? '▲' : '▼'} {Math.abs(run.delta)}%</span>
+                        <span style={{ color: run.delta > 0 ? 'var(--atlas-ok)' : 'var(--atlas-bad)' }}>{run.delta > 0 ? '▲' : '▼'} {Math.abs(run.delta)}%</span>
                       ) : (
                         <span style={{ color: colors.textMuted }}>{run.capacity != null ? 'baseline' : '—'}</span>
                       )}
                     </td>
-                    <td style={{ padding: '11px 14px' }}><SkullBadge status={run.status} /></td>
+                    <td style={{ padding: '11px 14px' }}><AtlasBadge status={run.status} /></td>
                     <td style={{ padding: '11px 14px' }}><OriginBadge origin={run.origin} /></td>
                     <td style={{ padding: '11px 14px' }}>
                       <button className="btn-ghost" style={{ padding: '4px 12px', fontSize: 11 }} onClick={() => navigate(campaignRoute(run.c))}>View</button>
@@ -279,6 +280,52 @@ export function History() {
         <span style={{ width: 12, height: 1, background: colors.textMuted, display: 'inline-block' }} />
         Dot colour on the trend charts is the run's status (pass / warn / fail).
       </div>
+
+      <SectionLabel style={{ margin: '36px 0 10px', fontSize: 18 }}>Activity</SectionLabel>
+      <ActivityLog />
     </div>
+  );
+}
+
+const AUDITED: Record<string, string> = {
+  'campaign.created': 'Request submitted',
+  'approval.granted': 'Test run approved',
+  'approval.declined': 'Plan declined',
+  'stop.requested': 'Kill switch / stop',
+  'campaign.finished': 'Campaign finished',
+  'campaign.failed': 'Campaign failed',
+  'campaign.cancelled': 'Campaign cancelled',
+};
+
+function ActivityLog() {
+  const { colors } = useTheme();
+  const log = usePoll(
+    async () => {
+      const campaigns = (await campaignsApi.list()).items;
+      const pages = await Promise.all(campaigns.map(async c => ({ c, events: (await campaignsApi.events(c.id)).items })));
+      return pages
+        .flatMap(({ c, events }) => events.filter(e => e.type in AUDITED).map(e => ({ c, e })))
+        .sort((a, b) => b.e.ts.localeCompare(a.e.ts))
+        .slice(0, 100);
+    },
+    10000,
+    [],
+  );
+  const rows = log.data ?? [];
+  return (
+    <Table columns={['Time', 'Action', 'Detail']}>
+      {rows.length === 0 && (
+        <tr><td colSpan={3} style={{ ...td, color: colors.textMuted }}>{log.loading ? 'Loading…' : 'No activity yet.'}</td></tr>
+      )}
+      {rows.map(({ c, e }, i) => (
+        <tr key={`${c.id}-${e.seq}`} style={{ borderBottom: i < rows.length - 1 ? `1px solid ${colors.border}` : 'none', cursor: 'pointer' }} onClick={() => navigate(paths.results(c.id))}>
+          <td style={{ ...td, fontFamily: MONO, color: colors.textMuted, whiteSpace: 'nowrap' }}>{dateTime(e.ts)}</td>
+          <td style={{ ...td, fontSize: 13, color: e.level === 'warning' ? 'var(--atlas-warn)' : colors.text }}>{AUDITED[e.type]}</td>
+          <td style={{ ...td, fontFamily: MONO, color: colors.textMuted }}>
+            {serviceName(c.target)} · {shortId(c.id)} · {e.message}
+          </td>
+        </tr>
+      ))}
+    </Table>
   );
 }

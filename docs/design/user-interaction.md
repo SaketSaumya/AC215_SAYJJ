@@ -38,9 +38,9 @@ flowchart LR
     R -- "final" --> RS
 ```
 
-## 3. Health indicator (the skull's eyes)
+## 3. Health indicator (the mascot)
 
-The API computes `health` (`green`, `amber`, `red`) so that every screen shows the same thing.
+The API computes `health` (`green`, `amber`, `red`) so that every screen shows the same thing. The frontend shows it through the ATLAS mascot, a figure holding up a globe of services (`src/frontend/src/components/Atlas.tsx`): calm when idle, straining while a campaign runs, cheering when it passes, sweating with a cracked globe on amber, and sparking on red. Small sizes show only the globe mark, coloured by health.
 
 | Health | Shown when |
 |---|---|

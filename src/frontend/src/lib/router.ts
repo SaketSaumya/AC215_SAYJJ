@@ -1,8 +1,9 @@
-// Tiny hash router: #/, #/new, #/new/<id>, #/campaigns/<id>, #/campaigns/<id>/live, #/history, #/secrets, #/settings.
+// Tiny hash router: #/, #/new, #/new/<id>, #/campaigns/<id>, #/campaigns/<id>/live, #/history, #/settings,
+// #/about.
 // Hash URLs keep deep links working behind any static file server (nginx, vite preview) without rewrite rules.
 import { useEffect, useMemo, useState } from 'react';
 
-export type RouteName = 'home' | 'new' | 'group' | 'live' | 'results' | 'history' | 'secrets' | 'settings' | 'notfound';
+export type RouteName = 'home' | 'new' | 'group' | 'live' | 'results' | 'history' | 'settings' | 'about' | 'notfound';
 
 export interface Route {
   name: RouteName;
@@ -25,8 +26,8 @@ export function parseHash(hash: string): Route {
       if (!parts[1]) return { name: 'history', query };
       return { name: parts[2] === 'live' ? 'live' : 'results', id: parts[1], query };
     case 'history':
-    case 'secrets':
     case 'settings':
+    case 'about':
       return { name: parts[0], query };
     default:
       return { name: 'notfound', query };
@@ -48,8 +49,8 @@ export const paths = {
   live: (id: string) => `/campaigns/${id}/live`,
   results: (id: string) => `/campaigns/${id}`,
   history: '/history',
-  secrets: '/secrets',
   settings: '/settings',
+  about: '/about',
 };
 
 export function useRoute(): Route {

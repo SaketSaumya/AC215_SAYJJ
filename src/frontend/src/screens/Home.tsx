@@ -2,13 +2,13 @@
 // (GET /targets). Capacity is the latest finished campaign's estimate; trend compares it with the previous one for the same request.
 import { useMemo } from 'react';
 import { useTheme } from '../context/ThemeContext';
-import { Skull, SkullBadge } from '../components/Skull';
+import { Atlas, AtlasBadge } from '../components/Atlas';
 import { EmptyState, ErrorNote, MONO, PageHeader, StatStrip } from '../components/ui';
 import { usePoll } from '../api/hooks';
 import { campaignsApi } from '../api/campaigns';
 import { provisioningApi } from '../api/provisioning';
 import type { CampaignSummary } from '../api/types';
-import { campaignRoute, imageTag, parseCapacity, serviceName, skullFor, PHASE_TEXT, type SkullStatus } from '../lib/campaign';
+import { campaignRoute, imageTag, parseCapacity, serviceName, healthFor, PHASE_TEXT, type HealthStatus } from '../lib/campaign';
 import { num, relTime } from '../lib/format';
 import { navigate, paths } from '../lib/router';
 
@@ -19,7 +19,7 @@ interface ServiceRow {
   latest?: CampaignSummary;
   capacity: number | null;
   trend: number | null;
-  status: SkullStatus;
+  status: HealthStatus;
   runs: number;
 }
 
@@ -45,7 +45,7 @@ function buildRows(campaigns: CampaignSummary[], seeded: string[]): ServiceRow[]
         latest: sorted[0],
         capacity,
         trend: capacity != null && previous ? Math.round(((capacity - previous) / previous) * 100) : null,
-        status: sorted[0] ? skullFor(sorted[0]) : 'idle',
+        status: sorted[0] ? healthFor(sorted[0]) : 'idle',
         runs: sorted.length,
       } satisfies ServiceRow;
     })
@@ -72,7 +72,7 @@ export function Home() {
   const pct = (n: number) => (finished.length ? `${Math.round((n / finished.length) * 100)}%` : '—');
 
   return (
-    <div style={{ padding: '40px 48px', maxWidth: 1200 }}>
+    <div style={{ padding: 'var(--page-y) var(--page-x)', maxWidth: 1200 }}>
       <PageHeader
         title="Services"
         subtitle={`${rows.length} service${rows.length === 1 ? '' : 's'} · ${items.length ? `last run ${relTime(lastRun)}` : 'no runs yet'}`}
@@ -84,17 +84,17 @@ export function Home() {
       <StatStrip
         items={[
           { label: 'Total Runs', value: items.length, sub: 'all time' },
-          { label: 'Passing', value: passing, sub: pct(passing), color: '#2FD37A' },
-          { label: 'Failing', value: failing, sub: pct(failing), color: '#E0303F' },
+          { label: 'Passing', value: passing, sub: pct(passing), color: 'var(--atlas-ok)' },
+          { label: 'Failing', value: failing, sub: pct(failing), color: 'var(--atlas-bad)' },
           { label: 'Avg Capacity', value: avg == null ? '—' : `${num(avg, 1)} req/s`, sub: 'latest per service' },
         ]}
       />
 
       {active.length > 0 && (
-        <div className="atlas-card" style={{ marginBottom: 24, borderColor: 'rgba(47,211,122,0.3)', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
-          <Skull status="running" size="sm" pulse />
+        <div className="atlas-card" style={{ marginBottom: 24, borderColor: 'color-mix(in srgb, var(--atlas-ok) 30%, transparent)', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Atlas status="running" size="sm" pulse />
           <span style={{ fontSize: 13, color: colors.textMuted }}>
-            <span style={{ fontFamily: 'Playfair Display, serif', color: '#2FD37A', letterSpacing: '0.06em' }}>{active.length} active</span>
+            <span style={{ fontFamily: 'var(--font-display)', color: 'var(--atlas-ok)', letterSpacing: '0.06em' }}>{active.length} active</span>
             <span style={{ marginLeft: 8 }}>
               {serviceName(active[0].target)} · {PHASE_TEXT[active[0].phase]}
             </span>
@@ -117,9 +117,8 @@ export function Home() {
         {rows.map((svc, i) => (
           <div
             key={svc.target}
-            className="atlas-card"
+            className="atlas-card svc-row"
             style={{
-              display: 'grid', gridTemplateColumns: '2fr 1.2fr 1fr 1fr 1fr auto', alignItems: 'center', padding: '18px 24px', gap: 24,
               cursor: 'pointer',
               borderRadius: rows.length === 1 ? 4 : i === 0 ? '4px 4px 0 0' : i === rows.length - 1 ? '0 0 4px 4px' : 0,
               borderBottom: i < rows.length - 1 ? `1px solid ${colors.border}` : undefined,
@@ -131,9 +130,9 @@ export function Home() {
             <div style={{ minWidth: 0 }}>
               <div style={{ fontFamily: MONO, fontSize: 14, color: colors.text, marginBottom: 3 }}>{svc.name}</div>
               <div style={{ fontSize: 12, color: colors.textMuted, display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={svc.target}>{svc.target.replace(/:[^/:]+$/, '')}</span>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }} title={svc.target}>{svc.target.replace(/:[^/:]+$/, '')}</span>
                 <span style={{ color: colors.borderStrong }}>·</span>
-                <span style={{ fontFamily: MONO, fontSize: 11, background: `${colors.text}0F`, padding: '1px 6px', borderRadius: 2 }}>{svc.tag}</span>
+                <span style={{ fontFamily: MONO, fontSize: 11, background: `${colors.text}0F`, padding: '1px 6px', borderRadius: 2, minWidth: 0, maxWidth: '14ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 1 }} title={svc.tag}>{svc.tag}</span>
               </div>
             </div>
             <div style={{ fontSize: 12, color: colors.textMuted }}>
@@ -146,7 +145,7 @@ export function Home() {
             </div>
             <div>
               {svc.trend != null && svc.trend !== 0 ? (
-                <span style={{ fontFamily: MONO, fontSize: 13, color: svc.trend > 0 ? '#2FD37A' : '#E0303F' }}>
+                <span style={{ fontFamily: MONO, fontSize: 13, color: svc.trend > 0 ? 'var(--atlas-ok)' : 'var(--atlas-bad)' }}>
                   {svc.trend > 0 ? '▲' : '▼'} {Math.abs(svc.trend)}%
                 </span>
               ) : (
@@ -154,7 +153,7 @@ export function Home() {
               )}
               <div style={{ fontSize: 11, color: colors.textMuted }}>vs prev run</div>
             </div>
-            <div><SkullBadge status={svc.status} /></div>
+            <div><AtlasBadge status={svc.status} /></div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 className="btn-ghost"
@@ -172,17 +171,17 @@ export function Home() {
       </div>
 
       {regression && (
-        <div className="atlas-card" style={{ marginTop: 24, borderColor: 'rgba(242,169,59,0.3)', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
-          <Skull status="warning" size="sm" />
+        <div className="atlas-card" style={{ marginTop: 24, borderColor: 'color-mix(in srgb, var(--atlas-warn) 30%, transparent)', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Atlas status="warning" size="sm" />
           <div>
-            <span style={{ fontFamily: 'Playfair Display, serif', fontSize: 13, color: '#F2A93B', letterSpacing: '0.06em' }}>Regression detected</span>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, color: 'var(--atlas-warn)', letterSpacing: '0.06em' }}>Regression detected</span>
             <span style={{ fontSize: 13, color: colors.textMuted, marginLeft: 8 }}>
               {regression.name} capacity dropped {Math.abs(regression.trend!)}% since the previous run
             </span>
           </div>
           <button
             className="btn-ghost"
-            style={{ marginLeft: 'auto', padding: '5px 14px', fontSize: 11, color: '#F2A93B', borderColor: 'rgba(242,169,59,0.4)' }}
+            style={{ marginLeft: 'auto', padding: '5px 14px', fontSize: 11, color: 'var(--atlas-warn)', borderColor: 'color-mix(in srgb, var(--atlas-warn) 40%, transparent)' }}
             onClick={() => regression.latest && navigate(paths.results(regression.latest.id))}
           >
             View

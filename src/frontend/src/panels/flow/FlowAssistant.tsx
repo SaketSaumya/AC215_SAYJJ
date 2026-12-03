@@ -17,8 +17,8 @@ import {
   fromUserFlow, leakedSecrets, type FlowAssist, type FlowDraft,
 } from './flowModel';
 
-const AMBER = '#F2A93B';
-const GREEN = '#2FD37A';
+const AMBER = 'var(--atlas-warn)';
+const GREEN = 'var(--atlas-ok)';
 
 /** Draft (no failure) or repair (with the trial's failure). Returns the new flow and drafting state. */
 export async function requestDraft(assist: FlowAssist, flow: FlowDraft, failure?: FlowFailure): Promise<{ flow: FlowDraft; assist: FlowAssist }> {
@@ -102,7 +102,7 @@ export function FlowDrafter({ assist, setAssist, flow, setFlow, locked }: {
           {assist.docName ? 'Replace…' : 'Upload…'}
         </button>
         {assist.docName
-          ? <span style={{ fontSize: 12, color: colors.text, fontFamily: 'JetBrains Mono, monospace' }}>{assist.docName} · {(assist.docText.length / 1024).toFixed(0)} KB</span>
+          ? <span style={{ fontSize: 12, color: colors.text, fontFamily: 'var(--font-mono)' }}>{assist.docName} · {(assist.docText.length / 1024).toFixed(0)} KB</span>
           : <span style={{ fontSize: 12, color: colors.textMuted }}>OpenAPI 3 or Swagger 2 (JSON or YAML), or a text API reference. Required.</span>}
       </div>
 

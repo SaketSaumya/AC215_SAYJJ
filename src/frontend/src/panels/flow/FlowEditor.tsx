@@ -8,10 +8,10 @@ import {
   type FlowDraft, type StepDraft,
 } from './flowModel';
 
-const MONO = 'JetBrains Mono, monospace';
+const MONO = 'var(--font-mono)';
 
 function Problem({ text }: { text?: string }) {
-  return text ? <div role="alert" style={{ fontSize: 11, color: '#F2A93B', marginTop: 4 }}>{text}</div> : null;
+  return text ? <div role="alert" style={{ fontSize: 11, color: 'var(--atlas-warn)', marginTop: 4 }}>{text}</div> : null;
 }
 
 function Small({ label, children }: { label: string; children: React.ReactNode }) {
@@ -87,11 +87,11 @@ export function FlowEditor({ flow, setFlow, locked, quickPizza }: {
         const vars = availableAt(flow, i);
         const insert = (name: string) => setStep(i, { body: `${step.body}{{${name}}}` });
         return (
-          <div key={step.id} className="atlas-card" style={{ padding: '14px 16px', borderColor: Object.keys(problems).some(k => k.startsWith(`${p}.`)) ? 'rgba(242,169,59,0.45)' : undefined }}>
+          <div key={step.id} className="atlas-card" style={{ padding: '14px 16px', borderColor: Object.keys(problems).some(k => k.startsWith(`${p}.`)) ? 'color-mix(in srgb, var(--atlas-warn) 45%, transparent)' : undefined }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <span style={{ fontFamily: MONO, fontSize: 12, color: colors.textMuted }}>{i + 1}</span>
               <input className="atlas-input" aria-label={`Step ${i + 1} name`} style={{ flex: 1 }} value={step.name} onChange={e => setStep(i, { name: e.target.value })} />
-              {isMutating(step.method) && <span title="This step can change data in the service" style={{ fontSize: 10, color: '#F2A93B', border: '1px solid rgba(242,169,59,0.4)', padding: '2px 6px', borderRadius: 3 }}>changes data</span>}
+              {isMutating(step.method) && <span title="This step can change data in the service" style={{ fontSize: 10, color: 'var(--atlas-warn)', border: '1px solid color-mix(in srgb, var(--atlas-warn) 40%, transparent)', padding: '2px 6px', borderRadius: 3 }}>changes data</span>}
               <button type="button" className="btn-ghost" style={iconButton} aria-label={`Move step ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
               <button type="button" className="btn-ghost" style={iconButton} aria-label={`Move step ${i + 1} down`} disabled={i === flow.steps.length - 1} onClick={() => move(i, 1)}>↓</button>
               <button type="button" className="btn-ghost" style={iconButton} aria-label={`Duplicate step ${i + 1}`} disabled={flow.steps.length >= MAX_STEPS}
@@ -101,7 +101,7 @@ export function FlowEditor({ flow, setFlow, locked, quickPizza }: {
             <Problem text={problems[`${p}.name`]} />
             {step.note && (
               <div style={{ fontSize: 11, color: colors.textMuted, margin: '-2px 0 10px', paddingLeft: 20 }}>
-                <span style={{ color: '#2FD37A', marginRight: 6 }}>ATLAS</span>{step.note}
+                <span style={{ color: 'var(--atlas-ok)', marginRight: 6 }}>ATLAS</span>{step.note}
               </div>
             )}
 

@@ -120,7 +120,7 @@ export function GoogleSignInButton({
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
       <div ref={host} style={{ minHeight: 44, display: 'flex', justifyContent: 'center' }} />
       {problem && (
-        <div role="alert" style={{ fontSize: 12, color: '#E0303F', textAlign: 'center' }}>
+        <div role="alert" style={{ fontSize: 12, color: 'var(--atlas-bad)', textAlign: 'center' }}>
           {problem}.{' '}
           <button type="button" className="btn-ghost" style={{ padding: '2px 10px', fontSize: 12 }} onClick={() => setAttempt(n => n + 1)}>
             Try again

@@ -9,7 +9,7 @@ from atlas_contracts.flow import mask_secrets
 
 
 def health(record: CampaignRecord) -> str:
-    """green | amber | red, the skull's eyes (docs/design/user-interaction.md §3)."""
+    """green | amber | red, shown by the ATLAS mascot (docs/design/user-interaction.md §3)."""
     if record.status in (Status.FAILED, Status.CANCELLED):
         return "red"
     if record.status == Status.FINISHED:

@@ -6,9 +6,14 @@
 The coordinator schema-status bootstrap is complete: the release preflight passes
 through the restricted deployer identity with Google sign-in, no active campaigns
 and database revision `0002_google_sign_in`.
-The first complete GitHub OIDC → Cloud Build → GKE workflow run remains unverified
-until the pipeline PR is merged; the operator bootstrap verified Cloud Build,
-coordinator rollout and the restricted Service-proxy checks.
+The complete GitHub OIDC → Cloud Build → GKE workflow was verified on December 3,
+2026: [run 47187214539, attempt 2](https://github.com/SaketSaumya/AC215_SAYJJ/actions/runs/47187214539/attempts/2)
+deployed main commit `d0b2897844ed9327b802deec29a7af44e2d12a40` successfully.
+Cloud Build `f8660c86-1b35-4fe1-8e0a-f479409529b4` produced all four image digests;
+the live Deployments match those digests and are ready. Production auth, campaign,
+schema and frontend readiness checks passed. The first attempt failed before any
+rollout because the provider compared the immutable subject with a legacy subject
+string; the corrected environment-claim condition below fixed authentication.
 
 Bootstrap source: `1672dc6a88a8448c2eaa60c9349ffade9fca33f5`;
 Cloud Build: `c369d3be-12d0-4090-9c45-0998aab30722` (`us-east1`);
@@ -35,8 +40,22 @@ must be repository-level because the caller evaluates it before entering the
 production environment. Project/region/cluster defaults are in `deploy.yml`.
 
 The OIDC provider accepts only repository ID `1390148335`, ref `refs/heads/main`,
-subject `repo:SaketSaumya/AC215_SAYJJ:environment:production`, and reusable workflow
+environment claim `production`, and reusable workflow
 `SaketSaumya/AC215_SAYJJ/.github/workflows/deploy.yml@refs/heads/main`.
+The repository has immutable subjects enabled, so `sub` contains owner/repository
+IDs. Do not compare it with the legacy `repo:OWNER/REPO:environment:production`
+string. `google.subject` still maps to `assertion.sub`; the deployer IAM binding
+continues to use `attribute.repository_id`. The provider checks these signed claims:
+
+```text
+assertion.repository_id == '1390148335' && assertion.ref == 'refs/heads/main' && assertion.environment == 'production' && assertion.job_workflow_ref == 'SaketSaumya/AC215_SAYJJ/.github/workflows/deploy.yml@refs/heads/main'
+```
+
+Apply the condition to the existing provider with
+`bash scripts/ci/configure_gcp_wif.sh`. This preserves its issuer and attribute
+mapping, and does not change service-account IAM grants. GitHub documents the
+[`environment` and `job_workflow_ref` claims](https://docs.github.com/en/actions/reference/security/oidc).
+
 No service-account keys are used. IAM Credentials and Security Token Service APIs
 are enabled; billing and the existing cluster/registry are available.
 

@@ -1,18 +1,29 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 
-export type ThemeName = 'dark' | 'dim' | 'bone' | 'contrast';
+// The look comes from the ATLAS sketch: ink on notebook paper. Every theme is a different "paper"; the status colours
+// (ok / warn / bad) are tuned per paper so they stay readable on it. Components read these through CSS variables
+// (index.css) or, where a library needs a literal colour (charts), through useTheme().colors.
+export type ThemeName = 'notebook' | 'blueprint' | 'chalkboard' | 'ink';
 
 export interface ThemeColors {
-  bg: string;
-  surface: string;
-  surface2: string;
+  bg: string;           // the page (paper)
+  surface: string;      // cards: a sheet laid on the page
+  surface2: string;     // sidebar and side panels
   surfaceHover: string;
-  text: string;
-  textMuted: string;
+  text: string;         // ink
+  textMuted: string;    // pencil
   border: string;
   borderStrong: string;
   inputBg: string;
   scrollbar: string;
+  ok: string;
+  warn: string;
+  bad: string;
+  accent: string;       // pen colour for links, focus and the active tab
+  highlight: string;    // highlighter: active navigation, primary buttons
+  onHighlight: string;  // text on the highlighter
+  rule: string;         // notebook lines
+  margin: string;       // the red margin line
 }
 
 export interface AccessibilityFlags {
@@ -21,143 +32,233 @@ export interface AccessibilityFlags {
   enhancedBorders: boolean;
 }
 
-export const THEMES: Record<ThemeName, { label: string; description: string; colors: ThemeColors }> = {
-  dark: {
-    label: 'Obsidian',
-    description: 'Default dark — gothic instrument aesthetic',
+export const THEMES: Record<ThemeName, { label: string; description: string; dark: boolean; colors: ThemeColors }> = {
+  notebook: {
+    label: 'Notebook',
+    description: 'Ink on lined paper, the way ATLAS was first sketched',
+    dark: false,
     colors: {
-      bg: '#0B0B0B',
-      surface: '#161514',
-      surface2: '#0E0D0C',
-      surfaceHover: '#1a1918',
-      text: '#F4EFE3',
-      textMuted: '#B9B2A3',
-      border: 'rgba(185,178,163,0.15)',
-      borderStrong: 'rgba(185,178,163,0.35)',
-      inputBg: '#0B0B0B',
-      scrollbar: '#B9B2A3',
+      bg: '#FBF9F1',
+      surface: '#FFFFFF',
+      surface2: '#F4EFE1',
+      surfaceHover: '#EFE9D8',
+      text: '#23262D',
+      textMuted: '#5E6370',
+      border: 'rgba(35,38,45,0.18)',
+      borderStrong: 'rgba(35,38,45,0.55)',
+      inputBg: '#FFFFFF',
+      scrollbar: '#A3ABB9',
+      ok: '#1C8F52',
+      warn: '#B86E00',
+      bad: '#D2372C',
+      accent: '#2B63C9',
+      highlight: '#FFE35A',
+      onHighlight: '#23262D',
+      rule: 'rgba(91,140,214,0.20)',
+      margin: 'rgba(229,96,96,0.45)',
     },
   },
-  dim: {
-    label: 'Ash',
-    description: 'Softer dark — easier on the eyes',
+  blueprint: {
+    label: 'Blueprint',
+    description: 'White pencil on drafting blue, for late nights',
+    dark: true,
     colors: {
-      bg: '#181614',
-      surface: '#231F1C',
-      surface2: '#1C1917',
-      surfaceHover: '#2A2520',
-      text: '#EDE7D9',
-      textMuted: '#9E9485',
-      border: 'rgba(185,178,163,0.12)',
-      borderStrong: 'rgba(185,178,163,0.28)',
-      inputBg: '#181614',
-      scrollbar: '#9E9485',
+      bg: '#0E2746',
+      surface: '#12325A',
+      surface2: '#0B213D',
+      surfaceHover: '#183D69',
+      text: '#EAF2FF',
+      textMuted: '#9FB6D6',
+      border: 'rgba(234,242,255,0.16)',
+      borderStrong: 'rgba(234,242,255,0.5)',
+      inputBg: '#0B213D',
+      scrollbar: '#9FB6D6',
+      ok: '#53E096',
+      warn: '#FFB84D',
+      bad: '#FF7468',
+      accent: '#8ECDFF',
+      highlight: '#8ECDFF',
+      onHighlight: '#0B213D',
+      rule: 'rgba(142,205,255,0.08)',
+      margin: 'rgba(142,205,255,0.22)',
     },
   },
-  bone: {
-    label: 'Bone',
-    description: 'Light — aged parchment, dark ink',
+  chalkboard: {
+    label: 'Chalkboard',
+    description: 'Chalk on slate, softer on the eyes',
+    dark: true,
     colors: {
-      bg: '#EDE8DC',
-      surface: '#E2DDD0',
-      surface2: '#D9D4C7',
-      surfaceHover: '#D4CFC3',
-      text: '#1A1714',
-      textMuted: '#5A534A',
-      border: 'rgba(26,23,20,0.15)',
-      borderStrong: 'rgba(26,23,20,0.35)',
-      inputBg: '#E8E3D7',
-      scrollbar: '#5A534A',
+      bg: '#26332F',
+      surface: '#2E3D38',
+      surface2: '#202B28',
+      surfaceHover: '#36473F',
+      text: '#F2F0E6',
+      textMuted: '#B3BCB2',
+      border: 'rgba(242,240,230,0.15)',
+      borderStrong: 'rgba(242,240,230,0.5)',
+      inputBg: '#202B28',
+      scrollbar: '#B3BCB2',
+      ok: '#86E3A8',
+      warn: '#FFD27A',
+      bad: '#FF9488',
+      accent: '#A8D8FF',
+      highlight: '#FFD27A',
+      onHighlight: '#202B28',
+      rule: 'rgba(242,240,230,0.04)',
+      margin: 'rgba(255,148,136,0.25)',
     },
   },
-  contrast: {
-    label: 'Void',
-    description: 'High contrast — maximum legibility',
+  ink: {
+    label: 'High contrast',
+    description: 'Black ink on plain white, maximum legibility',
+    dark: false,
     colors: {
-      bg: '#000000',
-      surface: '#0D0D0D',
-      surface2: '#060606',
-      surfaceHover: '#1A1A1A',
-      text: '#FFFFFF',
-      textMuted: '#CCCCCC',
-      border: 'rgba(255,255,255,0.25)',
-      borderStrong: 'rgba(255,255,255,0.6)',
-      inputBg: '#000000',
-      scrollbar: '#CCCCCC',
+      bg: '#FFFFFF',
+      surface: '#FFFFFF',
+      surface2: '#F2F2F2',
+      surfaceHover: '#E6E6E6',
+      text: '#000000',
+      textMuted: '#2E2E2E',
+      border: 'rgba(0,0,0,0.45)',
+      borderStrong: '#000000',
+      inputBg: '#FFFFFF',
+      scrollbar: '#2E2E2E',
+      ok: '#006B35',
+      warn: '#8A4B00',
+      bad: '#B00020',
+      accent: '#0039A6',
+      highlight: '#FFE600',
+      onHighlight: '#000000',
+      rule: 'transparent',
+      margin: 'transparent',
     },
   },
 };
 
+// Themes saved by the previous design are mapped to the closest new one.
+const LEGACY: Record<string, ThemeName> = { dark: 'notebook', dim: 'notebook', bone: 'notebook', contrast: 'ink' };
+
+function savedTheme(): ThemeName {
+  try {
+    const saved = localStorage.getItem('atlas-theme');
+    if (saved && saved in THEMES) return saved as ThemeName;
+    if (saved && saved in LEGACY) return LEGACY[saved];
+  } catch {
+    /* storage unavailable */
+  }
+  return 'notebook';
+}
+
+function savedA11y(): AccessibilityFlags {
+  const fallback = { reduceMotion: false, largeText: false, enhancedBorders: false };
+  try {
+    const saved = localStorage.getItem('atlas-a11y');
+    return saved ? { ...fallback, ...JSON.parse(saved) } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 interface ThemeContextValue {
   theme: ThemeName;
   colors: ThemeColors;
+  dark: boolean;
   setTheme: (t: ThemeName) => void;
   a11y: AccessibilityFlags;
   setA11y: (flags: Partial<AccessibilityFlags>) => void;
   textScale: number; // CSS font-size multiplier derived from a11y.largeText
+  reducedMotion: boolean; // the a11y toggle or the operating system's setting
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'dark',
-  colors: THEMES.dark.colors,
+  theme: 'notebook',
+  colors: THEMES.notebook.colors,
+  dark: false,
   setTheme: () => {},
   a11y: { reduceMotion: false, largeText: false, enhancedBorders: false },
   setA11y: () => {},
   textScale: 1,
+  reducedMotion: false,
 });
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeName>(() => {
-    const saved = localStorage.getItem('atlas-theme');
-    return (saved as ThemeName) ?? 'dark';
-  });
+const CSS_VARS: [keyof ThemeColors, string][] = [
+  ['bg', '--atlas-bg'],
+  ['surface', '--atlas-surface'],
+  ['surface2', '--atlas-surface-2'],
+  ['surfaceHover', '--atlas-surface-hover'],
+  ['text', '--atlas-text'],
+  ['textMuted', '--atlas-text-muted'],
+  ['border', '--atlas-border'],
+  ['borderStrong', '--atlas-border-strong'],
+  ['inputBg', '--atlas-input-bg'],
+  ['scrollbar', '--atlas-scrollbar'],
+  ['ok', '--atlas-ok'],
+  ['warn', '--atlas-warn'],
+  ['bad', '--atlas-bad'],
+  ['accent', '--atlas-accent'],
+  ['highlight', '--atlas-highlight'],
+  ['onHighlight', '--atlas-on-highlight'],
+  ['rule', '--atlas-rule'],
+  ['margin', '--atlas-margin'],
+];
 
-  const [a11y, setA11yState] = useState<AccessibilityFlags>(() => {
-    const saved = localStorage.getItem('atlas-a11y');
-    return saved ? JSON.parse(saved) : { reduceMotion: false, largeText: false, enhancedBorders: false };
-  });
+function useOsReducedMotion() {
+  const query = '(prefers-reduced-motion: reduce)';
+  const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const onChange = () => setReduced(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return reduced;
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setThemeState] = useState<ThemeName>(savedTheme);
+  const [a11y, setA11yState] = useState<AccessibilityFlags>(savedA11y);
+  const osReduced = useOsReducedMotion();
 
   const setTheme = (t: ThemeName) => {
     setThemeState(t);
-    localStorage.setItem('atlas-theme', t);
+    try {
+      localStorage.setItem('atlas-theme', t);
+    } catch {
+      /* the choice lasts for this tab */
+    }
   };
 
   const setA11y = (flags: Partial<AccessibilityFlags>) => {
     setA11yState(prev => {
       const next = { ...prev, ...flags };
-      localStorage.setItem('atlas-a11y', JSON.stringify(next));
+      try {
+        localStorage.setItem('atlas-a11y', JSON.stringify(next));
+      } catch {
+        /* the choice lasts for this tab */
+      }
       return next;
     });
   };
 
-  const colors = THEMES[theme].colors;
+  const { colors, dark } = THEMES[theme];
   const textScale = a11y.largeText ? 1.15 : 1;
+  const reducedMotion = a11y.reduceMotion || osReduced;
 
-  // Apply CSS variables + data-theme to <html> so CSS classes (body, scrollbar, etc.) react
+  // CSS variables + data-theme on <html>, so plain CSS (index.css) themes itself
   useEffect(() => {
     const root = document.documentElement;
-    const c = colors;
-    root.style.setProperty('--atlas-bg', c.bg);
-    root.style.setProperty('--atlas-surface', c.surface);
-    root.style.setProperty('--atlas-surface-2', c.surface2);
-    root.style.setProperty('--atlas-surface-hover', c.surfaceHover);
-    root.style.setProperty('--atlas-text', c.text);
-    root.style.setProperty('--atlas-text-muted', c.textMuted);
-    root.style.setProperty('--atlas-border', c.border);
-    root.style.setProperty('--atlas-border-strong', c.borderStrong);
-    root.style.setProperty('--atlas-input-bg', c.inputBg);
-    root.style.setProperty('--atlas-scrollbar', c.scrollbar);
+    for (const [key, name] of CSS_VARS) root.style.setProperty(name, colors[key]);
     root.style.setProperty('--atlas-text-scale', String(textScale));
     root.dataset.theme = theme;
-    // Reduce motion
-    if (a11y.reduceMotion) root.classList.add('reduce-motion');
-    else root.classList.remove('reduce-motion');
-    if (a11y.enhancedBorders) root.classList.add('enhanced-borders');
-    else root.classList.remove('enhanced-borders');
-  }, [colors, theme, a11y, textScale]);
+    root.style.colorScheme = dark ? 'dark' : 'light';
+    root.classList.toggle('reduce-motion', a11y.reduceMotion);
+    root.classList.toggle('enhanced-borders', a11y.enhancedBorders);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
+  }, [colors, theme, dark, a11y, textScale]);
 
   return (
-    <ThemeContext.Provider value={{ theme, colors, setTheme, a11y, setA11y, textScale }}>
+    <ThemeContext.Provider value={{ theme, colors, dark, setTheme, a11y, setA11y, textScale, reducedMotion }}>
       {children}
     </ThemeContext.Provider>
   );

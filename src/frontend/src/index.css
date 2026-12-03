@@ -1,21 +1,41 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+/* ATLAS: ink on notebook paper, after the team's sketch. Colours are CSS variables set by ThemeContext; the values
+   below are the default Notebook theme, used until React applies the saved one. */
+@import url('https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Caveat:wght@500;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-
-/* ── CSS variable defaults (dark theme) ─────────────────────────────────── */
 :root {
-  --atlas-bg: #0B0B0B;
-  --atlas-surface: #161514;
-  --atlas-surface-2: #0E0D0C;
-  --atlas-surface-hover: #1a1918;
-  --atlas-text: #F4EFE3;
-  --atlas-text-muted: #B9B2A3;
-  --atlas-border: rgba(185,178,163,0.15);
-  --atlas-border-strong: rgba(185,178,163,0.35);
-  --atlas-input-bg: #0B0B0B;
-  --atlas-scrollbar: #B9B2A3;
+  /* page gutters shrink with the window (phones get 16px, wide screens 48px) */
+  --page-x: clamp(16px, 4.2vw, 48px);
+  --page-y: clamp(20px, 3.6vw, 40px);
+  --atlas-bg: #FBF9F1;
+  --atlas-surface: #FFFFFF;
+  --atlas-surface-2: #F4EFE1;
+  --atlas-surface-hover: #EFE9D8;
+  --atlas-text: #23262D;
+  --atlas-text-muted: #5E6370;
+  --atlas-border: rgba(35,38,45,0.18);
+  --atlas-border-strong: rgba(35,38,45,0.55);
+  --atlas-input-bg: #FFFFFF;
+  --atlas-scrollbar: #A3ABB9;
+  --atlas-ok: #1C8F52;
+  --atlas-warn: #B86E00;
+  --atlas-bad: #D2372C;
+  --atlas-accent: #2B63C9;
+  --atlas-highlight: #FFE35A;
+  --atlas-on-highlight: #23262D;
+  --atlas-rule: rgba(91,140,214,0.20);
+  --atlas-margin: rgba(229,96,96,0.45);
   --atlas-text-scale: 1;
+
+  --font-display: 'Kalam', 'Comic Neue', 'Segoe Print', cursive;
+  --font-hand: 'Caveat', 'Kalam', cursive;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* hand-drawn corners: every corner a slightly different curve */
+  --sketch-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
+  --sketch-radius-sm: 9px 4px 8px 3px / 3px 8px 4px 9px;
+  --sketch-shadow: 3px 3px 0 color-mix(in srgb, var(--atlas-text) 14%, transparent);
+  --ink-shadow: 3px 3px 0 var(--atlas-text);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -29,195 +49,280 @@ html, body, #root {
 body {
   background-color: var(--atlas-bg);
   color: var(--atlas-text);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: calc(14px * var(--atlas-text-scale));
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Film grain — only on dark themes */
-:root[data-theme="dark"] body::after,
-:root[data-theme="dim"] body::after,
-:root[data-theme="contrast"] body::after {
+h1, h2, h3 { font-family: var(--font-display); }
+
+::selection { background: var(--atlas-highlight); color: var(--atlas-on-highlight); }
+
+:focus-visible { outline: 2px dashed var(--atlas-accent); outline-offset: 3px; }
+
+/* Paper grain, very faint, on every theme */
+body::after {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 9999;
-  opacity: 0.032;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 128px 128px;
+  background-size: 160px 160px;
+}
+
+/* Lined notebook paper with a red margin; the lines scroll with the content. Blueprint gets a drafting grid. */
+.atlas-paper {
+  background-color: var(--atlas-bg);
+  background-image:
+    linear-gradient(90deg, transparent 34px, var(--atlas-margin) 34px, var(--atlas-margin) 35.5px, transparent 35.5px,
+      transparent 38px, var(--atlas-margin) 38px, var(--atlas-margin) 39px, transparent 39px),
+    repeating-linear-gradient(180deg, transparent 0, transparent 31px, var(--atlas-rule) 31px, var(--atlas-rule) 32px);
+  background-attachment: local;
+}
+:root[data-theme="blueprint"] .atlas-paper {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0, transparent 31px, var(--atlas-rule) 31px, var(--atlas-rule) 32px),
+    repeating-linear-gradient(180deg, transparent 0, transparent 31px, var(--atlas-rule) 31px, var(--atlas-rule) 32px),
+    repeating-linear-gradient(90deg, transparent 0, transparent 159px, color-mix(in srgb, var(--atlas-rule) 220%, transparent) 159px, color-mix(in srgb, var(--atlas-rule) 220%, transparent) 160px),
+    repeating-linear-gradient(180deg, transparent 0, transparent 159px, color-mix(in srgb, var(--atlas-rule) 220%, transparent) 159px, color-mix(in srgb, var(--atlas-rule) 220%, transparent) 160px);
+}
+
+/* Binder holes, for full-page sheets (sign-in, About) */
+.atlas-holes {
+  position: fixed;
+  left: 14px;
+  top: 0;
+  bottom: 0;
+  width: 22px;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 11px 11px, color-mix(in srgb, var(--atlas-text) 22%, var(--atlas-bg)) 0 9px, color-mix(in srgb, var(--atlas-text) 35%, transparent) 9px 10px, transparent 10.5px);
+  background-size: 22px 33vh;
+  background-repeat: repeat-y;
+  background-position: 0 calc(16.5vh - 11px);
+  opacity: 0.55;
 }
 
 /* Scrollbar */
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: var(--atlas-bg); }
-::-webkit-scrollbar-thumb { background: var(--atlas-scrollbar); border-radius: 2px; opacity: 0.5; }
-::-webkit-scrollbar-thumb:hover { opacity: 1; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--atlas-scrollbar) 55%, transparent); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--atlas-scrollbar); }
 
-/* Reduce motion override */
+/* Reduce motion: the app's own toggle, and the operating system's setting */
 html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
 
 /* Typography helpers */
-.font-display { font-family: 'Playfair Display', Georgia, serif; }
-.font-mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+.font-display { font-family: var(--font-display); }
+.font-hand { font-family: var(--font-hand); }
+.font-mono { font-family: var(--font-mono); }
+
+/* Highlighter swipe behind a few words */
+.marker {
+  background: linear-gradient(100deg, transparent 1%, color-mix(in srgb, var(--atlas-highlight) 85%, transparent) 3%,
+    color-mix(in srgb, var(--atlas-highlight) 70%, transparent) 95%, transparent 99%);
+  color: var(--atlas-on-highlight);
+  padding: 0 0.25em;
+  border-radius: 0.3em 0.6em 0.4em 0.7em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Hand-drawn squiggle underline (page titles, active tab) */
+.squiggle { position: relative; display: inline-block; }
+.squiggle::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: -7px;
+  height: 7px;
+  background: var(--atlas-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7' viewBox='0 0 24 7'%3E%3Cpath d='M0 4 Q6 0.5 12 4 T24 4' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 24px 7px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7' viewBox='0 0 24 7'%3E%3Cpath d='M0 4 Q6 0.5 12 4 T24 4' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 24px 7px;
+  transform-origin: left;
+  animation: squiggle-in 0.6s ease-out both;
+}
 
 /* ── Animations ─────────────────────────────────────────────────────────── */
-@keyframes eye-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-@keyframes beam-sweep {
-  0%, 100% { opacity: 0.06; }
-  50% { opacity: 0.18; }
-}
-@keyframes skull-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.015); }
-}
+@keyframes eye-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px) rotate(-0.3deg); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes toast-in {
-  from { opacity: 0; transform: translateX(24px); }
-  to { opacity: 1; transform: translateX(0); }
+  0% { opacity: 0; transform: translateX(30px) rotate(3deg); }
+  70% { opacity: 1; transform: translateX(-4px) rotate(-1deg); }
+  100% { opacity: 1; transform: translateX(0) rotate(-0.5deg); }
 }
 @keyframes kill-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(224, 48, 63, 0.4); }
-  50% { box-shadow: 0 0 0 6px rgba(224, 48, 63, 0); }
+  0%, 100% { box-shadow: 3px 3px 0 var(--atlas-text), 0 0 0 0 color-mix(in srgb, var(--atlas-bad) 45%, transparent); }
+  50% { box-shadow: 3px 3px 0 var(--atlas-text), 0 0 0 8px color-mix(in srgb, var(--atlas-bad) 0%, transparent); }
 }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-9deg); }
+  75% { transform: rotate(9deg); }
+}
+@keyframes squiggle-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 
-.animate-eye-pulse { animation: eye-pulse 2s ease-in-out infinite; }
-.animate-beam-sweep { animation: beam-sweep 2.5s ease-in-out infinite; }
-.animate-skull-breathe { animation: skull-breathe 3s ease-in-out infinite; }
-.animate-fade-in { animation: fade-in 0.4s ease-out forwards; }
-.animate-toast { animation: toast-in 0.3s ease-out forwards; }
+.animate-fade-in { animation: fade-in 0.4s ease-out both; }
+.animate-page { animation: page-in 0.35s ease-out both; }
+.animate-toast { animation: toast-in 0.4s ease-out forwards; }
 .kill-switch { animation: kill-pulse 2s ease-in-out infinite; }
 
 /* ── Base UI components (all use CSS vars so they theme automatically) ─── */
 
 .atlas-card {
   background: var(--atlas-surface);
-  border: 1px solid var(--atlas-border);
-  border-radius: 4px;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-/* Bone/light theme: add a subtle shadow instead of bright border */
-:root[data-theme="bone"] .atlas-card {
-  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  border: 1.5px solid var(--atlas-border-strong);
+  border-radius: var(--sketch-radius);
+  box-shadow: var(--sketch-shadow);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .atlas-input {
   background: var(--atlas-input-bg);
-  border: 1px solid var(--atlas-border);
+  border: 1.5px solid var(--atlas-border-strong);
   color: var(--atlas-text);
-  border-radius: 4px;
+  border-radius: var(--sketch-radius-sm);
   padding: 10px 14px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: calc(14px * var(--atlas-text-scale));
   outline: none;
   width: 100%;
-  transition: border-color 0.15s, background 0.2s, color 0.2s;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.2s, color 0.2s;
 }
-.atlas-input:focus { border-color: var(--atlas-text); }
-.atlas-input::placeholder { color: var(--atlas-text-muted); }
+.atlas-input:focus {
+  border-color: var(--atlas-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--atlas-accent) 22%, transparent);
+}
+.atlas-input::placeholder { color: var(--atlas-text-muted); opacity: 0.8; }
 .atlas-input option { background: var(--atlas-surface); color: var(--atlas-text); }
 
-.btn-primary {
-  background: var(--atlas-text);
-  color: var(--atlas-bg);
-  border: none;
-  border-radius: 4px;
-  padding: 11px 28px;
-  font-family: 'Playfair Display', serif;
-  font-size: calc(13px * var(--atlas-text-scale));
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.btn-primary, .btn-ghost, .btn-danger {
+  border-radius: var(--sketch-radius-sm);
+  padding: 9px 24px;
+  font-family: var(--font-display);
+  font-size: calc(15px * var(--atlas-text-scale));
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
   cursor: pointer;
-  transition: opacity 0.15s, transform 0.1s;
-  font-weight: 600;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s, border-color 0.15s, opacity 0.15s;
 }
-.btn-primary:hover { opacity: 0.85; }
-.btn-primary:active { transform: scale(0.99); }
-
+.btn-primary {
+  background: var(--atlas-highlight);
+  color: var(--atlas-on-highlight);
+  border: 2px solid var(--atlas-text);
+  box-shadow: var(--ink-shadow);
+}
+.btn-danger {
+  background: var(--atlas-bad);
+  color: #FFFFFF;
+  border: 2px solid var(--atlas-text);
+  box-shadow: var(--ink-shadow);
+}
 .btn-ghost {
   background: transparent;
   color: var(--atlas-text);
-  border: 1px solid var(--atlas-border-strong);
-  border-radius: 4px;
-  padding: 10px 24px;
-  font-family: 'Playfair Display', serif;
-  font-size: calc(13px * var(--atlas-text-scale));
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  border: 1.5px solid var(--atlas-border-strong);
+  font-weight: 400;
 }
-.btn-ghost:hover { border-color: var(--atlas-text); background: color-mix(in srgb, var(--atlas-text) 6%, transparent); }
-
-.btn-danger {
-  background: #E0303F;
-  color: #F4EFE3;
-  border: none;
-  border-radius: 4px;
-  padding: 11px 28px;
-  font-family: 'Playfair Display', serif;
-  font-size: calc(13px * var(--atlas-text-scale));
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: opacity 0.15s;
-  font-weight: 600;
+.btn-primary:hover:not(:disabled), .btn-danger:hover:not(:disabled) {
+  transform: translate(-1px, -1px) rotate(-0.6deg);
+  box-shadow: 4px 4px 0 var(--atlas-text);
 }
-.btn-danger:hover { opacity: 0.88; }
+.btn-primary:active:not(:disabled), .btn-danger:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--atlas-text);
+}
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--atlas-text);
+  background: color-mix(in srgb, var(--atlas-highlight) 30%, transparent);
+  transform: rotate(0.5deg);
+}
+.btn-ghost:active:not(:disabled) { transform: scale(0.98); }
+.btn-primary:disabled, .btn-ghost:disabled, .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
 .nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 16px;
+  padding: 7px 14px;
   color: var(--atlas-text-muted);
-  font-size: calc(13px * var(--atlas-text-scale));
-  letter-spacing: 0.04em;
-  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: calc(15px * var(--atlas-text-scale));
+  border-radius: var(--sketch-radius-sm);
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
   user-select: none;
 }
+button.nav-item { border: 0; background: none; width: 100%; text-align: left; }
+a.nav-item { text-decoration: none; }
+.nav-item .nav-icon { display: inline-flex; width: 18px; justify-content: center; }
 .nav-item:hover { color: var(--atlas-text); background: color-mix(in srgb, var(--atlas-text) 6%, transparent); }
-.nav-item.active { color: var(--atlas-text); background: color-mix(in srgb, var(--atlas-text) 9%, transparent); }
+.nav-item:hover .nav-icon { animation: wiggle 0.45s ease-in-out; }
+.nav-item.active {
+  color: var(--atlas-on-highlight);
+  font-weight: 700;
+  background: linear-gradient(100deg, transparent 1%, color-mix(in srgb, var(--atlas-highlight) 90%, transparent) 3%,
+    color-mix(in srgb, var(--atlas-highlight) 75%, transparent) 96%, transparent 99%);
+}
 
 .tab-btn {
-  padding: 8px 20px;
-  font-size: calc(12px * var(--atlas-text-scale));
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-family: 'Playfair Display', serif;
-  border-bottom: 1px solid transparent;
+  position: relative;
+  white-space: nowrap;
+  padding: 8px 14px;
+  font-family: var(--font-display);
+  font-size: calc(15px * var(--atlas-text-scale));
   color: var(--atlas-text-muted);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color 0.15s;
   background: transparent;
-  border-top: none;
-  border-left: none;
-  border-right: none;
+  border: none;
 }
-.tab-btn.active { color: var(--atlas-text); border-bottom-color: var(--atlas-text); }
+.tab-btn.active { color: var(--atlas-text); font-weight: 700; }
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -2px;
+  height: 7px;
+  background: var(--atlas-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7' viewBox='0 0 24 7'%3E%3Cpath d='M0 4 Q6 0.5 12 4 T24 4' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 24px 7px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7' viewBox='0 0 24 7'%3E%3Cpath d='M0 4 Q6 0.5 12 4 T24 4' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 24px 7px;
+  animation: squiggle-in 0.35s ease-out both;
+  transform-origin: left;
+}
 .tab-btn:hover:not(.active) { color: var(--atlas-text); }
 
 .log-console {
-  background: var(--atlas-bg);
-  border: 1px solid var(--atlas-border);
-  border-radius: 4px;
-  font-family: 'JetBrains Mono', monospace;
+  background: var(--atlas-surface-2);
+  border: 1.5px solid var(--atlas-border);
+  border-radius: var(--sketch-radius-sm);
+  font-family: var(--font-mono);
   font-size: calc(12px * var(--atlas-text-scale));
   line-height: 1.6;
   padding: 12px 16px;
@@ -230,44 +335,150 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 html.enhanced-borders .atlas-card,
 html.enhanced-borders .atlas-input,
 html.enhanced-borders .btn-ghost {
-  border-width: 2px;
+  border-width: 2.5px;
+  border-color: var(--atlas-text);
 }
 
-/* ── Additions for the connected app ───────────────────────────────────── */
 .atlas-label {
   display: block;
-  font-size: calc(11px * var(--atlas-text-scale));
-  letter-spacing: 0.1em;
+  font-size: calc(13px * var(--atlas-text-scale));
+  letter-spacing: 0.04em;
   color: var(--atlas-text-muted);
   margin-bottom: 6px;
-  text-transform: uppercase;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
 }
-.btn-primary:disabled, .btn-ghost:disabled, .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
-.btn-primary:disabled:hover { opacity: 0.4; }
 .mock-tag {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #F2A93B;
-  border: 1px dashed rgba(242,169,59,0.5);
+  color: var(--atlas-warn);
+  border: 1px dashed color-mix(in srgb, var(--atlas-warn) 60%, transparent);
   padding: 1px 6px;
-  border-radius: 2px;
+  border-radius: 3px;
   white-space: nowrap;
 }
-.live-dot { width: 7px; height: 7px; border-radius: 50%; background: #2FD37A; display: inline-block; animation: eye-pulse 1.4s ease-in-out infinite; }
-a.atlas-link { color: var(--atlas-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--atlas-ok); display: inline-block; animation: eye-pulse 1.4s ease-in-out infinite; }
+a.atlas-link { color: var(--atlas-accent); text-decoration: underline; text-decoration-style: wavy; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
 pre.atlas-code {
   margin: 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.6;
   color: var(--atlas-text-muted);
-  background: var(--atlas-bg);
-  border: 1px solid var(--atlas-border);
-  border-radius: 3px;
+  background: var(--atlas-surface-2);
+  border: 1.5px solid var(--atlas-border);
+  border-radius: var(--sketch-radius-sm);
   padding: 10px 12px;
   overflow-x: auto;
   white-space: pre;
 }
+
+/* Sticky-note callout */
+.sticky-note {
+  background: color-mix(in srgb, var(--atlas-highlight) 55%, var(--atlas-surface));
+  color: var(--atlas-on-highlight);
+  border-radius: 2px 2px 14px 2px;
+  box-shadow: 2px 4px 8px color-mix(in srgb, #000 18%, transparent);
+  transform: rotate(-1.2deg);
+}
+
+/* About: the step-by-step mascot follows the steps on wide screens; on phones it sits above them */
+@media (min-width: 760px) { .about-sticky { position: sticky; top: 90px; } }
+
+/* ── App shell ───────────────────────────────────────────────────────────────
+   Wide: sidebar + paper side by side. Below 900px: a top bar, and the sidebar slides in as a drawer. */
+.app-shell { display: flex; height: 100vh; height: 100dvh; }
+.app-sidebar {
+  width: 232px; min-width: 232px; height: 100%; overflow-y: auto;
+  display: flex; flex-direction: column; box-sizing: border-box;
+}
+.app-main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
+.app-topbar { display: none; }
+.app-backdrop { display: none; }
+.app-menu-btn {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: var(--sketch-radius-sm); color: var(--atlas-text);
+}
+.app-menu-btn:hover { background: var(--atlas-surface-hover); }
+.app-menu-btn:focus-visible { outline: 2px dashed var(--atlas-accent); outline-offset: 2px; }
+
+@media (max-width: 899px) {
+  .app-shell { flex-direction: column; }
+  .app-topbar {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    padding: 6px 12px; min-height: 52px; box-sizing: border-box; position: relative; z-index: 150;
+  }
+  .app-sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 400; width: min(280px, 84vw); min-width: 0;
+    transform: translateX(-105%); box-shadow: var(--ink-shadow);
+    visibility: hidden;
+  }
+  .app-sidebar.open { transform: none; visibility: visible; }
+  .app-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 390;
+    background: color-mix(in srgb, var(--atlas-text) 28%, transparent);
+    animation: fade-in 0.15s ease-out;
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .app-sidebar { transition: transform 0.22s ease, visibility 0s linear 0.22s; }
+  .app-sidebar.open { transition: transform 0.22s ease; }
+}
+
+/* Phones: no red margin on the paper (the gutters are too narrow for it) */
+@media (max-width: 599px) {
+  .atlas-paper {
+    background-image: repeating-linear-gradient(180deg, transparent 0, transparent 31px, var(--atlas-rule) 31px, var(--atlas-rule) 32px);
+  }
+}
+
+/* ── Responsive helpers for page layouts ─────────────────────────────────── */
+.page { padding: var(--page-y) var(--page-x); box-sizing: border-box; }
+/* two columns that stack below 760px */
+.split { display: grid; gap: 16px; grid-template-columns: var(--split, 1fr 1fr); }
+@media (max-width: 759px) { .split { grid-template-columns: 1fr; } }
+/* page header: title and actions wrap under each other when narrow */
+.page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
+/* rows of tabs scroll sideways instead of overflowing */
+.tab-row { display: flex; overflow-x: auto; scrollbar-width: thin; }
+.tab-row > * { flex-shrink: 0; }
+
+/* Services: one row per service; wraps into a summary line plus a 3-column grid when there is little room */
+.svc-row { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr auto; align-items: center; padding: 18px 24px; gap: 24px; }
+@media (max-width: 1099px) {
+  .svc-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; padding: 16px 18px; }
+  .svc-row > :first-child { grid-column: 1 / -1; }
+}
+
+/* Pages with the ATLAS Agent panel (New Test, Live Run): beside the page when there is room, otherwise a strip on top */
+.with-panel { display: flex; min-height: 100%; }
+.agent-panel {
+  width: 280px; flex-shrink: 0; border-left: 2px dashed var(--atlas-border);
+  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column;
+}
+.agent-panel-head { padding: 18px 18px 14px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.agent-panel-title { display: flex; flex-direction: column; align-items: center; }
+@media (max-width: 1199px) {
+  .with-panel { flex-direction: column; }
+  .agent-panel {
+    order: -1; width: auto; position: static; height: auto; max-height: none;
+    border-left: none; border-bottom: 2px dashed var(--atlas-border);
+  }
+  .agent-panel-head { flex-direction: row; text-align: left; gap: 14px; padding: 12px var(--page-x); }
+  .agent-panel-head > svg { width: 64px; height: auto; }
+  .agent-panel-title { align-items: flex-start; }
+  .agent-panel-title > div:first-child { margin-top: 0 !important; }
+  .agent-panel > :not(.agent-panel-head) { padding-left: var(--page-x) !important; padding-right: var(--page-x) !important; }
+  .agent-panel-decisions { max-height: 180px; overflow-y: auto; }
+  /* Live Run: the page already shows the mascot, so the agent's log goes below it */
+  .panel-below .agent-panel { order: 0; border-bottom: none; border-top: 2px dashed var(--atlas-border); }
+  .panel-below .agent-panel-decisions { max-height: none; }
+}
+
+/* Results: the report's buttons sit beside the verdict when there is room, in a row under it on phones */
+.verdict-actions { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 759px) { .verdict-actions { flex-direction: row; flex-wrap: wrap; } }
+
+/* Sign-in: a smaller mascot on phones keeps the form close to the top */
+@media (max-width: 599px) { .login-mascot > svg { width: 170px; height: auto; } }

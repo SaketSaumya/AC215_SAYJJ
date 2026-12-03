@@ -1,12 +1,12 @@
-// Domain helpers shared by screens: skull status, stages, evidence readings, capacity parsing.
+// Domain helpers shared by screens: health status, stages, evidence readings, capacity parsing.
 import type { CampaignSpec, CampaignSummary, Evidence, Experiment, Phase, StopReason } from '../api/types';
 
-export type SkullStatus = 'idle' | 'healthy' | 'warning' | 'failure' | 'running';
+export type HealthStatus = 'idle' | 'healthy' | 'warning' | 'failure' | 'running';
 
-export const STATUS_COLOR = { pass: '#2FD37A', warn: '#F2A93B', fail: '#E0303F' };
+export const STATUS_COLOR = { pass: 'var(--atlas-ok)', warn: 'var(--atlas-warn)', fail: 'var(--atlas-bad)' };
 
-/** The skull's eyes (docs/design/user-interaction.md §3): health green/amber/red, running while active. */
-export function skullFor(c: Pick<CampaignSummary, 'status' | 'health'> | undefined | null): SkullStatus {
+/** The mascot's status (docs/design/user-interaction.md §3): health green/amber/red, running while active. */
+export function healthFor(c: Pick<CampaignSummary, 'status' | 'health'> | undefined | null): HealthStatus {
   if (!c) return 'idle';
   if (c.status === 'ACTIVE') return c.health === 'red' ? 'failure' : c.health === 'amber' ? 'warning' : 'running';
   return c.health === 'green' ? 'healthy' : c.health === 'amber' ? 'warning' : 'failure';

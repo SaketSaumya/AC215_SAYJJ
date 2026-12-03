@@ -53,20 +53,20 @@ export function UnderstoodCard({ spec, sources, pending, missing }: {
         <div style={{ fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
           {pending ? 'The Request Understanding Agent is reading your request…' : 'Describe the service and continue; the agent turns it into a test spec here.'}
           {missing && missing.length > 0 && (
-            <div style={{ marginTop: 10, color: '#F2A93B', fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}>missing: {missing.join(', ')}</div>
+            <div style={{ marginTop: 10, color: 'var(--atlas-warn)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>missing: {missing.join(', ')}</div>
           )}
         </div>
       )}
       {sections.map((section, si) => (
         <div key={si} style={{ marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <span style={{ fontSize: 11, color: colors.textMuted, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif' }}>{section.label}</span>
+            <span style={{ fontSize: 14, color: colors.textMuted, letterSpacing: '0.02em', fontFamily: 'var(--font-display)' }}>{section.label}</span>
             <SourceBadge source={section.src} />
           </div>
           {section.items.map(([item, note], j) => (
             <div key={j} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '5px 0', borderBottom: `1px solid ${colors.border}` }}>
-              <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: colors.text, wordBreak: 'break-all' }}>{item}</span>
-              <span style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'JetBrains Mono, monospace', whiteSpace: 'nowrap' }}>{note}</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: colors.text, wordBreak: 'break-all' }}>{item}</span>
+              <span style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>{note}</span>
             </div>
           ))}
         </div>

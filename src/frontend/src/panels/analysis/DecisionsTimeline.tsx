@@ -15,7 +15,7 @@ export function StopDecisionsList({ decisions }: { decisions: StopDecision[] }) 
         return (
           <div key={i} style={{ display: 'flex', gap: 16, padding: '10px 18px', borderBottom: i < decisions.length - 1 ? `1px solid ${colors.border}` : 'none', alignItems: 'baseline' }}>
             <span style={{ fontFamily: MONO, fontSize: 12, color: colors.textMuted, minWidth: 64 }}>round {d.iteration}</span>
-            <span style={{ fontFamily: MONO, fontSize: 12, color: stop ? '#F2A93B' : '#2FD37A', minWidth: 80 }}>{d.decision}</span>
+            <span style={{ fontFamily: MONO, fontSize: 12, color: stop ? 'var(--atlas-warn)' : 'var(--atlas-ok)', minWidth: 80 }}>{d.decision}</span>
             <span style={{ fontSize: 12, color: colors.text, flex: 1 }}>
               {d.explanation}
               {d.reason ? <span style={{ color: colors.textMuted }}> · {d.reason}</span> : null}
@@ -44,7 +44,7 @@ export function PolicyDecisionsTable({ decisions }: { decisions: PolicyDecision[
           <tr key={i} style={{ borderBottom: i < decisions.length - 1 ? `1px solid ${colors.border}` : 'none' }}>
             <td style={{ ...td, fontFamily: MONO, color: colors.text }}>#{d.iteration ?? '—'}</td>
             <td style={{ ...td, fontFamily: MONO, color: colors.textMuted }}>{d.attempt}</td>
-            <td style={{ ...td, fontFamily: MONO, color: d.status === 'APPROVED' ? '#2FD37A' : d.status === 'DEFERRED' ? '#F2A93B' : '#E0303F' }}>{d.status}</td>
+            <td style={{ ...td, fontFamily: MONO, color: d.status === 'APPROVED' ? 'var(--atlas-ok)' : d.status === 'DEFERRED' ? 'var(--atlas-warn)' : 'var(--atlas-bad)' }}>{d.status}</td>
             <td style={{ ...td, color: colors.textMuted }}>{d.reason ?? (d.violations?.join(', ') || '—')}</td>
             <td style={{ ...td, fontFamily: MONO, color: colors.textMuted }}>{d.authorized_plan?.authorization?.policy_version ?? '—'}</td>
           </tr>

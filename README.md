@@ -155,6 +155,17 @@ bash scripts/test_backend.sh
 
 GitHub Actions runs the same command and uploads the coverage and test reports. For the test strategy, measured coverage, and optional database and Docker checks, see the [MS4 backend test report](docs/ms4/backend-test-report.md).
 
+To run the frontend tests from `src/frontend` (Node 22):
+
+```bash
+npm ci
+npm run test:coverage      # unit, component and screen tests; fails below 50% coverage
+npm run test:integration   # the frontend's API modules against a real coordinator (needs uv)
+bash ../../scripts/start_local.sh && npx playwright install chromium && npm run test:e2e   # browser tests on Docker Compose
+```
+
+GitHub Actions runs all three in `.github/workflows/frontend-tests.yml`. See the [MS4 frontend test report](docs/ms4/frontend-test-report.md).
+
 Other Python suites:
 
 ```bash

@@ -1,0 +1,108 @@
+name: Frontend tests
+
+# MS4 Part 2: frontend unit tests with the 50% coverage gate, frontend ↔ coordinator integration tests, and browser
+# system tests against the whole application in Docker Compose. See docs/ms4/frontend-test-report.md.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: src/frontend
+
+jobs:
+  unit:
+    name: Unit and component tests, coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run test:logic
+      - name: Vitest with coverage (fails below 50%)
+        run: npm run test:coverage
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-unit-results
+          path: |
+            src/frontend/coverage/
+            src/frontend/frontend-tests.xml
+
+  integration:
+    name: Integration with a real coordinator
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: src/coordinator-service/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+        working-directory: src/coordinator-service
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:integration
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-integration-results
+          path: src/frontend/frontend-integration-tests.xml
+
+  e2e:
+    name: System tests in a browser (Docker Compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # No model keys in CI: rule-based agents and template provisioning. Agents and harness are stubbed, as in the
+      # container smoke test, so a campaign is deterministic and takes seconds; locally the same tests run on real k6.
+      ATLAS_REQUEST_UNDERSTANDING: rules
+      ATLAS_PLANNING: rules
+      ATLAS_PROVISIONING: template
+      ATLAS_ANALYSIS: rules
+      ATLAS_STUB_SERVICES: agents,harness
+      ATLAS_READINESS_POLL_SECONDS: '0.1'
+      ATLAS_RUN_POLL_SECONDS: '0.1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - name: Start the application
+        working-directory: .
+        run: bash scripts/start_local.sh
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Capture container logs
+        if: always()
+        working-directory: .
+        run: docker compose -f infra/compose/docker-compose.yml logs --no-color > src/frontend/compose.log 2>&1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-e2e-results
+          path: |
+            src/frontend/playwright-report/
+            src/frontend/test-results/
+            src/frontend/e2e-results.xml
+            src/frontend/compose.log
+      - name: Stop the application
+        if: always()
+        working-directory: .
+        run: docker compose -f infra/compose/docker-compose.yml down --volumes --remove-orphans

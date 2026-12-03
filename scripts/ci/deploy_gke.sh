@@ -72,23 +72,28 @@ trap rollback EXIT
 
 while IFS=$'\t' read -r deployment image; do
   changed+=("$deployment")
-  kubectl -n "$namespace" set image "deployment/$deployment" "$deployment=$image"
+  if [ "$deployment" = atlas-frontend ]; then
+    # Apply image and readiness together: one rollout, with all other settings preserved.
+    python3 - "$repo_dir/infra/kubernetes/application/frontend-patch.json" "$image" <<'PY_PATCH' > reports/frontend-release-patch.json
+import json
+import sys
+from pathlib import Path
+patch = json.loads(Path(sys.argv[1]).read_text())
+patch['spec']['template']['spec']['containers'][0]['image'] = sys.argv[2]
+print(json.dumps(patch))
+PY_PATCH
+    kubectl -n "$namespace" patch deployment "$deployment" --type=strategic \
+      --patch-file reports/frontend-release-patch.json
+  else
+    kubectl -n "$namespace" set image "deployment/$deployment" "$deployment=$image"
+  fi
   kubectl -n "$namespace" rollout status "deployment/$deployment" --timeout=300s
 done < reports/deploy-images.tsv
 
 # Read-only HTTP checks through nginx. Do not launch a workload on production.
-kubectl --request-timeout=20s get --raw "$frontend_proxy/healthz" > reports/post-health.json
-kubectl --request-timeout=20s get --raw "$frontend_proxy/readyz" > reports/post-ready.json
-python3 - <<'PY'
-import json
-from pathlib import Path
-health = json.loads(Path('reports/post-health.json').read_text())
-ready = json.loads(Path('reports/post-ready.json').read_text())
-if health.get('status') != 'ok' or ready.get('status') != 'ready' or ready.get('auth_mode') != 'google':
-    raise SystemExit('Post-rollout health/sign-in check failed')
-if ready.get('stubbed_services') != []:
-    raise SystemExit('Post-rollout check found stubbed production services')
-PY
+python3 "$repo_dir/scripts/ci/check_post_rollout.py" --proxy "$frontend_proxy" \
+  --timeout "${ATLAS_POST_ROLLOUT_TIMEOUT_SECONDS:-60}" \
+  --interval "${ATLAS_POST_ROLLOUT_INTERVAL_SECONDS:-3}"
 kubectl -n "$namespace" get deployments atlas-harness atlas-agents atlas-coordinator atlas-frontend \
   -o wide > reports/deployments.txt
 printf 'Deployed commit %s to GKE namespace %s.\n' "$GITHUB_SHA" "$namespace"

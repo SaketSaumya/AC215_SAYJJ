@@ -124,10 +124,21 @@ There are no development admin headers, pod-exec calls, database credentials or
 migration-write permissions in CD. The preflight is not a distributed maintenance
 lock; use a quiet release window for the single-owner harness.
 
-Only images change. Existing environment, Secrets, service accounts, probes,
-replicas and PVCs are preserved. Rollouts finish sequentially, then frontend proxy
-health/readiness responses are checked, including Google auth mode. On failure,
-previous images are restored on a best-effort basis; image mappings and evidence
+Images change, and the frontend image is patched atomically with its HTTP
+`/` readiness probe on port 3000. This checks nginx's static app independently
+of the coordinator, so a backend outage does not remove the frontend Service
+endpoints or prevent the app from showing its offline state. The post-rollout
+`/healthz` and `/readyz` checks still verify the coordinator path end to end.
+Existing environment, Secrets, service
+accounts, other probes, replicas and PVCs are preserved. The frontend probe must
+succeed before Kubernetes considers its rollout ready. Rollouts finish
+sequentially, then frontend proxy health/readiness responses are checked for up
+to 60 seconds (3-second intervals, each request bounded by the remaining deadline).
+Transient connection, malformed-response and not-ready failures are retried;
+non-Google auth or stubbed/unspecified services fail immediately. Every attempt
+is recorded in `post-check-attempts.jsonl`. On failure,
+previous images are restored on a best-effort basis (the frontend readiness probe
+remains installed); image mappings and evidence
 are uploaded. Loss of cluster access or abrupt runner termination can require
 manual restoration from `previous-images.tsv`.
 

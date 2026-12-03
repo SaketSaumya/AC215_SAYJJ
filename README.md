@@ -171,6 +171,8 @@ npx playwright install chromium && npm run test:e2e             # browser tests 
 
 GitHub Actions runs all three (`.github/workflows/frontend-tests.yml`, called from `ci.yml`); a failure blocks the deployment. See the [MS4 frontend test report](docs/ms4/frontend-test-report.md).
 
+The [MS4 CI/CD verification record](docs/ms4/ci-cd-verification.md) traces PR #32 from approval and merge through automated tests, coverage, Cloud Build and a verified GKE rollout, with archived evidence. The [cicd test run evidence folder](cicd%20test%20run%20evidence/README.md) contains the full report, original ZIP and all extracted evidence files.
+
 Other Python suites:
 
 ```bash

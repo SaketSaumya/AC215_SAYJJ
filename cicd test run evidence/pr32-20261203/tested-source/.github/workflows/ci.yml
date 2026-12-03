@@ -1,0 +1,210 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # A main-branch deployment must not be interrupted midway through a rollout.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  event:
+    name: Choose CI event
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_checks: ${{ steps.choose.outputs.run_checks }}
+    steps:
+      - name: Prefer the PR run when a branch already has an open PR
+        id: choose
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = push ] && [ "$REF_TYPE" = branch ] && [ "$BRANCH" != main ]; then
+            count=$(gh api --method GET "repos/$REPOSITORY/pulls" -f state=open -f "head=$OWNER:$BRANCH" --jq length)
+            if [ "$count" -gt 0 ]; then
+              echo 'run_checks=false' >> "$GITHUB_OUTPUT"
+              echo 'Checks run on the matching pull_request event.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo 'run_checks=true' >> "$GITHUB_OUTPUT"
+
+  backend:
+    name: Backend tests and coverage
+    needs: event
+    if: needs.event.outputs.run_checks == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.4-alpine
+        env:
+          POSTGRES_USER: atlas
+          POSTGRES_PASSWORD: atlas
+          POSTGRES_DB: atlas_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U atlas -d atlas_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mongo:
+        image: mongo:7.0.14
+        env:
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: atlas-root
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ATLAS_TEST_POSTGRES_URL: postgresql+asyncpg://atlas:atlas@localhost:5432/atlas_test
+      ATLAS_TEST_MONGO_URL: mongodb://root:atlas-root@localhost:27017/?authSource=admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.10'
+          enable-cache: true
+          cache-dependency-glob: requirements-ci.txt
+      - run: uv venv --python 3.12
+      - name: Check the CI dependency lock against current package declarations
+        run: |
+          uv pip compile --python-version 3.12 --universal requirements-ci.in -o requirements-ci.txt
+          git diff --exit-code -- requirements-ci.txt
+          for service in coordinator agents harness; do
+            uv lock --check --project "src/$service-service"
+          done
+      - run: uv pip sync requirements-ci.txt
+      - name: Python correctness lint
+        run: .venv/bin/flake8 src shared scripts infra/kubernetes/databases
+      - name: Existing unit, contract and database integration tests
+        env:
+          ATLAS_TEST_PYTHON: .venv/bin/python
+          ATLAS_TEST_MARKERS: not docker
+          ATLAS_TEST_REPORT_DIR: reports
+        run: bash scripts/test_backend.sh
+      - name: Summarize coverage and remaining gaps
+        if: always()
+        run: .venv/bin/python scripts/ci/report_coverage.py
+      - name: Test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: reports/
+
+  frontend:
+    name: Frontend checks and build
+    needs: event
+    if: needs.event.outputs.run_checks == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: TypeScript static checks
+        run: npm run typecheck
+      - name: Existing frontend unit tests
+        run: node --test --test-reporter=junit tests/*.test.mjs > frontend-tests.xml
+      - run: npm run build
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-reports
+          path: src/frontend/frontend-tests.xml
+
+  containers:
+    name: Container builds and HTTP smoke test
+    needs: event
+    if: needs.event.outputs.run_checks == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ATLAS_REQUEST_UNDERSTANDING: rules
+      ATLAS_PLANNING: rules
+      ATLAS_PROVISIONING: template
+      ATLAS_ANALYSIS: rules
+      # Existing smoke test exercises nginx, the API, workflow and real databases.
+      # Cloud LLMs and workload execution are deterministic stubs in this test.
+      ATLAS_STUB_SERVICES: agents,harness
+      ATLAS_READINESS_POLL_SECONDS: '0.1'
+      ATLAS_RUN_POLL_SECONDS: '0.1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.10'
+          enable-cache: true
+          cache-dependency-glob: requirements-ci.txt
+      - run: uv venv --python 3.12
+      - run: uv pip sync requirements-ci.txt
+      - name: Initialize test network
+        run: docker network create atlas-local
+      - name: Existing Docker provisioning and k6 integration tests
+        env:
+          ATLAS_DOCKER_TESTS: '1'
+          ATLAS_K6_TESTS: '1'
+        run: .venv/bin/pytest -m docker --junitxml=reports/docker.xml
+      - name: Build and start all four application containers
+        run: |
+          # migrate reuses the coordinator image; build that tag only once.
+          docker compose -f infra/compose/docker-compose.yml build coordinator agents-service harness-service frontend
+          docker compose -f infra/compose/docker-compose.yml up -d --no-build --wait --wait-timeout 300
+      - name: Existing end-to-end test over exposed HTTP API
+        run: .venv/bin/python scripts/smoke_e2e.py --base http://localhost:3000 --timeout 180 | tee reports/http-smoke.log
+      - name: Capture container logs
+        if: always()
+        run: |
+          mkdir -p reports
+          docker compose -f infra/compose/docker-compose.yml logs --no-color > reports/compose.log 2>&1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-reports
+          path: reports/
+      - name: Clean up test stack
+        if: always()
+        run: docker compose -f infra/compose/docker-compose.yml down --volumes --remove-orphans
+
+  ci:
+    name: CI passed
+    if: always() && needs.event.outputs.run_checks != 'false'
+    needs: [event, backend, frontend, containers]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every check
+        env:
+          EVENT: ${{ needs.event.result }}
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          CONTAINERS: ${{ needs.containers.result }}
+        run: test "$EVENT" = success && test "$BACKEND" = success && test "$FRONTEND" = success && test "$CONTAINERS" = success
+
+  deploy:
+    name: Deploy main to GKE
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CD_ENABLED == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml

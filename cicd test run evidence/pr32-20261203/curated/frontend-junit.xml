@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="fills common fields and retains separate campaign rates" time="0.002145" classname="test"/>
+	<testcase name="manual edits are preserved and conflicts require a choice" time="0.000258" classname="test"/>
+	<testcase name="different per-campaign endpoints are not overwritten by the first one" time="0.000317" classname="test"/>
+	<testcase name="switching objective removes stale fixed rate and zero budget survives" time="0.000202" classname="test"/>
+	<testcase name="incomplete extraction does not restore stale default inputs" time="0.000230" classname="test"/>
+	<testcase name="a drafted flow fills the editor, keeping the user's input values and run size" time="0.006831" classname="test"/>
+	<testcase name="only input names and secret flags go to the agent, and a repair blanks values" time="0.000445" classname="test"/>
+	<testcase name="a secret value typed into the description, document or a step is caught" time="0.000399" classname="test"/>
+	<testcase name="the trial is one user and one journey, and keeps the steps" time="0.000384" classname="test"/>
+	<testcase name="the first failing step becomes the repair request" time="0.000227" classname="test"/>
+	<testcase name="a trial stays current until the flow itself changes" time="0.000298" classname="test"/>
+	<testcase name="the QuickPizza example is a complete flow" time="0.004026" classname="test"/>
+	<testcase name="a variable used before it is saved, bad JSON and bad paths are reported per field" time="0.003064" classname="test"/>
+	<testcase name="run size limits and the campaign request" time="0.000495" classname="test"/>
+	<testcase name="built-in variables are always available and unknown ones are named" time="0.000359" classname="test"/>
+	<testcase name="a tag typed into the image field is not appended twice" time="0.000959" classname="test"/>
+	<testcase name="registry ports and digests are kept intact" time="0.000730" classname="test"/>
+	<!-- tests 17 -->
+	<!-- suites 0 -->
+	<!-- pass 17 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 2336.191308 -->
+</testsuites>

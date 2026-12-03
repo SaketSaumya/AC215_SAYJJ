@@ -1,0 +1,68 @@
+{
+  "overall": {
+    "covered_lines": 7400,
+    "num_statements": 7893,
+    "percent_covered": 91.40168400198118,
+    "percent_covered_display": "91.40",
+    "missing_lines": 493,
+    "excluded_lines": 95,
+    "percent_statements_covered": 93.7539592043583,
+    "percent_statements_covered_display": "93.75",
+    "num_branches": 2202,
+    "num_partial_branches": 335,
+    "covered_branches": 1827,
+    "missing_branches": 375,
+    "percent_branches_covered": 82.97002724795641,
+    "percent_branches_covered_display": "82.97"
+  },
+  "packages": {
+    "atlas_coordinator": {
+      "covered_lines": 2739,
+      "num_statements": 2893,
+      "covered_branches": 499,
+      "num_branches": 610,
+      "line_and_branch_percent": 92.43505566657151,
+      "required_percent": 50
+    },
+    "atlas_coordinator/api": {
+      "covered_lines": 672,
+      "num_statements": 700,
+      "covered_branches": 102,
+      "num_branches": 120,
+      "line_and_branch_percent": 94.39024390243902,
+      "required_percent": 50
+    },
+    "atlas_agents": {
+      "covered_lines": 1418,
+      "num_statements": 1503,
+      "covered_branches": 487,
+      "num_branches": 562,
+      "line_and_branch_percent": 92.25181598062954,
+      "required_percent": 50
+    },
+    "atlas_agents/api": {
+      "covered_lines": 90,
+      "num_statements": 93,
+      "covered_branches": 14,
+      "num_branches": 16,
+      "line_and_branch_percent": 95.41284403669725,
+      "required_percent": 50
+    },
+    "atlas_harness": {
+      "covered_lines": 2273,
+      "num_statements": 2477,
+      "covered_branches": 623,
+      "num_branches": 776,
+      "line_and_branch_percent": 89.02551490931448,
+      "required_percent": 50
+    },
+    "atlas_harness/api": {
+      "covered_lines": 180,
+      "num_statements": 190,
+      "covered_branches": 24,
+      "num_branches": 30,
+      "line_and_branch_percent": 92.72727272727273,
+      "required_percent": 50
+    }
+  }
+}

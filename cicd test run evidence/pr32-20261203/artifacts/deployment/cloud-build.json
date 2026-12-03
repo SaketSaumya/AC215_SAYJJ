@@ -1,0 +1,247 @@
+{
+  "artifacts": {
+    "images": [
+      "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+      "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+      "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+      "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend:1a6171f907e605ccc9918d9aae52b86aa3e15c97"
+    ]
+  },
+  "createTime": "2026-12-03T21:15:15.290872507Z",
+  "finishTime": "2026-12-03T21:17:31.332945Z",
+  "id": "078fe15f-6304-430e-a8d0-52d0ac1e8fe6",
+  "images": [
+    "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+    "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+    "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+    "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend:1a6171f907e605ccc9918d9aae52b86aa3e15c97"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=us-east1/078fe15f-6304-430e-a8d0-52d0ac1e8fe6?project=137413154615",
+  "name": "projects/137413154615/locations/us-east1/builds/078fe15f-6304-430e-a8d0-52d0ac1e8fe6",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "workerRelease": "legacy"
+  },
+  "projectId": "atlas-513600",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:91eaff0806a70dc0b3c853191a2da9995b2aa88d9b24196182344a4cef633603",
+      "sha256:91eaff0806a70dc0b3c853191a2da9995b2aa88d9b24196182344a4cef633603",
+      "sha256:91eaff0806a70dc0b3c853191a2da9995b2aa88d9b24196182344a4cef633603",
+      "sha256:91eaff0806a70dc0b3c853191a2da9995b2aa88d9b24196182344a4cef633603"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "agents": {},
+      "coordinator": {},
+      "frontend": {},
+      "harness": {}
+    },
+    "images": [
+      {
+        "artifactRegistryPackage": "projects/atlas-513600/locations/us-east1/repositories/atlas-images/packages/atlas-agents/versions/sha256:b1ea90f09e38e06a2f0eff3e2bd29b7c0251abb209e6ce0721083b7bd694911c",
+        "digest": "sha256:b1ea90f09e38e06a2f0eff3e2bd29b7c0251abb209e6ce0721083b7bd694911c",
+        "name": "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+        "pushTiming": {
+          "endTime": "2026-12-03T21:16:59.701672752Z",
+          "startTime": "2026-12-03T21:16:44.299113628Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/atlas-513600/locations/us-east1/repositories/atlas-images/packages/atlas-coordinator/versions/sha256:5d880e3b225e63e7c60f33e9bf27794d9481298bb906a88179131d44f22ceee4",
+        "digest": "sha256:5d880e3b225e63e7c60f33e9bf27794d9481298bb906a88179131d44f22ceee4",
+        "name": "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+        "pushTiming": {
+          "endTime": "2026-12-03T21:17:11.912035543Z",
+          "startTime": "2026-12-03T21:16:59.703164183Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/atlas-513600/locations/us-east1/repositories/atlas-images/packages/atlas-harness/versions/sha256:838ba559c0f230e555c486651c92600636545e46291958e5f872d989f5615003",
+        "digest": "sha256:838ba559c0f230e555c486651c92600636545e46291958e5f872d989f5615003",
+        "name": "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+        "pushTiming": {
+          "endTime": "2026-12-03T21:17:29.646170182Z",
+          "startTime": "2026-12-03T21:17:11.913537607Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/atlas-513600/locations/us-east1/repositories/atlas-images/packages/atlas-frontend/versions/sha256:3eb9de191d9636e8a9fddaf1620b7d96414a9dc5ef61b185dc5e184daec2d9f8",
+        "digest": "sha256:3eb9de191d9636e8a9fddaf1620b7d96414a9dc5ef61b185dc5e184daec2d9f8",
+        "name": "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+        "pushTiming": {
+          "endTime": "2026-12-03T21:17:31.041923131Z",
+          "startTime": "2026-12-03T21:17:29.647664830Z"
+        }
+      }
+    ],
+    "resourceUsage": {
+      "averageCpuUtilization": 0.8665064,
+      "averageMemoryUtilization": 0.11059547,
+      "peakCpuUtilization": 1.0,
+      "peakMemoryUtilization": 0.15217388,
+      "totalCpuDuration": "228.760s"
+    }
+  },
+  "serviceAccount": "projects/atlas-513600/serviceAccounts/atlas-ci-builder@atlas-513600.iam.gserviceaccount.com",
+  "source": {
+    "storageSource": {
+      "bucket": "atlas-513600_cloudbuild",
+      "generation": "1796332515012803",
+      "object": "source/1796332514.444194-c70bb77278f044fa84a260ba6e0e5e0e.tgz"
+    }
+  },
+  "sourceProvenance": {
+    "fileHashes": {
+      "gs://atlas-513600_cloudbuild/source/1796332514.444194-c70bb77278f044fa84a260ba6e0e5e0e.tgz#1796332515012803": {
+        "fileHash": [
+          {
+            "type": "MD5",
+            "value": "fms0G3f4YsM2osgzBGCXJQ=="
+          },
+          {
+            "type": "SHA256",
+            "value": "nZkpyObNRMKsc4fDF0qGfMMy340XPnpkxr3Au312JYk="
+          }
+        ]
+      }
+    },
+    "resolvedStorageSource": {
+      "bucket": "atlas-513600_cloudbuild",
+      "generation": "1796332515012803",
+      "object": "source/1796332514.444194-c70bb77278f044fa84a260ba6e0e5e0e.tgz"
+    }
+  },
+  "startTime": "2026-12-03T21:15:15.968318409Z",
+  "status": "SUCCESS",
+  "steps": [
+    {
+      "args": [
+        "build",
+        "-f",
+        "src/agents-service/Dockerfile",
+        "-t",
+        "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-agents:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+        "."
+      ],
+      "id": "agents",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-12-03T21:15:19.687122714Z",
+        "startTime": "2026-12-03T21:15:19.674203943Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-12-03T21:16:28.112898656Z",
+        "startTime": "2026-12-03T21:15:19.674203943Z"
+      },
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "src/coordinator-service/Dockerfile",
+        "-t",
+        "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-coordinator:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+        "."
+      ],
+      "id": "coordinator",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-12-03T21:15:19.683356574Z",
+        "startTime": "2026-12-03T21:15:19.674343476Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-12-03T21:16:27.093454130Z",
+        "startTime": "2026-12-03T21:15:19.674343476Z"
+      },
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "src/harness-service/Dockerfile",
+        "-t",
+        "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-harness:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+        "."
+      ],
+      "id": "harness",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-12-03T21:15:19.681035723Z",
+        "startTime": "2026-12-03T21:15:19.674536089Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-12-03T21:16:35.841188278Z",
+        "startTime": "2026-12-03T21:15:19.674536089Z"
+      },
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "src/frontend/Dockerfile",
+        "-t",
+        "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend:1a6171f907e605ccc9918d9aae52b86aa3e15c97",
+        "src/frontend"
+      ],
+      "id": "frontend",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-12-03T21:15:19.681814938Z",
+        "startTime": "2026-12-03T21:15:19.673979417Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-12-03T21:16:44.116931756Z",
+        "startTime": "2026-12-03T21:15:19.673979417Z"
+      },
+      "waitFor": [
+        "-"
+      ]
+    }
+  ],
+  "substitutions": {
+    "_PROJECT": "atlas-513600",
+    "_REGION": "us-east1",
+    "_REPOSITORY": "atlas-images",
+    "_SOURCE_SHA": "1a6171f907e605ccc9918d9aae52b86aa3e15c97"
+  },
+  "timeout": "1200s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-12-03T21:16:44.298896881Z",
+      "startTime": "2026-12-03T21:15:19.098520088Z"
+    },
+    "FETCHSOURCE": {
+      "endTime": "2026-12-03T21:15:19.098275829Z",
+      "startTime": "2026-12-03T21:15:17.975210353Z"
+    },
+    "PUSH": {
+      "endTime": "2026-12-03T21:17:31.043581570Z",
+      "startTime": "2026-12-03T21:16:44.299103565Z"
+    },
+    "STORAGE_SOURCE": {
+      "endTime": "2026-12-03T21:15:19.098275829Z",
+      "startTime": "2026-12-03T21:15:17.975210353Z"
+    }
+  }
+}

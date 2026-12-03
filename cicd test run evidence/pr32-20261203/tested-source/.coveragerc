@@ -1,0 +1,20 @@
+[run]
+branch = True
+source =
+    atlas_agents
+    atlas_coordinator
+    atlas_harness
+    atlas_contracts
+    atlas_persistence
+relative_files = True
+
+[report]
+show_missing = True
+precision = 2
+fail_under = 70
+
+[html]
+directory = reports/coverage-html
+
+[xml]
+output = reports/coverage.xml

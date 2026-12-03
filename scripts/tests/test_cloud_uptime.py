@@ -47,9 +47,9 @@ class UptimeTest(unittest.TestCase):
     def test_api_errors_identify_resource_and_redact_email(self):
         api = object.__new__(uptime.Monitoring)
         api.token = "not-a-real-token"
+        payload = {"error": {"message": "Invalid field labels for person@example.com"}}
         error = HTTPError("https://monitoring.googleapis.com", 400, "Bad Request", {},
-                          io.BytesIO(json.dumps({"error": {"message":
-                              "Invalid field labels for person@example.com"}}).encode()))
+                          io.BytesIO(json.dumps(payload).encode()))
         with patch.object(uptime, "urlopen", side_effect=error):
             with self.assertRaises(RuntimeError) as caught:
                 api.request("PATCH", "projects/atlas-513600/notificationChannels/1", {})

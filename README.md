@@ -4,6 +4,10 @@ AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate abou
 
 **Contents:** [Milestone 3](#milestone-3) · [Run it locally](#run-it-locally) · [Code layout](#code-layout) · [Documentation](#documentation)
 
+**CI/CD (MS4 + MS5):** [Pipeline, existing tests, coverage, and GKE deployment setup](docs/ci-cd.md).
+GitHub Actions validates every push and pull request. Main-branch deployment runs
+after CI once the documented production identity and `CD_ENABLED` variable are configured.
+
 ## Milestone 3
 
 Milestone 3 moves ATLAS onto Google Cloud and adds a fine-tuned model. All four services run on GKE (project `atlas-513600`). The agents call Gemini through Vertex AI, k6 runs as Kubernetes Jobs, and raw results go to Cloud Storage. Alongside this, a small open model for request extraction was fine-tuned on Vertex AI, tracked in Weights & Biases, wrapped in a Vertex AI pipeline and served from a Vertex AI endpoint.

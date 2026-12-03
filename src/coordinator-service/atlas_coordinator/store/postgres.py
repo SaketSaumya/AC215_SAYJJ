@@ -10,6 +10,8 @@ import json
 from datetime import datetime, timedelta
 from typing import Any
 
+from alembic.migration import MigrationContext
+
 from sqlalchemy import and_, delete, exc, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -67,6 +69,10 @@ class PostgresStore:
         self.engine = engine or create_async_engine(
             url, pool_pre_ping=True, pool_size=5, max_overflow=5, json_serializer=_json
         )
+
+    async def schema_revisions(self) -> tuple[str, ...]:
+        async with self.engine.connect() as conn:
+            return await conn.run_sync(lambda connection: MigrationContext.configure(connection).get_current_heads())
 
     async def create(self, record: CampaignRecord) -> CampaignRecord:
         async with self.engine.begin() as conn:

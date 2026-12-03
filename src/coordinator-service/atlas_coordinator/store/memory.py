@@ -33,6 +33,9 @@ SEED_TARGETS = [
 
 
 class MemoryStore:
+    async def schema_revisions(self) -> None:
+        return None
+
     def __init__(self) -> None:
         self._records: dict[str, CampaignRecord] = {}
         self._events: dict[str, list[dict[str, Any]]] = {}

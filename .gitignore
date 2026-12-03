@@ -9,6 +9,10 @@
 .coverage
 htmlcov/
 backend-test-results/
+reports/
+.bootstrap/
+gha-creds-*.json
+src/frontend/frontend-tests.xml
 .web/
 node_modules/
 secrets/

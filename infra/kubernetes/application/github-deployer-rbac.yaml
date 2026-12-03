@@ -1,0 +1,30 @@
+# Apply once after reviewing the CI/CD identity grants. No cluster-admin binding.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: atlas-github-deployer
+  namespace: atlas
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [atlas-harness, atlas-agents, atlas-coordinator, atlas-frontend]
+    verbs: [get, list, watch, patch]
+  - apiGroups: ['']
+    resources: [services/proxy]
+    # The API server authorizes the name:port URL segment as the resource name.
+    resourceNames: ['coordinator:9000', 'frontend:3000']
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: atlas-github-deployer
+  namespace: atlas
+subjects:
+  - kind: User
+    name: atlas-github-deployer@atlas-513600.iam.gserviceaccount.com
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: atlas-github-deployer
+  apiGroup: rbac.authorization.k8s.io

@@ -159,6 +159,8 @@ bash scripts/test_backend.sh
 
 GitHub Actions runs the same command and uploads the coverage and test reports. For the test strategy, measured coverage, and optional database and Docker checks, see the [MS4 backend test report](docs/ms4/backend-test-report.md).
 
+The [MS4 CI/CD verification record](docs/ms4/ci-cd-verification.md) traces PR #32 from approval and merge through automated tests, coverage, Cloud Build and a verified GKE rollout, with archived evidence.
+
 Other Python suites:
 
 ```bash

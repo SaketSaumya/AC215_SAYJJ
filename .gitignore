@@ -8,6 +8,7 @@
 .pytest_cache/
 .coverage
 htmlcov/
+backend-test-results/
 .web/
 node_modules/
 secrets/

@@ -144,19 +144,25 @@ More evidence:
 
 ### Tests
 
-From the repository root:
+To run the backend and API test suite with coverage from the repository root:
 
 ```bash
-PYTHONPATH=shared/contracts:shared/persistence:src/harness-service:src/agents-service:src/coordinator-service \
-  src/coordinator-service/.venv/bin/python -m pytest -c /dev/null -o asyncio_mode=auto --rootdir=. --confcutdir=. \
-  tests/contracts src/harness-service/tests/unit src/coordinator-service/tests/unit src/coordinator-service/tests/integration -q
-PYTHONPATH=shared/contracts:shared/persistence:src/harness-service:src/agents-service:src/coordinator-service \
-  src/agents-service/.venv/bin/python -m pytest -c /dev/null -o asyncio_mode=auto --rootdir=. --confcutdir=. src/agents-service/tests -q
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-backend-test.txt
+bash scripts/test_backend.sh
+```
+
+GitHub Actions runs the same command and uploads the coverage and test reports. For the test strategy, measured coverage, and optional database and Docker checks, see the [MS4 backend test report](docs/ms4/backend-test-report.md).
+
+Other Python suites:
+
+```bash
 (cd ml/request-extraction && .venv/bin/python -m pytest -q tests)
 python3 -m unittest discover -s scripts/tests -p 'test_cloud_logs.py'
 ```
 
-The integration tests that need PostgreSQL or MongoDB are skipped when no test database is configured. [docs/user-manual.md](docs/user-manual.md#10-running-the-checks) lists the remaining checks, including the frontend tests and the end-to-end smoke test.
+[The user manual](docs/user-manual.md#10-running-the-checks) lists the frontend tests and the end-to-end smoke test.
 
 ## Run it locally
 

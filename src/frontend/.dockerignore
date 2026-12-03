@@ -5,3 +5,5 @@ dist
 
 # Keep local credential directories out of the frontend build context.
 **/secrets
+coverage
+frontend-tests.xml

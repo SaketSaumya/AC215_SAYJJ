@@ -1,0 +1,379 @@
+{
+ "/api/v1/campaigns/CID": {
+  "id": "c-awaiting",
+  "title": "Capacity estimation of ghcr.io/grafana/quickpizza-local:latest",
+  "status": "ACTIVE",
+  "phase": "AWAITING_APPROVAL",
+  "stop_reason": null,
+  "objective": "capacity_estimation",
+  "endpoint": "GET /",
+  "experiments": 0,
+  "headline": null,
+  "health": "amber",
+  "created_at": "2026-12-03T19:14:00.907352+00:00",
+  "finished_at": null,
+  "iteration": 0,
+  "spec_version": 1,
+  "approved_spec_version": null,
+  "pending_questions": [],
+  "current_service": {},
+  "remaining_budget": {},
+  "round": null,
+  "estimate": {
+   "capacity": {
+    "lower_rps": null,
+    "upper_rps": null,
+    "point_rps": null,
+    "relative_width": null,
+    "valid_experiments": 0,
+    "experiment_ids": []
+   }
+  },
+  "last_stop_decision": null,
+  "last_event_seq": 128,
+  "target": "ghcr.io/grafana/quickpizza-local:latest",
+  "session_id": "ce8dbb94-19b6-41a9-996a-9f83b995fd14",
+  "campaign_index": 0,
+  "related_campaign_ids": [],
+  "upload_id": null,
+  "validation": {
+   "request_id": "54498ac8-74e6-4736-9b9a-77ed83891852",
+   "status": "ACCEPTED",
+   "specs": [
+    {
+     "target": {
+      "type": "docker_image",
+      "url": null,
+      "image": "ghcr.io/grafana/quickpizza-local:latest",
+      "upload": null,
+      "git": null,
+      "port": 3333,
+      "health_path": "/",
+      "env": {}
+     },
+     "objective": {
+      "type": "capacity_estimation"
+     },
+     "slo": {
+      "p95_latency_ms": 300.0,
+      "p99_latency_ms": null,
+      "max_error_rate": 0.01
+     },
+     "workload": {
+      "method": "GET",
+      "path": "/",
+      "headers": {},
+      "body": null,
+      "target_rps": null
+     },
+     "constraints": {
+      "budget": {
+       "max_experiments": 8,
+       "max_total_runtime_sec": 1800,
+       "max_cost_usd": 2.5
+      },
+      "execution": {
+       "max_rps": 1000,
+       "max_concurrency": 200,
+       "max_experiment_duration_sec": 120
+      }
+     },
+     "flow": null,
+     "notes": ""
+    }
+   ],
+   "issues": []
+  },
+  "specs": [
+   {
+    "target": {
+     "type": "docker_image",
+     "url": null,
+     "image": "ghcr.io/grafana/quickpizza-local:latest",
+     "upload": null,
+     "git": null,
+     "port": 3333,
+     "health_path": "/",
+     "env": {}
+    },
+    "objective": {
+     "type": "capacity_estimation"
+    },
+    "slo": {
+     "p95_latency_ms": 300.0,
+     "p99_latency_ms": null,
+     "max_error_rate": 0.01
+    },
+    "workload": {
+     "method": "GET",
+     "path": "/",
+     "headers": {},
+     "body": null,
+     "target_rps": null
+    },
+    "constraints": {
+     "budget": {
+      "max_experiments": 8,
+      "max_total_runtime_sec": 1800,
+      "max_cost_usd": 2.5
+     },
+     "execution": {
+      "max_rps": 1000,
+      "max_concurrency": 200,
+      "max_experiment_duration_sec": 120
+     }
+    },
+    "flow": null,
+    "notes": ""
+   }
+  ],
+  "total_budget_usd": 2.5,
+  "field_sources": {
+   "target.type": "user",
+   "target.image": "user",
+   "target.port": "user",
+   "target.health_path": "user",
+   "specs[0].constraints.budget.max_cost_usd": "default",
+   "specs[0].constraints.execution.max_rps": "default"
+  },
+  "spec": {
+   "target": {
+    "type": "docker_image",
+    "url": null,
+    "image": "ghcr.io/grafana/quickpizza-local:latest",
+    "upload": null,
+    "git": null,
+    "port": 3333,
+    "health_path": "/",
+    "env": {}
+   },
+   "objective": {
+    "type": "capacity_estimation"
+   },
+   "slo": {
+    "p95_latency_ms": 300.0,
+    "p99_latency_ms": null,
+    "max_error_rate": 0.01
+   },
+   "workload": {
+    "method": "GET",
+    "path": "/",
+    "headers": {},
+    "body": null,
+    "target_rps": null
+   },
+   "constraints": {
+    "budget": {
+     "max_experiments": 8,
+     "max_total_runtime_sec": 1800,
+     "max_cost_usd": 2.5
+    },
+    "execution": {
+     "max_rps": 1000,
+     "max_concurrency": 200,
+     "max_experiment_duration_sec": 120
+    }
+   },
+   "flow": null,
+   "notes": ""
+  },
+  "stop_requested": false,
+  "last_error": null
+ },
+ "/api/v1/campaigns/CID/messages": [
+  {
+   "role": "user",
+   "content": "Find the highest request rate GET / handles with p95 under 300 ms.",
+   "data": {
+    "spec": {
+     "target": {
+      "type": "docker_image",
+      "image": "ghcr.io/grafana/quickpizza-local:latest",
+      "port": 3333,
+      "health_path": "/"
+     },
+     "specs": [
+      {
+       "workload": {
+        "method": "GET",
+        "path": "/"
+       }
+      }
+     ]
+    },
+    "structured_only": false
+   },
+   "created_at": "2026-12-03T19:14:00.907637Z"
+  }
+ ],
+ "/api/v1/campaigns/CID/events": {
+  "items": [
+   {
+    "seq": 124,
+    "campaign_id": "c-awaiting",
+    "ts": "2026-12-03T19:14:00.908398+00:00",
+    "type": "campaign.created",
+    "level": "info",
+    "message": "campaign created",
+    "data": {}
+   },
+   {
+    "seq": 125,
+    "campaign_id": "c-awaiting",
+    "ts": "2026-12-03T19:14:01.312250+00:00",
+    "type": "request.resolved",
+    "level": "info",
+    "message": "request resolved into 1 campaign spec(s)",
+    "data": {
+     "campaigns": 1
+    }
+   },
+   {
+    "seq": 126,
+    "campaign_id": "c-awaiting",
+    "ts": "2026-12-03T19:14:01.312254+00:00",
+    "type": "phase.changed",
+    "level": "info",
+    "message": "UNDERSTANDING -> VALIDATING",
+    "data": {
+     "phase": "VALIDATING"
+    }
+   },
+   {
+    "seq": 127,
+    "campaign_id": "c-awaiting",
+    "ts": "2026-12-03T19:14:01.313298+00:00",
+    "type": "validation.accepted",
+    "level": "info",
+    "message": "request accepted; waiting for approval",
+    "data": {
+     "spec_version": 1
+    }
+   },
+   {
+    "seq": 128,
+    "campaign_id": "c-awaiting",
+    "ts": "2026-12-03T19:14:01.313302+00:00",
+    "type": "phase.changed",
+    "level": "info",
+    "message": "VALIDATING -> AWAITING_APPROVAL",
+    "data": {
+     "phase": "AWAITING_APPROVAL"
+    }
+   }
+  ],
+  "last_seq": 128
+ },
+ "/api/v1/campaigns/CID/specs": [
+  {
+   "version": 1,
+   "specs": [
+    {
+     "target": {
+      "type": "docker_image",
+      "url": null,
+      "image": "ghcr.io/grafana/quickpizza-local:latest",
+      "upload": null,
+      "git": null,
+      "port": 3333,
+      "health_path": "/",
+      "env": {}
+     },
+     "objective": {
+      "type": "capacity_estimation"
+     },
+     "slo": {
+      "p95_latency_ms": 300.0,
+      "p99_latency_ms": null,
+      "max_error_rate": 0.01
+     },
+     "workload": {
+      "method": "GET",
+      "path": "/",
+      "headers": {},
+      "body": null,
+      "target_rps": null
+     },
+     "constraints": {
+      "budget": {
+       "max_experiments": 8,
+       "max_total_runtime_sec": 1800,
+       "max_cost_usd": 2.5
+      },
+      "execution": {
+       "max_rps": 1000,
+       "max_concurrency": 200,
+       "max_experiment_duration_sec": 120
+      }
+     },
+     "flow": null,
+     "notes": ""
+    }
+   ],
+   "total_budget_usd": 2.5,
+   "field_sources": {
+    "target.type": "user",
+    "target.image": "user",
+    "target.port": "user",
+    "target.health_path": "user",
+    "specs[0].constraints.budget.max_cost_usd": "default",
+    "specs[0].constraints.execution.max_rps": "default"
+   },
+   "validation": {
+    "request_id": "54498ac8-74e6-4736-9b9a-77ed83891852",
+    "status": "ACCEPTED",
+    "specs": [
+     {
+      "target": {
+       "type": "docker_image",
+       "url": null,
+       "image": "ghcr.io/grafana/quickpizza-local:latest",
+       "upload": null,
+       "git": null,
+       "port": 3333,
+       "health_path": "/",
+       "env": {}
+      },
+      "objective": {
+       "type": "capacity_estimation"
+      },
+      "slo": {
+       "p95_latency_ms": 300.0,
+       "p99_latency_ms": null,
+       "max_error_rate": 0.01
+      },
+      "workload": {
+       "method": "GET",
+       "path": "/",
+       "headers": {},
+       "body": null,
+       "target_rps": null
+      },
+      "constraints": {
+       "budget": {
+        "max_experiments": 8,
+        "max_total_runtime_sec": 1800,
+        "max_cost_usd": 2.5
+       },
+       "execution": {
+        "max_rps": 1000,
+        "max_concurrency": 200,
+        "max_experiment_duration_sec": 120
+       }
+      },
+      "flow": null,
+      "notes": ""
+     }
+    ],
+    "issues": []
+   },
+   "approved_at": null,
+   "approved_by": null
+  }
+ ],
+ "/api/v1/campaigns/CID/draft": {
+  "round": 1,
+  "draft": null,
+  "questions": []
+ }
+}

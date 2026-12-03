@@ -14,6 +14,7 @@ Start with the [application design](docs/ms4/application-design.md), or follow t
 | Endpoint management | Administrators manage the running-endpoint allowlist in ATLAS | [Admin routes](src/coordinator-service/atlas_coordinator/api/routers/admin.py) |
 | Sign-in | Google token verification, server-side sessions and ownership checks; local development sign-in | [Sign-in verification](docs/ms4/sign-in-verification.md) |
 | Interface | Notebook-style layout, animated ATLAS mascot, About page, appearance controls and responsive screens | [Frontend guide](src/frontend/README.md); [redesign PR #32](https://github.com/SaketSaumya/AC215_SAYJJ/pull/32) |
+| Availability monitoring setup | Repeatable installation of public homepage and API-readiness checks with email incident notifications | [Monitoring setup](infra/monitoring/README.md); [setup script](scripts/cloud_uptime.py) |
 | CI | Push/PR builds, Python lint, TypeScript checks, coverage and container/HTTP tests | [Workflow](.github/workflows/ci.yml); [CI guide](docs/ci-cd.md); [verified CI/CD run](docs/ms4/ci-cd-verification.md) |
 | Backend/API tests | Service and API tests plus a three-service integration scenario | [Backend report](docs/ms4/backend-test-report.md) |
 | Frontend/system tests | Component tests, real-Coordinator integration and browser system tests | [Frontend testing PR #30](https://github.com/SaketSaumya/AC215_SAYJJ/pull/30) |

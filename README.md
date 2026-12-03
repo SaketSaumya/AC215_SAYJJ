@@ -14,6 +14,8 @@ MS4 adds multi-step journeys and AI-assisted flow drafting, expands target sourc
 GitHub Actions validates every push and pull request. Main-branch deployment runs
 after CI once the documented production identity and `CD_ENABLED` variable are configured.
 
+**Website monitoring:** [Public uptime checks and email alerts](infra/monitoring/README.md) provides Cloud Shell setup for the homepage and public Coordinator readiness path.
+
 ## Milestone 3
 
 Milestone 3 moves ATLAS onto Google Cloud and adds a fine-tuned model. All four services run on GKE (project `atlas-513600`). The agents call Gemini through Vertex AI, k6 runs as Kubernetes Jobs, and raw results go to Cloud Storage. Alongside this, a small open model for request extraction was fine-tuned on Vertex AI, tracked in Weights & Biases, wrapped in a Vertex AI pipeline and served from a Vertex AI endpoint.

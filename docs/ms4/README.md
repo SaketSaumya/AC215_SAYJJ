@@ -8,4 +8,5 @@ The root [MS4 report](../../MS4README.md) is the submission overview.
 - [Real-service flow tests](user-flow-test-report.md): actual journeys, findings and regression checks.
 - [Google sign-in verification](sign-in-verification.md): authentication and deployed application checks.
 - [CI/CD](../ci-cd.md): workflow jobs, test artifacts and release configuration.
+- [Verified CI/CD run](ci-cd-verification.md): 1,001 passing tests, coverage results and GKE rollout verification; [complete archived evidence](<../../cicd test run evidence/README.md>).
 - [Frontend testing PR #30](https://github.com/SaketSaumya/AC215_SAYJJ/pull/30): component, integration and browser tests.

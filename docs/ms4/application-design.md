@@ -43,6 +43,14 @@ The screenshots below come from a new local walkthrough at application source `d
 |---|---|
 | ![Implemented flow review screen](images/local-flow-plan.png) | ![Implemented flow result screen](images/local-flow-results.png) |
 
+### Target source handling
+
+The New Test screen accepts a registry image, an uploaded image archive, a public Git repository or an approved running endpoint. These choices feed the same validation, approval and results flow.
+
+For a Git source, Request Understanding normalizes the request to a `docker_image` target with a Git URL and ref. The local provisioning worker checks the allowed host, clones the repository over HTTPS, requires a top-level Dockerfile and builds a deployment-specific image. It records the resolved source commit and removes the checkout after the build. Kubernetes deployments use a previously built registry image. See [Git repository targets](../../src/harness-service/atlas_harness/provisioning_worker/README.md#git-repository-targets).
+
+For a running endpoint, ATLAS checks the administrator-managed allowlist and probes the health path before registering the target as READY. Execution checks the allowlist again before running k6. Cleanup removes ATLAS's registration and leaves the existing service running. Administrators manage approved endpoints through the application. See [running endpoints](../../src/harness-service/atlas_harness/provisioning_worker/README.md#running-endpoints).
+
 ## Solution architecture
 
 ```mermaid
@@ -162,3 +170,5 @@ Flow secrets are masked in API views and reports, excluded from model prompts, a
 ## Verification
 
 The [backend report](backend-test-report.md) covers service/API tests and the three-service scenario. The [CI guide](../ci-cd.md) explains disposable databases, coverage gates, builds and HTTP smoke tests. [Frontend PR #30](https://github.com/SaketSaumya/AC215_SAYJJ/pull/30) supplies component, real-Coordinator and Playwright tests. Actual service journeys are recorded in [user-flow-test-report.md](user-flow-test-report.md).
+
+The December 3 [CI/CD verification](ci-cd-verification.md), archived in PR #33, records 1,001 passing tests and backend coverage of 93.75% for lines and 91.40% for lines plus branches at commit `1a6171f`. It also records a successful four-service GKE release with image digests matched against Cloud Build. The [complete evidence bundle](<../../cicd test run evidence/README.md>) retains original reports and logs. The local walkthrough above separately verifies the redesigned UI through a real-k6 journey and saved-report readback.

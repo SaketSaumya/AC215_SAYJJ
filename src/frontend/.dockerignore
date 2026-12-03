@@ -7,3 +7,4 @@ dist
 **/secrets
 coverage
 frontend-tests.xml
+frontend-integration-tests.xml

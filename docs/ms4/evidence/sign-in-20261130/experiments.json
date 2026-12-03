@@ -1,0 +1,190 @@
+[
+  {
+    "id": "9ab053db-defd-46e2-b7c7-70338822e2c0",
+    "iteration": 1,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 5,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 10,
+        "iterations": null,
+        "warmup_seconds": 5,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 2
+      },
+      "hypothesis": "Characterize performance at the target RPS of 10 within the constraints of maximum duration and concurrency."
+    },
+    "justification": {
+      "rationale": "The target_rps is set to 10 based on the workload specification. The maximum experiment duration constraint is 20 seconds, and total remaining runtime is 60 seconds. A warm-up period of 5 seconds followed by a 10-second measurement duration fits well within both the 20-second experiment limit and the remaining budget. Pre-allocated VUs are set to 2 with a maximum of 5 to respect the max_concurrency constraint while providing adequate workers for the arrival rate, acknowledging that VU counts do not deterministically guarantee achieved RPS due to potential load-generator or target overheads."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "a9228908-af8e-4dc5-a6ac-286862ee7ad9",
+          "authorization": {
+            "decision_id": "94ff9dac-70a3-4107-b782-ecd46aae4a9c",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 75
+          },
+          "experiment_id": "9ab053db-defd-46e2-b7c7-70338822e2c0",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 5,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 10,
+              "iterations": null,
+              "warmup_seconds": 5,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 2
+            },
+            "hypothesis": "Characterize performance at the target RPS of 10 within the constraints of maximum duration and concurrency."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "a9228908-af8e-4dc5-a6ac-286862ee7ad9"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/atlas-runtime/executor/runs/0ee49ff54300f84c38d4c5337791321f89dcfdbe19485d7e1cd454c9e91b6acf/script.js",
+            "stderr": "/atlas-runtime/executor/runs/0ee49ff54300f84c38d4c5337791321f89dcfdbe19485d7e1cd454c9e91b6acf/stderr.log",
+            "stdout": "/atlas-runtime/executor/runs/0ee49ff54300f84c38d4c5337791321f89dcfdbe19485d7e1cd454c9e91b6acf/stdout.log",
+            "summary": "/atlas-runtime/executor/runs/0ee49ff54300f84c38d4c5337791321f89dcfdbe19485d7e1cd454c9e91b6acf/summary.json",
+            "raw_metrics": "/atlas-runtime/executor/runs/0ee49ff54300f84c38d4c5337791321f89dcfdbe19485d7e1cd454c9e91b6acf/metrics.json.gz"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": {
+            "script": null,
+            "stderr": "gs://atlas-513600-artifacts/campaigns/e7436290-6ee9-4aff-aa88-8cc7efbc06ec/runs/a9228908-af8e-4dc5-a6ac-286862ee7ad9/0b04ea3841e4422baa4d45b3836c6bdd/stderr.log",
+            "stdout": "gs://atlas-513600-artifacts/campaigns/e7436290-6ee9-4aff-aa88-8cc7efbc06ec/runs/a9228908-af8e-4dc5-a6ac-286862ee7ad9/0b04ea3841e4422baa4d45b3836c6bdd/stdout.log",
+            "summary": "gs://atlas-513600-artifacts/campaigns/e7436290-6ee9-4aff-aa88-8cc7efbc06ec/runs/a9228908-af8e-4dc5-a6ac-286862ee7ad9/0b04ea3841e4422baa4d45b3836c6bdd/summary.json",
+            "raw_metrics": "gs://atlas-513600-artifacts/campaigns/e7436290-6ee9-4aff-aa88-8cc7efbc06ec/runs/a9228908-af8e-4dc5-a6ac-286862ee7ad9/0b04ea3841e4422baa4d45b3836c6bdd/metrics.json.gz"
+          }
+        },
+        "run_id": "a9228908-af8e-4dc5-a6ac-286862ee7ad9",
+        "status": "SUCCEEDED",
+        "created_at": "2026-11-30T20:35:17.766568Z",
+        "started_at": "2026-11-30T20:35:17.831926Z",
+        "finished_at": "2026-11-30T20:36:39.919272Z",
+        "container_id": "atlas-k6-0b04ea3841e4422baa4d45b3836c6bdd"
+      }
+    ],
+    "evidence": {
+      "run_id": "a9228908-af8e-4dc5-a6ac-286862ee7ad9",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 1.77956
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 2.043329
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 10.0
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 1024
+      },
+      "requests": 100,
+      "artifacts": {
+        "stderr": "gs://atlas-513600-artifacts/campaigns/e7436290-6ee9-4aff-aa88-8cc7efbc06ec/runs/a9228908-af8e-4dc5-a6ac-286862ee7ad9/0b04ea3841e4422baa4d45b3836c6bdd/stderr.log",
+        "stdout": "gs://atlas-513600-artifacts/campaigns/e7436290-6ee9-4aff-aa88-8cc7efbc06ec/runs/a9228908-af8e-4dc5-a6ac-286862ee7ad9/0b04ea3841e4422baa4d45b3836c6bdd/stdout.log",
+        "summary": "gs://atlas-513600-artifacts/campaigns/e7436290-6ee9-4aff-aa88-8cc7efbc06ec/runs/a9228908-af8e-4dc5-a6ac-286862ee7ad9/0b04ea3841e4422baa4d45b3836c6bdd/summary.json",
+        "raw_metrics": "gs://atlas-513600-artifacts/campaigns/e7436290-6ee9-4aff-aa88-8cc7efbc06ec/runs/a9228908-af8e-4dc5-a6ac-286862ee7ad9/0b04ea3841e4422baa4d45b3836c6bdd/metrics.json.gz"
+      },
+      "offered_rps": 10.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 300.0,
+          "status": "PASS",
+          "observed": 1.7796
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 10.0,
+      "status_codes": {
+        "200": 100
+      },
+      "experiment_id": "9ab053db-defd-46e2-b7c7-70338822e2c0",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 0,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "Experiment 9ab053db-defd-46e2-b7c7-70338822e2c0 completed successfully with an offered load of 10.0 RPS and achieved 10.0 RPS.",
+        "The observed p95 latency was 1.7796 ms, which passes the 300.0 ms SLO limit.",
+        "The observed error rate was 0.0, passing the max_error_rate SLO limit of 0.01 with all 100 requests returning status code 200."
+      ],
+      "hypotheses": [
+        "The service is significantly underloaded at 10.0 RPS, which may explain the very low latency and zero error rate (unverified)."
+      ],
+      "recommendations": [
+        "Increase the offered load to higher RPS levels to characterize performance boundaries and determine the service capacity."
+      ]
+    },
+    "analysis": {
+      "mode": "gemini",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "Experiment 9ab053db-defd-46e2-b7c7-70338822e2c0 completed successfully with an offered load of 10.0 RPS and achieved 10.0 RPS.",
+          "The observed p95 latency was 1.7796 ms, which passes the 300.0 ms SLO limit.",
+          "The observed error rate was 0.0, passing the max_error_rate SLO limit of 0.01 with all 100 requests returning status code 200."
+        ],
+        "hypotheses": [
+          "The service is significantly underloaded at 10.0 RPS, which may explain the very low latency and zero error rate (unverified)."
+        ],
+        "recommendations": [
+          "Increase the offered load to higher RPS levels to characterize performance boundaries and determine the service capacity."
+        ]
+      },
+      "uncertainties": [
+        "Only a single baseline run at 10 RPS has been executed, leaving the higher load behavior completely unknown.",
+        "No previous experiment history is available for this campaign."
+      ],
+      "referenced_experiment_ids": [
+        "9ab053db-defd-46e2-b7c7-70338822e2c0"
+      ]
+    },
+    "created_at": "2026-11-30T20:35:08.123860Z"
+  }
+]

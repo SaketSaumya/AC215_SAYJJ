@@ -14,7 +14,7 @@ Sources: [MS4](https://harvard-iacs.github.io/2026-AC215/milestone4/) and
 | --- | --- |
 | MS4 builds and linting | Four Docker images, frontend production build, Python correctness lint and TypeScript checks |
 | Automated unit/integration/system tests | Existing contracts, services, frontend, database, Docker and HTTP smoke suites |
-| Coverage and results | 70% aggregate backend line gate (above MS4's 50%); JUnit, XML/JSON/HTML coverage and gap reports |
+| Coverage and results | 70% aggregate backend line + branch gate (above MS4's 50%); JUnit, XML/JSON/HTML coverage and gap reports |
 | MS5 exposed API checks on PRs | Existing smoke campaign through frontend/nginx and the coordinator's HTTP API |
 | MS5 deploy-on-main | Reusable deployment workflow after successful main CI, with the repository CD gate enabled |
 
@@ -24,6 +24,11 @@ checks. Standalone branch pushes, main pushes and manual runs execute the full
 suite. A failed PR lookup fails the event job; it cannot silently report a green
 **CI passed** result. A first push immediately followed by opening a PR may still
 produce two runs, since the PR did not exist at push time.
+
+The backend job calls `scripts/test_backend.sh`, the same entry point used locally,
+with `ATLAS_TEST_MARKERS="not docker"` and reports written to `reports/`. It preserves
+the 50% checks for each service and API package alongside the 70% overall gate.
+The separate backend-only workflow is consolidated into this pipeline.
 
 The backend job uses disposable PostgreSQL/MongoDB containers and fails tests
 instead of silently skipping database cases. The root pytest configuration covers
@@ -49,7 +54,7 @@ existing service/Docker suites. This is not browser DOM or live cloud-inference
 coverage. Fork PRs need no cloud credentials.
 
 Download `backend-reports`, `frontend-reports` and `container-reports` from Actions.
-Coverage includes all Python application/shared packages, including unimported
+Coverage measures lines and branches across all Python application/shared packages, including unimported
 modules; no application modules are excluded to increase the percentage. HTML
 shows missing lines, JSON includes function details, and `coverage-gaps.md` lists
 functions/modules needing tests. External LLM, Kubernetes and GCS calls may be
@@ -65,7 +70,7 @@ uv pip compile --python-version 3.12 --universal requirements-ci.in -o requireme
 git diff --exit-code -- requirements-ci.txt
 uv pip sync requirements-ci.txt
 .venv/bin/flake8 src shared scripts infra/kubernetes/databases
-.venv/bin/pytest -m 'not docker and not database' --cov --cov-report=term-missing
+ATLAS_TEST_PYTHON=.venv/bin/python bash scripts/test_backend.sh
 cd src/frontend
 npm ci --no-audit --no-fund
 npm run typecheck
@@ -83,9 +88,8 @@ the suite truncates test data:
 ```bash
 export ATLAS_TEST_POSTGRES_URL='postgresql+asyncpg://atlas:atlas@localhost:5432/atlas_test'
 export ATLAS_TEST_MONGO_URL='mongodb://root:atlas-root@localhost:27017/?authSource=admin'
-.venv/bin/pytest -m 'not docker' --junitxml=reports/backend.xml \
-  --cov --cov-report=term-missing --cov-report=xml --cov-report=html \
-  --cov-report=json:reports/coverage.json
+ATLAS_TEST_PYTHON=.venv/bin/python ATLAS_TEST_MARKERS="not docker" \
+  ATLAS_TEST_REPORT_DIR=reports bash scripts/test_backend.sh
 ```
 
 Run container-job commands on a disposable runner or isolated Compose project.

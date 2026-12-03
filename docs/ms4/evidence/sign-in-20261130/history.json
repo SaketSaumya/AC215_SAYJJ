@@ -1,0 +1,51 @@
+[
+  {
+    "experiment_id": "9ab053db-defd-46e2-b7c7-70338822e2c0",
+    "iteration": 1,
+    "status": "FINISHED",
+    "proposal": {
+      "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 10,
+        "duration_seconds": 10,
+        "warmup_seconds": 5,
+        "pre_allocated_vus": 2,
+        "max_vus": 5,
+        "iterations": null
+      },
+      "hypothesis": "Characterize performance at the target RPS of 10 within the constraints of maximum duration and concurrency."
+    },
+    "rejection": null,
+    "quality": "VALID",
+    "offered_rps": 10.0,
+    "achieved_rps": 10.0,
+    "p95_latency_ms": 1.7796,
+    "error_rate": 0.0,
+    "slo_results": [
+      {
+        "slo": "p95_latency_ms",
+        "limit": 300.0,
+        "observed": 1.7796,
+        "status": "PASS"
+      },
+      {
+        "slo": "max_error_rate",
+        "limit": 0.01,
+        "observed": 0.0,
+        "status": "PASS"
+      }
+    ],
+    "slo_passed": true,
+    "status_codes": {
+      "200": 100
+    },
+    "findings": [
+      "Experiment 9ab053db-defd-46e2-b7c7-70338822e2c0 completed successfully with an offered load of 10.0 RPS and achieved 10.0 RPS.",
+      "The observed p95 latency was 1.7796 ms, which passes the 300.0 ms SLO limit.",
+      "The observed error rate was 0.0, passing the max_error_rate SLO limit of 0.01 with all 100 requests returning status code 200."
+    ],
+    "recommendations": [
+      "Increase the offered load to higher RPS levels to characterize performance boundaries and determine the service capacity."
+    ]
+  }
+]

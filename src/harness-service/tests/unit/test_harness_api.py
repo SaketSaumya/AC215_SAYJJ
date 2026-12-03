@@ -1,10 +1,13 @@
 """harness-service internal API without Docker: validation, policy, deployment and run guards."""
 
 import pytest
+import yaml
 
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
+from atlas_contracts.compose import bundle_hash, compose_document, deployment_names  # noqa: E402
+from atlas_contracts.provisioning import ProvisioningContext  # noqa: E402
 from atlas_harness.api.app import create_app  # noqa: E402
 from atlas_harness.config import HarnessSettings  # noqa: E402
 
@@ -30,6 +33,39 @@ def test_unknown_deployments_and_runs(client):
     assert client.get("/internal/v1/deployments/c/d").status_code == 404
     assert client.delete("/internal/v1/deployments/c/d").json()["status"] == "DELETED"  # idempotent delete
     assert client.get("/internal/v1/runs/nope").status_code == 404
+    cancelled = client.post("/internal/v1/runs/nope/cancel", json={"reason": "test"})
+    assert cancelled.status_code == 404 and cancelled.json() == {"detail": "unknown run"}
+
+
+def test_health_and_readiness(client, tmp_path):
+    assert client.get("/healthz").json() == {"status": "ok"}
+    ready = client.get("/readyz")
+    assert ready.status_code == 200
+    assert ready.json()["runtime_dir"] == str(tmp_path.resolve())
+    assert ready.json()["active_runs"] == 0
+
+
+def test_provisioning_authorizes_the_original_context_and_rejects_a_changed_bundle(client):
+    context = ProvisioningContext(campaign_id="c", deployment_id="d", campaign=SPEC)
+    compose_yaml = yaml.safe_dump(compose_document(context))
+    proposal = {
+        "campaign_id": "c", "deployment_id": "d", "status": "PROPOSE",
+        "service_name": deployment_names(context)[1], "compose_yaml": compose_yaml,
+    }
+    payload = {"context": context.model_dump(mode="json"), "proposal": proposal}
+    authorized = client.post("/internal/v1/provisioning/authorize", json=payload)
+    assert authorized.status_code == 200, authorized.text
+    bundle = authorized.json()
+    assert bundle["context"] == payload["context"]
+    assert bundle["bundle_sha256"] == bundle_hash(compose_yaml)
+
+    bad_proposal = {**proposal, "deployment_id": "other"}
+    rejected = client.post("/internal/v1/provisioning/authorize", json={**payload, "proposal": bad_proposal})
+    assert rejected.status_code == 422 and "identity" in rejected.json()["detail"]
+
+    rejected = client.post("/internal/v1/deployments", json={**bundle, "compose_yaml": compose_yaml + "\n# changed"})
+    assert rejected.status_code == 422 and "hash" in rejected.json()["detail"]
+    assert client.get("/internal/v1/deployments/c/d").status_code == 404
 
 
 def test_executor_refuses_runs_the_policy_did_not_authorize(client):

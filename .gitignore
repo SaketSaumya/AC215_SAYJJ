@@ -8,6 +8,7 @@
 .pytest_cache/
 .coverage
 htmlcov/
+backend-test-results/
 reports/
 .bootstrap/
 gha-creds-*.json

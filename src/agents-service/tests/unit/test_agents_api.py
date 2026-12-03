@@ -65,8 +65,36 @@ def test_routes_answer_with_the_shared_contracts(client):
     assert analysis["referenced_experiment_ids"] == ["e1"] and analysis["feedback"]["findings"]
 
 
-def test_invalid_contracts_are_rejected(client):
-    assert client.post("/internal/v1/planning", json={"campaign_id": "c"}).status_code == 422
+@pytest.mark.parametrize(("route", "field"), [
+    ("request-understanding", "request_id"),
+    ("planning", "campaign_spec"),
+    ("provisioning", "campaign"),
+    ("flow-drafting", "description"),
+    ("analysis", "campaign_spec"),
+])
+def test_invalid_contracts_are_rejected(client, route, field):
+    response = client.post(f"/internal/v1/{route}", json={})
+    assert response.status_code == 422
+    assert ["body", field] in [item["loc"] for item in response.json()["detail"]]
+
+
+@pytest.mark.parametrize(("headers", "detail"), [
+    ({"X-Campaign-Id": "other"}, "X-Campaign-Id does not match the analysis campaign"),
+    ({"X-Token-Allowance": "-1"}, ["header", "x-token-allowance"]),
+])
+def test_analysis_rejects_invalid_headers(client, headers, detail):
+    response = client.post("/internal/v1/analysis", headers=headers, json={
+        "campaign_id": "c", "campaign_spec": SPEC,
+        "latest_evidence": {"experiment_id": "e1", "quality": {"status": "VALID"}},
+    })
+    assert response.status_code == 422
+    error = response.json()["detail"]
+    assert (error[0]["loc"] if isinstance(error, list) else error) == detail
+
+
+def test_health_endpoint(client):
+    response = client.get("/healthz")
+    assert response.status_code == 200 and response.json() == {"status": "ok"}
 
 
 def test_auto_falls_back_to_rules_when_the_gemini_check_fails(monkeypatch):

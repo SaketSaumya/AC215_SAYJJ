@@ -90,10 +90,11 @@ jobs:
       - name: Python correctness lint
         run: .venv/bin/flake8 src shared scripts infra/kubernetes/databases
       - name: Existing unit, contract and database integration tests
-        run: >-
-          .venv/bin/pytest -m 'not docker'
-          --junitxml=reports/backend.xml --cov --cov-report=term-missing
-          --cov-report=xml --cov-report=html --cov-report=json:reports/coverage.json
+        env:
+          ATLAS_TEST_PYTHON: .venv/bin/python
+          ATLAS_TEST_MARKERS: not docker
+          ATLAS_TEST_REPORT_DIR: reports
+        run: bash scripts/test_backend.sh
       - name: Summarize coverage and remaining gaps
         if: always()
         run: .venv/bin/python scripts/ci/report_coverage.py

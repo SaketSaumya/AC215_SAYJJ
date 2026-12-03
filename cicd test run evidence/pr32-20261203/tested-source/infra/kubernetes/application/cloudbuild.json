@@ -1,0 +1,80 @@
+{
+  "steps": [
+    {
+      "id": "agents",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "-f",
+        "src/agents-service/Dockerfile",
+        "-t",
+        "${_REGION}-docker.pkg.dev/${_PROJECT}/${_REPOSITORY}/atlas-agents:${_SOURCE_SHA}",
+        "."
+      ],
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "id": "coordinator",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "-f",
+        "src/coordinator-service/Dockerfile",
+        "-t",
+        "${_REGION}-docker.pkg.dev/${_PROJECT}/${_REPOSITORY}/atlas-coordinator:${_SOURCE_SHA}",
+        "."
+      ],
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "id": "harness",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "-f",
+        "src/harness-service/Dockerfile",
+        "-t",
+        "${_REGION}-docker.pkg.dev/${_PROJECT}/${_REPOSITORY}/atlas-harness:${_SOURCE_SHA}",
+        "."
+      ],
+      "waitFor": [
+        "-"
+      ]
+    },
+    {
+      "id": "frontend",
+      "name": "gcr.io/cloud-builders/docker",
+      "args": [
+        "build",
+        "-f",
+        "src/frontend/Dockerfile",
+        "-t",
+        "${_REGION}-docker.pkg.dev/${_PROJECT}/${_REPOSITORY}/atlas-frontend:${_SOURCE_SHA}",
+        "src/frontend"
+      ],
+      "waitFor": [
+        "-"
+      ]
+    }
+  ],
+  "images": [
+    "${_REGION}-docker.pkg.dev/${_PROJECT}/${_REPOSITORY}/atlas-agents:${_SOURCE_SHA}",
+    "${_REGION}-docker.pkg.dev/${_PROJECT}/${_REPOSITORY}/atlas-coordinator:${_SOURCE_SHA}",
+    "${_REGION}-docker.pkg.dev/${_PROJECT}/${_REPOSITORY}/atlas-harness:${_SOURCE_SHA}",
+    "${_REGION}-docker.pkg.dev/${_PROJECT}/${_REPOSITORY}/atlas-frontend:${_SOURCE_SHA}"
+  ],
+  "timeout": "1200s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "substitutions": {
+    "_SOURCE_SHA": "dee84b8",
+    "_REGION": "us-east1",
+    "_PROJECT": "atlas-513600",
+    "_REPOSITORY": "atlas-images"
+  }
+}

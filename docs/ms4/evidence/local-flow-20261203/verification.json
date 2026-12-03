@@ -1,0 +1,25 @@
+{
+  "campaign_id": "8fa71241-e63c-4a00-8d69-f5a5538128bc",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "application_source_commit": "d0b2897844ed9327b802deec29a7af44e2d12a40",
+  "configuration": {
+    "request_understanding": "rules",
+    "planning": "rules",
+    "provisioning": "template",
+    "analysis": "rules",
+    "stub_services": [],
+    "compose_project": "atlas-ms4-docs",
+    "mongo_host_port": 27117
+  },
+  "verification": {
+    "browser": "headless Google Chrome via Playwright",
+    "users": 1,
+    "journeys_per_user": 1,
+    "flow_verdict": "PASS",
+    "steps_passed": 4,
+    "cleanup_event_recorded": true,
+    "history_reopened_report": true
+  }
+}

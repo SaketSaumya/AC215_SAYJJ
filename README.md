@@ -2,7 +2,13 @@
 
 AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate about an HTTP service and the constraints; ATLAS plans, runs and analyzes budget-constrained load-testing experiments to characterize performance, estimate SLO-limited capacity and diagnose bottlenecks. A deterministic Coordinator orchestrates four reasoning agents (request understanding, experiment planning, provisioning, result analysis) and a rule-enforced Harness that validates, deploys and executes every experiment using local Docker Compose or Kubernetes deployment and k6 execution backends.
 
-**Contents:** [Milestone 3](#milestone-3) · [Run it locally](#run-it-locally) · [Code layout](#code-layout) · [Documentation](#documentation)
+**Contents:** [Milestone 4](#milestone-4) · [Milestone 3](#milestone-3) · [Run it locally](#run-it-locally) · [Code layout](#code-layout) · [Documentation](#documentation)
+
+## Milestone 4
+
+The [MS4 report](MS4README.md) covers application changes, local setup, tests and submission layout. The [application design](docs/ms4/application-design.md) connects interface mockups and user flows to the architecture, data flow, sequence diagram and API contracts.
+
+MS4 adds multi-step journeys and AI-assisted flow drafting, expands target sources and endpoint administration, introduces Google sign-in, and adds automated build, lint and test checks. See the [local walkthrough](docs/ms4/local-walkthrough.md), [backend/API report](docs/ms4/backend-test-report.md), [real-service results](docs/ms4/user-flow-test-report.md), and [sign-in verification](docs/ms4/sign-in-verification.md).
 
 **CI/CD (MS4 + MS5):** [Pipeline, existing tests, coverage, and GKE deployment setup](docs/ci-cd.md).
 GitHub Actions validates every push and pull request. Main-branch deployment runs
@@ -171,6 +177,8 @@ python3 -m unittest discover -s scripts/tests -p 'test_cloud_logs.py'
 ## Run it locally
 
 ```bash
+ATLAS_REQUEST_UNDERSTANDING=rules ATLAS_PLANNING=rules \
+ATLAS_PROVISIONING=template ATLAS_ANALYSIS=rules ATLAS_STUB_SERVICES= \
 ./scripts/start_local.sh     # from the repository root → http://localhost:3000
 ```
 
@@ -195,6 +203,7 @@ Component guides: [Policy Validator](src/harness-service/atlas_harness/policy_va
 
 ## Documentation
 
+- [`MS4README.md`](MS4README.md) and [`docs/ms4/`](docs/ms4/README.md): current application design, local walkthrough and MS4 verification reports.
 - [`docs/ms3/`](docs/ms3/README.md): Milestone 3 documents and evidence.
 - [`docs/architecture.md`](docs/architecture.md): agreed system architecture, request contract, components, rules and Milestone 2 job split.
 - [`docs/design/`](docs/design/README.md): detailed design for developers: workflow, decisions, code structure, contracts, database, REST API, Coordinator and kill switch, execution, agents and RAG, data flow, user flows, development guide and the low-level design template.

@@ -1,0 +1,66 @@
+name: Live AI campaign
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-ai-campaign
+  cancel-in-progress: false
+
+jobs:
+  campaign:
+    # Never provide model credentials to PR code. Manual runs also require main.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.LIVE_AI_TESTS_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      COMPOSE_FILE: infra/compose/docker-compose.yml:infra/compose/docker-compose.live-ai.yml
+      GEMINI_MODEL: ${{ vars.LIVE_AI_GEMINI_MODEL || 'gemini-3.1-flash-lite' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check live-test configuration
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo 'Configure the GEMINI_API_KEY Actions secret before running live AI tests.' >&2
+            exit 1
+          fi
+      - name: Build the disposable test stack
+        run: |
+          docker network create atlas-local
+          docker compose build coordinator agents-service harness-service frontend
+      - name: Start real agents and harness
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: docker compose up -d --no-build --wait --wait-timeout 300
+      - name: Run one bounded Gemini campaign
+        run: python3 scripts/smoke_live.py --report reports/live-ai.xml
+      - name: Publish result summary
+        if: always()
+        run: |
+          echo '### Live AI campaign' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f reports/live-ai.xml ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          root = ET.parse('reports/live-ai.xml').getroot()
+          print('Failed' if int(root.get('failures', '0')) else 'Passed')
+          for failure in root.iter('failure'):
+              print(failure.get('message'))
+          PY
+          else
+            echo 'Campaign did not run: inspect setup/build logs.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-ai-reports
+          path: reports/
+      - name: Clean up disposable stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

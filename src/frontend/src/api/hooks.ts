@@ -52,11 +52,10 @@ export function usePoll<T>(fetcher: () => Promise<T>, intervalMs: number | null,
     };
     loop();
     return () => {
-      generation.current++;
+      generation.current = gen + 1;
       if (timer) clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, intervalMs]);
+  }, [key, intervalMs, run]);
 
   const refresh = useCallback(() => run(generation.current), [run]);
   return { data, error, loading, refresh };

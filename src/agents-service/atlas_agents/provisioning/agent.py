@@ -14,6 +14,7 @@ class ManifestGenerator(Protocol):
 
 class TemplateGenerator:
     """Explicit offline mode: renders actual deployable configuration, without an LLM."""
+
     async def generate(self, context: ProvisioningContext) -> dict:
         return kubernetes_document(context) if context.backend == "kubernetes" else compose_document(context)
 

@@ -6,7 +6,9 @@ from atlas_coordinator.workflow import commands
 from atlas_agents.request_understanding.service import RequestUnderstandingAgent
 
 
-async def test_upload_ownership_preview_and_campaign_persistence(client, app, settings, tmp_path, image_archive, monkeypatch):
+async def test_upload_ownership_preview_and_campaign_persistence(
+    client, app, settings, tmp_path, image_archive, monkeypatch
+):
     settings.upload_root = str(tmp_path / "uploads")
     path = image_archive()
     response = await client.post("/api/v1/uploads", content=path.read_bytes())
@@ -17,28 +19,50 @@ async def test_upload_ownership_preview_and_campaign_persistence(client, app, se
     target = {"type": "docker_image", "port": 80}
     calls = []
     original = app.state.gateway.call
+
     async def call(name, payload, **kw):
         if name == "request_understanding":
             calls.append(payload)
             assert payload.upload is not None
             # Exercise real request understanding, never a stub that invents an image.
+
             class Extractor:
                 async def extract(self, prompt):
-                    return {"target": {"type": "docker_image", "port": 80}, "specs": [{
-                        "objective": {"type": "performance_characterization"},
-                        "workload": {"method": "GET", "path": "/", "target_rps": 10}}]}
+                    return {
+                        "target": {"type": "docker_image", "port": 80},
+                        "specs": [
+                            {
+                                "objective": {"type": "performance_characterization"},
+                                "workload": {"method": "GET", "path": "/", "target_rps": 10},
+                            }
+                        ],
+                    }
+
             return await RequestUnderstandingAgent(Extractor()).understand(payload)
         return await original(name, payload, **kw)
+
     monkeypatch.setattr(app.state.gateway, "call", call)
-    other = await client.post("/api/v1/campaigns", json={"upload_id": upload_id, "spec": {"target": target}}, headers={"X-Dev-User": "other"})
+    other = await client.post(
+        "/api/v1/campaigns", json={"upload_id": upload_id, "spec": {"target": target}}, headers={"X-Dev-User": "other"}
+    )
     assert other.status_code == 404
-    preview = await client.post("/api/v1/requests/preview", json={"description": "test at 10 rps", "target": target, "upload_id": upload_id})
+    preview = await client.post(
+        "/api/v1/requests/preview", json={"description": "test at 10 rps", "target": target, "upload_id": upload_id}
+    )
     assert preview.status_code == 200, preview.text
     assert preview.json()["specs"][0]["target"]["upload"]["sha256"] == response.json()["sha256"]
     assert await app.state.store.list_campaigns() == []
     # Structured form path needs no Gemini, and carries the upload on every understanding round.
-    spec = {"target": target, "specs": [{"objective": {"type": "performance_characterization"},
-              "workload": {"method": "GET", "path": "/", "target_rps": rate}} for rate in (10, 20)]}
+    spec = {
+        "target": target,
+        "specs": [
+            {
+                "objective": {"type": "performance_characterization"},
+                "workload": {"method": "GET", "path": "/", "target_rps": rate},
+            }
+            for rate in (10, 20)
+        ],
+    }
     created = await client.post("/api/v1/campaigns", json={"upload_id": upload_id, "spec": spec})
     assert created.status_code == 202, created.text
     record = await app.state.store.get(created.json()["id"])

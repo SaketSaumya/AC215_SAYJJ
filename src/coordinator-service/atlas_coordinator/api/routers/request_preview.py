@@ -1,4 +1,5 @@
 """Parse a description for form review without creating or launching a campaign."""
+
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Request
@@ -22,7 +23,12 @@ class PreviewRequest(BaseModel):
 
 
 @router.post("/preview", response_model=RequestUnderstandingResult)
-async def preview(body: PreviewRequest, request: Request, user: User = Depends(current_user), settings: Settings = Depends(get_settings)):
+async def preview(
+    body: PreviewRequest,
+    request: Request,
+    user: User = Depends(current_user),
+    settings: Settings = Depends(get_settings),
+):
     if not body.description.strip():
         raise ApiError(422, "EMPTY_DESCRIPTION", "Enter a description first.")
     upload = resolve_upload(settings, user.id, body.upload_id)
@@ -30,8 +36,14 @@ async def preview(body: PreviewRequest, request: Request, user: User = Depends(c
     try:
         return await request.app.state.gateway.call(
             "request_understanding",
-            CampaignRequest(request_id=preview_id, session_id=preview_id, user_id=user.id,
-                            intent=body.description, upload=upload, spec={"target": body.target.model_dump(exclude_none=True)}),
+            CampaignRequest(
+                request_id=preview_id,
+                session_id=preview_id,
+                user_id=user.id,
+                intent=body.description,
+                upload=upload,
+                spec={"target": body.target.model_dump(exclude_none=True)},
+            ),
             campaign_id=preview_id,
         )
     except ServiceCallError as exc:

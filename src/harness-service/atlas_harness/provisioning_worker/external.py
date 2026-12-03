@@ -78,7 +78,7 @@ class ExternalEndpoints:
         if current is None:
             return None
         deleted = current.model_copy(update={"status": DeploymentStatus.DELETED, "service_endpoint": None,
-                                              "host_endpoint": None, "reason": None})
+                                             "host_endpoint": None, "reason": None})
         deleted = ProvisioningWorkerResult.model_validate(deleted.model_dump())
         atomic_write(self._path(campaign_id, deployment_id), deleted.model_dump_json(indent=2))
         return deleted

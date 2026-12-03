@@ -111,7 +111,8 @@ def test_campaign_in_progress_keeps_narrowing_when_the_budget_cannot_finish():
 
 def test_gate_still_applies_while_nothing_has_been_measured():
     rejected = {**_measured(50, None), "status": "REJECTED", "quality": None, "offered_rps": None}
-    decision = asyncio.run(RuleBasedPlanningBackend().generate(_context([rejected], remaining={**PLENTY, "experiments": 2})))
+    decision = asyncio.run(RuleBasedPlanningBackend().generate(
+        _context([rejected], remaining={**PLENTY, "experiments": 2})))
     assert decision.type == "STOP" and decision.reason == "BUDGET_EXHAUSTED"
 
 
@@ -132,12 +133,14 @@ def test_shortened_characterization_run_that_fits_is_not_rejected():
 def test_partial_evidence_does_not_count_as_a_bound():
     partial = {**_measured(50, True), "quality": "PARTIAL"}
     assert _forecast(_context([partial])).min_experiments == _forecast(_context()).min_experiments
-    decision = asyncio.run(RuleBasedPlanningBackend().generate(_context([partial], remaining={**PLENTY, "experiments": 2})))
+    decision = asyncio.run(RuleBasedPlanningBackend().generate(
+        _context([partial], remaining={**PLENTY, "experiments": 2})))
     assert decision.type == "STOP" and decision.reason == "BUDGET_EXHAUSTED"
 
 
 def test_forecast_prices_the_usual_experiment_length_not_a_shortened_one():
-    short_runtime = _context([_measured(400, True), _measured(800, False, n=2)], remaining={**PLENTY, "runtime_seconds": 22})
+    short_runtime = _context([_measured(400, True), _measured(800, False, n=2)],
+                             remaining={**PLENTY, "runtime_seconds": 22})
     decision = asyncio.run(RuleBasedPlanningBackend().generate(short_runtime))
     assert decision.proposal.load.total_duration_seconds == 22
     assert "experiments of 25s" in decision.justification.rationale

@@ -80,6 +80,7 @@ def test_gemini_llm_sends_the_prompt_unchanged():
 
 class FakeAPIError(Exception):
     """Like google.genai.errors.APIError: carries the HTTP status code."""
+
     def __init__(self, code):
         super().__init__(f"HTTP {code}")
         self.code = code
@@ -133,6 +134,7 @@ def test_other_errors_are_not_retried():
 
 class FakeLLM:
     """Returns the given outputs in order and records every prompt."""
+
     def __init__(self, *outputs):
         self.outputs, self.prompts = list(outputs), []
 
@@ -336,8 +338,9 @@ def test_stub_is_resolved_and_marks_every_field():
 
 
 def test_budget_shares_are_rounded_down_to_the_cent():
-    perf = lambda rps: {"objective": {"type": "performance_characterization"},
-                        "workload": {"method": "GET", "path": "/", "target_rps": rps}}
+    def perf(rps):
+        return {"objective": {"type": "performance_characterization"},
+                "workload": {"method": "GET", "path": "/", "target_rps": rps}}
     r = ask(FakeLLM({"target": QUICKPIZZA, "specs": [perf(10), perf(100), CAPACITY], "total_budget_usd": 2}))
     assert [s.constraints.budget.max_cost_usd for s in r.specs] == [0.66, 0.66, 0.66]  # $1.98 <= $2
     assert [s.constraints.budget.max_experiments for s in r.specs] == [2, 2, 2]  # $0.66 / $0.30
@@ -414,7 +417,8 @@ def test_small_format_slips_from_the_llm_are_fixed():
 
 
 def test_path_without_a_leading_slash_gets_one():
-    r = ask(FakeLLM({"target": QUICKPIZZA, "specs": [{**CAPACITY, "workload": {"method": "GET", "path": "api/items"}}]}))
+    r = ask(FakeLLM({"target": QUICKPIZZA, "specs": [
+            {**CAPACITY, "workload": {"method": "GET", "path": "api/items"}}]}))
     assert r.specs[0].workload.path == "/api/items"
 
 

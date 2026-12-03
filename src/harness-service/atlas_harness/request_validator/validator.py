@@ -65,6 +65,7 @@ class ImageOwnership(Protocol):
 
 class AllowAllOwnership:
     """TODO: replace with a read-only DB lookup of the images each user uploaded."""
+
     def owns(self, user_id: str, image: str) -> bool:
         return True
 
@@ -80,6 +81,7 @@ def no_probe(spec: CampaignSpec) -> str | None:
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """A redirect could send the check to a host that is not on the allowlist, so it is never followed."""
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
@@ -142,7 +144,8 @@ class RequestValidator:
                     spec = CampaignSpec.model_validate(spec)
                 except ValidationError as e:
                     issues += [
-                        _issue(_spec_path(i, ".".join(str(p) for p in err["loc"])), IssueCode.SCHEMA_INVALID, err["msg"])
+                        _issue(_spec_path(i, ".".join(str(p)
+                               for p in err["loc"])), IssueCode.SCHEMA_INVALID, err["msg"])
                         for err in e.errors()
                     ]
                     continue

@@ -93,7 +93,8 @@ def test_git_source_off_the_host_allowlist_is_rejected(url):
 
 def test_an_administrator_can_allow_another_git_host():
     limits = PlatformLimits(git_hosts=("git.example.edu",))
-    r = RequestValidator(limits=limits).validate("r1", "u1", [make_spec(target=git_target("https://git.example.edu/a/b"))], 5)
+    r = RequestValidator(limits=limits).validate(
+        "r1", "u1", [make_spec(target=git_target("https://git.example.edu/a/b"))], 5)
     assert r.status is ValidationStatus.ACCEPTED, r.issues
     r = RequestValidator(limits=limits).validate("r1", "u1", [make_spec(target=git_target())], 5)
     assert r.status is ValidationStatus.REJECTED
@@ -201,7 +202,8 @@ def test_issue_field_names_the_campaign():
 
 
 def test_campaigns_must_share_the_target():
-    other = make_spec(max_cost_usd=2.5, max_experiments=5, target={"type": "docker_image", "image": "remi/other:1.0", "port": 8080})
+    other = make_spec(max_cost_usd=2.5, max_experiments=5, target={
+                      "type": "docker_image", "image": "remi/other:1.0", "port": 8080})
     r = RequestValidator().validate("r1", "u1", [make_spec(max_cost_usd=2.5, max_experiments=5), other], 5)
     assert r.status is ValidationStatus.BLOCKED
     assert IssueCode.TARGET_MISMATCH in codes(r)

@@ -61,7 +61,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   }
 
   const text = await response.text();
-  let data: any = null;
+  let data: unknown = null;
   if (text) {
     try {
       data = JSON.parse(text);
@@ -71,10 +71,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   }
 
   if (!response.ok) {
-    const envelope = data?.error;
+    const errorData = data as { error?: { code: string; message: string; details?: unknown }; detail?: unknown } | null;
+    const envelope = errorData?.error;
     if (envelope?.code === 'NOT_SIGNED_IN' && !path.startsWith('/api/v1/auth/')) onSignedOut?.();
     if (envelope) throw new ApiError(response.status, envelope.code, envelope.message, envelope.details);
-    const detail = data?.detail;
+    const detail = errorData?.detail;
     const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map(d => d.msg).join('; ') : response.statusText;
     throw new ApiError(response.status, `HTTP_${response.status}`, message || 'Request failed', detail);
   }

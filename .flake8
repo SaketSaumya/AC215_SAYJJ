@@ -1,4 +1,12 @@
 [flake8]
-# Start with correctness checks across existing code; formatting is not a release gate.
-select = E9,F63,F7,F82
+# Enforce pycodestyle errors/warnings and Pyflakes across the Python codebase.
+select = E,F,W
+max-line-length = 120
+# Black-compatible slice spacing/binary operators; allow one-line Protocol method stubs.
+extend-ignore = E203,W503,E704
 exclude = .git,.venv,.bootstrap,node_modules,__pycache__
+
+# Standalone demos add repository packages to sys.path before importing them.
+per-file-ignores =
+    scripts/demo_execution.py:E402
+    scripts/demo_provisioning.py:E402

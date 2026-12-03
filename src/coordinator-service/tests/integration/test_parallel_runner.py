@@ -118,6 +118,7 @@ async def test_campaign_remains_leased_until_evidence_is_mirrored(app, runner, m
         return record, []
 
     original_sync = runner.documents.sync
+
     async def sync(record):
         if calls == 1:
             entered.set()
@@ -133,6 +134,7 @@ async def test_campaign_remains_leased_until_evidence_is_mirrored(app, runner, m
         assert calls == 1
         assert (await store.get(record.id)).lease_owner is not None
         release.set()
+
         async def done():
             return (await store.get(record.id)).phase == Phase.DONE
         await wait_until(done)

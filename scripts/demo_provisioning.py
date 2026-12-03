@@ -82,7 +82,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", default="nginx:alpine")
     parser.add_argument("--port", type=int, default=80)
-    parser.add_argument("--health-path", default=None, help="HTTP health path; omit to check HTTP reachability with HEAD /")
+    parser.add_argument(
+        "--health-path", default=None, help="HTTP health path; omit to check HTTP reachability with HEAD /"
+    )
     parser.add_argument("--cpu", type=float, default=0.5)
     parser.add_argument("--memory-mb", type=int, default=256)
     parser.add_argument("--generator", choices=("template", "gemini"), default="gemini",

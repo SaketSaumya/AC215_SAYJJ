@@ -3,6 +3,7 @@
 OCI exports without a Docker manifest and multi-image exports are intentionally unsupported.
 Normalization strips source tags/indexes so loading cannot overwrite unrelated local tags.
 """
+
 import gzip
 import hashlib
 import io
@@ -25,9 +26,15 @@ def _name(value: str) -> str:
     return str(path)
 
 
-def inspect_image_archive(path: Path, *, expected_sha256: str | None = None,
-                          root: Path | None = None, output: Path | None = None, repo_tag: str | None = None,
-                          max_bytes: int = MAX_ARCHIVE_BYTES) -> str:
+def inspect_image_archive(
+    path: Path,
+    *,
+    expected_sha256: str | None = None,
+    root: Path | None = None,
+    output: Path | None = None,
+    repo_tag: str | None = None,
+    max_bytes: int = MAX_ARCHIVE_BYTES,
+) -> str:
     """Return the verified image ID; optionally write a tag-free Docker load archive.
 
     All referenced layer bytes and their uncompressed diff_ids are verified. No archive
@@ -83,11 +90,17 @@ def inspect_image_archive(path: Path, *, expected_sha256: str | None = None,
                     raise ValueError("Image config is missing its runtime config or root filesystem")
                 layers = entry["Layers"]
                 diff_ids = config["rootfs"]["diff_ids"]
-                if not isinstance(layers, list) or not layers or not isinstance(diff_ids, list) or len(layers) != len(diff_ids):
+                if (
+                    not isinstance(layers, list)
+                    or not layers
+                    or not isinstance(diff_ids, list)
+                    or len(layers) != len(diff_ids)
+                ):
                     raise ValueError("Image archive must contain its config and all filesystem layers")
 
                 destination = tarfile.open(output, "w") if output is not None else None
                 try:
+
                     def add(name, data, size):
                         if destination is not None:
                             info = tarfile.TarInfo(name)
@@ -105,7 +118,10 @@ def inspect_image_archive(path: Path, *, expected_sha256: str | None = None,
                         stream = archive.extractfile(member)
                         while chunk := stream.read(1024**2):
                             stored_hash.update(chunk)
-                        if _name(name).startswith("blobs/sha256/") and PurePosixPath(name).name != stored_hash.hexdigest():
+                        if (
+                            _name(name).startswith("blobs/sha256/")
+                            and PurePosixPath(name).name != stored_hash.hexdigest()
+                        ):
                             raise ValueError("Image layer blob checksum mismatch")
                         stream = archive.extractfile(member)
                         compressed = stream.read(2) == b"\x1f\x8b"
@@ -132,24 +148,51 @@ def inspect_image_archive(path: Path, *, expected_sha256: str | None = None,
                             normalized_name = f"layer-{index}.tar"
                             add(normalized_name, layer, size)
                             normalized_layers.append(normalized_name)
-                    normalized = json.dumps([{"Config": image_hash + ".json", "RepoTags": [repo_tag] if repo_tag else [],
-                                               "Layers": normalized_layers}]).encode()
+                    normalized = json.dumps(
+                        [
+                            {
+                                "Config": image_hash + ".json",
+                                "RepoTags": [repo_tag] if repo_tag else [],
+                                "Layers": normalized_layers,
+                            }
+                        ]
+                    ).encode()
                     add("manifest.json", io.BytesIO(normalized), len(normalized))
                 finally:
                     if destination is not None:
                         destination.close()
                 return "sha256:" + image_hash
-    except (OSError, tarfile.TarError, KeyError, TypeError, AttributeError, UnicodeError, json.JSONDecodeError, EOFError, zlib.error, RecursionError) as exc:
-        raise ValueError("Invalid Docker image archive: export a real image with docker save; source-code and dummy tar files cannot run") from exc
+    except (
+        OSError,
+        tarfile.TarError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        UnicodeError,
+        json.JSONDecodeError,
+        EOFError,
+        zlib.error,
+        RecursionError,
+    ) as exc:
+        raise ValueError(
+            "Invalid Docker image archive: export a real image with docker save; "
+            "source-code and dummy tar files cannot run"
+        ) from exc
 
 
 if __name__ == "__main__":
     import sys
+
     try:
-        print(inspect_image_archive(Path(sys.argv[1]), output=Path(sys.argv[2]) if sys.argv[2] else None,
-                                    expected_sha256=sys.argv[3] or None,
-                                    root=Path(sys.argv[4]) if sys.argv[4] else None,
-                                    repo_tag=sys.argv[5] if len(sys.argv) > 5 else None))
+        print(
+            inspect_image_archive(
+                Path(sys.argv[1]),
+                output=Path(sys.argv[2]) if sys.argv[2] else None,
+                expected_sha256=sys.argv[3] or None,
+                root=Path(sys.argv[4]) if sys.argv[4] else None,
+                repo_tag=sys.argv[5] if len(sys.argv) > 5 else None,
+            )
+        )
     except ValueError as error:
         print(str(error), file=sys.stderr)
         sys.exit(1)

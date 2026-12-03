@@ -62,7 +62,8 @@ class LogsTest(unittest.TestCase):
     def test_gcloud_query_uses_argument_list_without_shell_execution(self):
         response = type("Response", (), {"returncode": 0, "stdout": "[]"})()
         with patch.object(logs.subprocess, "run", return_value=response) as run:
-            self.assertEqual(logs.read_logs('textPayload:"example"', project="atlas-513600", freshness="1h", limit=20), [])
+            self.assertEqual(logs.read_logs('textPayload:"example"',
+                             project="atlas-513600", freshness="1h", limit=20), [])
         argv = run.call_args.args[0]
         self.assertIn('textPayload:"example"', argv)
         self.assertIn("--order=desc", argv)  # gcloud freshness applies to descending queries.

@@ -20,25 +20,36 @@ ADMIN = {
 class CredentialsTest(unittest.TestCase):
     def test_existing_credentials_are_reused_without_rotation(self):
         stored = {"atlas-db-admin": ADMIN, **bootstrap.application_secrets(ADMIN)}
-        with patch.object(bootstrap, "read_secret", side_effect=stored.get), patch.object(bootstrap, "create_secret") as create:
+        with patch.object(bootstrap, "read_secret", side_effect=stored.get), patch.object(
+            bootstrap, "create_secret"
+        ) as create:
             bootstrap.init_secrets()
         create.assert_not_called()
 
     def test_partial_setup_recovers_from_original_admin_credentials(self):
-        with patch.object(bootstrap, "read_secret", side_effect=lambda name: ADMIN if name == "atlas-db-admin" else None), patch.object(bootstrap, "create_secret") as create:
+        with patch.object(
+            bootstrap, "read_secret", side_effect=lambda name: ADMIN if name == "atlas-db-admin" else None
+        ), patch.object(bootstrap, "create_secret") as create:
             bootstrap.init_secrets()
         self.assertEqual(create.call_count, 2)
-        self.assertEqual(create.call_args_list[0].args, ("atlas-coordinator-db", bootstrap.application_secrets(ADMIN)["atlas-coordinator-db"]))
+        self.assertEqual(
+            create.call_args_list[0].args,
+            ("atlas-coordinator-db", bootstrap.application_secrets(ADMIN)["atlas-coordinator-db"]),
+        )
 
     def test_missing_secret_with_existing_disk_does_not_generate_new_passwords(self):
-        with patch.object(bootstrap, "read_secret", return_value=None), patch.object(bootstrap, "kubectl", return_value='{"items":[{"metadata":{"name":"data-mongo-0"}}]}'), patch.object(bootstrap, "create_secret") as create:
+        with patch.object(bootstrap, "read_secret", return_value=None), patch.object(
+            bootstrap, "kubectl", return_value='{"items":[{"metadata":{"name":"data-mongo-0"}}]}'
+        ), patch.object(bootstrap, "create_secret") as create:
             with self.assertRaisesRegex(RuntimeError, "restore"):
                 bootstrap.init_secrets()
         create.assert_not_called()
 
     def test_conflicting_application_secret_is_not_overwritten(self):
         stored = {"atlas-db-admin": ADMIN, "atlas-coordinator-db": {"unexpected": "configuration"}}
-        with patch.object(bootstrap, "read_secret", side_effect=stored.get), patch.object(bootstrap, "create_secret") as create:
+        with patch.object(bootstrap, "read_secret", side_effect=stored.get), patch.object(
+            bootstrap, "create_secret"
+        ) as create:
             with self.assertRaisesRegex(RuntimeError, "no existing Secret was overwritten"):
                 bootstrap.init_secrets()
         create.assert_not_called()
@@ -52,7 +63,9 @@ class CredentialsTest(unittest.TestCase):
 
     def test_wrong_context_is_rejected_before_cluster_access(self):
         result = type("Result", (), {"stdout": "some-other-cluster\n"})()
-        with patch.object(bootstrap.subprocess, "run", return_value=result), patch.object(bootstrap, "kubectl") as kubectl:
+        with patch.object(bootstrap.subprocess, "run", return_value=result), patch.object(
+            bootstrap, "kubectl"
+        ) as kubectl:
             with self.assertRaisesRegex(RuntimeError, "Select atlas-dev-cluster"):
                 bootstrap.guard_context()
         kubectl.assert_not_called()

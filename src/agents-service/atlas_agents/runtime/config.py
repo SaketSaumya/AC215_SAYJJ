@@ -99,8 +99,9 @@ def gemini_client(settings: AgentSettings, sdk_retries: bool = True) -> Any:
     if settings.llm_provider == "vertex":
         if not settings.gemini_available:
             raise ValueError("Vertex requires ATLAS_VERTEX_PROJECT and ATLAS_VERTEX_LOCATION")
-        return genai.Client(vertexai=True, project=settings.vertex_project,
-                            location=settings.vertex_location, http_options=options)
+        return genai.Client(
+            vertexai=True, project=settings.vertex_project, location=settings.vertex_location, http_options=options
+        )
     if not settings.gemini_available:
         raise ValueError("Gemini requires GEMINI_API_KEY; select rules/template modes for offline tests")
     return genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=options)
@@ -109,7 +110,11 @@ def gemini_client(settings: AgentSettings, sdk_retries: bool = True) -> Any:
 def check_gemini(settings: AgentSettings) -> str | None:
     """One tiny generation call. None when Gemini answers, otherwise why not (key, model, billing, quota, network)."""
     if not settings.gemini_available:
-        return "Vertex project/location is not configured" if settings.llm_provider == "vertex" else "GEMINI_API_KEY is not set"
+        return (
+            "Vertex project/location is not configured"
+            if settings.llm_provider == "vertex"
+            else "GEMINI_API_KEY is not set"
+        )
     try:
         client = gemini_client(settings)
         client.models.generate_content(model=settings.gemini_model, contents="Reply with the word ok.")

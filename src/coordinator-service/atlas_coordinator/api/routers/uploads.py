@@ -40,7 +40,8 @@ def resolve_upload(settings: Settings, owner: str, upload_id: str | None) -> Upl
 
 
 @router.post("", status_code=201)
-async def upload_image(request: Request, user: User = Depends(current_user), settings: Settings = Depends(get_settings)):
+async def upload_image(request: Request, user: User = Depends(current_user),
+                       settings: Settings = Depends(get_settings)):
     directory = _directory(settings, user.id)
     directory.mkdir(parents=True, exist_ok=True)
     upload_id = uuid4().hex

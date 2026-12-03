@@ -587,7 +587,7 @@ def describe_manifests(runtime: K8sK6Runtime, request: ExecutionInput) -> dict[s
     token = "0" * 32
     name = "atlas-k6-" + token
     prefix = f"{runtime.settings.artifact_prefix}/{_safe_segment(request.campaign_id)}/runs/" \
-             f"{_safe_segment(request.run_id)}/{token}"
+        f"{_safe_segment(request.run_id)}/{token}"
     deadline = int(request.experiment_spec.load.total_duration_seconds + runtime.settings.overhead_seconds)
     return {
         "configmap": runtime._configmap(name, token, request, render_script(request)),

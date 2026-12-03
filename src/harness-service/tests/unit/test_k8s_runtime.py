@@ -234,7 +234,7 @@ def test_recovery_cleans_up_without_replaying(tmp_path, execution_input):
     (directory / "operation.json").write_text(json.dumps(operation))
     record = runtime.read_record(execution_input)
     running = record.model_copy(update={"status": ExecutionStatus.RUNNING, "finished_at": None, "result": None,
-                                         "reason": None})
+                                        "reason": None})
     (directory / "record.json").write_text(running.model_dump_json())
     jobs_before = len([k for k in kube.objects if k[0] == "jobs"])
 
@@ -268,7 +268,7 @@ def test_recovery_reports_what_the_interrupted_job_had_uploaded(tmp_path, execut
     (directory / "operation.json").write_text(json.dumps(operation))
     record = runtime.read_record(execution_input)
     running = record.model_copy(update={"status": ExecutionStatus.RUNNING, "finished_at": None, "result": None,
-                                         "reason": None})
+                                        "reason": None})
     (directory / "record.json").write_text(running.model_dump_json())
     store.put(f"{operation['gcs_prefix']}/stdout.log", b"k6 output")  # the uploader got this far
 

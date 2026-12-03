@@ -52,7 +52,8 @@ def validate_context(context: ProvisioningContext) -> None:
         pass  # the URL and ref patterns are enforced by the GitSource contract
     elif target.upload is not None:
         if target.upload.kind != UploadKind.IMAGE_TAR:
-            raise ValueError("Provisioning supports docker-save image tar uploads; Dockerfile zip builds are not supported")
+            raise ValueError(
+                "Provisioning supports docker-save image tar uploads; Dockerfile zip builds are not supported")
     elif not target.image or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,511}", target.image):
         raise ValueError("A nonempty Docker image reference without interpolation is required")
     if target.port is None:

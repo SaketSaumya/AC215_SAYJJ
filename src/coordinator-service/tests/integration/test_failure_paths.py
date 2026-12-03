@@ -140,6 +140,7 @@ async def test_lost_deploy_response_reuses_saved_identity_and_bundle(client, run
     stubs = app.state.gateway.stubs
     original = stubs._deploy
     lost = []
+
     def lose_first(body, params):
         result = original(body, params)
         if not lost:
@@ -179,6 +180,7 @@ async def test_stop_during_deploy_cleans_up_after_stale_save(client, runner, app
     campaign_id = await _approved_campaign(client, runner)
     original = app.state.gateway.call
     stopped = []
+
     async def call(name, *args, **kwargs):
         result = await original(name, *args, **kwargs)
         if name == "deploy" and not stopped:
@@ -197,6 +199,7 @@ async def test_sweep_requires_successful_campaign_inventory(client, runner, app,
     app.state.gateway.stubs._cleanup_orphans = lambda body, params: seen.append(body) or {"deleted": 0}
     await runner.sweep_orphans()
     assert campaign_id in seen[0]["active_campaign_ids"]
+
     async def unavailable():
         raise RuntimeError("database unavailable")
     monkeypatch.setattr(app.state.store, "list_campaigns", unavailable)

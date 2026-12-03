@@ -32,7 +32,8 @@ async def _detail(store: Store, record: CampaignRecord) -> dict:
 
 
 @router.post("", status_code=202, response_model=CampaignDetail)
-async def create(body: CreateCampaign, store: Store = Depends(get_store), user: User = Depends(current_user), settings: Settings = Depends(get_settings)):
+async def create(body: CreateCampaign, store: Store = Depends(get_store),
+                 user: User = Depends(current_user), settings: Settings = Depends(get_settings)):
     if not await store.get_flag("launches_enabled", True):
         raise ApiError(409, "LAUNCHES_DISABLED", "the admin kill switch is on")
     upload = resolve_upload(settings, user.id, body.upload_id)

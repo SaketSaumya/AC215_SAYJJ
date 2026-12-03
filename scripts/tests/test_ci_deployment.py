@@ -121,7 +121,7 @@ elif 'rollout' in args and scenario == 'rollout_failure' and not Path('failed-on
         container = patch["spec"]["template"]["spec"]["containers"][0]
         assert container["name"] == "atlas-frontend"
         assert container["image"].endswith("@sha256:" + "a" * 64)
-        assert container["readinessProbe"]["httpGet"] == {"path": "/healthz", "port": 3000}
+        assert container["readinessProbe"]["httpGet"] == {"path": "/", "port": 3000}
         attempt_lines = (tmp_path / "reports/post-check-attempts.jsonl").read_text().splitlines()
         attempts = [json.loads(line) for line in attempt_lines]
         assert attempts[-1]["result"] == "success"

@@ -125,7 +125,11 @@ migration-write permissions in CD. The preflight is not a distributed maintenanc
 lock; use a quiet release window for the single-owner harness.
 
 Images change, and the frontend image is patched atomically with its HTTP
-`/healthz` readiness probe on port 3000. Existing environment, Secrets, service
+`/` readiness probe on port 3000. This checks nginx's static app independently
+of the coordinator, so a backend outage does not remove the frontend Service
+endpoints or prevent the app from showing its offline state. The post-rollout
+`/healthz` and `/readyz` checks still verify the coordinator path end to end.
+Existing environment, Secrets, service
 accounts, other probes, replicas and PVCs are preserved. The frontend probe must
 succeed before Kubernetes considers its rollout ready. Rollouts finish
 sequentially, then frontend proxy health/readiness responses are checked for up

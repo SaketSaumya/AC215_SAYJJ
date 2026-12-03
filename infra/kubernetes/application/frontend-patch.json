@@ -6,7 +6,7 @@
           {
             "name": "atlas-frontend",
             "readinessProbe": {
-              "httpGet": {"path": "/healthz", "port": 3000},
+              "httpGet": {"path": "/", "port": 3000},
               "periodSeconds": 3,
               "timeoutSeconds": 2,
               "failureThreshold": 3,

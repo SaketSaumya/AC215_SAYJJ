@@ -2,7 +2,6 @@ import { ThemeProvider } from './context/ThemeContext';
 import { SessionProvider, useSession } from './context/SessionContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { ApiStatusProvider } from './context/ApiStatusContext';
-import { WorkspaceProvider } from './context/WorkspaceContext';
 import { Layout, type NavScreen } from './components/Layout';
 import { EmptyState } from './components/ui';
 import { Login } from './screens/Login';
@@ -12,8 +11,8 @@ import { LiveRun } from './screens/LiveRun';
 import { RequestResults } from './screens/RequestResults';
 import { Results } from './screens/Results';
 import { History } from './screens/History';
-import { Secrets } from './screens/Secrets';
 import { Settings } from './screens/Settings';
+import { About } from './screens/About';
 import { navigate, paths, useRoute } from './lib/router';
 
 function Routes() {
@@ -23,7 +22,9 @@ function Routes() {
 
   if (mode === null) return <div style={{ minHeight: '100vh' }} aria-busy="true" />; // asking the coordinator which sign-in
   if (!session) {
-    return <Login onLogin={() => { navigate(route.name === 'notfound' ? paths.home : window.location.hash.slice(1) || paths.home); toast('Authenticated successfully', '#2FD37A'); }} />;
+    // About is public, so people can read what ATLAS is before signing in
+    if (route.name === 'about') return <About signedIn={false} />;
+    return <Login onLogin={() => { navigate(route.name === 'notfound' ? paths.home : window.location.hash.slice(1) || paths.home); toast('Signed in. Welcome back!', 'var(--atlas-ok)'); }} />;
   }
 
   let active: NavScreen = 'home';
@@ -53,13 +54,13 @@ function Routes() {
       active = 'history';
       content = <History />;
       break;
-    case 'secrets':
-      active = 'secrets';
-      content = <Secrets />;
-      break;
     case 'settings':
       active = 'settings';
       content = <Settings />;
+      break;
+    case 'about':
+      active = 'about';
+      content = <About signedIn />;
       break;
     default:
       content = <EmptyState title="Page not found" action={<button className="btn-ghost" onClick={() => navigate(paths.home)}>Services</button>} />;
@@ -68,9 +69,10 @@ function Routes() {
   return (
     <Layout
       active={active}
+      routeKey={window.location.hash}
       onLogout={async () => {
         await signOut();
-        toast('Signed out', '#B9B2A3');
+        toast('Signed out. See you next time!');
       }}
     >
       {content}
@@ -84,9 +86,7 @@ export default function App() {
       <SessionProvider>
         <ToastProvider>
           <ApiStatusProvider>
-            <WorkspaceProvider>
-              <Routes />
-            </WorkspaceProvider>
+            <Routes />
           </ApiStatusProvider>
         </ToastProvider>
       </SessionProvider>

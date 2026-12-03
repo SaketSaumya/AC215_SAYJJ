@@ -32,11 +32,11 @@ export function RequestResults({ campaignId }: { campaignId: string }) {
         const incomplete = !!e && !evidenceUsable(e);
         const shortfall = incomplete && e?.achieved_rps != null && e?.offered_rps != null && e.achieved_rps < 0.9 * e.offered_rps;
         const outcome = active ? (c.stop_requested ? 'Stopping' : PHASE_TEXT[c.phase]) : c.status === 'CANCELLED' ? 'Stopped by you' : c.status === 'FAILED' ? 'Campaign failed' : incomplete ? (shortfall ? 'Target load not achieved' : 'Measurement incomplete') : c.stop_reason === 'OBJECTIVE_REACHED' && spec?.objective.type === 'performance_characterization' ? (sloVerdict(e) === 'FAIL' ? 'Measured · SLO violated' : 'Target achieved') : STOP_REASON_TEXT[c.stop_reason ?? 'FAILURE'];
-        const color = active ? colors.text : incomplete ? '#F2A93B' : c.health === 'green' ? '#2FD37A' : '#E0303F';
+        const color = active ? colors.text : incomplete ? 'var(--atlas-warn)' : c.health === 'green' ? 'var(--atlas-ok)' : 'var(--atlas-bad)';
         return <tr key={c.id} style={{ borderBottom: `1px solid ${colors.border}` }}>
           <td style={{ ...td, padding: 12, minWidth: 110 }}><button className="atlas-link" style={{ background: 'none', border: 0, color: colors.text, padding: 0, cursor: 'pointer' }} onClick={() => navigate(active ? paths.live(c.id) : paths.results(c.id))}><strong>Test {c.campaign_index + 1} ↗</strong></button><div style={{ color: colors.textMuted, marginTop: 8 }}>{c.endpoint ?? 'Resolving request'}</div><div style={{ color: colors.textMuted, fontSize: 10, marginTop: 6 }}>{shortId(c.id)} · {c.experiments} experiment(s)</div></td>
           <td style={{ ...td, padding: 12, minWidth: 170 }}><strong style={{ color }}>{outcome}</strong><div style={{ color: colors.textMuted, fontSize: 10, marginTop: 6 }}>{e?.quality?.status ?? 'Awaiting measurement'}</div>
-            {active && <div style={{ display: 'flex', gap: 3, marginTop: 12 }} aria-label={PHASE_TEXT[c.phase]}>{LIVE_STAGES.map((s, i) => <span key={s.label} title={s.label} style={{ width: 24, height: 4, background: i <= stageIndex(c.phase) ? '#2FD37A' : colors.border }} />)}</div>}
+            {active && <div style={{ display: 'flex', gap: 3, marginTop: 12 }} aria-label={PHASE_TEXT[c.phase]}>{LIVE_STAGES.map((s, i) => <span key={s.label} title={s.label} style={{ width: 24, height: 4, background: i <= stageIndex(c.phase) ? 'var(--atlas-ok)' : colors.border }} />)}</div>}
             {incomplete && <div style={{ fontSize: 11, color: colors.textMuted, maxWidth: 260, marginTop: 8 }}>Successful responses alone do not prove the requested load was reached.</div>}
             {c.last_error && <div style={{ fontSize: 11, color: colors.textMuted, maxWidth: 260 }}>{c.last_error}</div>}
           </td>

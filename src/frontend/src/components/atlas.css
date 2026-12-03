@@ -1,0 +1,122 @@
+/* The ATLAS mascot (Atlas.tsx). Colours come from the theme's CSS variables, and --atl-status from the component. */
+
+.atl-ink { stroke: var(--atlas-text); }
+.atl-paper { fill: var(--atlas-surface); }
+.atl-paper-stroke { stroke: var(--atlas-surface); }
+.atl-fill-ink { fill: var(--atlas-text); }
+.atl-fill-paper { fill: var(--atlas-surface); }
+.atl-ink-status { stroke: var(--atl-status); }
+.atl-water { fill: #9CD2FF; }
+.atl-blush ellipse { fill: #FF8FA3; }
+.atl-ink-text {
+  fill: var(--atlas-text);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 7px;
+  letter-spacing: 0.4px;
+}
+
+/* Globe network: dashed links, server lights */
+.atl-links line {
+  stroke: var(--atlas-text);
+  stroke-width: 1;
+  stroke-dasharray: 2.5 3;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.atl-led {
+  fill: var(--atl-status);
+  filter: drop-shadow(0 0 calc(var(--atl-glow, 0) * 3px) var(--atl-status));
+  transition: r 0.2s ease;
+}
+.atl-flow .atl-links line {
+  stroke: var(--atl-status);
+  opacity: 0.95;
+  animation: atl-dash var(--atl-speed, 1s) linear infinite;
+}
+.atl-flow .atl-led { animation: atl-led 0.8s steps(2, jump-none) infinite; }
+
+/* Body language */
+.atl-globe, .atl-arms, .atl-head { transition: transform 0.25s ease; }
+.atl-breathe .atl-globe, .atl-breathe .atl-arms { animation: atl-breathe 3.4s ease-in-out infinite; }
+.atl-breathe .atl-head { animation: atl-breathe-head 3.4s ease-in-out infinite; }
+.atl-tremble .atl-globe, .atl-tremble .atl-arms { animation: atl-tremble 0.24s steps(2, jump-none) infinite; }
+.atl-tremble-hard .atl-globe, .atl-tremble-hard .atl-arms { animation: atl-tremble-hard 0.16s steps(2, jump-none) infinite; }
+.atl-cheer .atl-globe, .atl-cheer .atl-arms { animation: atl-hop 0.5s cubic-bezier(0.3, 1.6, 0.6, 1) 2; }
+.atl-wobble .atl-globe { animation: atl-wobble 1.2s ease-in-out infinite; transform-origin: 100px 132px; }
+.atl-spin { animation: atl-spin 1.1s cubic-bezier(0.25, 0.8, 0.25, 1); }
+.atl-blink { animation: atl-blink 4.6s infinite; }
+.atl-sweat path { animation: atl-drip 1.5s ease-in infinite; }
+.atl-effort { animation: atl-flicker 0.26s steps(2, jump-none) infinite; }
+.atl-crack { animation: atl-crack-in 0.35s ease-out both; transform-origin: 165px 68px; }
+.atl-spark { animation: atl-flicker 0.3s steps(2, jump-none) infinite; }
+.atl-sparkle {
+  fill: var(--atlas-highlight);
+  stroke: var(--atlas-text);
+  stroke-width: 0.8;
+  opacity: 0;
+  animation: atl-pop 0.9s ease-out forwards;
+}
+.atl-beam {
+  stroke: var(--atl-status);
+  stroke-width: 1.8;
+  stroke-dasharray: 4 7;
+  stroke-linecap: round;
+  opacity: 0.75;
+  animation: atl-dash 0.6s linear infinite;
+}
+
+/* Interactive mascot (About, sign-in) */
+.atl-button {
+  all: unset;
+  cursor: pointer;
+  display: inline-block;
+  border-radius: 12px;
+  line-height: 0;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.atl-button:hover { transform: rotate(-1.5deg) scale(1.02); }
+.atl-button:active { transform: scale(0.97); }
+.atl-button:focus-visible { outline: 2px dashed var(--atlas-accent); outline-offset: 6px; }
+
+/* Globe mark */
+.atl-mark-dot { fill: var(--atl-status); }
+.atl-mark-node { fill: var(--atlas-text); }
+.atl-mark-active .atl-mark-dot { animation: atl-led 1s ease-in-out infinite; }
+.atl-mark-active .atl-mark-node { animation: atl-led 1.2s steps(2, jump-none) infinite; }
+.atl-mark-active { animation: atl-mark-rock 2.4s ease-in-out infinite; }
+
+.atl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--atl-status);
+}
+
+@keyframes atl-dash { to { stroke-dashoffset: -11; } }
+@keyframes atl-led { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes atl-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+@keyframes atl-breathe-head { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.8px); } }
+@keyframes atl-tremble { 0% { transform: translate(-0.5px, 0.3px); } 100% { transform: translate(0.5px, -0.3px); } }
+@keyframes atl-tremble-hard { 0% { transform: translate(-1.1px, 0.6px) rotate(-0.4deg); } 100% { transform: translate(1.1px, -0.4px) rotate(0.4deg); } }
+@keyframes atl-hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-9px); } }
+@keyframes atl-wobble { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes atl-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes atl-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes atl-drip { 0% { transform: translateY(-1px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(7px); opacity: 0; } }
+@keyframes atl-flicker { 0% { opacity: 1; } 100% { opacity: 0.35; } }
+@keyframes atl-crack-in { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes atl-pop {
+  0% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  40% { opacity: 1; transform: scale(1.2) rotate(30deg); }
+  100% { opacity: 0; transform: scale(0.8) rotate(60deg); }
+}
+@keyframes atl-mark-rock { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .atl *, .atl-mark, .atl-mark * { animation: none !important; }
+}

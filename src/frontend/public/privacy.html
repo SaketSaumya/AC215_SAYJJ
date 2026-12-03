@@ -5,19 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ATLAS · Privacy</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;600;700&display=swap" />
   <style>
-    :root { --bg: #0B0B0B; --text: #F4EFE3; --muted: #B9B2A3; --border: #2A2724; }
-    @media (prefers-color-scheme: light) { :root { --bg: #EDE8DC; --text: #1A1714; --muted: #5C564C; --border: #CFC8B8; } }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 Inter, system-ui, sans-serif; }
-    main { max-width: 720px; margin: 0 auto; padding: 48px 16px 64px; }
-    h1 { font-family: 'Playfair Display', Georgia, serif; letter-spacing: 0.2em; text-transform: uppercase; font-size: 28px; margin: 0 0 4px; }
-    h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 18px; margin: 32px 0 8px; }
+    :root { --bg: #FBF9F1; --sheet: #FFFFFF; --text: #23262D; --muted: #5E6370; --border: rgba(35,38,45,0.55); --rule: rgba(91,140,214,0.20); --margin: rgba(229,96,96,0.45); --accent: #2B63C9; --hl: #FFE35A; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0E2746; --sheet: #12325A; --text: #EAF2FF; --muted: #9FB6D6; --border: rgba(234,242,255,0.5); --rule: rgba(142,205,255,0.08); --margin: rgba(142,205,255,0.22); --accent: #8ECDFF; --hl: #8ECDFF; } }
+    body { margin: 0; color: var(--text); font: 15px/1.7 Nunito, system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image: linear-gradient(90deg, transparent 34px, var(--margin) 34px, var(--margin) 35.5px, transparent 35.5px, transparent 38px, var(--margin) 38px, var(--margin) 39px, transparent 39px),
+        repeating-linear-gradient(180deg, transparent 0, transparent 31px, var(--rule) 31px, var(--rule) 32px); }
+    main { max-width: 760px; margin: 40px auto 64px; padding: 36px 40px 40px; background: var(--sheet); border: 1.5px solid var(--border);
+      border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px; box-shadow: 3px 3px 0 color-mix(in srgb, var(--text) 14%, transparent); }
+    h1 { font-family: Kalam, cursive; letter-spacing: 0.04em; font-size: 40px; margin: 0 0 4px; }
+    h2 { font-family: Kalam, cursive; font-size: 22px; margin: 30px 0 6px; }
     p, li { color: var(--text); }
     .muted { color: var(--muted); font-size: 13px; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 500; }
-    a { color: var(--text); text-underline-offset: 3px; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--text) 18%, transparent); }
+    th { color: var(--muted); font-family: Kalam, cursive; font-weight: 700; font-size: 15px; }
+    a { color: var(--accent); text-decoration-style: wavy; text-underline-offset: 4px; }
+    code { font-size: 13px; background: color-mix(in srgb, var(--hl) 35%, transparent); padding: 0 4px; border-radius: 3px; }
+    @media (max-width: 600px) { main { margin: 16px; padding: 24px 20px; } }
   </style>
 </head>
 <body>

@@ -4,10 +4,10 @@ import { MethodBadge, SectionLabel } from '../../components/ui';
 import type { FlowResult, UserFlow } from '../../api/types';
 import { isMutating } from './flowModel';
 
-const MONO = 'JetBrains Mono, monospace';
-const GREEN = '#2FD37A';
-const RED = '#E0303F';
-const AMBER = '#F2A93B';
+const MONO = 'var(--font-mono)';
+const GREEN = 'var(--atlas-ok)';
+const RED = 'var(--atlas-bad)';
+const AMBER = 'var(--atlas-warn)';
 
 export function FlowPlan({ flow }: { flow: UserFlow }) {
   const { colors } = useTheme();
@@ -35,7 +35,7 @@ export function FlowPlan({ flow }: { flow: UserFlow }) {
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 13, color: colors.text }}>{step.name}</span>
                 <span style={{ fontFamily: MONO, fontSize: 12, color: colors.textMuted, wordBreak: 'break-all' }}>{step.path}</span>
-                {isMutating(step.method) && <span style={{ fontSize: 10, color: AMBER, border: '1px solid rgba(242,169,59,0.4)', padding: '1px 6px', borderRadius: 3 }}>changes data</span>}
+                {isMutating(step.method) && <span style={{ fontSize: 10, color: AMBER, border: '1px solid color-mix(in srgb, var(--atlas-warn) 40%, transparent)', padding: '1px 6px', borderRadius: 3 }}>changes data</span>}
               </div>
               <div style={{ fontSize: 11, color: colors.textMuted, marginTop: 3 }}>
                 expects {checks.join(' · ')}{saves.length ? <> · saves <span style={{ fontFamily: MONO }}>{saves.map(s => `{{${s}}}`).join(', ')}</span></> : null}
@@ -71,7 +71,7 @@ export function FlowResultCard({ result, running }: { result: FlowResult | null 
   const rate = result.completion_rate == null ? '—' : `${(result.completion_rate * 100).toFixed(result.completion_rate === 1 ? 0 : 1)}%`;
   const firstFailing = result.steps.find(s => s.failed > 0)?.index;
   return (
-    <div className="atlas-card" style={{ padding: '20px 22px', marginBottom: 22, borderColor: pass ? 'rgba(47,211,122,0.35)' : 'rgba(224,48,63,0.35)' }}>
+    <div className="atlas-card" style={{ padding: '20px 22px', marginBottom: 22, borderColor: pass ? 'color-mix(in srgb, var(--atlas-ok) 35%, transparent)' : 'color-mix(in srgb, var(--atlas-bad) 35%, transparent)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap', marginBottom: 6 }}>
         <SectionLabel>User flow · {result.name}</SectionLabel>
         <span style={{ fontFamily: MONO, fontSize: 13, color: pass ? GREEN : RED, border: `1px solid ${pass ? GREEN : RED}`, padding: '2px 10px', borderRadius: 3 }}>{result.verdict}</span>
@@ -90,7 +90,7 @@ export function FlowResultCard({ result, running }: { result: FlowResult | null 
           const color = state === 'fail' ? RED : state === 'ok' ? GREEN : colors.textMuted;
           return (
             <div key={step.index} style={{ display: 'grid', gridTemplateColumns: '28px 70px minmax(0,1fr) auto', gap: 10, alignItems: 'start', padding: '10px 0', borderTop: `1px solid ${colors.border}` }}>
-              <span aria-label={state} style={{ width: 20, height: 20, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#0B0B0B', background: color }}>
+              <span aria-label={state} style={{ width: 20, height: 20, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#FFFFFF', fontWeight: 700, background: color }}>
                 {state === 'fail' ? '✕' : state === 'ok' ? '✓' : step.index + 1}
               </span>
               <MethodBadge method={step.method} />

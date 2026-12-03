@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
-import { Skull } from '../../components/Skull';
+import { Atlas } from '../../components/Atlas';
 import { Modal } from '../../components/ui';
 import { campaignsApi } from '../../api/campaigns';
 import { ApiError } from '../../api/client';
@@ -18,11 +18,11 @@ export function KillSwitch({ campaignId, disabled, onStopped }: { campaignId: st
     setBusy(true);
     try {
       await campaignsApi.stop(campaignId, 'kill switch (frontend)');
-      toast('Stop requested: cancelling the run and removing the sandbox', '#E0303F');
+      toast('Stop requested: cancelling the run and removing the sandbox', 'var(--atlas-bad)');
       setOpen(false);
       onStopped?.();
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : 'Stop failed', '#E0303F');
+      toast(e instanceof ApiError ? e.message : 'Stop failed', 'var(--atlas-bad)');
     } finally {
       setBusy(false);
     }
@@ -41,8 +41,8 @@ export function KillSwitch({ campaignId, disabled, onStopped }: { campaignId: st
       {open && (
         <Modal onClose={() => setOpen(false)} width={420} tone="danger">
           <div style={{ textAlign: 'center' }}>
-            <Skull status="failure" size="md" />
-            <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, letterSpacing: '0.15em', color: colors.text, margin: '16px 0 8px', textTransform: 'uppercase' }}>
+            <Atlas status="failure" size="md" />
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, letterSpacing: '0.02em', color: colors.text, margin: '16px 0 8px' }}>
               Stop All Load?
             </h2>
             <p style={{ fontSize: 14, color: colors.textMuted, marginBottom: 24, lineHeight: 1.6 }}>

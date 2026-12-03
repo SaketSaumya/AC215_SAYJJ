@@ -12,17 +12,17 @@ export function PlanningStatus({ round }: { round: RoundState | null }) {
   const at = STEPS.indexOf(state);
   const load = round.authorized_plan?.experiment_spec?.load;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: colors.textMuted, flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, fontFamily: 'var(--font-mono)', color: colors.textMuted, flexWrap: 'wrap' }}>
       <span style={{ color: colors.text }}>A · plan</span>
       {STEPS.map((s, i) => (
-        <span key={s} style={{ color: i < at || state === 'AUTHORIZED' ? '#2FD37A' : i === at ? colors.text : colors.textMuted }}>
+        <span key={s} style={{ color: i < at || state === 'AUTHORIZED' ? 'var(--atlas-ok)' : i === at ? colors.text : colors.textMuted }}>
           {i > 0 && <span style={{ color: colors.border }}>— </span>}
           {i < at || state === 'AUTHORIZED' ? '✓ ' : ''}
           {LABEL[s]}
         </span>
       ))}
-      {round.planning === 'DEFERRED' && <span style={{ color: '#F2A93B' }}>· deferred (capacity busy)</span>}
-      {(round.planning === 'STOPPED' || round.planning === 'FAILED') && <span style={{ color: '#F2A93B' }}>· {round.planning}</span>}
+      {round.planning === 'DEFERRED' && <span style={{ color: 'var(--atlas-warn)' }}>· deferred (capacity busy)</span>}
+      {(round.planning === 'STOPPED' || round.planning === 'FAILED') && <span style={{ color: 'var(--atlas-warn)' }}>· {round.planning}</span>}
       {load?.rate_rps != null && (
         <span>
           · {load.rate_rps} req/s × {load.duration_seconds ?? '?'}s

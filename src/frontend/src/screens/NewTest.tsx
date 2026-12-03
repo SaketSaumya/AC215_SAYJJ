@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
-import { Skull } from '../components/Skull';
+import { Atlas } from '../components/Atlas';
 import { AgentPanel, type AgentQuestion, type AgentState } from '../components/AgentPanel';
 import { ErrorNote, MethodBadge, MockTag, SectionLabel, SourceBadge, chartAxis, type Source } from '../components/ui';
 import { usePoll, useEvents } from '../api/hooks';
@@ -173,16 +173,16 @@ function CompletenessMeter({ items }: { items: { label: string; known: boolean; 
     <div className="atlas-card" style={{ padding: '16px 18px', marginTop: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <SectionLabel style={{ fontSize: 10 }}>Plan Completeness</SectionLabel>
-        <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: colors.text }}>{pctDone}%</span>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: colors.text }}>{pctDone}%</span>
       </div>
       <div style={{ height: 3, background: colors.border, borderRadius: 2, marginBottom: 14, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${pctDone}%`, background: pctDone === 100 ? '#2FD37A' : pctDone > 50 ? '#F2A93B' : colors.text, borderRadius: 2, transition: 'width 0.4s' }} />
+        <div style={{ height: '100%', width: `${pctDone}%`, background: pctDone === 100 ? 'var(--atlas-ok)' : pctDone > 50 ? 'var(--atlas-warn)' : colors.text, borderRadius: 2, transition: 'width 0.4s' }} />
       </div>
       {items.map((item, i) => (
         <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '5px 0', borderBottom: i < items.length - 1 ? `1px solid ${colors.border}` : 'none', gap: 8 }}>
-          <span style={{ fontSize: 12, color: item.known ? '#2FD37A' : colors.textMuted }}>{item.known ? '✓' : '○'}</span>
+          <span style={{ fontSize: 12, color: item.known ? 'var(--atlas-ok)' : colors.textMuted }}>{item.known ? '✓' : '○'}</span>
           <span style={{ flex: 1, fontSize: 12, color: item.known ? colors.text : colors.textMuted }}>{item.label}</span>
-          <span style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'JetBrains Mono, monospace' }}>{item.src}</span>
+          <span style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'var(--font-mono)' }}>{item.src}</span>
         </div>
       ))}
     </div>
@@ -213,7 +213,7 @@ function CalibrationPreview() {
             <CartesianGrid strokeDasharray="2 4" stroke={colors.border} />
             <XAxis dataKey="rps" {...chartAxis(colors)} />
             <YAxis {...chartAxis(colors)} width={32} domain={[0, 450]} />
-            <ReferenceLine y={300} stroke="#E0303F" strokeDasharray="4 4" strokeWidth={1} />
+            <ReferenceLine y={300} stroke="var(--atlas-bad)" strokeDasharray="4 4" strokeWidth={1} />
             <Line type="monotone" dataKey="p95" stroke={colors.text} strokeWidth={1.5} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
@@ -246,7 +246,7 @@ function ImageUpload({ form, setForm, locked }: { form: TargetForm; setForm: (f:
     <p style={{ fontSize: 12 }}>Export one Linux image using <code>docker save -o service.tar your-image:tag</code>. Maximum 2 GiB. Source-code archives and Dockerfile ZIPs are not supported.</p>
     {uploading && <p role="status">Uploading and checking image…</p>}
     {form.uploadId && <p role="status">✓ {form.uploadName} — image validated</p>}
-    {error && <p role="alert" style={{ color: '#F2A93B' }}>{error}</p>}
+    {error && <p role="alert" style={{ color: 'var(--atlas-warn)' }}>{error}</p>}
     <Field label="Container port"><input className="atlas-input" type="number" min="1" max="65535" value={form.port} onChange={e => setForm({ ...form, port: e.target.value })} placeholder="80" /></Field>
     <Field label="Readiness path"><input className="atlas-input" value={form.healthPath} onChange={e => setForm({ ...form, healthPath: e.target.value })} placeholder="/" /></Field>
   </fieldset>;
@@ -259,7 +259,7 @@ function AllowedEndpoints({ selected, onPick }: { selected: string | null; onPic
   const items = allowed.data?.items ?? [];
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <span style={{ fontSize: 11, color: colors.textMuted, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif' }}>
+      <span style={{ fontSize: 14, color: colors.textMuted, letterSpacing: '0.02em', fontFamily: 'var(--font-display)' }}>
         Allowed endpoints
       </span>
       {allowed.loading && !items.length && <span style={{ fontSize: 12, color: colors.textMuted }}>Loading…</span>}
@@ -268,9 +268,9 @@ function AllowedEndpoints({ selected, onPick }: { selected: string | null; onPic
         const on = selected === endpointOrigin(url);
         return (
           <button key={url} onClick={() => onPick(url)} style={{
-            all: 'unset', cursor: 'pointer', fontSize: 12, fontFamily: 'JetBrains Mono, monospace', padding: '4px 12px', borderRadius: 3,
-            color: on ? '#2FD37A' : colors.text, background: on ? 'rgba(47,211,122,0.08)' : colors.surface,
-            border: `1px solid ${on ? 'rgba(47,211,122,0.35)' : colors.borderStrong}`,
+            all: 'unset', cursor: 'pointer', fontSize: 12, fontFamily: 'var(--font-mono)', padding: '4px 12px', borderRadius: 3,
+            color: on ? 'var(--atlas-ok)' : colors.text, background: on ? 'color-mix(in srgb, var(--atlas-ok) 8%, transparent)' : colors.surface,
+            border: `1px solid ${on ? 'color-mix(in srgb, var(--atlas-ok) 35%, transparent)' : colors.borderStrong}`,
           }}>
             {on ? '✓ ' : ''}{url}
           </button>
@@ -293,7 +293,7 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
 
   return (
     <div style={{ opacity: locked ? 0.6 : 1, pointerEvents: locked ? 'none' : undefined }}>
-      <div style={{ display: 'flex', gap: 0, borderBottom: `1px solid ${colors.border}`, marginBottom: 28 }}>
+      <div className="tab-row" style={{ borderBottom: `1px solid ${colors.border}`, marginBottom: 28 }}>
         {tabs.map(t => (
           <button key={t.id} className={`tab-btn ${form.tab === t.id ? 'active' : ''}`} onClick={() => set({ tab: t.id })}>
             {t.label}
@@ -303,24 +303,24 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
 
       {form.tab === 'git' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 200px', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 14 }}>
             <Field label="Repository URL"><input className="atlas-input" value={form.gitUrl} onChange={e => set({ gitUrl: e.target.value })} placeholder="https://github.com/org/repo" /></Field>
             <Field label="Branch / Tag / Commit"><input className="atlas-input" value={form.branch} onChange={e => set({ branch: e.target.value })} placeholder="default branch" /></Field>
           </div>
           {form.gitUrl.trim() && !target && (
-            <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>Use the repository's https link, e.g. https://github.com/org/repo (no credentials, SSH or http).</p>
+            <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--atlas-warn)' }}>Use the repository's https link, e.g. https://github.com/org/repo (no credentials, SSH or http).</p>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 14 }}>
             <Field label="Container Port" hint="The port the built container listens on. Optional: the agent asks if it can't tell."><input className="atlas-input" value={form.port} onChange={e => set({ port: e.target.value.replace(/\D/g, '') })} placeholder="8080" /></Field>
             <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
           </div>
           <div className="atlas-card" style={{ padding: '12px 16px', fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
-            ATLAS clones this branch, tag or commit from an allowed Git host (GitHub, GitLab, Bitbucket and Codeberg unless an administrator adds others) and builds the <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>Dockerfile</span> at its top level before each deployment. The first build can take a few minutes; later rounds reuse Docker's layer cache.
+            ATLAS clones this branch, tag or commit from an allowed Git host (GitHub, GitLab, Bitbucket and Codeberg unless an administrator adds others) and builds the <span style={{ fontFamily: 'var(--font-mono)' }}>Dockerfile</span> at its top level before each deployment. The first build can take a few minutes; later rounds reuse Docker's layer cache.
           </div>
           {target?.git && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {['docker_image · built from source', target.git.url.replace(/^https:\/\//, ''), target.git.ref ? `ref ${target.git.ref}` : 'default branch', target.port ? `port ${target.port}` : 'port: agent decides'].map((label, i) => (
-                <span key={i} style={{ fontSize: 12, color: '#2FD37A', background: 'rgba(47,211,122,0.08)', border: '1px solid rgba(47,211,122,0.25)', padding: '4px 12px', borderRadius: 3, fontFamily: 'JetBrains Mono, monospace' }}>
+                <span key={i} style={{ fontSize: 12, color: 'var(--atlas-ok)', background: 'color-mix(in srgb, var(--atlas-ok) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--atlas-ok) 25%, transparent)', padding: '4px 12px', borderRadius: 3, fontFamily: 'var(--font-mono)' }}>
                   ✓ {label}
                 </span>
               ))}
@@ -338,18 +338,18 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
               setForm({ ...form, tab: 'image', image: m?.[1] ?? '', tag: m?.[2] ?? 'latest', port: t.port ? String(t.port) : '', healthPath: t.health_path ?? '/', targetId: id });
             }}
           />
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 14 }}>
             <Field label="Registry Image URL"><input className="atlas-input" value={form.image} onChange={e => set({ image: e.target.value })} onBlur={() => { const ref = splitImageRef(form.image); if (ref.tag && !ref.digest) set({ image: ref.image, tag: ref.tag }); }} placeholder="ghcr.io/grafana/quickpizza-local" /></Field>
             <Field label="Tag"><input className="atlas-input" value={form.tag} onChange={e => set({ tag: e.target.value })} placeholder="latest" /></Field>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 14 }}>
             <Field label="Container Port" hint="Optional: the agent asks if it can't tell."><input className="atlas-input" value={form.port} onChange={e => set({ port: e.target.value.replace(/\D/g, '') })} placeholder="3333" /></Field>
             <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
           </div>
           {target && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {[`docker_image`, target.image!, target.port ? `port ${target.port}` : 'port: agent decides', form.targetId ? 'approved target' : 'ownership check: placeholder'].map((label, i) => (
-                <span key={i} style={{ fontSize: 12, color: i === 3 && !form.targetId ? '#F2A93B' : '#2FD37A', background: i === 3 && !form.targetId ? 'rgba(242,169,59,0.08)' : 'rgba(47,211,122,0.08)', border: `1px solid ${i === 3 && !form.targetId ? 'rgba(242,169,59,0.3)' : 'rgba(47,211,122,0.25)'}`, padding: '4px 12px', borderRadius: 3, fontFamily: 'JetBrains Mono, monospace' }}>
+                <span key={i} style={{ fontSize: 12, color: i === 3 && !form.targetId ? 'var(--atlas-warn)' : 'var(--atlas-ok)', background: i === 3 && !form.targetId ? 'color-mix(in srgb, var(--atlas-warn) 8%, transparent)' : 'color-mix(in srgb, var(--atlas-ok) 8%, transparent)', border: `1px solid ${i === 3 && !form.targetId ? 'color-mix(in srgb, var(--atlas-warn) 30%, transparent)' : 'color-mix(in srgb, var(--atlas-ok) 25%, transparent)'}`, padding: '4px 12px', borderRadius: 3, fontFamily: 'var(--font-mono)' }}>
                   ✓ {label}
                 </span>
               ))}
@@ -361,14 +361,14 @@ function StepSource({ form, setForm, locked }: { form: TargetForm; setForm: (f: 
       {form.tab === 'endpoint' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <AllowedEndpoints selected={target?.url ?? null} onPick={url => set({ url })} />
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 14 }}>
             <Field label="Endpoint URL" hint="The service's origin (scheme, host and port); the request path is set in Describe.">
               <input className="atlas-input" value={form.url} onChange={e => set({ url: e.target.value })} placeholder="http://quickpizza:3333" />
             </Field>
             <Field label="Health Path"><input className="atlas-input" value={form.healthPath} onChange={e => set({ healthPath: e.target.value })} placeholder="/" /></Field>
           </div>
           {form.url.trim() && !target && (
-            <p role="alert" style={{ margin: 0, fontSize: 12, color: '#F2A93B' }}>Give only the origin, e.g. http://quickpizza:3333, without a path.</p>
+            <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--atlas-warn)' }}>Give only the origin, e.g. http://quickpizza:3333, without a path.</p>
           )}
           <div className="atlas-card" style={{ padding: '12px 16px', fontSize: 12, color: colors.textMuted, lineHeight: 1.6 }}>
             ATLAS sends load only to endpoints an administrator has allowlisted, so it cannot be pointed at a service you do not run. Nothing is deployed: the endpoint is health-checked before each round and stays running afterwards. To add one, ask an administrator (Settings → Allowed endpoints).
@@ -421,8 +421,8 @@ function StepDescribe(props: {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontSize: 13, color: colors.text, fontFamily: 'Playfair Display, serif', letterSpacing: '0.05em' }}>{opt.title}</span>
-                <span style={{ fontSize: 11, color: mode === opt.value ? '#2FD37A' : colors.textMuted }}>{mode === opt.value ? '●' : '○'}</span>
+                <span style={{ fontSize: 13, color: colors.text, fontFamily: 'var(--font-display)', letterSpacing: '0.05em' }}>{opt.title}</span>
+                <span style={{ fontSize: 11, color: mode === opt.value ? 'var(--atlas-ok)' : colors.textMuted }}>{mode === opt.value ? '●' : '○'}</span>
               </div>
               <span style={{ fontSize: 12, color: colors.textMuted, lineHeight: 1.5 }}>{opt.desc}</span>
             </button>
@@ -484,15 +484,15 @@ function StepDescribe(props: {
                   <Field label="Total request budget (USD)"><input className="atlas-input" value={t.maxCost} onChange={e => set({ maxCost: e.target.value })} placeholder="default" /></Field>
                   <Field label="Max experiments per campaign"><input className="atlas-input" value={t.maxExperiments} onChange={e => set({ maxExperiments: e.target.value })} placeholder="default" /></Field>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12, marginTop: 12 }}>
                   <Field label="Request headers (JSON, optional)">
-                    <textarea className="atlas-input" style={{ height: 84, fontSize: 11, fontFamily: 'JetBrains Mono, monospace', resize: 'vertical' }} value={t.headers} onChange={e => set({ headers: e.target.value })} placeholder='{"Content-Type": "application/json"}' />
+                    <textarea className="atlas-input" style={{ height: 84, fontSize: 11, fontFamily: 'var(--font-mono)', resize: 'vertical' }} value={t.headers} onChange={e => set({ headers: e.target.value })} placeholder='{"Content-Type": "application/json"}' />
                   </Field>
                   <Field label="Request body (JSON, optional)">
-                    <textarea className="atlas-input" style={{ height: 84, fontSize: 11, fontFamily: 'JetBrains Mono, monospace', resize: 'vertical' }} value={t.body} onChange={e => set({ body: e.target.value })} placeholder='{"key": "value"}' />
+                    <textarea className="atlas-input" style={{ height: 84, fontSize: 11, fontFamily: 'var(--font-mono)', resize: 'vertical' }} value={t.body} onChange={e => set({ body: e.target.value })} placeholder='{"key": "value"}' />
                   </Field>
                 </div>
-                {requestError(t) && <div style={{ fontSize: 11, color: '#E0303F', marginTop: 6 }}>{requestError(t)}</div>}
+                {requestError(t) && <div style={{ fontSize: 11, color: 'var(--atlas-bad)', marginTop: 6 }}>{requestError(t)}</div>}
               </div>
             )}
           </div>
@@ -525,13 +525,13 @@ function StepReview({ params, detail, specIndex }: { params: PlanParam[]; detail
           return (
             <div key={group.src} style={{ marginBottom: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <span style={{ fontSize: 11, color: colors.textMuted, fontFamily: 'Playfair Display, serif' }}>{group.label}</span>
+                <span style={{ fontSize: 11, color: colors.textMuted, fontFamily: 'var(--font-display)' }}>{group.label}</span>
                 <SourceBadge source={group.src} />
               </div>
               {items.map(p => (
                 <div key={p.id} style={{ display: 'flex', padding: '7px 0', borderBottom: `1px solid ${colors.border}` }}>
                   <span style={{ width: 220, fontSize: 12, color: colors.textMuted, flexShrink: 0 }}>{p.name}</span>
-                  <span style={{ fontSize: 13, color: colors.text, fontFamily: 'JetBrains Mono, monospace', flex: 1, wordBreak: 'break-all' }}>{p.value}</span>
+                  <span style={{ fontSize: 13, color: colors.text, fontFamily: 'var(--font-mono)', flex: 1, wordBreak: 'break-all' }}>{p.value}</span>
                 </div>
               ))}
             </div>
@@ -540,12 +540,12 @@ function StepReview({ params, detail, specIndex }: { params: PlanParam[]; detail
       </div>
 
       {assumptions.length > 0 && (
-        <div className="atlas-card" style={{ padding: '16px 20px', marginBottom: 20, borderColor: 'rgba(242,169,59,0.3)' }}>
-          <SectionLabel style={{ color: '#F2A93B', marginBottom: 12 }}>⚠ Assumptions: defaults and low confidence</SectionLabel>
+        <div className="atlas-card" style={{ padding: '16px 20px', marginBottom: 20, borderColor: 'color-mix(in srgb, var(--atlas-warn) 30%, transparent)' }}>
+          <SectionLabel style={{ color: 'var(--atlas-warn)', marginBottom: 12 }}>⚠ Assumptions: defaults and low confidence</SectionLabel>
           {assumptions.map((p, i) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0', borderBottom: i < assumptions.length - 1 ? `1px solid ${colors.border}` : 'none' }}>
               <span style={{ flex: 1, fontSize: 12, color: colors.text }}>
-                {p.name}: <span style={{ fontFamily: 'JetBrains Mono, monospace', color: '#F2A93B' }}>{p.value}</span>
+                {p.name}: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--atlas-warn)' }}>{p.value}</span>
               </span>
               <span style={{ fontSize: 11, color: colors.textMuted, flex: 2 }}>{p.issue ?? p.why}</span>
             </div>
@@ -555,7 +555,7 @@ function StepReview({ params, detail, specIndex }: { params: PlanParam[]; detail
 
       <div className="atlas-card" style={{ padding: '12px 20px', marginBottom: 32, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 12, color: colors.textMuted }}>Budget cap {detail.specs.length > 1 ? `(this campaign · request total ${usd(detail.total_budget_usd)})` : ''}</span>
-        <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 16, color: colors.text }}>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: colors.text }}>
           {usd(spec?.constraints?.budget?.max_cost_usd)}
           <span style={{ fontSize: 11, color: colors.textMuted }}> · ≤ {spec?.constraints?.budget?.max_experiments ?? '—'} experiments</span>
         </span>
@@ -573,6 +573,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   const [form, setForm] = useState<TargetForm>(() => formFromQuery(initialTarget ?? null));
   const [mode, setMode] = useState<Mode>(null);
   const [description, setDescription] = useState('');
+  const typing = useTyping(description); // the agent's eyes follow along while you write
   const [flowDraft, setFlowDraft] = useState<FlowDraft>(EMPTY_FLOW);
   const [flowHow, setFlowHow] = useState<'atlas' | 'manual'>('atlas');
   const [flowAssist, setFlowAssist] = useState<FlowAssist>(EMPTY_ASSIST);
@@ -619,7 +620,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       if (!mode) setMode(resolved?.objective?.type === 'flow_verification' ? 'flow' : 'atlas');
     } else if (lastPhase.current !== 'AWAITING_APPROVAL' && detail.phase === 'AWAITING_APPROVAL') {
       setStep(s => Math.max(s, 2));
-      toast('Plan ready: the request was validated', '#2FD37A');
+      toast('Plan ready: the request was validated', 'var(--atlas-ok)');
     }
     lastPhase.current = detail.phase;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -810,7 +811,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       });
       setEdits({});
       lastPhase.current = undefined;
-      toast('Edits sent: re-running understanding and validation', '#B9B2A3');
+      toast('Edits sent: re-running understanding and validation', 'var(--atlas-text-muted)');
       navigate(paths.draft(created.id), true);
     } catch (e) {
       setActionError(e as ApiError);
@@ -826,7 +827,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
     try {
       const approved = await campaignsApi.approve(detail.id, detail.spec_version);
       const extra = approved.related_campaign_ids.length;
-      toast(extra ? `Approved: ${extra + 1} linked campaigns started` : 'Approved: provisioning the sandbox', '#2FD37A');
+      toast(extra ? `Approved: ${extra + 1} linked campaigns started` : 'Approved: provisioning the sandbox', 'var(--atlas-ok)');
       navigate(extra ? paths.group(detail.id) : paths.live(detail.id));
     } catch (e) {
       setActionError(e as ApiError);
@@ -839,8 +840,8 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   const rejected = ended && (detail?.stop_reason === 'REQUEST_REJECTED' || detail?.status === 'FAILED' || detail?.status === 'CANCELLED');
   const systemNote = poll.data?.messages.filter(m => m.role === 'system').pop()?.content;
   let agentState: AgentState = 'idle';
-  let agentLabel: string | undefined = campaignId ? undefined : busy ? 'Reading your description' : preview ? 'Targets filled — review and edit' : 'Waiting for your request';
-  if (!detail && busy) agentState = 'reading';
+  let agentLabel: string | undefined = campaignId ? undefined : busy ? 'Reading your description' : preview ? 'Targets filled — review and edit' : typing ? 'Reading along…' : 'Waiting for your request';
+  if (!detail && (busy || typing)) agentState = 'reading';
   else if (!detail && preview) agentState = 'ready';
   let question: AgentQuestion | undefined;
   if (detail) {
@@ -894,13 +895,13 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   } else if (step === 2) next = { label: 'Review →', onClick: () => setStep(3), disabled: hasEdits || phase !== 'AWAITING_APPROVAL' };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100%' }}>
-      <div style={{ flex: 1, padding: '40px 48px', minWidth: 0 }}>
+    <div className="with-panel">
+      <div style={{ flex: 1, padding: 'var(--page-y) var(--page-x)', minWidth: 0 }}>
         <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', gap: 16 }}>
           <div>
-            <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 26, fontWeight: 600, letterSpacing: '0.2em', color: colors.text, margin: 0, textTransform: 'uppercase' }}>New Test</h1>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 600, letterSpacing: '0.02em', color: colors.text, margin: 0 }}>New Test</h1>
             <p style={{ fontSize: 13, color: colors.textMuted, marginTop: 6, marginBottom: 0 }}>
-              {campaignId ? <>Request <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>{campaignId.slice(0, 8)}</span> · {detail ? detail.phase : 'loading…'}</> : 'Configure a performance test for your service'}
+              {campaignId ? <>Request <span style={{ fontFamily: 'var(--font-mono)' }}>{campaignId.slice(0, 8)}</span> · {detail ? detail.phase : 'loading…'}</> : 'Configure a performance test for your service'}
             </p>
           </div>
           {campaignId && (
@@ -919,14 +920,14 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                   <div
                     style={{
                       width: 28, height: 28, borderRadius: '50%',
-                      border: `1px solid ${i < step ? '#2FD37A' : i === step ? colors.text : colors.borderStrong}`,
-                      background: i < step ? '#2FD37A18' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 12, color: i < step ? '#2FD37A' : i === step ? colors.text : colors.textMuted, fontFamily: 'JetBrains Mono, monospace',
+                      border: `1px solid ${i < step ? 'var(--atlas-ok)' : i === step ? colors.text : colors.borderStrong}`,
+                      background: i < step ? 'var(--atlas-ok)18' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 12, color: i < step ? 'var(--atlas-ok)' : i === step ? colors.text : colors.textMuted, fontFamily: 'var(--font-mono)',
                     }}
                   >
                     {i < step ? '✓' : i + 1}
                   </div>
-                  <span style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Playfair Display, serif', color: i === step ? colors.text : colors.textMuted }}>{s}</span>
+                  <span style={{ fontSize: 12, letterSpacing: '0.02em', fontFamily: 'var(--font-display)', color: i === step ? colors.text : colors.textMuted }}>{s}</span>
                 </div>
                 {i < STEPS.length - 1 && <div style={{ width: 40, height: 1, background: colors.border, margin: '0 14px' }} />}
               </div>
@@ -942,7 +943,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
           {step === 1 && (
             <>
               {rejected && (
-                <div className="atlas-card" style={{ padding: '14px 18px', marginBottom: 20, borderColor: 'rgba(224,48,63,0.35)', fontSize: 13, color: '#E0303F', lineHeight: 1.6 }}>
+                <div className="atlas-card" style={{ padding: '14px 18px', marginBottom: 20, borderColor: 'color-mix(in srgb, var(--atlas-bad) 35%, transparent)', fontSize: 13, color: 'var(--atlas-bad)', lineHeight: 1.6 }}>
                   {systemNote ?? detail?.last_error ?? 'The request ended before approval.'}
                 </div>
               )}
@@ -977,7 +978,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                   <strong>{previewStale ? 'Description changed — fill the form again before continuing.' : 'Form populated — review and edit below.'}</strong>
                   <p style={{ fontSize: 12 }}>Common values apply to every campaign. Blank shared fields retain each campaign’s own value. Unspecified settings use platform defaults. Filling again refreshes the campaign list.</p>
                   {preview.questions.length > 0 && <div role="status">{preview.questions.map((q, i) => <p key={i}>{q}</p>)}</div>}
-                  {fillConflicts && <div role="alert" style={{ border: '1px solid #F2A93B', padding: 12, marginBottom: 12 }}>
+                  {fillConflicts && <div role="alert" style={{ border: '1px solid var(--atlas-warn)', padding: 12, marginBottom: 12 }}>
                     <p>Your manual edits differ from the description for: {fillConflicts.fields.join(', ')}. Your edits have been kept until you choose.</p>
                     <button type="button" className="btn-ghost" onClick={() => setFillConflicts(null)}>Keep my edits</button>{' '}
                     <button type="button" className="btn-ghost" onClick={() => {
@@ -1019,7 +1020,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                 </div>
               </div>
               {detail.specs.length > 1 && (
-                <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 12, color: colors.textMuted }}>This request resolved into {detail.specs.length} campaigns:</span>
                   {detail.specs.map((s, i) => (
                     <button key={i} className={`tab-btn ${i === specIndex ? 'active' : ''}`} onClick={() => { setSpecIndex(i); setEdits({}); }}>
@@ -1052,8 +1053,8 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
                       <tbody>
                         <tr>
                           <td style={{ padding: '10px 16px', width: 90 }}><MethodBadge method={spec.workload.method} /></td>
-                          <td style={{ padding: '10px 16px', fontFamily: 'JetBrains Mono, monospace', fontSize: 13, color: colors.text }}>{spec.workload.path}</td>
-                          <td style={{ padding: '10px 16px', fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: colors.textMuted }}>100%</td>
+                          <td style={{ padding: '10px 16px', fontFamily: 'var(--font-mono)', fontSize: 13, color: colors.text }}>{spec.workload.path}</td>
+                          <td style={{ padding: '10px 16px', fontFamily: 'var(--font-mono)', fontSize: 12, color: colors.textMuted }}>100%</td>
                         </tr>
                       </tbody>
                     </table>
@@ -1066,7 +1067,7 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
             <>
               {spec?.flow ? <div style={{ maxWidth: 760, marginBottom: 24 }}><FlowPlan flow={spec.flow} /></div> : <StepReview params={params} detail={detail} specIndex={specIndex} />}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-                <Skull status={busy ? 'running' : 'healthy'} size="lg" pulse={busy} />
+                <Atlas status={busy ? 'running' : 'healthy'} size="lg" pulse={busy} />
                 <button
                   className="btn-primary"
                   style={{ padding: '14px 64px', fontSize: 15, letterSpacing: '0.2em' }}
@@ -1102,4 +1103,20 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       {step < 3 && <AgentPanel state={agentState} label={agentLabel} detail={rejected ? systemNote : undefined} decisions={decisions} question={question} />}
     </div>
   );
+}
+
+/** True for a moment after each change to `value` (not on the first render). */
+function useTyping(value: string, ms = 1200) {
+  const [typing, setTyping] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setTyping(true);
+    const id = setTimeout(() => setTyping(false), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return typing;
 }

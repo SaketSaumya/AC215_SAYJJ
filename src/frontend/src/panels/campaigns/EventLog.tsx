@@ -19,11 +19,11 @@ export function EventLog({ events, start, height = 180, live }: { events: AtlasE
     <div className="atlas-card" style={{ overflow: 'hidden' }}>
       <div style={{ padding: '10px 16px', borderBottom: `1px solid ${colors.border}`, display: 'flex', alignItems: 'center', gap: 8 }}>
         <SectionLabel style={{ fontSize: 10 }}>Log Console</SectionLabel>
-        <span style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'JetBrains Mono, monospace' }}>{events.length} events</span>
+        <span style={{ fontSize: 10, color: colors.textMuted, fontFamily: 'var(--font-mono)' }}>{events.length} events</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#E0303F', opacity: 0.7 }} />
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F2A93B', opacity: 0.7 }} />
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#2FD37A', opacity: 0.7 }} />
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--atlas-bad)', opacity: 0.7 }} />
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--atlas-warn)', opacity: 0.7 }} />
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--atlas-ok)', opacity: 0.7 }} />
         </div>
       </div>
       <div
@@ -38,7 +38,7 @@ export function EventLog({ events, start, height = 180, live }: { events: AtlasE
         {events.map(line => (
           <div key={line.seq} style={{ marginBottom: 2 }}>
             <span style={{ color: colors.textMuted, marginRight: 8, opacity: 0.7 }}>[{elapsed(line, start)}]</span>
-            <span style={{ color: line.level === 'error' ? '#E0303F' : line.level === 'warning' ? '#F2A93B' : colors.textMuted }}>
+            <span style={{ color: line.level === 'error' ? 'var(--atlas-bad)' : line.level === 'warning' ? 'var(--atlas-warn)' : colors.textMuted }}>
               [{line.type}] {line.message}
             </span>
           </div>

@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
-import { Skull, SkullBadge } from '../components/Skull';
+import { Atlas, AtlasBadge } from '../components/Atlas';
 import { EmptyState, ErrorNote, KpiCard, MethodBadge, MockTag, MONO, Placeholder, SectionLabel, SourceBadge, Table, td } from '../components/ui';
 import { usePoll, useEvents } from '../api/hooks';
 import { campaignsApi } from '../api/campaigns';
@@ -22,7 +22,7 @@ import { PolicyDecisionsTable, StopDecisionsList } from '../panels/analysis/Deci
 import { EstimateCard } from '../panels/analysis/EstimateCard';
 import { EventLog } from '../panels/campaigns/EventLog';
 import { buildPlanParams, userSpecFrom } from '../panels/clarification/plan';
-import { STOP_REASON_TEXT, atCapacity, evidenceUsable, errorRateOf, imageTag, isPreApproval, p95Of, parseCapacity, serviceName, skullFor, sloVerdict, specOf, type SkullStatus } from '../lib/campaign';
+import { STOP_REASON_TEXT, atCapacity, evidenceUsable, errorRateOf, imageTag, isPreApproval, p95Of, parseCapacity, serviceName, healthFor, sloVerdict, specOf, type HealthStatus } from '../lib/campaign';
 import { duration, num, pct, shortId, usd } from '../lib/format';
 import { navigate, paths } from '../lib/router';
 import { FlowPlan, FlowResultCard } from '../panels/flow/FlowViews';
@@ -30,7 +30,7 @@ import { FlowPlan, FlowResultCard } from '../panels/flow/FlowViews';
 const TABS = ['Overview', 'Endpoints', 'Metrics', 'Sandbox', 'Logs', 'History'];
 
 interface Verdict {
-  status: SkullStatus;
+  status: HealthStatus;
   color: string;
   title: string;
   body: string;
@@ -47,28 +47,28 @@ function verdictFor(d: CampaignDetail, experiments: Experiment[]): Verdict {
   const name = serviceName(d.target);
   const slo = spec?.slo;
   const sloText = [slo?.p95_latency_ms != null ? `p95 ≤ ${slo.p95_latency_ms} ms` : null, slo?.max_error_rate != null ? `errors ≤ ${pct(slo.max_error_rate, 1)}` : null].filter(Boolean).join(' and ');
-  if (d.stop_reason === 'REQUEST_REJECTED') return { status: 'failure', color: '#E0303F', title: 'Request rejected', body: d.last_error ?? 'The Request Validator or the Request Understanding Agent did not accept this request.' };
-  if (d.status === 'FAILED') return { status: 'failure', color: '#E0303F', title: 'Campaign failed', body: d.last_error ?? 'An unrecoverable error ended the campaign; the sandbox was cleaned up.' };
+  if (d.stop_reason === 'REQUEST_REJECTED') return { status: 'failure', color: 'var(--atlas-bad)', title: 'Request rejected', body: d.last_error ?? 'The Request Validator or the Request Understanding Agent did not accept this request.' };
+  if (d.status === 'FAILED') return { status: 'failure', color: 'var(--atlas-bad)', title: 'Campaign failed', body: d.last_error ?? 'An unrecoverable error ended the campaign; the sandbox was cleaned up.' };
   if (spec?.objective.type === 'flow_verification') {
     const flow = latestFlow(experiments);
-    if (!flow) return { status: 'warning', color: '#F2A93B', title: d.status === 'ACTIVE' ? 'Running the journeys' : 'No flow result', body: `${name}: the user flow's per-step results appear when the run finishes.` };
+    if (!flow) return { status: 'warning', color: 'var(--atlas-warn)', title: d.status === 'ACTIVE' ? 'Running the journeys' : 'No flow result', body: `${name}: the user flow's per-step results appear when the run finishes.` };
     return flow.verdict === 'PASS'
-      ? { status: 'healthy', color: '#2FD37A', title: 'User flow works', body: `${name}: ${flow.summary}` }
-      : { status: 'failure', color: '#E0303F', title: 'User flow breaks', body: `${name}: ${flow.summary}` };
+      ? { status: 'healthy', color: 'var(--atlas-ok)', title: 'User flow works', body: `${name}: ${flow.summary}` }
+      : { status: 'failure', color: 'var(--atlas-bad)', title: 'User flow breaks', body: `${name}: ${flow.summary}` };
   }
   if (spec?.objective.type === 'performance_characterization') {
     const at = experiments.find(x => x.evidence && x.evidence.offered_rps === spec.workload.target_rps) ?? experiments.find(x => x.evidence);
     if (at?.evidence && !evidenceUsable(at.evidence)) {
       const e = at.evidence;
       const shortfall = e.achieved_rps != null && e.offered_rps != null && e.achieved_rps < 0.9 * e.offered_rps;
-      return { status: 'warning', color: '#F2A93B',
+      return { status: 'warning', color: 'var(--atlas-warn)',
         title: shortfall ? 'Target load not achieved' : 'Measurement incomplete',
         body: `Requested ${num(e.offered_rps)} req/s; measured ${num(e.achieved_rps, 1)} req/s, p95 ${num(p95Of(e), 2)} ms and ${pct(errorRateOf(e), 2)} HTTP errors. This does not establish performance at the requested rate.` };
     }
     const v = sloVerdict(at?.evidence);
     return {
       status: v === 'PASS' ? 'healthy' : v === 'FAIL' ? 'failure' : 'warning',
-      color: v === 'PASS' ? '#2FD37A' : v === 'FAIL' ? '#E0303F' : '#F2A93B',
+      color: v === 'PASS' ? 'var(--atlas-ok)' : v === 'FAIL' ? 'var(--atlas-bad)' : 'var(--atlas-warn)',
       title: v ? `At ${num(at?.evidence?.offered_rps)} req/s: ${v === 'PASS' ? 'within target' : 'SLO violated'}` : 'No valid measurement',
       body: `${name} measured p95 ${num(p95Of(at?.evidence))} ms and ${pct(errorRateOf(at?.evidence), 2)} errors${sloText ? ` against ${sloText}` : ''}.`,
     };
@@ -77,14 +77,14 @@ function verdictFor(d: CampaignDetail, experiments: Experiment[]): Verdict {
     const reached = d.stop_reason === 'OBJECTIVE_REACHED';
     return {
       status: reached ? 'healthy' : 'warning',
-      color: reached ? '#2FD37A' : '#F2A93B',
+      color: reached ? 'var(--atlas-ok)' : 'var(--atlas-warn)',
       title: `Capacity ≈ ${num(cap.point_rps, 1)} req/s${reached ? '' : ', but imprecise'}`,
       body: `${name} handles between ${num(cap.lower_rps)} and ${num(cap.upper_rps)} req/s${sloText ? ` within ${sloText}` : ''} (interval width ${pct(cap.relative_width, 0)}).`,
     };
   }
   if (cap.lower_rps != null)
-    return { status: 'warning', color: '#F2A93B', title: `At least ${num(cap.lower_rps)} req/s`, body: `No SLO failure was observed, so the upper bound is unknown${d.status === 'CANCELLED' ? '; the campaign was stopped early' : ''}.` };
-  return { status: d.status === 'CANCELLED' ? 'warning' : 'failure', color: '#F2A93B', title: d.status === 'CANCELLED' ? 'Stopped before a conclusion' : 'No capacity estimate', body: 'There is not enough valid evidence for an estimate.' };
+    return { status: 'warning', color: 'var(--atlas-warn)', title: `At least ${num(cap.lower_rps)} req/s`, body: `No SLO failure was observed, so the upper bound is unknown${d.status === 'CANCELLED' ? '; the campaign was stopped early' : ''}.` };
+  return { status: d.status === 'CANCELLED' ? 'warning' : 'failure', color: 'var(--atlas-warn)', title: d.status === 'CANCELLED' ? 'Stopped before a conclusion' : 'No capacity estimate', body: 'There is not enough valid evidence for an estimate.' };
 }
 
 function downloadJson(name: string, data: unknown) {
@@ -125,16 +125,16 @@ export function Results({ campaignId }: { campaignId: string }) {
 
   if (detailPoll.error && !detail) {
     return (
-      <div style={{ padding: '40px 48px' }}>
+      <div style={{ padding: 'var(--page-y) var(--page-x)' }}>
         <ErrorNote error={detailPoll.error} prefix="Campaign" />
         <EmptyState title="Campaign not available" body="It may belong to another user, or the coordinator restarted (campaigns are in memory for now)." />
       </div>
     );
   }
-  if (!detail) return <div style={{ padding: '40px 48px', color: colors.textMuted }}>Loading…</div>;
+  if (!detail) return <div style={{ padding: 'var(--page-y) var(--page-x)', color: colors.textMuted }}>Loading…</div>;
   if (detail.status === 'ACTIVE' && isPreApproval(detail.phase)) {
     return (
-      <div style={{ padding: '40px 48px' }}>
+      <div style={{ padding: 'var(--page-y) var(--page-x)' }}>
         <EmptyState title="Not approved yet" body="This request is still being clarified or waiting for your approval." action={<button className="btn-primary" onClick={() => navigate(paths.draft(detail.id))}>Continue in New Test</button>} />
       </div>
     );
@@ -163,23 +163,23 @@ export function Results({ campaignId }: { campaignId: string }) {
   const breaking = cap.upper_rps;
 
   return (
-    <div style={{ padding: '40px 48px', maxWidth: 1200 }}>
+    <div style={{ padding: 'var(--page-y) var(--page-x)', maxWidth: 1200 }}>
       {live && (
-        <div className="atlas-card" style={{ padding: '12px 18px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12, borderColor: 'rgba(47,211,122,0.3)' }}>
+        <div className="atlas-card" style={{ padding: '12px 18px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12, borderColor: 'color-mix(in srgb, var(--atlas-ok) 30%, transparent)' }}>
           <span className="live-dot" />
           <span style={{ fontSize: 13, color: colors.textMuted }}>Still running: these are results so far. The final report is written when the campaign ends.</span>
           <button className="btn-ghost" style={{ marginLeft: 'auto', fontSize: 11, padding: '5px 14px' }} onClick={() => navigate(paths.live(detail.id))}>Watch Live</button>
         </div>
       )}
 
-      <div className="atlas-card" style={{ padding: '28px 32px', marginBottom: 24, borderColor: `${verdict.color}4D`, display: 'flex', alignItems: 'center', gap: 28 }}>
-        <Skull status={live ? skullFor(detail) : verdict.status} size="lg" pulse={live} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, fontWeight: 600, color: verdict.color, letterSpacing: '0.05em', marginBottom: 8 }}>{verdict.title}</div>
+      <div className="atlas-card" style={{ padding: 'clamp(18px, 3vw, 28px) clamp(18px, 3.4vw, 32px)', marginBottom: 24, borderColor: `color-mix(in srgb, ${verdict.color} 55%, transparent)`, display: 'flex', alignItems: 'center', gap: '16px 28px', flexWrap: 'wrap' }}>
+        <Atlas status={live ? healthFor(detail) : verdict.status} size="lg" pulse={live} />
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 600, color: verdict.color, letterSpacing: '0.05em', marginBottom: 8 }}>{verdict.title}</div>
           <div style={{ fontSize: 14, color: colors.textMuted, marginBottom: 10, lineHeight: 1.5 }}>{verdict.body}</div>
           <div style={{ display: 'flex', gap: 16, fontSize: 12, flexWrap: 'wrap' }}>
-            {capDelta && <span style={{ color: capDelta.startsWith('+') ? '#2FD37A' : '#E0303F', fontFamily: MONO }}>{capDelta.startsWith('+') ? '▲' : '▼'} {capDelta.slice(1)}</span>}
-            <span style={{ color: colors.textMuted }}>
+            {capDelta && <span style={{ color: capDelta.startsWith('+') ? 'var(--atlas-ok)' : 'var(--atlas-bad)', fontFamily: MONO }}>{capDelta.startsWith('+') ? '▲' : '▼'} {capDelta.slice(1)}</span>}
+            <span style={{ color: colors.textMuted, overflowWrap: 'anywhere' }}>
               Campaign {shortId(detail.id)} · {serviceName(detail.target)} @ {imageTag(detail.target)} · {detail.experiments} experiments · {elapsed != null ? duration(elapsed) : 'running'} · {detail.stop_reason ? STOP_REASON_TEXT[detail.stop_reason] : detail.phase}
             </span>
           </div>
@@ -192,7 +192,7 @@ export function Results({ campaignId }: { campaignId: string }) {
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="verdict-actions">
           <button
             className="btn-primary"
             style={{ fontSize: 12 }}
@@ -200,13 +200,13 @@ export function Results({ campaignId }: { campaignId: string }) {
           >
             Download JSON
           </button>
-          <button className="btn-ghost" style={{ fontSize: 12 }} onClick={() => navigator.clipboard?.writeText(window.location.href).then(() => toast('Link copied', '#2FD37A'))}>
+          <button className="btn-ghost" style={{ fontSize: 12 }} onClick={() => navigator.clipboard?.writeText(window.location.href).then(() => toast('Link copied', 'var(--atlas-ok)'))}>
             Copy Link
           </button>
         </div>
       </div>
 
-      <div style={{ display: 'flex', borderBottom: `1px solid ${colors.border}`, marginBottom: 28, flexWrap: 'wrap' }}>
+      <div className="tab-row" style={{ borderBottom: `1px solid ${colors.border}`, marginBottom: 28 }}>
         {TABS.map(tab => (
           <button key={tab} className={`tab-btn ${activeTab === tab ? 'active' : ''}`} onClick={() => setActiveTab(tab)}>{tab}</button>
         ))}
@@ -223,16 +223,16 @@ export function Results({ campaignId }: { campaignId: string }) {
           <div className="atlas-card" style={{ padding: '20px 22px', marginBottom: 22 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
               <SectionLabel>How This Test Was Defined</SectionLabel>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} onClick={() => navigate(paths.newTest(detail.target ?? undefined))}>Re-run with my own targets</button>
-                <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} onClick={() => toast('Per-service defaults are not stored yet', '#F2A93B')}>
+                <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 14px' }} onClick={() => toast('Per-service defaults are not stored yet', 'var(--atlas-warn)')}>
                   Accept as defaults for this service
                 </button>
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, borderRadius: 3, overflow: 'hidden', border: `1px solid ${colors.border}`, marginBottom: 14 }}>
-              {defined.map(({ label, p }, i) => (
-                <div key={label} style={{ background: colors.surface, padding: '12px 16px', borderRight: i < 2 ? `1px solid ${colors.border}` : 'none' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 1, borderRadius: 3, overflow: 'hidden', border: `1px solid ${colors.border}`, background: colors.border, marginBottom: 14 }}>
+              {defined.map(({ label, p }) => (
+                <div key={label} style={{ background: colors.surface, padding: '12px 16px' }}>
                   <SectionLabel style={{ fontSize: 10, marginBottom: 6 }}>{label}</SectionLabel>
                   <div style={{ fontFamily: MONO, fontSize: 16, color: colors.text, marginBottom: 4 }}>{p?.value ?? '—'}</div>
                   {p && <SourceBadge source={p.source} />}
@@ -245,19 +245,19 @@ export function Results({ campaignId }: { campaignId: string }) {
               {defaults.length ? <>defaults applied: <span style={{ fontFamily: MONO }}>{defaults.map(d => d.replace(/^specs\[\d+\]\./, '')).join(', ')}</span></> : 'no defaults applied'}
               {cap.point_rps != null && (
                 <>
-                  {' · '}capacity found at <span style={{ color: '#F2A93B', fontFamily: MONO }}>{num(cap.point_rps, 1)} req/s</span>
+                  {' · '}capacity found at <span style={{ color: 'var(--atlas-warn)', fontFamily: MONO }}>{num(cap.point_rps, 1)} req/s</span>
                 </>
               )}
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 12 }}>
             <KpiCard label="SLO Capacity" value={num(thisCap, 1)} unit="req/s" delta={capDelta} color={verdict.color} source="estimate" />
             <KpiCard label="p95 at Capacity" value={num(p95Of(capExp?.evidence))} unit="ms" source={capExp ? `exp #${capExp.iteration}` : 'k6'} />
-            <KpiCard label="Errors at Capacity" value={errorRateOf(capExp?.evidence) == null ? '—' : (errorRateOf(capExp?.evidence)! * 100).toFixed(2)} unit="%" color="#2FD37A" source="k6" />
+            <KpiCard label="Errors at Capacity" value={errorRateOf(capExp?.evidence) == null ? '—' : (errorRateOf(capExp?.evidence)! * 100).toFixed(2)} unit="%" color="var(--atlas-ok)" source="k6" />
             <KpiCard label="Interval Width" value={cap.relative_width == null ? '—' : (cap.relative_width * 100).toFixed(1)} unit="%" source={`${cap.valid_experiments} valid`} />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 28 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 28 }}>
             <KpiCard label="Budget Used" value={used == null ? '—' : usd(used)} unit={totalBudget != null ? `of ${usd(totalBudget)}` : ''} source="coordinator" />
             <KpiCard label="Load Time Used" value={runtimeUsed == null ? '—' : duration(runtimeUsed)} source="coordinator" />
             <KpiCard label="Sandbox" value={`${detail.current_service.cpu ?? '—'} vCPU`} unit={`${detail.current_service.memory_mb ?? '—'} MB`} source="Peak CPU/memory: not collected" mock />
@@ -273,14 +273,14 @@ export function Results({ campaignId }: { campaignId: string }) {
 
           </>}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 20, marginBottom: 24 }}>
             <DiagnosisCard feedback={feedback.data ?? []} hypotheses={report.data?.hypotheses ?? []} uncertainty={report.data?.uncertainty ?? []} />
             <RecommendationsCard feedback={feedback.data ?? []} onRetest={() => navigate(paths.newTest(detail.target ?? undefined))} />
           </div>
 
           {(report.data?.limits?.length ?? 0) > 0 && (
-            <div className="atlas-card" style={{ padding: '14px 20px', borderColor: 'rgba(242,169,59,0.3)' }}>
-              <SectionLabel style={{ color: '#F2A93B', marginBottom: 8 }}>Limits of this result</SectionLabel>
+            <div className="atlas-card" style={{ padding: '14px 20px', borderColor: 'color-mix(in srgb, var(--atlas-warn) 30%, transparent)' }}>
+              <SectionLabel style={{ color: 'var(--atlas-warn)', marginBottom: 8 }}>Limits of this result</SectionLabel>
               {report.data!.limits.map((l, i) => <div key={i} style={{ fontSize: 12, color: colors.textMuted }}>· {l}</div>)}
             </div>
           )}
@@ -297,7 +297,7 @@ export function Results({ campaignId }: { campaignId: string }) {
               <td style={{ ...td, fontFamily: MONO, fontSize: 13, color: colors.text }}>{num(p95Of(capExp?.evidence))}ms</td>
               <td style={{ ...td, fontFamily: MONO, fontSize: 13, color: colors.textMuted }}>{pct(errorRateOf(capExp?.evidence), 2)}</td>
               <td style={{ ...td, fontFamily: MONO, fontSize: 13, color: colors.textMuted }}>{list.length}</td>
-              <td style={td}><SkullBadge status={verdict.status} /></td>
+              <td style={td}><AtlasBadge status={verdict.status} /></td>
             </tr>
           </Table>
           <Placeholder title="Per-endpoint breakdown" body="A campaign tests one endpoint today (workload.method + path). Traffic mixes across several endpoints need a workload contract change." />

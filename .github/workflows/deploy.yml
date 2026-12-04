@@ -1,4 +1,4 @@
-name: Deploy to GKE
+name: Deploy to GKE and public Cloud Run
 
 on:
   workflow_call:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     environment: production
     env:
       GCP_PROJECT: ${{ vars.GCP_PROJECT || 'atlas-513600' }}
@@ -23,6 +23,10 @@ jobs:
       GKE_LOCATION: ${{ vars.GKE_LOCATION || 'us-east1' }}
       GKE_NAMESPACE: ${{ vars.GKE_NAMESPACE || 'atlas' }}
       IMAGE_REPOSITORY: ${{ vars.IMAGE_REPOSITORY || 'atlas-images' }}
+      CLOUD_RUN_SERVICE: atlas-frontend
+      CLOUD_RUN_REGION: europe-west1
+      CLOUD_RUN_RUNTIME_ACCOUNT: atlas-frontend-runtime@atlas-513600.iam.gserviceaccount.com
+      ATLAS_PUBLIC_URL: https://atlas-frontend-137413154615.europe-west1.run.app
       GCP_BUILD_SERVICE_ACCOUNT: ${{ vars.GCP_BUILD_SERVICE_ACCOUNT }}
       GCP_BUILD_SOURCE_BUCKET: ${{ vars.GCP_BUILD_SOURCE_BUCKET }}
     steps:

@@ -44,14 +44,30 @@ def event(phase, **fields):
     print(line, file=sys.stderr, flush=True)
 
 
-def transient(error):
+def classify(error):
+    """Return an allowlisted reason, without persisting raw command errors."""
     text = str(error).lower()
-    if any(term in text for term in ('forbidden', 'unauthorized', 'notfound', 'not found',
-                                     'badrequest', 'invalid', 'permission denied', '401', '403', '404')):
-        return False
-    return any(term in text for term in ('timeout', 'timed out', 'connection reset', 'connection refused',
-                                         'temporarily unavailable', 'serviceunavailable', 'too many requests',
-                                         'toomanyrequests', 'unexpected eof', '429', '500', '502', '503', '504'))
+    for category, terms in (
+        ('permanent', ('forbidden', 'unauthorized', 'notfound', 'not found', 'badrequest',
+                       'invalid', 'permission denied')),
+        ('transient', ('timeout', 'timed out', 'connection reset', 'connection refused',
+                       'temporarily unavailable', 'serviceunavailable', 'too many requests',
+                       'toomanyrequests', 'unexpected eof')),
+    ):
+        for term in terms:
+            if re.search(r'(?<!\w)' + re.escape(term) + r'(?!\w)', text):
+                return category, term.replace(' ', '_')
+    # Match an HTTP/status context or a leading status code, not digits inside ports/IDs.
+    code = re.search(r'(?:\bhttp(?:error|/\d(?:\.\d)?)?\s*[:=]?\s+|'
+                     r'\bstatus(?: code)?\s*[:=]?\s+|^\s*)(401|403|404|429|500|502|503|504)\b', text)
+    if code:
+        status = int(code.group(1))
+        return ('transient' if status == 429 or status >= 500 else 'permanent'), f'http_{status}'
+    return 'permanent', 'unclassified'
+
+
+def transient(error):
+    return classify(error)[0] == 'transient'
 
 
 def remaining(limit):
@@ -69,11 +85,13 @@ def run(command, *, read=False, timeout=20):
             if result.returncode:
                 raise subprocess.CalledProcessError(result.returncode, command, result.stdout, result.stderr)
         except (subprocess.SubprocessError, OSError) as exc:
-            retry = read and attempt < 4 and (
-                isinstance(exc, subprocess.TimeoutExpired) or transient(getattr(exc, 'stderr', '') or str(exc)))
+            category, reason = ('transient', 'command_timeout') if isinstance(
+                exc, subprocess.TimeoutExpired) else classify(getattr(exc, 'stderr', '') or str(exc))
+            retry = read and attempt < 4 and category == 'transient'
             # Do not persist raw command output: Kubernetes errors may contain application data.
             event('command', operation=command[0], attempt=attempt, result='retry' if retry else 'failed',
-                  error_type=type(exc).__name__, exit_code=getattr(exc, 'returncode', None),
+                  error_type=type(exc).__name__, error_category=category, reason=reason,
+                  exit_code=getattr(exc, 'returncode', None),
                   elapsed_seconds=round(time.monotonic() - started, 3))
             if not retry:
                 raise

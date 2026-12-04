@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import time
 
+from deployment_support import classify
+
 
 class UnsafeProduction(ValueError):
     """A reachable service reports an unsafe production configuration."""
@@ -52,17 +54,11 @@ def wait_for_frontend(proxy, reports, timeout=60, interval=3):
             error = type(exc).__name__
             permanent = isinstance(exc, (UnsafeProduction, OSError))
             if isinstance(exc, subprocess.CalledProcessError):
-                message = (exc.stderr or "").lower()
-                permanent = any(word in message for word in (
-                    "forbidden", "unauthorized", "notfound", "not found", "badrequest",
-                    "permission denied", "401", "403", "404"))
-                retryable = any(word in message for word in (
-                    "timeout", "timed out", "connection reset", "connection refused", "unexpected eof",
-                    "temporarily unavailable", "serviceunavailable", "too many requests", "toomanyrequests",
-                    "429", "500", "502", "503", "504"))
-                permanent = permanent or not retryable
+                category, error = classify(exc.stderr or '')
+                permanent = category != 'transient'
             record = {"attempt": attempt, "elapsed_seconds": round(time.monotonic() - started, 3),
-                      "result": "failed", "error": error}
+                      "result": "failed", "error": error,
+                      "error_category": "permanent" if permanent else "transient"}
             with (reports / "post-check-attempts.jsonl").open("a") as output:
                 output.write(json.dumps(record) + "\n")
             if permanent:

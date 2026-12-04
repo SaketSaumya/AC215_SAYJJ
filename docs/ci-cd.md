@@ -224,8 +224,8 @@ submission and failed tests are not retried. Frontend checks retain their bounde
 for startup/readiness and transient transport errors, but reject unsafe auth/stub settings
 and permanent API errors immediately.
 
-Forward deployment has a 20-minute command deadline. Recovery gets a separate 12-minute
-budget; every subprocess has a timeout. The job timeout is 60 minutes to allow the existing
+Forward deployment has a 30-minute command deadline. Recovery gets a separate 17-minute
+budget; every subprocess has a timeout. The job timeout is 75 minutes to allow the existing
 20-minute Cloud Build limit, rollout, recovery, setup and artifact upload. Forced runner
 termination or cancellation can still prevent the EXIT handler from finishing: this is
 best-effort in-job recovery, not an independent recovery service.
@@ -247,7 +247,8 @@ For `rollback_failed`, inspect the before/after diagnostics and `previous-images
 check the namespace's live deployment images/readiness, and restore the recorded images
 using the existing operator procedure. Do not rerun a deployment until recovery is verified.
 The active-campaign preflight still requires a quiet deployment window; it is not an atomic
-admission gate. This PR adds no canary promotion, public Cloud Run rollout or CT workflow.
+admission gate. The public frontend is promoted to Cloud Run after GKE checks pass; see
+[public frontend deployment and recovery](cloud-run-ci-cd-setup.md). No canary or CT workflow is added.
 
 Release-script tests use a fake Kubernetes CLI to exercise transient/permanent errors,
 ambiguous writes, diagnostic ordering, successful recovery, failed recovery and deadlines.

@@ -1,0 +1,314 @@
+{
+  "items": [
+    {
+      "seq": 34,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:15.523865+00:00",
+      "type": "campaign.created",
+      "level": "info",
+      "message": "campaign created",
+      "data": {}
+    },
+    {
+      "seq": 35,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:16.150853+00:00",
+      "type": "request.resolved",
+      "level": "info",
+      "message": "request resolved into 1 campaign spec(s)",
+      "data": {
+        "campaigns": 1
+      }
+    },
+    {
+      "seq": 36,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:16.150853+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "UNDERSTANDING -> VALIDATING",
+      "data": {
+        "phase": "VALIDATING"
+      }
+    },
+    {
+      "seq": 37,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:16.210226+00:00",
+      "type": "validation.accepted",
+      "level": "info",
+      "message": "request accepted; waiting for approval",
+      "data": {
+        "spec_version": 1
+      }
+    },
+    {
+      "seq": 38,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:16.210226+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "VALIDATING -> AWAITING_APPROVAL",
+      "data": {
+        "phase": "AWAITING_APPROVAL"
+      }
+    },
+    {
+      "seq": 39,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:18.596109+00:00",
+      "type": "approval.granted",
+      "level": "info",
+      "message": "spec v1 approved (1 campaign(s))",
+      "data": {
+        "campaigns": 1,
+        "spec_version": 1
+      }
+    },
+    {
+      "seq": 40,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:19.151111+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 1 started",
+      "data": {
+        "iteration": 1
+      }
+    },
+    {
+      "seq": 41,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:19.185075+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "flow run: 1 user(s) x 1 journey(s)",
+      "data": {
+        "experiment_id": "8543ef60-b50c-40f0-9ba6-480f0b638a99"
+      }
+    },
+    {
+      "seq": 42,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:19.185075+00:00",
+      "type": "provisioning.proposed",
+      "level": "info",
+      "message": "Deployment manifests generated",
+      "data": {
+        "deployment_id": "ab8e42f9-5daa-4d27-a3e8-50326109ccb4"
+      }
+    },
+    {
+      "seq": 43,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:19.185075+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "db5d6a27-5e13-4f4a-95b2-b2a9e52eb9c9",
+        "experiment_id": "8543ef60-b50c-40f0-9ba6-480f0b638a99"
+      }
+    },
+    {
+      "seq": 44,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:19.185075+00:00",
+      "type": "manifests.approved",
+      "level": "info",
+      "message": "Deployment manifests authorized",
+      "data": {
+        "deployment_id": "ab8e42f9-5daa-4d27-a3e8-50326109ccb4"
+      }
+    },
+    {
+      "seq": 45,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:21.670594+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://127.0.0.1:55001",
+        "endpoint": "http://target-cebd90c4130fc9281fcf45af:3333"
+      }
+    },
+    {
+      "seq": 46,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:21.670594+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://target-cebd90c4130fc9281fcf45af:3333"
+      }
+    },
+    {
+      "seq": 47,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:21.670594+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 48,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:21.697125+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "db5d6a27-5e13-4f4a-95b2-b2a9e52eb9c9"
+      }
+    },
+    {
+      "seq": 49,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:24.746717+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "db5d6a27-5e13-4f4a-95b2-b2a9e52eb9c9",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 50,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:24.746717+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 51,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.148323+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment ab8e42f9 removed",
+      "data": {
+        "deployment_id": "ab8e42f9-5daa-4d27-a3e8-50326109ccb4"
+      }
+    },
+    {
+      "seq": 52,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.148323+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 53,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.162256+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality VALID",
+      "data": {
+        "quality": "VALID",
+        "experiment_id": "8543ef60-b50c-40f0-9ba6-480f0b638a99"
+      }
+    },
+    {
+      "seq": 54,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.162256+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 55,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.168920+00:00",
+      "type": "analysis.skipped",
+      "level": "info",
+      "message": "user flow PASS: All 1 journeys completed.",
+      "data": {
+        "experiment_id": "8543ef60-b50c-40f0-9ba6-480f0b638a99"
+      }
+    },
+    {
+      "seq": 56,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.168920+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 57,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.175274+00:00",
+      "type": "stop.stop",
+      "level": "info",
+      "message": "user flow PASS: All 1 journeys completed.",
+      "data": {
+        "reason": "OBJECTIVE_REACHED"
+      }
+    },
+    {
+      "seq": 58,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.175274+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> REPORTING",
+      "data": {
+        "phase": "REPORTING"
+      }
+    },
+    {
+      "seq": 59,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.181112+00:00",
+      "type": "report.generated",
+      "level": "info",
+      "message": "final report generated",
+      "data": {}
+    },
+    {
+      "seq": 60,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.181112+00:00",
+      "type": "campaign.finished",
+      "level": "info",
+      "message": "campaign FINISHED",
+      "data": {
+        "stop_reason": "OBJECTIVE_REACHED"
+      }
+    },
+    {
+      "seq": 61,
+      "campaign_id": "df3b3933-b7c4-4057-a25e-68132f0611e1",
+      "ts": "2026-12-03T21:59:25.181112+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "REPORTING -> DONE",
+      "data": {
+        "phase": "DONE"
+      }
+    }
+  ],
+  "last_seq": 61
+}

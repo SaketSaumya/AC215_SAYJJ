@@ -1,5 +1,7 @@
 # ATLAS Design Documentation
 
+For the MS4 application architecture, implemented screen flow and API summary, start with the [MS4 application design](../ms4/application-design.md). The documents below preserve the original design and detailed component decisions.
+
 These documents record the architecture and design decisions. Some detailed sections describe future cloud deployment; for the current local implementation, use the service and component README guides linked below. The design follows:
 
 - the team's design document (agents, harness and data schema, 2026-10-12);

@@ -1,4 +1,6 @@
-# ATLAS user manual (Milestone 2)
+# ATLAS user manual
+
+For the current MS4 no-key setup and step-by-step user-flow example, use the [local walkthrough](ms4/local-walkthrough.md). The [MS4 report](../MS4README.md) links application design and test evidence. The detailed guide below originated in MS2.
 
 How to run ATLAS on one machine as it stands today, what each service and container does, and how to check that everything works. Last updated 2026-10-18.
 

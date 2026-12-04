@@ -7,6 +7,7 @@ from typing import Any
 
 from atlas_coordinator.workflow.models import CampaignRecord
 
+
 def evidence_is_usable(evidence: dict[str, Any]) -> bool:
     """Require valid measurement quality and the processor's 90% delivery floor.
 

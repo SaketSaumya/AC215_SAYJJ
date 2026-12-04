@@ -60,6 +60,8 @@ from atlas_contracts.request import (
 from pydantic import BaseModel, ConfigDict, Field
 
 __all__ = [
+    "OrphanCleanupRequest",
+    "OrphanCleanupReply",
     # agreed (shared/contracts)
     "AddAllowedEndpoint",
     "AllowlistEntry",

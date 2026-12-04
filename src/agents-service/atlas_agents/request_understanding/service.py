@@ -47,19 +47,26 @@ QUESTIONS = {
     "target.type": "What should we test: a Docker image, a Git repository to build, or our sample service URL?",
     "target.url": "What is the URL of the service?",
     "target.image": "Which Docker image should we test (e.g. myuser/shop:1.0)?",
-    "target.upload": ("Please upload your service as an image tar (from `docker save`), tell us the image name "
-                      "(e.g. myuser/shop:1.0), or give a Git repository with a Dockerfile at its top level."),
+    "target.upload": (
+        "Please upload your service as an image tar (from `docker save`), tell us the image name "
+        "(e.g. myuser/shop:1.0), or give a Git repository with a Dockerfile at its top level."
+    ),
     "target.git": "Which Git repository should we build (an https link, e.g. https://github.com/org/app)?",
     "target.port": "Which port does the container listen on?",
-    "objective.type": ("What do you want to learn: performance at a fixed load, the maximum load "
-                       "that meets your SLO, or where the bottleneck is?"),
+    "objective.type": (
+        "What do you want to learn: performance at a fixed load, the maximum load "
+        "that meets your SLO, or where the bottleneck is?"
+    ),
     "workload": "Which request should we send (e.g. GET /api/items)?",
     "slo": "What counts as acceptable (e.g. p99 latency under 200 ms, or error rate under 1%)?",
     "workload.target_rps": "How many requests per second should we send?",
 }
 QUESTION_KEY = {  # asked together
-    "workload.method": "workload", "workload.path": "workload",
-    "slo.p95_latency_ms": "slo", "slo.p99_latency_ms": "slo", "slo.max_error_rate": "slo",
+    "workload.method": "workload",
+    "workload.path": "workload",
+    "slo.p95_latency_ms": "slo",
+    "slo.p99_latency_ms": "slo",
+    "slo.max_error_rate": "slo",
 }
 INVALID_PREFIX = "That value didn't look right."
 # Plain names for fields without a question of their own, used when their value is not valid.
@@ -81,6 +88,7 @@ UNSUPPORTED_ROUNDS = "please resubmit a complete request"
 
 
 # ---------- agent ----------
+
 
 class RequestUnderstandingAgent:
     def __init__(self, llm: LLM | None = None) -> None:
@@ -123,23 +131,45 @@ class RequestUnderstandingAgent:
                 if field.endswith(("headers", "body")):
                     text = "the form and description contain different values"
                 else:
-                    text = f"form says {json.dumps(alternatives['form'])}; description says {json.dumps(alternatives['description'])}"
+                    text = (
+                        f"form says {json.dumps(alternatives['form'])}; "
+                        f"description says {json.dumps(alternatives['description'])}"
+                    )
                 questions.append(f"Conflict in {field}: {text}.")
-            questions.append("Reply 'Use form values' or 'Use description values' to resolve these conflicts. "
-                             "Only conflicting fields change; other form settings apply to every campaign.")
+            questions.append(
+                "Reply 'Use form values' or 'Use description values' to resolve these conflicts. "
+                "Only conflicting fields change; other form settings apply to every campaign."
+            )
             target, specs, total = _unflatten(leaves, count)
-            pending = RequestDraft(session_id=request.session_id, target=target, specs=specs,
-                total_budget_usd=total, shared_settings=shared, form_values=form, conflicts=conflicts,
-                field_sources={p: FieldSource.USER for p in leaves}, questions=questions,
-                missing_fields=list(conflicts), round=round_)
-            return RequestUnderstandingResult(request_id=request.request_id, status=UnderstandingStatus.INCOMPLETE,
-                missing_fields=list(conflicts), clarification_questions=questions, draft=pending)
+            pending = RequestDraft(
+                session_id=request.session_id,
+                target=target,
+                specs=specs,
+                total_budget_usd=total,
+                shared_settings=shared,
+                form_values=form,
+                conflicts=conflicts,
+                field_sources={p: FieldSource.USER for p in leaves},
+                questions=questions,
+                missing_fields=list(conflicts),
+                round=round_,
+            )
+            return RequestUnderstandingResult(
+                request_id=request.request_id,
+                status=UnderstandingStatus.INCOMPLETE,
+                missing_fields=list(conflicts),
+                clarification_questions=questions,
+                draft=pending,
+            )
 
         # Unchanged values keep their old source; new or changed ones come from the user.
         # Known gap: a user who restates an old default (e.g. "max RPS 1000") keeps it marked default.
         sources = {
-            path: draft.field_sources.get(path, FieldSource.USER)
-            if path in old and old[path] == value else FieldSource.USER
+            path: (
+                draft.field_sources.get(path, FieldSource.USER)
+                if path in old and old[path] == value
+                else FieldSource.USER
+            )
             for path, value in leaves.items()
         }
         # Defaults are recomputed every round, e.g. the budget split changes when a campaign is added.
@@ -152,8 +182,11 @@ class RequestUnderstandingAgent:
             specs, total, invalid = _resolve(leaves, sources, count, split_remainder=bool(form))
             if not invalid:
                 return RequestUnderstandingResult(
-                    request_id=request.request_id, status=UnderstandingStatus.RESOLVED,
-                    specs=specs, total_budget_usd=total, field_sources=sources,
+                    request_id=request.request_id,
+                    status=UnderstandingStatus.RESOLVED,
+                    specs=specs,
+                    total_budget_usd=total,
+                    field_sources=sources,
                     draft=RequestDraft(session_id=request.session_id, shared_settings=shared, form_values=form),
                 )
             # Drop the bad values so the next round does not copy them, and ask again.
@@ -172,13 +205,23 @@ class RequestUnderstandingAgent:
         questions = _questions(missing, max(count, 1), invalid)
         target, specs, total = _unflatten(leaves, count)
         new_draft = RequestDraft(
-            session_id=request.session_id, target=target, specs=specs, total_budget_usd=total,
-            field_sources=sources, missing_fields=list(missing), questions=questions, round=round_,
-            shared_settings=shared, form_values=form,
+            session_id=request.session_id,
+            target=target,
+            specs=specs,
+            total_budget_usd=total,
+            field_sources=sources,
+            missing_fields=list(missing),
+            questions=questions,
+            round=round_,
+            shared_settings=shared,
+            form_values=form,
         )
         return RequestUnderstandingResult(
-            request_id=request.request_id, status=UnderstandingStatus.INCOMPLETE,
-            missing_fields=list(missing), clarification_questions=questions, draft=new_draft,
+            request_id=request.request_id,
+            status=UnderstandingStatus.INCOMPLETE,
+            missing_fields=list(missing),
+            clarification_questions=questions,
+            draft=new_draft,
         )
 
 
@@ -209,11 +252,14 @@ def _apply_upload(leaves: dict[str, Any], request: CampaignRequest, old: dict[st
 
 def _unsupported(request: CampaignRequest, reason: str) -> RequestUnderstandingResult:
     return RequestUnderstandingResult(
-        request_id=request.request_id, status=UnderstandingStatus.UNSUPPORTED, reason=reason,
+        request_id=request.request_id,
+        status=UnderstandingStatus.UNSUPPORTED,
+        reason=reason,
     )
 
 
 # ---------- required fields and questions ----------
+
 
 def _missing(leaves: dict[str, Any], count: int) -> list[str]:
     out = []
@@ -258,7 +304,7 @@ def _questions(missing: list[str], count: int, invalid: list[str]) -> list[str]:
     for key, indexes in asked.items():
         if key.startswith("invalid:"):
             # Never show internal field names: reuse the field's question, or name it in plain words.
-            field = key[len("invalid:"):]
+            field = key[len("invalid:") :]
             name = FIELD_NAMES.get(field, field.rsplit(".", 1)[-1].replace("_", " "))
             text = f"{INVALID_PREFIX} {QUESTIONS.get(field, f'What should {name} be?')}"
         else:
@@ -272,9 +318,11 @@ def _questions(missing: list[str], count: int, invalid: list[str]) -> list[str]:
 
 # ---------- defaults and building the specs ----------
 
+
 def _resolve(leaves: dict[str, Any], sources: dict[str, FieldSource], count: int, split_remainder: bool = False):
     """Fill defaults into leaves and sources, then build the specs.
     Returns (specs, total_budget_usd, invalid_paths)."""
+
     def default(path: str, value: Any) -> None:
         if path not in leaves:
             leaves[path] = value
@@ -282,8 +330,11 @@ def _resolve(leaves: dict[str, Any], sources: dict[str, FieldSource], count: int
 
     # The defaults below are computed from these, so they must be valid first; anything else is
     # asked again (and e.g. a bad target_rps never leaks into the max_rps default).
-    positive_ints = [f"specs[{i}].{f}" for i in range(count)
-                     for f in ("workload.target_rps", "constraints.execution.max_experiment_duration_sec")]
+    positive_ints = [
+        f"specs[{i}].{f}"
+        for i in range(count)
+        for f in ("workload.target_rps", "constraints.execution.max_experiment_duration_sec")
+    ]
     non_negative = ["total_budget_usd"] + [f"specs[{i}].constraints.budget.max_cost_usd" for i in range(count)]
     invalid = [p for p in positive_ints if p in leaves and not (_is_whole(leaves[p]) and leaves[p] > 0)]
     invalid += [p for p in non_negative if p in leaves and not (_is_number(leaves[p]) and leaves[p] >= 0)]
@@ -320,8 +371,10 @@ def _resolve(leaves: dict[str, Any], sources: dict[str, FieldSource], count: int
         budget = leaves[p + "constraints.budget.max_cost_usd"]
         affordable = math.floor(budget / cost_per_experiment + 1e-9)  # tolerance for float division
         # Not even one experiment fits: keep the usual default and let the validator report it.
-        default(p + "constraints.budget.max_experiments",
-                min(DEFAULT_MAX_EXPERIMENTS, affordable) if affordable >= MIN_EXPERIMENTS else DEFAULT_MAX_EXPERIMENTS)
+        default(
+            p + "constraints.budget.max_experiments",
+            min(DEFAULT_MAX_EXPERIMENTS, affordable) if affordable >= MIN_EXPERIMENTS else DEFAULT_MAX_EXPERIMENTS,
+        )
 
     target, raw_specs, _ = _unflatten(leaves, count)
     specs, invalid = [], []
@@ -355,6 +408,7 @@ def _is_whole(value: Any) -> bool:
 
 
 # ---------- flat leaves <-> nested state ----------
+
 
 def _schema(model: type[BaseModel]) -> dict[str, Any]:
     """Field name -> nested schema for sub-models, or None for a leaf (dicts and bodies are leaves)."""
@@ -442,7 +496,7 @@ def _unflatten(leaves: dict[str, Any], count: int) -> tuple[dict[str, Any], list
             if index < count:
                 _set(specs[index], field, value)
         elif path.startswith("target."):
-            _set(target, path[len("target."):], value)
+            _set(target, path[len("target.") :], value)
     return target, specs, leaves.get("total_budget_usd")
 
 
@@ -484,7 +538,7 @@ def _shared_form(request, draft, leaves, count, choice):
     # Normalise shared fields with the same rules as extracted spec leaves.
     normalized = {("specs[0]." + k[7:] if k.startswith("shared.") else k): v for k, v in form.items()}
     _normalize(normalized)
-    form = {("shared." + k[len("specs[0]."):] if k.startswith("specs[0].") else k): v for k, v in normalized.items()}
+    form = {("shared." + k[len("specs[0].") :] if k.startswith("specs[0].") else k): v for k, v in normalized.items()}
     overrides, origins = {}, {}
     for key, value in form.items():
         paths = [f"specs[{i}].{key[7:]}" for i in range(count)] if key.startswith("shared.") else [key]

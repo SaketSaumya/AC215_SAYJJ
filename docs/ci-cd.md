@@ -12,7 +12,7 @@ Sources: [MS4](https://harvard-iacs.github.io/2026-AC215/milestone4/) and
 
 | Requirement | Implementation |
 | --- | --- |
-| MS4 builds and linting | Four Docker images, frontend production build, Python correctness lint and TypeScript checks |
+| MS4 builds and linting | Four Docker images, frontend production build, Flake8 style/correctness lint, ESLint and TypeScript checks |
 | Automated unit/integration/system tests | Existing contracts, services, frontend, database, Docker and HTTP smoke suites |
 | Coverage and results | 70% aggregate backend line + branch gate (above MS4's 50%); JUnit, XML/JSON/HTML coverage and gap reports |
 | MS5 exposed API checks on PRs | Existing smoke campaign through frontend/nginx and the coordinator's HTTP API |
@@ -42,16 +42,48 @@ dependency compatibility; the shared CI environment does not claim exact version
 parity with every service image. pytest is explicitly aligned to the coordinator's
 current 9.1.1 dev lock.
 
-Frontend installation uses `npm ci`; the existing TypeScript compiler supplies
-static checks. No ESLint policy is introduced. The container job runs the existing
-opt-in Docker/k6 tests, builds each application image once, and starts Compose.
-The migration service reuses the coordinator image.
+Frontend installation uses `npm ci`; ESLint checks JavaScript/TypeScript and React
+Hooks with zero warnings allowed, followed by TypeScript checks, unit tests and a
+production build. Flake8 enforces E/F/W checks with a 120-character line limit;
+E203/W503 allow Black-compatible formatting, E704 allows compact Protocol stubs,
+and two demo scripts allow imports after their intentional path bootstrap.
+The container job runs the existing Docker/k6 tests, builds each application image
+once, and starts Compose. The migration service reuses the coordinator image.
 
-The existing smoke test uses real HTTP, nginx, coordinator workflow and databases,
-with agent/harness calls stubbed inside the coordinator. The actual agents and
-harness containers must still become healthy. Their own behavior is covered by
-existing service/Docker suites. This is not browser DOM or live cloud-inference
-coverage. Fork PRs need no cloud credentials.
+The required system test (`scripts/smoke_live.py --agent-mode rules`) uses real HTTP,
+nginx, the coordinator, PostgreSQL/MongoDB, agent and harness services, a QuickPizza
+Docker target and k6. It refuses coordinator stubs, runs one characterization at
+10 requests/second, and requires valid measurements, successful analysis, persisted
+history/report and cleaned deployments. Rules/template agents keep PR checks
+credential-free. Failures produce JUnit results, including timeouts and cleanup errors.
+This does not test browser DOM interactions.
+
+### Live Gemini campaign
+
+`live-ai.yml` uses the same system test with all four agents explicitly set to
+`gemini`: request understanding, planning, provisioning and analysis. It rejects
+fallbacks and requires successful Gemini analysis with usage metadata. It runs only
+from `main`, either by manual dispatch or on every main push when the repository
+variable `LIVE_AI_TESTS_ENABLED=true` is configured. A merge into main triggers that
+push. It is a separate opt-in check, not a required PR check or deployment gate.
+
+To activate it after this workflow reaches main:
+
+1. Add an Actions secret named `GEMINI_API_KEY` for an approved Gemini Developer API project.
+2. Optionally set `LIVE_AI_GEMINI_MODEL` to a model accepted by the application's allowlist;
+   the default is `gemini-3.1-flash-lite`.
+3. Manually run **Live AI campaign** on main and inspect `live-ai-reports` and the job summary.
+4. Set `LIVE_AI_TESTS_ENABLED=true` to run it on subsequent main pushes.
+
+Missing credentials fail setup instead of reporting an AI test pass. PR events
+never receive the key. The test uses disposable runner containers and databases;
+the key is passed only to agent startup, not image builds or report artifacts.
+It creates one experiment at 10 rps with a 30-second runtime limit and a $0.10
+application campaign budget. These are application execution limits, **not** a
+provider billing cap: model calls, retries and runner time can incur usage. Use
+provider quotas/billing controls for that. Model availability, quota and output
+validity can fail this separate check. No live Gemini result is claimed until a
+credential-backed run succeeds.
 
 Download `backend-reports`, `frontend-reports` and `container-reports` from Actions.
 Coverage measures lines and branches across all Python application/shared packages, including unimported
@@ -73,6 +105,7 @@ uv pip sync requirements-ci.txt
 ATLAS_TEST_PYTHON=.venv/bin/python bash scripts/test_backend.sh
 cd src/frontend
 npm ci --no-audit --no-fund
+npm run lint
 npm run typecheck
 node --test tests/*.test.mjs
 npm run build
@@ -124,10 +157,21 @@ There are no development admin headers, pod-exec calls, database credentials or
 migration-write permissions in CD. The preflight is not a distributed maintenance
 lock; use a quiet release window for the single-owner harness.
 
-Only images change. Existing environment, Secrets, service accounts, probes,
-replicas and PVCs are preserved. Rollouts finish sequentially, then frontend proxy
-health/readiness responses are checked, including Google auth mode. On failure,
-previous images are restored on a best-effort basis; image mappings and evidence
+Images change, and the frontend image is patched atomically with its HTTP
+`/` readiness probe on port 3000. This checks nginx's static app independently
+of the coordinator, so a backend outage does not remove the frontend Service
+endpoints or prevent the app from showing its offline state. The post-rollout
+`/healthz` and `/readyz` checks still verify the coordinator path end to end.
+Existing environment, Secrets, service
+accounts, other probes, replicas and PVCs are preserved. The frontend probe must
+succeed before Kubernetes considers its rollout ready. Rollouts finish
+sequentially, then frontend proxy health/readiness responses are checked for up
+to 60 seconds (3-second intervals, each request bounded by the remaining deadline).
+Transient connection, malformed-response and not-ready failures are retried;
+non-Google auth or stubbed/unspecified services fail immediately. Every attempt
+is recorded in `post-check-attempts.jsonl`. On failure,
+previous images are restored on a best-effort basis (the frontend readiness probe
+remains installed); image mappings and evidence
 are uploaded. Loss of cluster access or abrupt runner termination can require
 manual restoration from `previous-images.tsv`.
 

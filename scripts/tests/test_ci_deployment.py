@@ -44,6 +44,8 @@ def test_guard_uses_incoming_migrations_instead_of_running_image_head(tmp_path):
 @pytest.mark.parametrize("scenario", [
     "success", "active", "dev_auth", "stale_schema", "missing_schema_endpoint",
     "invalid_json", "invalid_digest", "rollout_failure", "health_failure",
+    "transient_connection", "transient_json", "transient_readiness", "post_dev_auth", "post_stubs",
+    "connection_failure",
 ])
 def test_rollout_preflights_fail_before_mutation_and_rollbacks_restore_images(tmp_path, scenario):
     """Exercise the actual shell entrypoint with a fake API server CLI, including command ordering."""
@@ -61,15 +63,32 @@ if 'exec' in args:
     raise SystemExit('pod exec must never be used')
 if '--raw' in args:
     path = args[-1]
+    if 'frontend:3000' in path:
+        if scenario == 'connection_failure':
+            sys.exit(1)
+        transient = scenario in ('transient_connection', 'transient_json', 'transient_readiness')
+        if transient and not Path('transient').exists():
+            if scenario != 'transient_readiness' or path.endswith('/readyz'):
+                Path('transient').touch()
+                if scenario == 'transient_connection': sys.exit(1)
+                if scenario == 'transient_json': print('not json'); sys.exit(0)
+                print(json.dumps({'status': 'starting', 'auth_mode': 'google', 'stubbed_services': []})); sys.exit(0)
+        if path.endswith('/readyz') and scenario in ('post_dev_auth', 'post_stubs'):
+            print(json.dumps({'status': 'ready', 'auth_mode': 'dev' if scenario == 'post_dev_auth' else 'google',
+                              'stubbed_services': ['agents'] if scenario == 'post_stubs' else []}))
+            sys.exit(0)
     if path.endswith('/readyz/campaigns'):
-        print('broken' if scenario == 'invalid_json' else json.dumps({'active_campaigns': 1 if scenario == 'active' else 0}))
+        count = 1 if scenario == 'active' else 0
+        print('broken' if scenario == 'invalid_json' else json.dumps({'active_campaigns': count}))
     elif path.endswith('/readyz/schema'):
         if scenario == 'missing_schema_endpoint': sys.exit(1)
-        print(json.dumps({'revisions': ['old'] if scenario == 'stale_schema' else json.loads(os.environ['SCHEMA_HEADS'])}))
+        heads = ['old'] if scenario == 'stale_schema' else json.loads(os.environ['SCHEMA_HEADS'])
+        print(json.dumps({'revisions': heads}))
     elif path.endswith('/healthz'):
         print(json.dumps({'status': 'bad' if scenario == 'health_failure' else 'ok'}))
     else:
-        print(json.dumps({'status': 'ready', 'auth_mode': 'dev' if scenario == 'dev_auth' else 'google', 'stubbed_services': []}))
+        auth = 'dev' if scenario == 'dev_auth' else 'google'
+        print(json.dumps({'status': 'ready', 'auth_mode': auth, 'stubbed_services': []}))
 elif 'get' in args and 'deployment' in args:
     print('registry/previous@sha256:' + 'b' * 64)
 elif 'rollout' in args and scenario == 'rollout_failure' and not Path('failed-once').exists():
@@ -87,21 +106,55 @@ elif 'rollout' in args and scenario == 'rollout_failure' and not Path('failed-on
            "SCENARIO": scenario, "SCHEMA_HEADS": json.dumps(HEADS),
            "GCP_REGION": "us-east1", "GCP_PROJECT": "project", "IMAGE_REPOSITORY": "images",
            "GITHUB_SHA": "commit", "ATLAS_DEPLOY_PYTHON": sys.executable,
-           "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md")}
+           "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
+           "ATLAS_POST_ROLLOUT_TIMEOUT_SECONDS": "1", "ATLAS_POST_ROLLOUT_INTERVAL_SECONDS": "0.02"}
     result = subprocess.run(["bash", str(ROOT / "scripts/ci/deploy_gke.sh"), str(build)],
                             cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30)
     log = tmp_path / "calls.jsonl"
     calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
-    updates = [c for c in calls if "set" in c and "image" in c]
+    updates = [c for c in calls if ("set" in c and "image" in c) or "patch" in c]
     assert not any("exec" in c for c in calls)
-    if scenario == "success":
+    if scenario in ("success", "transient_connection", "transient_json", "transient_readiness"):
         assert result.returncode == 0, result.stderr
         assert len(updates) == 4
+        patch = json.loads((tmp_path / "reports/frontend-release-patch.json").read_text())
+        container = patch["spec"]["template"]["spec"]["containers"][0]
+        assert container["name"] == "atlas-frontend"
+        assert container["image"].endswith("@sha256:" + "a" * 64)
+        assert container["readinessProbe"]["httpGet"] == {"path": "/", "port": 3000}
+        attempt_lines = (tmp_path / "reports/post-check-attempts.jsonl").read_text().splitlines()
+        attempts = [json.loads(line) for line in attempt_lines]
+        assert attempts[-1]["result"] == "success"
+        assert len(attempts) == (1 if scenario == "success" else 2)
         schema_index = next(i for i, c in enumerate(calls) if c[-1].endswith('/readyz/schema'))
         assert schema_index < calls.index(updates[0])
     else:
         assert result.returncode != 0
-        if scenario in ("rollout_failure", "health_failure"):
+        if scenario in ("rollout_failure", "health_failure", "connection_failure", "post_dev_auth", "post_stubs"):
             assert any("registry/previous@sha256:" in c[-1] for c in updates)
         else:
             assert not updates
+        if scenario in ("post_dev_auth", "post_stubs"):
+            attempts = (tmp_path / "reports/post-check-attempts.jsonl").read_text().splitlines()
+            assert len(attempts) == 1, "Unsafe production settings must not be retried"
+
+
+def test_post_rollout_deadline_bounds_hung_requests(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("check_post_rollout", ROOT / "scripts/ci/check_post_rollout.py")
+    post = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(post)
+    now = [0.0]
+    limits = []
+    monkeypatch.setattr(post.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(post.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+
+    def hung(command, **kwargs):
+        limits.append(kwargs["timeout"])
+        now[0] += kwargs["timeout"]
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(post.subprocess, "run", hung)
+    with pytest.raises(TimeoutError, match="within 25 seconds"):
+        post.wait_for_frontend("/proxy", tmp_path, timeout=25, interval=3)
+    assert now[0] == 25
+    assert limits == [20, 2]

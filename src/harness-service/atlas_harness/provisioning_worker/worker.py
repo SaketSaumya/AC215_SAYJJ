@@ -1,4 +1,5 @@
 """Existing harness provisioning component: validate, deploy, inspect, and clean up."""
+
 import asyncio
 from collections.abc import Awaitable, Callable
 import json
@@ -12,13 +13,24 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from atlas_contracts.compose import (
-    NETWORK, builds_locally, bundle_hash, check_manifests, deployment_names, names_for_ids, image_for_context,
+    NETWORK,
+    builds_locally,
+    bundle_hash,
+    check_manifests,
+    deployment_names,
+    names_for_ids,
+    image_for_context,
 )
 from atlas_contracts.git_hosts import git_host_allowed, git_hosts_from_env
 from atlas_contracts.provisioning import (
-    OrphanCleanupRequest, OrphanCleanupReply,
-    AuthorizedProvisioning, DeploymentStatus, ProvisioningContext, ProvisioningResult,
-    ProvisioningStatus, ProvisioningWorkerResult,
+    OrphanCleanupRequest,
+    OrphanCleanupReply,
+    AuthorizedProvisioning,
+    DeploymentStatus,
+    ProvisioningContext,
+    ProvisioningResult,
+    ProvisioningStatus,
+    ProvisioningWorkerResult,
 )
 from .runtime import CommandError, CommandRunner, DockerCLI, fetch_git, probe_endpoint
 from .store import DeploymentRecord, DeploymentStore, atomic_write
@@ -26,7 +38,9 @@ from .store import DeploymentRecord, DeploymentStore, atomic_write
 
 class WorkerSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    upload_root: Path | None = Field(default_factory=lambda: Path(os.environ["ATLAS_UPLOAD_ROOT"]) if os.environ.get("ATLAS_UPLOAD_ROOT") else None)
+    upload_root: Path | None = Field(
+        default_factory=lambda: Path(os.environ["ATLAS_UPLOAD_ROOT"]) if os.environ.get("ATLAS_UPLOAD_ROOT") else None
+    )
     state_dir: Path = Path("runtime-artifacts/provisioning")
     max_cpu: float = Field(default=4, gt=0, allow_inf_nan=False)
     max_memory_mb: int = Field(default=4096, gt=0)
@@ -45,9 +59,13 @@ class WorkerSettings(BaseModel):
 
 
 class ProvisioningWorker:
-    def __init__(self, settings: WorkerSettings | None = None, runner: CommandRunner | None = None,
-                 probe: Callable[[str, str | None, float], Awaitable[bool]] = probe_endpoint,
-                 fetch_source: Callable[[str, str | None, Path, float], Awaitable[str]] = fetch_git):
+    def __init__(
+        self,
+        settings: WorkerSettings | None = None,
+        runner: CommandRunner | None = None,
+        probe: Callable[[str, str | None, float], Awaitable[bool]] = probe_endpoint,
+        fetch_source: Callable[[str, str | None, Path, float], Awaitable[str]] = fetch_git,
+    ):
         self.settings = settings or WorkerSettings()
         self.runner = runner or DockerCLI()
         self.probe = probe
@@ -71,23 +89,39 @@ class ProvisioningWorker:
         if proposal.status != ProvisioningStatus.PROPOSE:
             raise ValueError("Only a PROPOSE result can be authorized")
         if (proposal.campaign_id, proposal.deployment_id, proposal.service_name) != (
-            context.campaign_id, context.deployment_id, deployment_names(context)[1]
+            context.campaign_id,
+            context.deployment_id,
+            deployment_names(context)[1],
         ):
             raise ValueError("Proposal identity does not match the coordinator context")
-        authorized = AuthorizedProvisioning(context=context, compose_yaml=proposal.compose_yaml,
-                                            bundle_sha256=bundle_hash(proposal.compose_yaml))
+        authorized = AuthorizedProvisioning(
+            context=context, compose_yaml=proposal.compose_yaml, bundle_sha256=bundle_hash(proposal.compose_yaml)
+        )
         self._validate(authorized)
         return authorized
 
     def _result(self, context: ProvisioningContext, status: DeploymentStatus, **fields) -> ProvisioningWorkerResult:
         project, service = deployment_names(context)
-        return ProvisioningWorkerResult(campaign_id=context.campaign_id, deployment_id=context.deployment_id,
-                                        status=status, project_name=project, service_name=service, **fields)
+        return ProvisioningWorkerResult(
+            campaign_id=context.campaign_id,
+            deployment_id=context.deployment_id,
+            status=status,
+            project_name=project,
+            service_name=service,
+            **fields,
+        )
 
     def _compose(self, context: ProvisioningContext) -> list[str]:
         project, _ = deployment_names(context)
-        return ["compose", "--project-name", project, "--env-file", "/dev/null", "--file",
-                str(self.store.directory(project) / "compose.yaml")]
+        return [
+            "compose",
+            "--project-name",
+            project,
+            "--env-file",
+            "/dev/null",
+            "--file",
+            str(self.store.directory(project) / "compose.yaml"),
+        ]
 
     def _save(self, authorized: AuthorizedProvisioning, result: ProvisioningWorkerResult) -> None:
         self.store.write(result.project_name, DeploymentRecord(authorized=authorized, result=result))
@@ -103,9 +137,19 @@ class ProvisioningWorker:
         project, _ = deployment_names(context)
         normalized = self.store.directory(project) / "image-load.tar"
         tag = image_for_context(context)
-        args = [sys.executable, "-m", "atlas_contracts.image_archive", upload.path, str(normalized),
-                upload.sha256 or "", str(self.settings.upload_root or ""), tag]
-        process = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        args = [
+            sys.executable,
+            "-m",
+            "atlas_contracts.image_archive",
+            upload.path,
+            str(normalized),
+            upload.sha256 or "",
+            str(self.settings.upload_root or ""),
+            tag,
+        ]
+        process = await asyncio.create_subprocess_exec(
+            *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+        )
         try:
             stdout, stderr = await asyncio.wait_for(process.communicate(), self.settings.command_timeout_seconds)
             if process.returncode:
@@ -143,15 +187,19 @@ class ProvisioningWorker:
             commit = await self.fetch_source(git.url, git.ref, source, self.settings.build_timeout_seconds)
             size = sum(f.stat().st_size for f in source.rglob("*") if f.is_file() and not f.is_symlink())
             if size > self.settings.max_source_bytes:
-                raise ValueError(f"The repository is {size / 1e6:.0f} MB, above the "
-                                 f"{self.settings.max_source_bytes / 1e6:.0f} MB limit")
+                raise ValueError(
+                    f"The repository is {size / 1e6:.0f} MB, above the "
+                    f"{self.settings.max_source_bytes / 1e6:.0f} MB limit"
+                )
             dockerfile = source / "Dockerfile"
             if dockerfile.is_symlink() or not dockerfile.is_file():
                 raise ValueError("The repository has no Dockerfile at its top level")
             atomic_write(directory / "source-commit", commit)
             atomic_write(directory / "image-load-started", tag)
-            await self._run(["build", "--quiet", "--tag", tag, "--file", str(dockerfile), str(source)],
-                            timeout=self.settings.build_timeout_seconds)
+            await self._run(
+                ["build", "--quiet", "--tag", tag, "--file", str(dockerfile), str(source)],
+                timeout=self.settings.build_timeout_seconds,
+            )
             actual = (await self._run(["image", "inspect", "--format", "{{.Id}}", tag])).strip()
             if not actual.startswith("sha256:") or len(actual) != 71:
                 raise ValueError("Docker did not build the expected deployment image")
@@ -194,9 +242,12 @@ class ProvisioningWorker:
         containers = json.loads(await self._run(["inspect", *ids], timeout))
         for container in containers:
             labels = container.get("Config", {}).get("Labels", {})
-            if (labels.get("atlas.deployment") != project or labels.get("atlas.managed") != "true"
-                    or labels.get("com.docker.compose.project") != project
-                    or labels.get("com.docker.compose.service") != service):
+            if (
+                labels.get("atlas.deployment") != project
+                or labels.get("atlas.managed") != "true"
+                or labels.get("com.docker.compose.project") != project
+                or labels.get("com.docker.compose.service") != service
+            ):
                 raise ValueError("Refusing to manage a container without matching ownership labels")
         return containers
 
@@ -215,8 +266,10 @@ class ProvisioningWorker:
                 state = container["State"]
                 if state.get("Status") in {"exited", "dead"}:
                     raise RuntimeError(f"Target container stopped with exit code {state.get('ExitCode')}")
-                ports = container.get("NetworkSettings", {}).get("Ports", {}).get(
-                    f"{context.campaign.target.port}/tcp") or []
+                ports = (
+                    container.get("NetworkSettings", {}).get("Ports", {}).get(f"{context.campaign.target.port}/tcp")
+                    or []
+                )
                 if state.get("Running") and ports:
                     host_port = int(ports[0]["HostPort"])
                     host_endpoint = f"http://127.0.0.1:{host_port}"
@@ -264,21 +317,46 @@ class ProvisioningWorker:
                     await self._ensure_network()
                     # Check existing container ownership before reconciling a retry.
                     await self._inspect(context)
-                    await self._run(self._compose(context) + ["up", "--detach", "--no-build", "--no-deps",
-                                                             "--pull", "never" if builds_locally(context) else "missing", service])
+                    await self._run(
+                        self._compose(context)
+                        + [
+                            "up",
+                            "--detach",
+                            "--no-build",
+                            "--no-deps",
+                            "--pull",
+                            "never" if builds_locally(context) else "missing",
+                            service,
+                        ]
+                    )
                     ids, endpoint, host = await asyncio.wait_for(
                         self._ready(context), self.settings.readiness_timeout_seconds
                     )
-                    result = self._result(context, DeploymentStatus.READY, container_ids=ids,
-                                          service_endpoint=endpoint, host_endpoint=host)
+                    result = self._result(
+                        context,
+                        DeploymentStatus.READY,
+                        container_ids=ids,
+                        service_endpoint=endpoint,
+                        host_endpoint=host,
+                    )
             except asyncio.CancelledError:
-                self._save(authorized, self._result(context, DeploymentStatus.FAILED,
-                           reason="Deployment cancelled; request cleanup before retrying"))
+                self._save(
+                    authorized,
+                    self._result(
+                        context, DeploymentStatus.FAILED, reason="Deployment cancelled; request cleanup before retrying"
+                    ),
+                )
                 raise
             except Exception as exc:
-                reason = "Deployment command or readiness check timed out" if isinstance(exc, TimeoutError) else str(exc)
-                result = self._result(context, DeploymentStatus.FAILED,
-                                      reason=reason or type(exc).__name__, container_ids=await self._known_ids(context))
+                reason = (
+                    "Deployment command or readiness check timed out" if isinstance(exc, TimeoutError) else str(exc)
+                )
+                result = self._result(
+                    context,
+                    DeploymentStatus.FAILED,
+                    reason=reason or type(exc).__name__,
+                    container_ids=await self._known_ids(context),
+                )
             self._save(authorized, result)
             return result
 
@@ -291,8 +369,9 @@ class ProvisioningWorker:
     def _project(campaign_id: str, deployment_id: str) -> str:
         return names_for_ids(campaign_id, deployment_id)[0]
 
-    async def cleanup(self, campaign_id: str, deployment_id: str, *,
-                      older_than: float | None = None) -> ProvisioningWorkerResult | None:
+    async def cleanup(
+        self, campaign_id: str, deployment_id: str, *, older_than: float | None = None
+    ) -> ProvisioningWorkerResult | None:
         project = self._project(campaign_id, deployment_id)
         async with self.store.lock(project, self.settings.lock_timeout_seconds):
             if older_than is not None:
@@ -316,8 +395,9 @@ class ProvisioningWorker:
                     check_manifests(context, authorized.compose_yaml)
                     atomic_write(self.store.directory(project) / "compose.yaml", authorized.compose_yaml)
                     await self._inspect(context)
-                    await self._run(self._compose(context) + ["rm", "--stop", "--force", "--volumes",
-                                                            deployment_names(context)[1]])
+                    await self._run(
+                        self._compose(context) + ["rm", "--stop", "--force", "--volumes", deployment_names(context)[1]]
+                    )
                     if await self._inspect(context):
                         raise RuntimeError("Target containers remain after cleanup")
                     await self._remove_upload_tag(context)
@@ -325,11 +405,14 @@ class ProvisioningWorker:
                     atomic_write(self.store.directory(project) / ".deleted", "deleted\n")
             except Exception as exc:
                 reason = "Cleanup timed out" if isinstance(exc, TimeoutError) else str(exc)
-                result = self._result(context, DeploymentStatus.FAILED,
-                                      reason=reason or type(exc).__name__, container_ids=await self._known_ids(context))
+                result = self._result(
+                    context,
+                    DeploymentStatus.FAILED,
+                    reason=reason or type(exc).__name__,
+                    container_ids=await self._known_ids(context),
+                )
             self._save(authorized, result)
             return result
-
 
     async def cleanup_orphans(self, request: OrphanCleanupRequest) -> OrphanCleanupReply:
         """Sweep at most one stale, inactive deployment per call, using normal ownership-checked cleanup.
@@ -347,8 +430,11 @@ class ProvisioningWorker:
                 context = record.authorized.context
                 if path.parent.name != self._project(context.campaign_id, context.deployment_id):
                     raise ValueError("Stored deployment identity does not match its directory")
-                if (record.result.status == DeploymentStatus.DELETED or context.campaign_id in active
-                        or path.stat().st_mtime > cutoff):
+                if (
+                    record.result.status == DeploymentStatus.DELETED
+                    or context.campaign_id in active
+                    or path.stat().st_mtime > cutoff
+                ):
                     skipped += 1
                     continue
             except Exception:

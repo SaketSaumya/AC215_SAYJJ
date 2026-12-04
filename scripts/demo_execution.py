@@ -177,6 +177,7 @@ async def run(state_dir: Path, planner: ExperimentPlanningAgent | None = None) -
                 experiment_spec=planning_result.proposal,
                 deployment=deployment,
             )
+
             async def verify_execution(candidate):
                 # This demo binds the accepted model proposal to its fresh target.
                 # Production must verify a Policy Validator authorization here.

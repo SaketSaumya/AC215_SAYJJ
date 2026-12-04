@@ -22,14 +22,27 @@ SERVICES = {
 }
 
 
-def build_filter(*, project="atlas-513600", location="us-east1", cluster="atlas-dev-cluster",
-                 namespace="atlas", service=None, errors=False, campaign_id=None, verification_id=None):
+def build_filter(
+    *,
+    project="atlas-513600",
+    location="us-east1",
+    cluster="atlas-dev-cluster",
+    namespace="atlas",
+    service=None,
+    errors=False,
+    campaign_id=None,
+    verification_id=None,
+):
     # JSON string literals also escape quotes, slashes and newlines in the
     # Logging query language. Never interpolate a caller's raw filter fragment.
     literal = json.dumps
     terms = ['resource.type="k8s_container"']
-    for field, value in (("project_id", project), ("location", location),
-                         ("cluster_name", cluster), ("namespace_name", namespace)):
+    for field, value in (
+        ("project_id", project),
+        ("location", location),
+        ("cluster_name", cluster),
+        ("namespace_name", namespace),
+    ):
         terms.append(f"resource.labels.{field}={literal(value)}")
     if service:
         if service not in SERVICES:
@@ -46,12 +59,25 @@ def build_filter(*, project="atlas-513600", location="us-east1", cluster="atlas-
 
 def read_logs(query, *, project, freshness, limit):
     result = subprocess.run(
-        ["gcloud", "logging", "read", query, "--project=" + project,
-         "--freshness=" + freshness, "--limit=" + str(limit), "--order=desc", "--format=json"],
-        capture_output=True, text=True,
+        [
+            "gcloud",
+            "logging",
+            "read",
+            query,
+            "--project=" + project,
+            "--freshness=" + freshness,
+            "--limit=" + str(limit),
+            "--order=desc",
+            "--format=json",
+        ],
+        capture_output=True,
+        text=True,
     )
     if result.returncode:
-        raise RuntimeError("Cloud Logging query failed. Check gcloud login, project, Logging access and CLI error:\n" + result.stderr.strip())
+        raise RuntimeError(
+            "Cloud Logging query failed. Check gcloud login, project, Logging access and CLI error:\n"
+            + result.stderr.strip()
+        )
     entries = json.loads(result.stdout)
     if not isinstance(entries, list):
         raise RuntimeError("Expected a list of log entries")
@@ -65,12 +91,15 @@ def check_smoke(entries):
         payload = entry.get("jsonPayload") or {}
         if payload.get("synthetic") is not True or not payload.get("verification_id"):
             continue
-        runs.setdefault(payload["verification_id"], set()).add(
-            (payload.get("event"), entry.get("severity"))
-        )
-    return sorted(run for run, events in runs.items() if {
-        ("logging.smoke.started", "INFO"), ("logging.smoke.handled_error", "ERROR"),
-    }.issubset(events))
+        runs.setdefault(payload["verification_id"], set()).add((payload.get("event"), entry.get("severity")))
+    return sorted(
+        run
+        for run, events in runs.items()
+        if {
+            ("logging.smoke.started", "INFO"),
+            ("logging.smoke.handled_error", "ERROR"),
+        }.issubset(events)
+    )
 
 
 def main(argv=None):
@@ -86,7 +115,9 @@ def main(argv=None):
     parser.add_argument("--verification-id")
     parser.add_argument("--freshness", default="1h")
     parser.add_argument("--limit", type=int, default=50)
-    parser.add_argument("--output", type=Path, help="Save returned log JSON as evidence; existing files are not overwritten")
+    parser.add_argument(
+        "--output", type=Path, help="Save returned log JSON as evidence; existing files are not overwritten"
+    )
     args = parser.parse_args(argv)
     if not 1 <= args.limit <= 1000:
         parser.error("--limit must be between 1 and 1000")
@@ -97,9 +128,16 @@ def main(argv=None):
     if args.output and args.output.exists():
         parser.error("--output already exists; choose a new evidence filename")
     service = "smoke" if args.action == "verify" else args.service
-    query = build_filter(project=args.project, location=args.location, cluster=args.cluster,
-                         namespace=args.namespace, service=service, errors=args.errors,
-                         campaign_id=args.campaign_id, verification_id=args.verification_id)
+    query = build_filter(
+        project=args.project,
+        location=args.location,
+        cluster=args.cluster,
+        namespace=args.namespace,
+        service=service,
+        errors=args.errors,
+        campaign_id=args.campaign_id,
+        verification_id=args.verification_id,
+    )
     if args.action == "filter":
         print(query)
         return 0
@@ -111,12 +149,19 @@ def main(argv=None):
     if args.action == "verify":
         runs = [run for run in check_smoke(entries) if run == args.verification_id]
         if not runs:
-            print("No complete INFO/ERROR verification pair found. Check Job status, log ingestion, time range and access.", file=sys.stderr)
+            print(
+                "No complete INFO/ERROR verification pair found. "
+                "Check Job status, log ingestion, time range and access.",
+                file=sys.stderr,
+            )
             return 1
         print("PASS: Cloud Logging contains INFO and ERROR events for " + ", ".join(runs))
         return 0
     if not entries:
-        print("No matching logs. Check the time range, project, namespace, service name and log collection settings.", file=sys.stderr)
+        print(
+            "No matching logs. Check the time range, project, namespace, service name and log collection settings.",
+            file=sys.stderr,
+        )
         return 1
     print(json.dumps(entries, indent=2, ensure_ascii=False))
     counts = Counter(entry.get("severity", "DEFAULT") for entry in entries)

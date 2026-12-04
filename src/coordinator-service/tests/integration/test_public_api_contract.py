@@ -61,9 +61,19 @@ async def test_dev_login_and_admin_campaign_listing(client):
     [
         ("GET", API, {}, ["query", "limit"]),
         ("POST", API, {"intent": []}, ["body", "intent"]),
-        ("POST", "/api/v1/requests/preview", {"description": "Analyze this", "target": {
-            "type": "endpoint", "url": "https://sample.example.test", "health_path": "https://sample.example.test/health",
-        }}, ["body", "target", "health_path"]),
+        (
+            "POST",
+            "/api/v1/requests/preview",
+            {
+                "description": "Analyze this",
+                "target": {
+                    "type": "endpoint",
+                    "url": "https://sample.example.test",
+                    "health_path": "https://sample.example.test/health",
+                },
+            },
+            ["body", "target", "health_path"],
+        ),
     ],
 )
 async def test_invalid_request_uses_public_error_envelope(client, method, path, payload, location):

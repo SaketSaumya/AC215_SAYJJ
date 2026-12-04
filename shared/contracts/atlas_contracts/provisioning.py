@@ -1,4 +1,5 @@
 """Compose and Kubernetes provisioning payloads shared by coordinator, agents and harness."""
+
 from enum import Enum
 from typing import Literal
 
@@ -47,7 +48,12 @@ class ProvisioningResult(_Model):
             other = self.kubernetes_yaml if self.backend == "compose" else self.compose_yaml
             if not manifest or other is not None or not self.service_name or self.reason:
                 raise ValueError("PROPOSE requires YAML and service_name, without a failure reason")
-        elif not self.reason or self.compose_yaml is not None or self.kubernetes_yaml is not None or self.service_name is not None:
+        elif (
+            not self.reason
+            or self.compose_yaml is not None
+            or self.kubernetes_yaml is not None
+            or self.service_name is not None
+        ):
             raise ValueError("FAILED requires a reason and no proposal")
         return self
 
@@ -59,7 +65,6 @@ class AuthorizedProvisioning(_Model):
     compose_yaml: str | None = Field(default=None, min_length=1, max_length=65536)
     kubernetes_yaml: str | None = Field(default=None, min_length=1, max_length=65536)
     bundle_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-
 
     @model_validator(mode="after")
     def matches_backend(self):
@@ -103,7 +108,9 @@ class ProvisioningWorkerResult(_Model):
             else:
                 resources_ready = not self.container_ids
             if not self.service_endpoint or not resources_ready or self.reason:
-                raise ValueError("READY requires an endpoint and backend-specific resource identities, without a failure reason")
+                raise ValueError(
+                    "READY requires an endpoint and backend-specific resource identities, without a failure reason"
+                )
         elif self.service_endpoint is not None or self.host_endpoint is not None:
             raise ValueError("Only READY may expose endpoints")
         if self.status == DeploymentStatus.FAILED and not self.reason:

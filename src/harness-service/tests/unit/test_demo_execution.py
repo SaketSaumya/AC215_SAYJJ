@@ -26,7 +26,7 @@ def test_raw_sample_check_excludes_warmup_and_failed_requests(demo, tmp_path):
     path = tmp_path / "metrics.json"
     samples = [{"type": "Metric", "metric": "http_reqs"}]
     for phase, status, value in [("warmup", "200", 3), ("measurement", "200", 2),
-                                  ("measurement", "500", 1)]:
+                                 ("measurement", "500", 1)]:
         samples.append({"type": "Point", "metric": "http_reqs",
                         "data": {"value": value, "tags": {"phase": phase, "status": status}}})
     path.write_text("\n".join(json.dumps(sample) for sample in samples))

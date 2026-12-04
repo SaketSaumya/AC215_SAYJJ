@@ -93,3 +93,9 @@ the application's workload permissions.
 The live Role was updated and verified through coordinator/frontend proxy reads,
 with pod-exec authorization denied. This manifest replaces the earlier pod-exec
 rule when applied; retain the Role name so upgrades remove the obsolete permission.
+
+## Public Cloud Run frontend
+
+The public frontend also receives the verified build digest after GKE rollout.
+See [the scoped Cloud Run setup and recovery procedure](cloud-run-ci-cd-setup.md)
+for the three release bindings and dedicated runtime account.

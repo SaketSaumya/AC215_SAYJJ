@@ -203,3 +203,53 @@ outdated database and an unknown/newer revision.
 The pipeline targets GKE. The separately hosted Cloud Run frontend retains its
 existing release procedure. Cloud scaling evidence, continuous training, model
 quality gates and model promotion remain separate MS5 work.
+
+## Deployment logs, retries and recovery
+
+The existing production workflow retains its current build, preflight and four-service
+GKE rollout. Existing application, database, container and campaign tests remain the CI gate.
+No staging environment or additional cloud identity is required by this change.
+
+Every deployment records UTC timestamp, commit, workflow run/attempt, phase, command
+attempt, duration and outcome in `reports/deploy-events.jsonl`. The step summary and
+`deployment-outcome.txt` distinguish `success`, `failed_before_mutation`,
+`failed_but_recovered` and `rollback_failed`. A failed deployment remains a failed
+workflow even when recovery succeeds. Kubernetes command stderr is not persisted;
+status diagnostics provide the failure reasons without raw application output.
+
+Read-only Kubernetes commands retry recognized transient connection errors, HTTP 429
+and server errors up to four attempts, with exponential backoff and jitter. Permissions,
+missing resources and unknown command failures stop immediately. Mutations, Cloud Build
+submission and failed tests are not retried. Frontend checks retain their bounded polling
+for startup/readiness and transient transport errors, but reject unsafe auth/stub settings
+and permanent API errors immediately.
+
+Forward deployment has a 20-minute command deadline. Recovery gets a separate 12-minute
+budget; every subprocess has a timeout. The job timeout is 60 minutes to allow the existing
+20-minute Cloud Build limit, rollout, recovery, setup and artifact upload. Forced runner
+termination or cancellation can still prevent the EXIT handler from finishing: this is
+best-effort in-job recovery, not an independent recovery service.
+
+Before rollback, diagnostics save allowlisted deployment/pod status and event reason,
+count and timestamp for the four services. They exclude raw logs, environment, full pod
+specs, free-text messages and unrelated workloads. Missing diagnostics never prevent
+recovery. Namespace-scoped pod/event read permissions are in the existing deployer Role.
+GitHub retains deployment artifacts for 90 days (subject to organization retention limits),
+with distinct artifact names for rerun attempts.
+
+On failure, all touched services receive their saved previous image, including a service
+whose update returned an ambiguous error. Recovery checks the exact previous image,
+rollout readiness and frontend health/Google-auth/no-stubs checks. Each service is attempted
+even if another fails. Rollback restores images only; it does not undo schema changes or
+other configuration. The existing frontend readiness probe remains `/`.
+
+For `rollback_failed`, inspect the before/after diagnostics and `previous-images.tsv`,
+check the namespace's live deployment images/readiness, and restore the recorded images
+using the existing operator procedure. Do not rerun a deployment until recovery is verified.
+The active-campaign preflight still requires a quiet deployment window; it is not an atomic
+admission gate. This PR adds no canary promotion, public Cloud Run rollout or CT workflow.
+
+Release-script tests use a fake Kubernetes CLI to exercise transient/permanent errors,
+ambiguous writes, diagnostic ordering, successful recovery, failed recovery and deadlines.
+They do not deliberately fail a live production deployment. Live evidence for the new
+behavior must be collected after this PR is merged and deployed.

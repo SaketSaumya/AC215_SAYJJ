@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -28,7 +29,7 @@ def wait_for_frontend(proxy, reports, timeout=60, interval=3):
         raise ValueError("Post-rollout timeout and interval must be finite and positive")
     reports.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
-    deadline = started + timeout
+    deadline = started + min(timeout, float(os.getenv("ATLAS_DEPLOY_DEADLINE", "inf")) - time.time())
     attempt = 0
     while time.monotonic() < deadline:
         attempt += 1
@@ -48,14 +49,23 @@ def wait_for_frontend(proxy, reports, timeout=60, interval=3):
             verify(payloads["healthz"], payloads["readyz"])
         except (ValueError, OSError, subprocess.SubprocessError, TimeoutError) as exc:
             # Keep every attempt for CI evidence; never accept an earlier successful response.
-            error = str(exc)
+            error = type(exc).__name__
+            permanent = isinstance(exc, (UnsafeProduction, OSError))
             if isinstance(exc, subprocess.CalledProcessError):
-                error = exc.stderr.strip() or error
+                message = (exc.stderr or "").lower()
+                permanent = any(word in message for word in (
+                    "forbidden", "unauthorized", "notfound", "not found", "badrequest",
+                    "permission denied", "401", "403", "404"))
+                retryable = any(word in message for word in (
+                    "timeout", "timed out", "connection reset", "connection refused", "unexpected eof",
+                    "temporarily unavailable", "serviceunavailable", "too many requests", "toomanyrequests",
+                    "429", "500", "502", "503", "504"))
+                permanent = permanent or not retryable
             record = {"attempt": attempt, "elapsed_seconds": round(time.monotonic() - started, 3),
                       "result": "failed", "error": error}
             with (reports / "post-check-attempts.jsonl").open("a") as output:
                 output.write(json.dumps(record) + "\n")
-            if isinstance(exc, UnsafeProduction):
+            if permanent:
                 raise
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -79,8 +89,8 @@ def main():
     args = parser.parse_args()
     try:
         wait_for_frontend(args.proxy, args.reports, args.timeout, args.interval)
-    except (ValueError, OSError, TimeoutError) as exc:
-        raise SystemExit(str(exc)) from None
+    except (ValueError, OSError, TimeoutError, subprocess.SubprocessError) as exc:
+        raise SystemExit(f"Post-rollout checks failed: {type(exc).__name__}") from None
 
 
 if __name__ == "__main__":

@@ -14,6 +14,9 @@ rules:
     # The API server authorizes the name:port URL segment as the resource name.
     resourceNames: ['coordinator:9000', 'frontend:3000']
     verbs: [get]
+  - apiGroups: ['']
+    resources: [pods, events]
+    verbs: [get, list]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

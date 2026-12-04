@@ -45,7 +45,7 @@ def test_guard_uses_incoming_migrations_instead_of_running_image_head(tmp_path):
     "success", "active", "dev_auth", "stale_schema", "missing_schema_endpoint",
     "invalid_json", "invalid_digest", "rollout_failure", "health_failure",
     "transient_connection", "transient_json", "transient_readiness", "post_dev_auth", "post_stubs",
-    "connection_failure",
+    "connection_failure", "rollback_failure", "ambiguous_mutation", "post_forbidden",
 ])
 def test_rollout_preflights_fail_before_mutation_and_rollbacks_restore_images(tmp_path, scenario):
     """Exercise the actual shell entrypoint with a fake API server CLI, including command ordering."""
@@ -64,13 +64,16 @@ if 'exec' in args:
 if '--raw' in args:
     path = args[-1]
     if 'frontend:3000' in path:
+        if scenario == 'post_forbidden':
+            print('Forbidden', file=sys.stderr); sys.exit(1)
         if scenario == 'connection_failure':
             sys.exit(1)
         transient = scenario in ('transient_connection', 'transient_json', 'transient_readiness')
         if transient and not Path('transient').exists():
             if scenario != 'transient_readiness' or path.endswith('/readyz'):
                 Path('transient').touch()
-                if scenario == 'transient_connection': sys.exit(1)
+                if scenario == 'transient_connection':
+                    print('connection refused', file=sys.stderr); sys.exit(1)
                 if scenario == 'transient_json': print('not json'); sys.exit(0)
                 print(json.dumps({'status': 'starting', 'auth_mode': 'google', 'stubbed_services': []})); sys.exit(0)
         if path.endswith('/readyz') and scenario in ('post_dev_auth', 'post_stubs'):
@@ -90,8 +93,24 @@ if '--raw' in args:
         auth = 'dev' if scenario == 'dev_auth' else 'google'
         print(json.dumps({'status': 'ready', 'auth_mode': auth, 'stubbed_services': []}))
 elif 'get' in args and 'deployment' in args:
-    print('registry/previous@sha256:' + 'b' * 64)
-elif 'rollout' in args and scenario == 'rollout_failure' and not Path('failed-once').exists():
+    state = json.loads(Path('images.json').read_text()) if Path('images.json').exists() else {}
+    print(state.get(args[args.index('deployment') + 1], 'registry/previous@sha256:' + 'b' * 64))
+elif 'set' in args or 'patch' in args:
+    state = json.loads(Path('images.json').read_text()) if Path('images.json').exists() else {}
+    if 'set' in args:
+        name, image = args[-1].split('=', 1)
+    else:
+        container = json.loads(Path(args[-1]).read_text())['spec']['template']['spec']['containers'][0]
+        name, image = container['name'], container['image']
+    if scenario == 'rollback_failure' and 'registry/previous' in image and name == 'atlas-harness':
+        sys.exit(1)
+    state[name] = image
+    Path('images.json').write_text(json.dumps(state))
+    if scenario == 'ambiguous_mutation' and not Path('failed-once').exists():
+        Path('failed-once').touch(); sys.exit(1)
+elif ('rollout' in args and not Path('failed-once').exists()
+      and (scenario == 'rollout_failure'
+           or (scenario == 'rollback_failure' and 'deployment/atlas-frontend' in args))):
     Path('failed-once').touch()
     sys.exit(1)
 ''')
@@ -130,13 +149,33 @@ elif 'rollout' in args and scenario == 'rollout_failure' and not Path('failed-on
         assert schema_index < calls.index(updates[0])
     else:
         assert result.returncode != 0
-        if scenario in ("rollout_failure", "health_failure", "connection_failure", "post_dev_auth", "post_stubs"):
+        if scenario in ("rollout_failure", "health_failure", "connection_failure", "post_dev_auth", "post_stubs",
+                        "rollback_failure", "ambiguous_mutation", "post_forbidden"):
             assert any("registry/previous@sha256:" in c[-1] for c in updates)
         else:
             assert not updates
-        if scenario in ("post_dev_auth", "post_stubs"):
+        if scenario in ("post_dev_auth", "post_stubs", "post_forbidden"):
             attempts = (tmp_path / "reports/post-check-attempts.jsonl").read_text().splitlines()
             assert len(attempts) == 1, "Unsafe production settings must not be retried"
+
+    if scenario == "rollback_failure":
+        assert len(updates) == 8, "All four restores must be attempted after one fails"
+        state = json.loads((tmp_path / "images.json").read_text())
+        assert 'registry/previous' not in state['atlas-harness']
+        assert all('registry/previous' in state['atlas-' + name] for name in ('agents', 'coordinator', 'frontend'))
+    outcome = (tmp_path / "reports/deployment-outcome.txt").read_text().strip()
+    if result.returncode == 0:
+        assert outcome == "success"
+    elif scenario in ("rollout_failure", "ambiguous_mutation"):
+        assert outcome == "failed_but_recovered"
+    elif updates:
+        assert outcome == "rollback_failed"
+    else:
+        assert outcome == "failed_before_mutation"
+    if updates and result.returncode:
+        diagnostic_index = next(i for i, c in enumerate(calls) if "pods" in c)
+        restore_index = next(i for i, c in enumerate(calls) if "set" in c and "registry/previous" in c[-1])
+        assert diagnostic_index < restore_index
 
 
 def test_post_rollout_deadline_bounds_hung_requests(tmp_path, monkeypatch):
@@ -158,3 +197,79 @@ def test_post_rollout_deadline_bounds_hung_requests(tmp_path, monkeypatch):
         post.wait_for_frontend("/proxy", tmp_path, timeout=25, interval=3)
     assert now[0] == 25
     assert limits == [20, 2]
+
+
+support_spec = importlib.util.spec_from_file_location('deployment_support', ROOT / 'scripts/ci/deployment_support.py')
+support = importlib.util.module_from_spec(support_spec)
+support_spec.loader.exec_module(support)
+
+
+@pytest.mark.parametrize('message,retryable', [
+    ('TooManyRequests 429', True), ('ServiceUnavailable 503', True), ('connection reset by peer', True),
+    ('Forbidden 403', False), ('Unauthorized 401', False), ('NotFound 404', False), ('unknown failure', False),
+])
+def test_only_transient_read_errors_are_retryable(message, retryable):
+    assert support.transient(message) is retryable
+
+
+@pytest.mark.parametrize('read,message,attempts', [
+    (True, '503 ServiceUnavailable', 4), (True, '403 Forbidden', 1), (False, '503 ServiceUnavailable', 1),
+])
+def test_command_retries_are_bounded_and_never_repeat_mutations(tmp_path, monkeypatch, read, message, attempts):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(support.time, 'sleep', lambda delay: None)
+    calls = []
+
+    def fail(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 1, '', message)
+
+    monkeypatch.setattr(support.subprocess, 'run', fail)
+    with pytest.raises(subprocess.CalledProcessError):
+        support.run(['kubectl', 'get'], read=read)
+    assert len(calls) == attempts
+    events = [json.loads(line) for line in Path('reports/deploy-events.jsonl').read_text().splitlines()]
+    assert events[-1]['result'] == 'failed'
+    assert all('timestamp' in event and 'run_attempt' in event for event in events)
+
+
+def test_diagnostics_exclude_secrets_and_unrelated_workloads(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    payload = {'items': [
+        {'metadata': {'name': 'atlas-harness-pod'}, 'spec': {'env': {'SECRET': 'do-not-store'}},
+         'status': {'phase': 'Pending', 'conditions': [
+             {'type': 'Ready', 'status': 'False', 'message': 'do-not-store'}]}},
+        {'metadata': {'name': 'unrelated-pod'}, 'status': {'phase': 'Running'}},
+    ]}
+    monkeypatch.setattr(support, 'run', lambda *args, **kwargs: json.dumps(payload))
+    support.diagnostics('atlas', 'failure')
+    contents = Path('reports/failure/pods.json').read_text()
+    assert 'atlas-harness-pod' in contents
+    assert 'do-not-store' not in contents
+    assert 'unrelated-pod' not in contents
+
+
+def test_phase_deadline_bounds_retries(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv('ATLAS_DEPLOY_DEADLINE', '5')
+    now = [0.0]
+    monkeypatch.setattr(support.time, 'time', lambda: now[0])
+    monkeypatch.setattr(support.time, 'sleep', lambda delay: now.__setitem__(0, now[0] + delay))
+    limits = []
+
+    def hung(command, **kwargs):
+        limits.append(kwargs['timeout'])
+        now[0] += kwargs['timeout']
+        raise subprocess.TimeoutExpired(command, kwargs['timeout'])
+
+    monkeypatch.setattr(support.subprocess, 'run', hung)
+    with pytest.raises(TimeoutError):
+        support.run(['kubectl', 'get'], read=True)
+    assert limits == [5]
+
+
+def test_redaction_preserves_structured_json():
+    data = {'reason': 'token expires', 'details': ['Authorization: Bearer secret', 'postgres://user:pass@host/db']}
+    encoded = json.dumps(support.sanitized(data))
+    assert json.loads(encoded)['reason'] == 'token [REDACTED]'
+    assert 'secret' not in encoded and 'pass@' not in encoded

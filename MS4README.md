@@ -15,9 +15,9 @@ Start with the [application design](docs/ms4/application-design.md), or follow t
 | Sign-in | Google token verification, server-side sessions and ownership checks; local development sign-in | [Sign-in verification](docs/ms4/sign-in-verification.md) |
 | Interface | Notebook-style layout, animated ATLAS mascot, About page, appearance controls and responsive screens | [Frontend guide](src/frontend/README.md); [redesign PR #32](https://github.com/SaketSaumya/AC215_SAYJJ/pull/32) |
 | Availability monitoring setup | Repeatable installation of public homepage and API-readiness checks with email incident notifications | [Monitoring setup](infra/monitoring/README.md); [setup script](scripts/cloud_uptime.py) |
-| CI | Push/PR builds, Python lint, TypeScript checks, coverage and container/HTTP tests | [Workflow](.github/workflows/ci.yml); [CI guide](docs/ci-cd.md); [verified CI/CD run](docs/ms4/ci-cd-verification.md) |
+| CI | Push/PR builds, Python and frontend lint, TypeScript checks, coverage, browser tests and a real-k6 HTTP campaign | [Workflow](.github/workflows/ci.yml); [CI guide](docs/ci-cd.md); [verified CI/CD run](docs/ms4/ci-cd-verification.md) |
 | Backend/API tests | Service and API tests plus a three-service integration scenario | [Backend report](docs/ms4/backend-test-report.md) |
-| Frontend/system tests | Component tests, real-Coordinator integration and browser system tests | [Frontend testing PR #30](https://github.com/SaketSaumya/AC215_SAYJJ/pull/30) |
+| Frontend/system tests | Component tests, real-Coordinator integration and browser system tests, required by the CI deployment gate | [Frontend test report](docs/ms4/frontend-test-report.md) |
 
 ## Run locally
 
@@ -61,9 +61,11 @@ The latest archived CI/CD evidence, published in [PR #33](https://github.com/Sak
 
 The earlier backend report records 844 passes and 88.98% combined coverage for its December 2 local default run. Unified CI enforces at least **70% overall backend coverage** and **50% for each service and API package**. MS4 requires at least 50% API/backend coverage.
 
-The frontend contribution in [PR #30](https://github.com/SaketSaumya/AC215_SAYJJ/pull/30) records 52 component/screen tests, 17 older logic tests, 15 integration passes with one expected failure, and five browser tests. Its measured frontend line coverage is 60.53%. Commands and browser evidence are included in that contribution. CI browser tests use controlled agent/Harness responses; the reported local browser campaign uses real k6.
+The merged [frontend test report](docs/ms4/frontend-test-report.md) records **55 unit/component/screen tests**, 17 older logic tests, 15 integration passes with one expected failure, and five browser tests. Its measured frontend line coverage is **62.86%**. The report includes reproduction commands and describes the browser evidence. CI browser tests use controlled agent/Harness responses; the reported local browser campaign uses real k6. All three new frontend suites are prerequisites of the aggregate CI gate and deployment.
 
 The [CI guide](docs/ci-cd.md) explains job boundaries and downloadable `backend-reports`, `frontend-reports` and `container-reports`. The recorded release also built and deployed all four application images to GKE; independent checks confirmed ready replicas and exact image-digest matches. This is separate from the local browser walkthrough and the frontend tests in PR #30. MS4 local setup and CI are reproducible independently of deployment credentials.
+
+The current pipeline also enforces frontend ESLint and runs a real-service HTTP campaign with rules/template agents, disposable databases, QuickPizza and k6. The separate browser suite checks the UI with controlled agent/Harness responses. An opt-in live Gemini workflow is documented in the CI guide. The archived December 3 run above retains the results and configuration of its recorded commit.
 
 ## Running-system evidence
 
@@ -72,7 +74,7 @@ The [CI guide](docs/ci-cd.md) explains job boundaries and downloadable `backend-
 - [Google sign-in verification](docs/ms4/sign-in-verification.md): authentication tests, browser sign-in and a signed-in campaign.
 - [Backend/API report](docs/ms4/backend-test-report.md): test strategy, coverage and reproduction commands.
 - [CI/CD verification](docs/ms4/ci-cd-verification.md): December 3 test results, coverage and successful GKE release; [full evidence archive](<cicd test run evidence/README.md>).
-- [Frontend testing contribution](https://github.com/SaketSaumya/AC215_SAYJJ/pull/30): component, integration and browser results.
+- [Frontend test report](docs/ms4/frontend-test-report.md): component, integration and browser results from merged PR #30.
 
 ## Submission layout
 

@@ -54,7 +54,7 @@ The [verification record](evidence/local-flow-20261203/verification.json), [read
 
 The [application design](application-design.md) links the original mockups and current screen flow. The [real-service report](user-flow-test-report.md) records local runs against five targets. [Sign-in verification](sign-in-verification.md) records the Google-authenticated deployment and browser checks.
 
-The [backend report](backend-test-report.md) gives test commands. Browser test commands and Playwright evidence are supplied by [frontend PR #30](https://github.com/SaketSaumya/AC215_SAYJJ/pull/30).
+The [backend report](backend-test-report.md) gives test commands. The [frontend test report](frontend-test-report.md) provides component, integration and Playwright commands and describes the browser evidence.
 
 ## Troubleshooting
 

@@ -14,8 +14,9 @@ Start with the [application design](docs/ms4/application-design.md), or follow t
 | Endpoint management | Administrators manage the running-endpoint allowlist in ATLAS | [Admin routes](src/coordinator-service/atlas_coordinator/api/routers/admin.py) |
 | Sign-in | Google token verification, server-side sessions and ownership checks; local development sign-in | [Sign-in verification](docs/ms4/sign-in-verification.md) |
 | Interface | Notebook-style layout, animated ATLAS mascot, About page, appearance controls and responsive screens | [Frontend guide](src/frontend/README.md); [redesign PR #32](https://github.com/SaketSaumya/AC215_SAYJJ/pull/32) |
-| Availability monitoring setup | Repeatable installation of public homepage and API-readiness checks with email incident notifications | [Monitoring setup](infra/monitoring/README.md); [setup script](scripts/cloud_uptime.py) |
+| Public availability monitoring | Deployed homepage and `/readyz` checks every five minutes, validating HTTP status and content, with email policies for sustained failures and recovery | [Monitoring setup and installed resources](infra/monitoring/README.md); [setup script](scripts/cloud_uptime.py) |
 | CI | Push/PR builds, Python and frontend lint, TypeScript checks, coverage, browser tests and a real-k6 HTTP campaign | [Workflow](.github/workflows/ci.yml); [CI guide](docs/ci-cd.md); [verified CI/CD run](docs/ms4/ci-cd-verification.md) |
+| Deployment diagnostics and recovery | Structured release events, bounded retries for transient read errors, scoped failure diagnostics and verification of restored images after rollback | [Deployment recovery guide](docs/ci-cd.md#deployment-logs-retries-and-recovery); [release tests](scripts/tests/test_ci_deployment.py) |
 | Backend/API tests | Service and API tests plus a three-service integration scenario | [Backend report](docs/ms4/backend-test-report.md) |
 | Frontend/system tests | Component tests, real-Coordinator integration and browser system tests, required by the CI deployment gate | [Frontend test report](docs/ms4/frontend-test-report.md) |
 
@@ -66,6 +67,10 @@ The merged [frontend test report](docs/ms4/frontend-test-report.md) records **55
 The [CI guide](docs/ci-cd.md) explains job boundaries and downloadable `backend-reports`, `frontend-reports` and `container-reports`. The recorded release also built and deployed all four application images to GKE; independent checks confirmed ready replicas and exact image-digest matches. This is separate from the local browser walkthrough and the frontend tests in PR #30. MS4 local setup and CI are reproducible independently of deployment credentials.
 
 The current pipeline also enforces frontend ESLint and runs a real-service HTTP campaign with rules/template agents, disposable databases, QuickPizza and k6. The separate browser suite checks the UI with controlled agent/Harness responses. An opt-in live Gemini workflow is documented in the CI guide. The archived December 3 run above retains the results and configuration of its recorded commit.
+
+Merged [PR #36](https://github.com/SaketSaumya/AC215_SAYJJ/pull/36) extends the GKE release path with timestamped deployment events, bounded retries for transient read failures, failure diagnostics and a separate rollback time budget. Recovery restores saved images and verifies image identity, readiness and frontend health. Release-script tests exercise retries, ambiguous writes, diagnostics, recovery outcomes and deadlines using a fake Kubernetes CLI. The [deployment guide](docs/ci-cd.md#deployment-logs-retries-and-recovery) describes the procedure and generated artifacts.
+
+Public availability checks run independently of releases. The homepage and `/readyz` monitoring resources were installed on December 3; their configuration and resource IDs are recorded in the [monitoring guide](infra/monitoring/README.md). They make HTTPS requests every five minutes and configure email notifications when at least two USA checker locations fail for five minutes, and when an incident recovers.
 
 ## Running-system evidence
 

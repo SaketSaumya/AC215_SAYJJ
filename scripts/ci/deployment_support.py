@@ -25,11 +25,19 @@ def redact(value):
     return text
 
 
+def sanitized(value):
+    if isinstance(value, dict):
+        return {key: sanitized(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [sanitized(item) for item in value]
+    return redact(value) if isinstance(value, str) else value
+
+
 def event(phase, **fields):
     record = {'timestamp': datetime.now(timezone.utc).isoformat(), 'phase': phase,
               'commit': os.getenv('GITHUB_SHA', ''), 'run_id': os.getenv('GITHUB_RUN_ID', ''),
               'run_attempt': os.getenv('GITHUB_RUN_ATTEMPT', ''), **fields}
-    line = json.dumps({key: redact(value) if isinstance(value, str) else value for key, value in record.items()})
+    line = json.dumps(sanitized(record))
     REPORTS.mkdir(parents=True, exist_ok=True)
     with (REPORTS / 'deploy-events.jsonl').open('a') as output:
         output.write(line + '\n')
@@ -110,7 +118,7 @@ def diagnostics(namespace, label):
                                    for state, details in container.get('state', {}).items()}}
                         for container in status.get('containerStatuses', [])]
                 records.append(record)
-            (target / f'{kind}.json').write_text(redact(json.dumps(records, indent=2)) + '\n')
+            (target / f'{kind}.json').write_text(json.dumps(sanitized(records), indent=2) + '\n')
         except (ValueError, OSError, subprocess.SubprocessError, TimeoutError) as exc:
             event('diagnostics', resource=kind, result='unavailable', error_type=type(exc).__name__)
 

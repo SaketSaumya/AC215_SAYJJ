@@ -266,3 +266,10 @@ def test_phase_deadline_bounds_retries(tmp_path, monkeypatch):
     with pytest.raises(TimeoutError):
         support.run(['kubectl', 'get'], read=True)
     assert limits == [5]
+
+
+def test_redaction_preserves_structured_json():
+    data = {'reason': 'token expires', 'details': ['Authorization: Bearer secret', 'postgres://user:pass@host/db']}
+    encoded = json.dumps(support.sanitized(data))
+    assert json.loads(encoded)['reason'] == 'token [REDACTED]'
+    assert 'secret' not in encoded and 'pass@' not in encoded

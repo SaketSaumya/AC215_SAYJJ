@@ -85,6 +85,22 @@ describe('New Test: submit and approve', () => {
     expect(created.spec.specs[0].slo.p95_latency_ms).toBe(300);
   });
 
+  it('"Let ATLAS decide" sends the description to the agent and stays in that mode', async () => {
+    const fetchMock = mockBackend({ 'POST /api/v1/campaigns': () => reply(202, awaitingDetail) });
+    renderApp(`#/new?target=${encodeURIComponent(QUICKPIZZA)}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue →' }));
+    await userEvent.click(screen.getByText('Let ATLAS decide'));
+    await userEvent.type(screen.getByPlaceholderText(/QuickPizza serves pizza recommendations/), 'Find the capacity of GET / with p95 under 300 ms.');
+    expect(screen.queryByRole('button', { name: /Fill from description/ })).not.toBeInTheDocument();
+    await userEvent.click(button('Ask ATLAS →'));
+
+    await waitFor(() => expect(window.location.hash).toBe(`#/new/${AWAITING_ID}`));
+    expect(callTo(fetchMock.mock.calls, 'POST', '/requests/preview')).toBeUndefined();
+    const created = bodyOf(callTo(fetchMock.mock.calls, 'POST', '/api/v1/campaigns'));
+    expect(created.intent).toBe('Find the capacity of GET / with p95 under 300 ms.');
+    expect(created.spec.specs).toBeUndefined(); // the agent reads the description; no form-filled spec
+  });
+
   it('shows the coordinator error when creating fails, and stays on the form', async () => {
     mockBackend({ 'POST /api/v1/campaigns': () => apiError(422, 'VALIDATION_ERROR', 'health_path must start with /') });
     renderApp(`#/new?target=${encodeURIComponent(QUICKPIZZA)}`);

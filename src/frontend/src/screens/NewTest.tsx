@@ -443,10 +443,12 @@ function StepDescribe(props: {
               onChange={e => props.setDescription(e.target.value)}
               placeholder="e.g. QuickPizza serves pizza recommendations. Find the highest request rate it handles with p95 under 300 ms."
             />
-            <button type="button" className="btn-ghost" style={{ marginTop: 10 }} onClick={props.fillDescription} disabled={locked || props.filling || !props.description.trim()}>
-              {props.filling ? 'Reading description…' : 'Fill from description'}
-            </button>
-            {props.previewContent}
+            {mode !== 'atlas' && <>
+              <button type="button" className="btn-ghost" style={{ marginTop: 10 }} onClick={props.fillDescription} disabled={locked || props.filling || !props.description.trim()}>
+                {props.filling ? 'Reading description…' : 'Fill from description'}
+              </button>
+              {props.previewContent}
+            </>}
             {mode === 'user' && (
               <div className="atlas-card" style={{ padding: '16px 18px', marginTop: 14 }}>
                 <SectionLabel style={{ fontSize: 10, marginBottom: 12 }}>Shared targets — apply to every campaign</SectionLabel>
@@ -715,7 +717,10 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
   };
 
   const submit = async () => {
-    if (!target || previewStale || fillConflicts) return;
+    // A form filled from the description counts only in "I'll set the targets". "Let ATLAS decide" sends
+    // the description as written, even if the form was filled before switching modes.
+    const reviewed = mode === 'user' ? preview : null;
+    if (!target || (reviewed && (previewStale || fillConflicts))) return;
     setBusy(true);
     setActionError(null);
     try {
@@ -732,8 +737,8 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       }
       const partial = mode === 'user' ? partialFromTargets(targets) : null;
       const created = await campaignsApi.create({
-        intent: preview ? '' : description.trim() || defaultIntent(target, targets, mode),
-        spec: preview ? reviewedRequest(preview.specs, targets, rates, target) : { target, ...(partial ? { shared_settings: partial, ...(targets.maxCost.trim() ? { total_budget_usd: Number(targets.maxCost.replace(/,/g, '')) } : {}) } : {}) },
+        intent: reviewed ? '' : description.trim() || defaultIntent(target, targets, mode),
+        spec: reviewed ? reviewedRequest(reviewed.specs, targets, rates, target) : { target, ...(partial ? { shared_settings: partial, ...(targets.maxCost.trim() ? { total_budget_usd: Number(targets.maxCost.replace(/,/g, '')) } : {}) } : {}) },
         ...(form.targetId ? { target_id: form.targetId } : {}),
         ...(form.tab === 'upload' ? { upload_id: form.uploadId } : {}),
       });
@@ -881,13 +886,16 @@ export function NewTest({ campaignId, initialTarget }: { campaignId?: string; in
       next = { label: busy ? 'Working…' : 'Validate flow →', onClick: submit, disabled: busy || !sourceOk || undrafted || Object.keys(flowProblems(flowDraft)).length > 0 };
     }
     else if (!campaignId) {
-      const needsFill = !!description.trim() && (!preview || previewStale);
-      const invalidRates = preview && preview.specs.some((s, i) =>
+      // "Let ATLAS decide" sends the description to the agent as written. Filling the form from it (which switches
+      // to "I'll set the targets") applies only in that mode or before a mode is chosen.
+      const userMode = mode === 'user';
+      const needsFill = mode !== 'atlas' && !!description.trim() && (!preview || previewStale);
+      const invalidRates = userMode && preview && preview.specs.some((s, i) =>
         (targets.objective || s.objective?.type) === 'performance_characterization' &&
         (!Number.isInteger(Number(preview.specs.length === 1 ? targets.targetRps : rates[i])) || Number(preview.specs.length === 1 ? targets.targetRps : rates[i]) <= 0));
-      next = { label: busy ? 'Working…' : needsFill ? 'Fill from description →' : preview ? 'Validate reviewed targets →' : 'Ask ATLAS →',
+      next = { label: busy ? 'Working…' : needsFill ? 'Fill from description →' : userMode && preview ? 'Validate reviewed targets →' : 'Ask ATLAS →',
         onClick: needsFill ? fillDescription : submit,
-        disabled: busy || !sourceOk || (!needsFill && (!mode || previewStale || !!fillConflicts || !!invalidRates || (mode === 'user' && !!requestError(targets)))) };
+        disabled: busy || !sourceOk || (!needsFill && (!mode || (userMode && (previewStale || !!fillConflicts || !!invalidRates || !!requestError(targets))))) };
     }
     else if (rejected) next = { label: 'Start Over', onClick: discard };
     else if (phase === 'AWAITING_APPROVAL') next = { label: 'Continue →', onClick: () => setStep(2) };

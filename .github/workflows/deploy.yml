@@ -14,7 +14,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     environment: production
     env:
       GCP_PROJECT: ${{ vars.GCP_PROJECT || 'atlas-513600' }}
@@ -84,5 +84,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: deployment-${{ github.sha }}
+          name: deployment-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 90
           path: reports/

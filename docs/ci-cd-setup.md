@@ -83,9 +83,9 @@ limits namespace `atlas` access to:
 
 - Get/list/watch/patch the four named application Deployments.
 - GET `services/proxy` for exactly `coordinator:9000` and `frontend:3000`.
+- Get/list pods and events in `atlas` for failure diagnostics.
 
-No pod listing or execution permission is granted. No database Service proxy or
-direct Secret read is granted. Service-proxy GET permits any GET path on those two
+No pod execution, pod-log, database Service proxy or direct Secret read is granted. Service-proxy GET permits any GET path on those two
 Services, so application authentication still protects private API routes. Image
 replacement itself remains privileged: the deployer controls code running with
 the application's workload permissions.

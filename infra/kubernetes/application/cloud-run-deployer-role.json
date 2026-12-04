@@ -1,0 +1,11 @@
+{
+  "title": "ATLAS frontend release",
+  "description": "Update the existing frontend service and inspect revisions; no deletion or IAM changes.",
+  "stage": "GA",
+  "includedPermissions": [
+    "run.services.get",
+    "run.services.update",
+    "run.revisions.get",
+    "run.revisions.list"
+  ]
+}

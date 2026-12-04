@@ -46,6 +46,7 @@ def test_guard_uses_incoming_migrations_instead_of_running_image_head(tmp_path):
     "invalid_json", "invalid_digest", "rollout_failure", "health_failure",
     "transient_connection", "transient_json", "transient_readiness", "post_dev_auth", "post_stubs",
     "connection_failure", "rollback_failure", "ambiguous_mutation", "post_forbidden",
+    "cloud_failure", "cloud_rollback_failure",
 ])
 def test_rollout_preflights_fail_before_mutation_and_rollbacks_restore_images(tmp_path, scenario):
     """Exercise the actual shell entrypoint with a fake API server CLI, including command ordering."""
@@ -115,6 +116,24 @@ elif ('rollout' in args and not Path('failed-once').exists()
     sys.exit(1)
 ''')
     kubectl.chmod(0o755)
+    if scenario.startswith('cloud_'):
+        python = binary / 'python3'
+        python.write_text(f"#!{sys.executable}\n" + '''
+import json, os, sys
+from pathlib import Path
+if sys.argv[1].endswith('/deploy_cloud_run.py'):
+    action = sys.argv[2]
+    with open('calls.jsonl', 'a') as output:
+        output.write(json.dumps(['cloud_run', action]) + '\\n')
+    if action == 'deploy':
+        Path('reports/cloud-run-release.json').write_text('{}')
+        sys.exit(1)
+    if action == 'rollback' and os.environ['SCENARIO'] == 'cloud_rollback_failure':
+        sys.exit(1)
+    sys.exit(0)
+os.execv(sys.executable, [sys.executable, *sys.argv[1:]])
+''')
+        python.chmod(0o755)
     images = [{"name": f"us-east1-docker.pkg.dev/project/images/atlas-{name}:commit",
                "digest": "sha256:" + "a" * 64} for name in ("harness", "agents", "coordinator", "frontend")]
     if scenario == "invalid_digest":
@@ -123,6 +142,7 @@ elif ('rollout' in args and not Path('failed-once').exists()
     build.write_text(json.dumps({"status": "SUCCESS", "results": {"images": images}}))
     env = {**os.environ, "PATH": str(binary) + os.pathsep + os.environ["PATH"],
            "SCENARIO": scenario, "SCHEMA_HEADS": json.dumps(HEADS),
+           "CLOUD_RUN_SERVICE": "atlas-frontend" if scenario.startswith("cloud_") else "",
            "GCP_REGION": "us-east1", "GCP_PROJECT": "project", "IMAGE_REPOSITORY": "images",
            "GITHUB_SHA": "commit", "ATLAS_DEPLOY_PYTHON": sys.executable,
            "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
@@ -150,7 +170,8 @@ elif ('rollout' in args and not Path('failed-once').exists()
     else:
         assert result.returncode != 0
         if scenario in ("rollout_failure", "health_failure", "connection_failure", "post_dev_auth", "post_stubs",
-                        "rollback_failure", "ambiguous_mutation", "post_forbidden"):
+                        "rollback_failure", "ambiguous_mutation", "post_forbidden",
+                        "cloud_failure", "cloud_rollback_failure"):
             assert any("registry/previous@sha256:" in c[-1] for c in updates)
         else:
             assert not updates
@@ -158,6 +179,12 @@ elif ('rollout' in args and not Path('failed-once').exists()
             attempts = (tmp_path / "reports/post-check-attempts.jsonl").read_text().splitlines()
             assert len(attempts) == 1, "Unsafe production settings must not be retried"
 
+    if scenario.startswith('cloud_'):
+        assert [c[1] for c in calls if c[0] == 'cloud_run'] == ['deploy', 'rollback', 'verify-rollback']
+        assert len(updates) == 8
+        public_restore = calls.index(['cloud_run', 'rollback'])
+        gke_restore = next(i for i, c in enumerate(calls) if "set" in c and "registry/previous" in c[-1])
+        assert public_restore < gke_restore < calls.index(['cloud_run', 'verify-rollback'])
     if scenario == "rollback_failure":
         assert len(updates) == 8, "All four restores must be attempted after one fails"
         state = json.loads((tmp_path / "images.json").read_text())
@@ -166,7 +193,7 @@ elif ('rollout' in args and not Path('failed-once').exists()
     outcome = (tmp_path / "reports/deployment-outcome.txt").read_text().strip()
     if result.returncode == 0:
         assert outcome == "success"
-    elif scenario in ("rollout_failure", "ambiguous_mutation"):
+    elif scenario in ("rollout_failure", "ambiguous_mutation", "cloud_failure"):
         assert outcome == "failed_but_recovered"
     elif updates:
         assert outcome == "rollback_failed"
@@ -179,6 +206,7 @@ elif ('rollout' in args and not Path('failed-once').exists()
 
 
 def test_post_rollout_deadline_bounds_hung_requests(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts/ci"))
     spec = importlib.util.spec_from_file_location("check_post_rollout", ROOT / "scripts/ci/check_post_rollout.py")
     post = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(post)
@@ -273,3 +301,14 @@ def test_redaction_preserves_structured_json():
     encoded = json.dumps(support.sanitized(data))
     assert json.loads(encoded)['reason'] == 'token [REDACTED]'
     assert 'secret' not in encoded and 'pass@' not in encoded
+
+
+@pytest.mark.parametrize('message,category,reason', [
+    ('read tcp 10.0.0.2:51404->10.4.0.5:3000: read: connection reset by peer', 'transient', 'connection_reset'),
+    ('HTTPError 503: unavailable', 'transient', 'http_503'),
+    ('HTTP 403: rejected', 'permanent', 'http_403'),
+    ('resource id 150399 returned unknown failure', 'permanent', 'unclassified'),
+    ('Error from server (Forbidden)', 'permanent', 'forbidden'),
+])
+def test_safe_failure_classification_does_not_treat_ids_as_http_status(message, category, reason):
+    assert support.classify(message) == (category, reason)

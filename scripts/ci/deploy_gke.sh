@@ -8,22 +8,30 @@ deploy_python=${ATLAS_DEPLOY_PYTHON:-$repo_dir/src/coordinator-service/.venv/bin
 coordinator_proxy="/api/v1/namespaces/$namespace/services/coordinator:9000/proxy"
 frontend_proxy="/api/v1/namespaces/$namespace/services/frontend:3000/proxy"
 mkdir -p reports
+if [ -n "${CLOUD_RUN_SERVICE:-}" ] && [ -e reports/cloud-run-release.json ]; then
+  echo 'Retain the existing recovery checkpoint; use a fresh reports directory for a new release.' >&2
+  exit 1
+fi
 support="$repo_dir/scripts/ci/deployment_support.py"
-export ATLAS_DEPLOY_DEADLINE=$(( $(date +%s) + 1200 ))
+export ATLAS_DEPLOY_DEADLINE=$(( $(date +%s) + 1800 ))
 read_command() { python3 "$support" run --read "$@"; }
 write_command() { python3 "$support" run "$@"; }
 log_event() { python3 "$support" event "$@" || true; }
 changed=()
+public_attempted=0
 rollback() {
   local status=$? recovery_failed=0 actual
   trap - EXIT
   # Evidence failures must never prevent recovery. Reserve a separate recovery budget.
   set +e
-  export ATLAS_DEPLOY_DEADLINE=$(( $(date +%s) + 720 ))
+  export ATLAS_DEPLOY_DEADLINE=$(( $(date +%s) + 1020 ))
   if [ "$status" -ne 0 ]; then
     python3 "$support" diagnostics "$namespace" failure-before-rollback
     if [ "${#changed[@]}" -gt 0 ]; then
       log_event rollback started
+      if [ "$public_attempted" = 1 ] && [ -f reports/cloud-run-release.json ]; then
+        python3 "$repo_dir/scripts/ci/deploy_cloud_run.py" rollback || recovery_failed=1
+      fi
       for deployment in "${changed[@]}"; do
         log_event "$deployment" recovering
         previous=$(awk -F '\t' -v name="$deployment" '$1 == name { print $2 }' reports/previous-images.tsv)
@@ -41,6 +49,9 @@ rollback() {
       python3 "$repo_dir/scripts/ci/check_post_rollout.py" --proxy "$frontend_proxy" \
         --reports reports/rollback --timeout "${ATLAS_POST_ROLLOUT_TIMEOUT_SECONDS:-60}" \
         --interval "${ATLAS_POST_ROLLOUT_INTERVAL_SECONDS:-3}" || recovery_failed=1
+      if [ "$public_attempted" = 1 ] && [ -f reports/cloud-run-release.json ]; then
+        python3 "$repo_dir/scripts/ci/deploy_cloud_run.py" verify-rollback || recovery_failed=1
+      fi
       if [ "$recovery_failed" = 0 ]; then
         outcome=failed_but_recovered
       else
@@ -136,6 +147,10 @@ python3 "$repo_dir/scripts/ci/check_post_rollout.py" --proxy "$frontend_proxy" \
   --interval "${ATLAS_POST_ROLLOUT_INTERVAL_SECONDS:-3}"
 read_command kubectl -n "$namespace" get deployments atlas-harness atlas-agents atlas-coordinator atlas-frontend \
   -o wide > reports/deployments.txt
+if [ -n "${CLOUD_RUN_SERVICE:-}" ]; then
+  public_attempted=1
+  python3 "$repo_dir/scripts/ci/deploy_cloud_run.py" deploy
+fi
 printf 'Deployed commit %s to GKE namespace %s.\n' "$GITHUB_SHA" "$namespace"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   printf 'Deployed commit %s to GKE namespace %s.\n' "$GITHUB_SHA" "$namespace" >> "$GITHUB_STEP_SUMMARY"

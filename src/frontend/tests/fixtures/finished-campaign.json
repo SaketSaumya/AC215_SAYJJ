@@ -1,0 +1,4088 @@
+{
+ "/readyz": {
+  "status": "ready",
+  "stubbed_services": [
+   "agents",
+   "harness"
+  ],
+  "workflow": true,
+  "auth_mode": "dev"
+ },
+ "/api/v1/auth/config": {
+  "mode": "dev",
+  "google_client_id": null
+ },
+ "/api/v1/me": {
+  "id": "dev-user",
+  "email": "dev@atlas.local",
+  "role": "user"
+ },
+ "/api/v1/targets": {
+  "items": [
+   {
+    "id": "quickpizza",
+    "name": "QuickPizza",
+    "approved": true,
+    "target": {
+     "type": "docker_image",
+     "image": "ghcr.io/grafana/quickpizza-local:latest",
+     "port": 3333,
+     "health_path": "/"
+    }
+   }
+  ],
+  "next_cursor": null
+ },
+ "/api/v1/campaigns": {
+  "items": [
+   {
+    "id": "c-finished",
+    "title": "Capacity estimation of ghcr.io/grafana/quickpizza-local:latest",
+    "status": "FINISHED",
+    "phase": "DONE",
+    "stop_reason": "OBJECTIVE_REACHED",
+    "objective": "capacity_estimation",
+    "endpoint": "POST /api/pizza",
+    "experiments": 6,
+    "headline": "≈ 312.5 rps (between 300 and 325)",
+    "health": "green",
+    "created_at": "2026-12-03T19:11:02.934203+00:00",
+    "finished_at": "2026-12-03T19:12:35.328600+00:00",
+    "target": "ghcr.io/grafana/quickpizza-local:latest",
+    "session_id": "8e46be2a-515b-4e58-820a-9512a7d684a0",
+    "campaign_index": 0,
+    "related_campaign_ids": []
+   }
+  ],
+  "next_cursor": null
+ },
+ "/api/v1/campaigns/CID": {
+  "id": "c-finished",
+  "title": "Capacity estimation of ghcr.io/grafana/quickpizza-local:latest",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": "capacity_estimation",
+  "endpoint": "POST /api/pizza",
+  "experiments": 6,
+  "headline": "≈ 312.5 rps (between 300 and 325)",
+  "health": "green",
+  "created_at": "2026-12-03T19:11:02.934203+00:00",
+  "finished_at": "2026-12-03T19:12:35.328600+00:00",
+  "iteration": 6,
+  "spec_version": 1,
+  "approved_spec_version": 1,
+  "pending_questions": [],
+  "current_service": {
+   "cpu": 0.5,
+   "memory_mb": 256
+  },
+  "remaining_budget": {
+   "experiments": 2,
+   "runtime_seconds": 1380,
+   "cost_usd": 2.08
+  },
+  "round": null,
+  "estimate": {
+   "capacity": {
+    "lower_rps": 300.0,
+    "upper_rps": 325.0,
+    "point_rps": 312.5,
+    "relative_width": 0.08333333333333333,
+    "valid_experiments": 5,
+    "experiment_ids": [
+     "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+     "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+     "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+     "0c67b61b-d66d-4067-b545-251d8c7f3031",
+     "7afea1f0-882c-452c-92cf-140f50dcff4c"
+    ]
+   }
+  },
+  "last_stop_decision": {
+   "iteration": 6,
+   "decision": "STOP",
+   "reason": "OBJECTIVE_REACHED",
+   "estimate": {
+    "capacity": {
+     "lower_rps": 300.0,
+     "upper_rps": 325.0,
+     "point_rps": 312.5,
+     "relative_width": 0.08333333333333333,
+     "valid_experiments": 5,
+     "experiment_ids": [
+      "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+      "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+      "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+      "0c67b61b-d66d-4067-b545-251d8c7f3031",
+      "7afea1f0-882c-452c-92cf-140f50dcff4c"
+     ]
+    }
+   },
+   "explanation": "capacity between 300 and 325 rps (width 8% <= 10%)"
+  },
+  "last_event_seq": 123,
+  "target": "ghcr.io/grafana/quickpizza-local:latest",
+  "session_id": "8e46be2a-515b-4e58-820a-9512a7d684a0",
+  "campaign_index": 0,
+  "related_campaign_ids": [],
+  "upload_id": null,
+  "validation": {
+   "request_id": "625fa6ff-37a0-4019-a534-e6cc54efb9d0",
+   "status": "ACCEPTED",
+   "specs": [
+    {
+     "target": {
+      "type": "docker_image",
+      "url": null,
+      "image": "ghcr.io/grafana/quickpizza-local:latest",
+      "upload": null,
+      "git": null,
+      "port": 3333,
+      "health_path": "/",
+      "env": {}
+     },
+     "objective": {
+      "type": "capacity_estimation"
+     },
+     "slo": {
+      "p95_latency_ms": 300.0,
+      "p99_latency_ms": null,
+      "max_error_rate": 0.01
+     },
+     "workload": {
+      "method": "POST",
+      "path": "/api/pizza",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "token abcdef0123456789"
+      },
+      "body": {
+       "maxCaloriesPerSlice": 1000,
+       "mustBeVegetarian": false,
+       "excludedIngredients": [],
+       "excludedTools": [],
+       "maxNumberOfToppings": 5,
+       "minNumberOfToppings": 2
+      },
+      "target_rps": null
+     },
+     "constraints": {
+      "budget": {
+       "max_experiments": 8,
+       "max_total_runtime_sec": 1800,
+       "max_cost_usd": 2.5
+      },
+      "execution": {
+       "max_rps": 1000,
+       "max_concurrency": 200,
+       "max_experiment_duration_sec": 120
+      }
+     },
+     "flow": null,
+     "notes": ""
+    }
+   ],
+   "issues": []
+  },
+  "specs": [
+   {
+    "target": {
+     "type": "docker_image",
+     "url": null,
+     "image": "ghcr.io/grafana/quickpizza-local:latest",
+     "upload": null,
+     "git": null,
+     "port": 3333,
+     "health_path": "/",
+     "env": {}
+    },
+    "objective": {
+     "type": "capacity_estimation"
+    },
+    "slo": {
+     "p95_latency_ms": 300.0,
+     "p99_latency_ms": null,
+     "max_error_rate": 0.01
+    },
+    "workload": {
+     "method": "POST",
+     "path": "/api/pizza",
+     "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "token abcdef0123456789"
+     },
+     "body": {
+      "maxCaloriesPerSlice": 1000,
+      "mustBeVegetarian": false,
+      "excludedIngredients": [],
+      "excludedTools": [],
+      "maxNumberOfToppings": 5,
+      "minNumberOfToppings": 2
+     },
+     "target_rps": null
+    },
+    "constraints": {
+     "budget": {
+      "max_experiments": 8,
+      "max_total_runtime_sec": 1800,
+      "max_cost_usd": 2.5
+     },
+     "execution": {
+      "max_rps": 1000,
+      "max_concurrency": 200,
+      "max_experiment_duration_sec": 120
+     }
+    },
+    "flow": null,
+    "notes": ""
+   }
+  ],
+  "total_budget_usd": 2.5,
+  "field_sources": {
+   "target.type": "user",
+   "target.image": "user",
+   "target.port": "user",
+   "target.health_path": "user",
+   "specs[0].constraints.budget.max_cost_usd": "default",
+   "specs[0].constraints.execution.max_rps": "default"
+  },
+  "spec": {
+   "target": {
+    "type": "docker_image",
+    "url": null,
+    "image": "ghcr.io/grafana/quickpizza-local:latest",
+    "upload": null,
+    "git": null,
+    "port": 3333,
+    "health_path": "/",
+    "env": {}
+   },
+   "objective": {
+    "type": "capacity_estimation"
+   },
+   "slo": {
+    "p95_latency_ms": 300.0,
+    "p99_latency_ms": null,
+    "max_error_rate": 0.01
+   },
+   "workload": {
+    "method": "POST",
+    "path": "/api/pizza",
+    "headers": {
+     "Content-Type": "application/json",
+     "Authorization": "token abcdef0123456789"
+    },
+    "body": {
+     "maxCaloriesPerSlice": 1000,
+     "mustBeVegetarian": false,
+     "excludedIngredients": [],
+     "excludedTools": [],
+     "maxNumberOfToppings": 5,
+     "minNumberOfToppings": 2
+    },
+    "target_rps": null
+   },
+   "constraints": {
+    "budget": {
+     "max_experiments": 8,
+     "max_total_runtime_sec": 1800,
+     "max_cost_usd": 2.5
+    },
+    "execution": {
+     "max_rps": 1000,
+     "max_concurrency": 200,
+     "max_experiment_duration_sec": 120
+    }
+   },
+   "flow": null,
+   "notes": ""
+  },
+  "stop_requested": false,
+  "last_error": null
+ },
+ "/api/v1/campaigns/CID/report": {
+  "campaign_id": "c-finished",
+  "status": "FINISHED",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": {
+   "type": "capacity_estimation"
+  },
+  "estimate": {
+   "capacity": {
+    "lower_rps": 300.0,
+    "upper_rps": 325.0,
+    "point_rps": 312.5,
+    "relative_width": 0.08333333333333333,
+    "valid_experiments": 5,
+    "experiment_ids": [
+     "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+     "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+     "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+     "0c67b61b-d66d-4067-b545-251d8c7f3031",
+     "7afea1f0-882c-452c-92cf-140f50dcff4c"
+    ]
+   }
+  },
+  "uncertainty": [
+   "capacity interval width 8%",
+   "Single run per load level; run-to-run noise is not measured.",
+   "1 experiment(s) had incomplete or invalid measurements; requested load is not established"
+  ],
+  "limits": [],
+  "findings": [
+   "At 100.0 rps the service is within its SLO.",
+   "At 200.0 rps the service is within its SLO.",
+   "Requested 400.0 rps; measured 352.0 rps. Incomplete evidence does not establish performance at the requested rate.",
+   "At 300.0 rps the service is within its SLO.",
+   "At 350.0 rps the service is beyond its SLO.",
+   "At 325.0 rps the service is beyond its SLO."
+  ],
+  "hypotheses": [
+   "Latency grows sharply once CPU saturates (unverified)."
+  ],
+  "experiments": [
+   {
+    "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+    "iteration": 1,
+    "offered_rps": 100.0,
+    "quality": "VALID",
+    "achieved_rps": 100.0,
+    "usable": true,
+    "slo_passed": true,
+    "slo_failed": false
+   },
+   {
+    "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+    "iteration": 2,
+    "offered_rps": 200.0,
+    "quality": "VALID",
+    "achieved_rps": 200.0,
+    "usable": true,
+    "slo_passed": true,
+    "slo_failed": false
+   },
+   {
+    "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+    "iteration": 3,
+    "offered_rps": 400.0,
+    "quality": "VALID",
+    "achieved_rps": 352.0,
+    "usable": false,
+    "slo_passed": false,
+    "slo_failed": true
+   },
+   {
+    "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+    "iteration": 4,
+    "offered_rps": 300.0,
+    "quality": "VALID",
+    "achieved_rps": 300.0,
+    "usable": true,
+    "slo_passed": true,
+    "slo_failed": false
+   },
+   {
+    "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+    "iteration": 5,
+    "offered_rps": 350.0,
+    "quality": "VALID",
+    "achieved_rps": 350.0,
+    "usable": true,
+    "slo_passed": false,
+    "slo_failed": true
+   },
+   {
+    "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+    "iteration": 6,
+    "offered_rps": 325.0,
+    "quality": "VALID",
+    "achieved_rps": 325.0,
+    "usable": true,
+    "slo_passed": false,
+    "slo_failed": true
+   }
+  ],
+  "remaining_budget": {
+   "experiments": 2,
+   "runtime_seconds": 1380,
+   "cost_usd": 2.08
+  },
+  "defaults_applied": [
+   "specs[0].constraints.budget.max_cost_usd",
+   "specs[0].constraints.execution.max_rps"
+  ],
+  "notes": "",
+  "flow": null,
+  "generated_at": "2026-12-03T19:12:35.328706+00:00"
+ },
+ "/api/v1/campaigns/CID/experiments": [
+  {
+   "id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+   "iteration": 1,
+   "status": "FINISHED",
+   "spec": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 100,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 100 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[] fails=[]"
+   },
+   "policy_decisions": [
+    {
+     "attempt": 1,
+     "status": "APPROVED",
+     "reason": null,
+     "violations": [],
+     "authorized_plan": {
+      "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+      "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2",
+      "experiment_spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 100,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 100 rps"
+      },
+      "authorization": {
+       "decision_id": "547da130-7285-4a2b-9489-dbaa7e99ab12",
+       "policy_version": "stub-1",
+       "deadline_seconds": 150
+      }
+     },
+     "retry_after_seconds": null
+    }
+   ],
+   "run_ids": [
+    "240e3fee-79bd-4588-986e-7017b8fc7ed2"
+   ],
+   "runs": [
+    {
+     "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2",
+     "status": "SUCCEEDED",
+     "created_at": "2026-12-03T19:11:14.977299Z",
+     "started_at": "2026-12-03T19:11:14.977299Z",
+     "finished_at": "2026-12-03T19:11:19.980658Z",
+     "container_id": "stub-k6-240e3fee",
+     "result": {
+      "exit_code": 0,
+      "artifacts": {
+       "script": null,
+       "summary": "stub://runs/240e3fee-79bd-4588-986e-7017b8fc7ed2/summary.json",
+       "raw_metrics": null,
+       "stdout": null,
+       "stderr": null
+      },
+      "remote_artifacts": null,
+      "aborted_by": null
+     },
+     "reason": null
+    }
+   ],
+   "evidence": {
+    "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+    "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2",
+    "execution_status": "SUCCEEDED",
+    "quality": {
+     "status": "VALID",
+     "issues": []
+    },
+    "slo_results": [
+     {
+      "slo": "p95_latency_ms",
+      "limit": 300.0,
+      "observed": 80.0,
+      "status": "PASS"
+     },
+     {
+      "slo": "max_error_rate",
+      "limit": 0.01,
+      "observed": 0.0,
+      "status": "PASS"
+     }
+    ],
+    "offered_rps": 100.0,
+    "achieved_rps": 100.0,
+    "metrics": [
+     {
+      "name": "LATENCY",
+      "type": "p95",
+      "value": 80.0,
+      "unit": "ms"
+     }
+    ],
+    "service": {
+     "cpu": 0.5,
+     "memory_mb": 256
+    }
+   },
+   "feedback": {
+    "findings": [
+     "At 100.0 rps the service is within its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "analysis": {
+    "feedback": {
+     "findings": [
+      "At 100.0 rps the service is within its SLO."
+     ],
+     "hypotheses": [
+      "Latency grows sharply once CPU saturates (unverified)."
+     ],
+     "recommendations": [
+      "Narrow the interval between the highest passing and lowest failing rate."
+     ]
+    },
+    "referenced_experiment_ids": [
+     "f619549c-cd6e-48f0-9b57-d26769d2fd39"
+    ],
+    "uncertainties": [
+     "Single run per load level; run-to-run noise is not measured."
+    ],
+    "status": "SUCCEEDED",
+    "mode": "stub",
+    "reason": null
+   },
+   "created_at": "2026-12-03T19:11:04.965243Z"
+  },
+  {
+   "id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+   "iteration": 2,
+   "status": "FINISHED",
+   "spec": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 200,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 200 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0] fails=[]"
+   },
+   "policy_decisions": [
+    {
+     "attempt": 1,
+     "status": "APPROVED",
+     "reason": null,
+     "violations": [],
+     "authorized_plan": {
+      "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+      "run_id": "9da9446d-aaee-4697-b6ab-4ec27c829b8d",
+      "experiment_spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 200,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 200 rps"
+      },
+      "authorization": {
+       "decision_id": "dae7bd47-026a-4e4c-a69b-7e063c266fc4",
+       "policy_version": "stub-1",
+       "deadline_seconds": 150
+      }
+     },
+     "retry_after_seconds": null
+    }
+   ],
+   "run_ids": [
+    "9da9446d-aaee-4697-b6ab-4ec27c829b8d"
+   ],
+   "runs": [
+    {
+     "run_id": "9da9446d-aaee-4697-b6ab-4ec27c829b8d",
+     "status": "SUCCEEDED",
+     "created_at": "2026-12-03T19:11:30.019480Z",
+     "started_at": "2026-12-03T19:11:30.019480Z",
+     "finished_at": "2026-12-03T19:11:35.030231Z",
+     "container_id": "stub-k6-9da9446d",
+     "result": {
+      "exit_code": 0,
+      "artifacts": {
+       "script": null,
+       "summary": "stub://runs/9da9446d-aaee-4697-b6ab-4ec27c829b8d/summary.json",
+       "raw_metrics": null,
+       "stdout": null,
+       "stderr": null
+      },
+      "remote_artifacts": null,
+      "aborted_by": null
+     },
+     "reason": null
+    }
+   ],
+   "evidence": {
+    "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+    "run_id": "9da9446d-aaee-4697-b6ab-4ec27c829b8d",
+    "execution_status": "SUCCEEDED",
+    "quality": {
+     "status": "VALID",
+     "issues": []
+    },
+    "slo_results": [
+     {
+      "slo": "p95_latency_ms",
+      "limit": 300.0,
+      "observed": 80.0,
+      "status": "PASS"
+     },
+     {
+      "slo": "max_error_rate",
+      "limit": 0.01,
+      "observed": 0.0,
+      "status": "PASS"
+     }
+    ],
+    "offered_rps": 200.0,
+    "achieved_rps": 200.0,
+    "metrics": [
+     {
+      "name": "LATENCY",
+      "type": "p95",
+      "value": 80.0,
+      "unit": "ms"
+     }
+    ],
+    "service": {
+     "cpu": 0.5,
+     "memory_mb": 256
+    }
+   },
+   "feedback": {
+    "findings": [
+     "At 200.0 rps the service is within its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "analysis": {
+    "feedback": {
+     "findings": [
+      "At 200.0 rps the service is within its SLO."
+     ],
+     "hypotheses": [
+      "Latency grows sharply once CPU saturates (unverified)."
+     ],
+     "recommendations": [
+      "Narrow the interval between the highest passing and lowest failing rate."
+     ]
+    },
+    "referenced_experiment_ids": [
+     "b397c099-3dea-4849-9f5f-56f4077e0e3f"
+    ],
+    "uncertainties": [
+     "Single run per load level; run-to-run noise is not measured."
+    ],
+    "status": "SUCCEEDED",
+    "mode": "stub",
+    "reason": null
+   },
+   "created_at": "2026-12-03T19:11:19.994162Z"
+  },
+  {
+   "id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+   "iteration": 3,
+   "status": "FINISHED",
+   "spec": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 400,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 400 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0, 200.0] fails=[]"
+   },
+   "policy_decisions": [
+    {
+     "attempt": 1,
+     "status": "APPROVED",
+     "reason": null,
+     "violations": [],
+     "authorized_plan": {
+      "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+      "run_id": "d41d726e-e92b-422d-af6b-f1f605f393d5",
+      "experiment_spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 400,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 400 rps"
+      },
+      "authorization": {
+       "decision_id": "d8aeefa1-0b12-4ec5-a6b4-20073b0982bd",
+       "policy_version": "stub-1",
+       "deadline_seconds": 150
+      }
+     },
+     "retry_after_seconds": null
+    }
+   ],
+   "run_ids": [
+    "d41d726e-e92b-422d-af6b-f1f605f393d5"
+   ],
+   "runs": [
+    {
+     "run_id": "d41d726e-e92b-422d-af6b-f1f605f393d5",
+     "status": "SUCCEEDED",
+     "created_at": "2026-12-03T19:11:45.075468Z",
+     "started_at": "2026-12-03T19:11:45.075468Z",
+     "finished_at": "2026-12-03T19:11:50.085872Z",
+     "container_id": "stub-k6-d41d726e",
+     "result": {
+      "exit_code": 0,
+      "artifacts": {
+       "script": null,
+       "summary": "stub://runs/d41d726e-e92b-422d-af6b-f1f605f393d5/summary.json",
+       "raw_metrics": null,
+       "stdout": null,
+       "stderr": null
+      },
+      "remote_artifacts": null,
+      "aborted_by": null
+     },
+     "reason": null
+    }
+   ],
+   "evidence": {
+    "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+    "run_id": "d41d726e-e92b-422d-af6b-f1f605f393d5",
+    "execution_status": "SUCCEEDED",
+    "quality": {
+     "status": "VALID",
+     "issues": []
+    },
+    "slo_results": [
+     {
+      "slo": "p95_latency_ms",
+      "limit": 300.0,
+      "observed": 4080.0,
+      "status": "FAIL"
+     },
+     {
+      "slo": "max_error_rate",
+      "limit": 0.01,
+      "observed": 0.08,
+      "status": "FAIL"
+     }
+    ],
+    "offered_rps": 400.0,
+    "achieved_rps": 352.0,
+    "metrics": [
+     {
+      "name": "LATENCY",
+      "type": "p95",
+      "value": 4080.0,
+      "unit": "ms"
+     }
+    ],
+    "service": {
+     "cpu": 0.5,
+     "memory_mb": 256
+    }
+   },
+   "feedback": {
+    "findings": [
+     "At 400.0 rps the service is beyond its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "analysis": {
+    "feedback": {
+     "findings": [
+      "At 400.0 rps the service is beyond its SLO."
+     ],
+     "hypotheses": [
+      "Latency grows sharply once CPU saturates (unverified)."
+     ],
+     "recommendations": [
+      "Narrow the interval between the highest passing and lowest failing rate."
+     ]
+    },
+    "referenced_experiment_ids": [
+     "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2"
+    ],
+    "uncertainties": [
+     "Single run per load level; run-to-run noise is not measured."
+    ],
+    "status": "SUCCEEDED",
+    "mode": "stub",
+    "reason": null
+   },
+   "created_at": "2026-12-03T19:11:35.053690Z"
+  },
+  {
+   "id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+   "iteration": 4,
+   "status": "FINISHED",
+   "spec": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 300,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 300 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0, 200.0] fails=[400.0]"
+   },
+   "policy_decisions": [
+    {
+     "attempt": 1,
+     "status": "APPROVED",
+     "reason": null,
+     "violations": [],
+     "authorized_plan": {
+      "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+      "run_id": "50ff718c-9f09-4c50-ae2f-7b12b125c61c",
+      "experiment_spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 300,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 300 rps"
+      },
+      "authorization": {
+       "decision_id": "50df1401-c9a7-4389-b865-7e423ed882e2",
+       "policy_version": "stub-1",
+       "deadline_seconds": 150
+      }
+     },
+     "retry_after_seconds": null
+    }
+   ],
+   "run_ids": [
+    "50ff718c-9f09-4c50-ae2f-7b12b125c61c"
+   ],
+   "runs": [
+    {
+     "run_id": "50ff718c-9f09-4c50-ae2f-7b12b125c61c",
+     "status": "SUCCEEDED",
+     "created_at": "2026-12-03T19:12:00.130306Z",
+     "started_at": "2026-12-03T19:12:00.130306Z",
+     "finished_at": "2026-12-03T19:12:05.143590Z",
+     "container_id": "stub-k6-50ff718c",
+     "result": {
+      "exit_code": 0,
+      "artifacts": {
+       "script": null,
+       "summary": "stub://runs/50ff718c-9f09-4c50-ae2f-7b12b125c61c/summary.json",
+       "raw_metrics": null,
+       "stdout": null,
+       "stderr": null
+      },
+      "remote_artifacts": null,
+      "aborted_by": null
+     },
+     "reason": null
+    }
+   ],
+   "evidence": {
+    "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+    "run_id": "50ff718c-9f09-4c50-ae2f-7b12b125c61c",
+    "execution_status": "SUCCEEDED",
+    "quality": {
+     "status": "VALID",
+     "issues": []
+    },
+    "slo_results": [
+     {
+      "slo": "p95_latency_ms",
+      "limit": 300.0,
+      "observed": 80.0,
+      "status": "PASS"
+     },
+     {
+      "slo": "max_error_rate",
+      "limit": 0.01,
+      "observed": 0.0,
+      "status": "PASS"
+     }
+    ],
+    "offered_rps": 300.0,
+    "achieved_rps": 300.0,
+    "metrics": [
+     {
+      "name": "LATENCY",
+      "type": "p95",
+      "value": 80.0,
+      "unit": "ms"
+     }
+    ],
+    "service": {
+     "cpu": 0.5,
+     "memory_mb": 256
+    }
+   },
+   "feedback": {
+    "findings": [
+     "At 300.0 rps the service is within its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "analysis": {
+    "feedback": {
+     "findings": [
+      "At 300.0 rps the service is within its SLO."
+     ],
+     "hypotheses": [
+      "Latency grows sharply once CPU saturates (unverified)."
+     ],
+     "recommendations": [
+      "Narrow the interval between the highest passing and lowest failing rate."
+     ]
+    },
+    "referenced_experiment_ids": [
+     "85d00a5c-8b8c-47a4-a80b-7a96fd174703"
+    ],
+    "uncertainties": [
+     "Single run per load level; run-to-run noise is not measured."
+    ],
+    "status": "SUCCEEDED",
+    "mode": "stub",
+    "reason": null
+   },
+   "created_at": "2026-12-03T19:11:50.104561Z"
+  },
+  {
+   "id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+   "iteration": 5,
+   "status": "FINISHED",
+   "spec": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 350,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 350 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0, 200.0, 300.0] fails=[400.0]"
+   },
+   "policy_decisions": [
+    {
+     "attempt": 1,
+     "status": "APPROVED",
+     "reason": null,
+     "violations": [],
+     "authorized_plan": {
+      "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+      "run_id": "0f96f0ba-4eaf-4724-9443-65b8261c1136",
+      "experiment_spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 350,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 350 rps"
+      },
+      "authorization": {
+       "decision_id": "8173d156-0862-4f5d-adb8-a0efb6e2e986",
+       "policy_version": "stub-1",
+       "deadline_seconds": 150
+      }
+     },
+     "retry_after_seconds": null
+    }
+   ],
+   "run_ids": [
+    "0f96f0ba-4eaf-4724-9443-65b8261c1136"
+   ],
+   "runs": [
+    {
+     "run_id": "0f96f0ba-4eaf-4724-9443-65b8261c1136",
+     "status": "SUCCEEDED",
+     "created_at": "2026-12-03T19:12:15.211588Z",
+     "started_at": "2026-12-03T19:12:15.211588Z",
+     "finished_at": "2026-12-03T19:12:20.223796Z",
+     "container_id": "stub-k6-0f96f0ba",
+     "result": {
+      "exit_code": 0,
+      "artifacts": {
+       "script": null,
+       "summary": "stub://runs/0f96f0ba-4eaf-4724-9443-65b8261c1136/summary.json",
+       "raw_metrics": null,
+       "stdout": null,
+       "stderr": null
+      },
+      "remote_artifacts": null,
+      "aborted_by": null
+     },
+     "reason": null
+    }
+   ],
+   "evidence": {
+    "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+    "run_id": "0f96f0ba-4eaf-4724-9443-65b8261c1136",
+    "execution_status": "SUCCEEDED",
+    "quality": {
+     "status": "VALID",
+     "issues": []
+    },
+    "slo_results": [
+     {
+      "slo": "p95_latency_ms",
+      "limit": 300.0,
+      "observed": 1580.0,
+      "status": "FAIL"
+     },
+     {
+      "slo": "max_error_rate",
+      "limit": 0.01,
+      "observed": 0.03,
+      "status": "FAIL"
+     }
+    ],
+    "offered_rps": 350.0,
+    "achieved_rps": 350.0,
+    "metrics": [
+     {
+      "name": "LATENCY",
+      "type": "p95",
+      "value": 1580.0,
+      "unit": "ms"
+     }
+    ],
+    "service": {
+     "cpu": 0.5,
+     "memory_mb": 256
+    }
+   },
+   "feedback": {
+    "findings": [
+     "At 350.0 rps the service is beyond its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "analysis": {
+    "feedback": {
+     "findings": [
+      "At 350.0 rps the service is beyond its SLO."
+     ],
+     "hypotheses": [
+      "Latency grows sharply once CPU saturates (unverified)."
+     ],
+     "recommendations": [
+      "Narrow the interval between the highest passing and lowest failing rate."
+     ]
+    },
+    "referenced_experiment_ids": [
+     "0c67b61b-d66d-4067-b545-251d8c7f3031"
+    ],
+    "uncertainties": [
+     "Single run per load level; run-to-run noise is not measured."
+    ],
+    "status": "SUCCEEDED",
+    "mode": "stub",
+    "reason": null
+   },
+   "created_at": "2026-12-03T19:12:05.175220Z"
+  },
+  {
+   "id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+   "iteration": 6,
+   "status": "FINISHED",
+   "spec": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 325,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 325 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0, 200.0, 300.0] fails=[350.0, 400.0]"
+   },
+   "policy_decisions": [
+    {
+     "attempt": 1,
+     "status": "APPROVED",
+     "reason": null,
+     "violations": [],
+     "authorized_plan": {
+      "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+      "run_id": "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a",
+      "experiment_spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 325,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 325 rps"
+      },
+      "authorization": {
+       "decision_id": "7319b07a-7d89-4a8e-be59-b3c7f6eac4d8",
+       "policy_version": "stub-1",
+       "deadline_seconds": 150
+      }
+     },
+     "retry_after_seconds": null
+    }
+   ],
+   "run_ids": [
+    "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a"
+   ],
+   "runs": [
+    {
+     "run_id": "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a",
+     "status": "SUCCEEDED",
+     "created_at": "2026-12-03T19:12:30.286842Z",
+     "started_at": "2026-12-03T19:12:30.286842Z",
+     "finished_at": "2026-12-03T19:12:35.300622Z",
+     "container_id": "stub-k6-dc81b72f",
+     "result": {
+      "exit_code": 0,
+      "artifacts": {
+       "script": null,
+       "summary": "stub://runs/dc81b72f-bb1e-4305-b44b-c3c11c5eb52a/summary.json",
+       "raw_metrics": null,
+       "stdout": null,
+       "stderr": null
+      },
+      "remote_artifacts": null,
+      "aborted_by": null
+     },
+     "reason": null
+    }
+   ],
+   "evidence": {
+    "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+    "run_id": "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a",
+    "execution_status": "SUCCEEDED",
+    "quality": {
+     "status": "VALID",
+     "issues": []
+    },
+    "slo_results": [
+     {
+      "slo": "p95_latency_ms",
+      "limit": 300.0,
+      "observed": 330.0,
+      "status": "FAIL"
+     },
+     {
+      "slo": "max_error_rate",
+      "limit": 0.01,
+      "observed": 0.005,
+      "status": "PASS"
+     }
+    ],
+    "offered_rps": 325.0,
+    "achieved_rps": 325.0,
+    "metrics": [
+     {
+      "name": "LATENCY",
+      "type": "p95",
+      "value": 330.0,
+      "unit": "ms"
+     }
+    ],
+    "service": {
+     "cpu": 0.5,
+     "memory_mb": 256
+    }
+   },
+   "feedback": {
+    "findings": [
+     "At 325.0 rps the service is beyond its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "analysis": {
+    "feedback": {
+     "findings": [
+      "At 325.0 rps the service is beyond its SLO."
+     ],
+     "hypotheses": [
+      "Latency grows sharply once CPU saturates (unverified)."
+     ],
+     "recommendations": [
+      "Narrow the interval between the highest passing and lowest failing rate."
+     ]
+    },
+    "referenced_experiment_ids": [
+     "7afea1f0-882c-452c-92cf-140f50dcff4c"
+    ],
+    "uncertainties": [
+     "Single run per load level; run-to-run noise is not measured."
+    ],
+    "status": "SUCCEEDED",
+    "mode": "stub",
+    "reason": null
+   },
+   "created_at": "2026-12-03T19:12:20.255069Z"
+  }
+ ],
+ "/api/v1/campaigns/CID/feedback": [
+  {
+   "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+   "iteration": 1,
+   "feedback": {
+    "findings": [
+     "At 100.0 rps the service is within its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "referenced_experiment_ids": [
+    "f619549c-cd6e-48f0-9b57-d26769d2fd39"
+   ],
+   "uncertainties": [
+    "Single run per load level; run-to-run noise is not measured."
+   ],
+   "status": "SUCCEEDED",
+   "mode": "stub",
+   "reason": null
+  },
+  {
+   "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+   "iteration": 2,
+   "feedback": {
+    "findings": [
+     "At 200.0 rps the service is within its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "referenced_experiment_ids": [
+    "b397c099-3dea-4849-9f5f-56f4077e0e3f"
+   ],
+   "uncertainties": [
+    "Single run per load level; run-to-run noise is not measured."
+   ],
+   "status": "SUCCEEDED",
+   "mode": "stub",
+   "reason": null
+  },
+  {
+   "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+   "iteration": 3,
+   "feedback": {
+    "findings": [
+     "Requested 400.0 rps; measured 352.0 rps. Incomplete evidence does not establish performance at the requested rate."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Check load-generator limits and shared host resources before retesting the requested rate."
+    ]
+   },
+   "referenced_experiment_ids": [
+    "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2"
+   ],
+   "uncertainties": [
+    "Single run per load level; run-to-run noise is not measured."
+   ],
+   "status": "SUCCEEDED",
+   "mode": "stub",
+   "reason": null
+  },
+  {
+   "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+   "iteration": 4,
+   "feedback": {
+    "findings": [
+     "At 300.0 rps the service is within its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "referenced_experiment_ids": [
+    "85d00a5c-8b8c-47a4-a80b-7a96fd174703"
+   ],
+   "uncertainties": [
+    "Single run per load level; run-to-run noise is not measured."
+   ],
+   "status": "SUCCEEDED",
+   "mode": "stub",
+   "reason": null
+  },
+  {
+   "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+   "iteration": 5,
+   "feedback": {
+    "findings": [
+     "At 350.0 rps the service is beyond its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "referenced_experiment_ids": [
+    "0c67b61b-d66d-4067-b545-251d8c7f3031"
+   ],
+   "uncertainties": [
+    "Single run per load level; run-to-run noise is not measured."
+   ],
+   "status": "SUCCEEDED",
+   "mode": "stub",
+   "reason": null
+  },
+  {
+   "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+   "iteration": 6,
+   "feedback": {
+    "findings": [
+     "At 325.0 rps the service is beyond its SLO."
+    ],
+    "hypotheses": [
+     "Latency grows sharply once CPU saturates (unverified)."
+    ],
+    "recommendations": [
+     "Narrow the interval between the highest passing and lowest failing rate."
+    ]
+   },
+   "referenced_experiment_ids": [
+    "7afea1f0-882c-452c-92cf-140f50dcff4c"
+   ],
+   "uncertainties": [
+    "Single run per load level; run-to-run noise is not measured."
+   ],
+   "status": "SUCCEEDED",
+   "mode": "stub",
+   "reason": null
+  }
+ ],
+ "/api/v1/campaigns/CID/stop-decisions": [
+  {
+   "iteration": 1,
+   "decision": "CONTINUE",
+   "reason": null,
+   "estimate": {
+    "capacity": {
+     "lower_rps": 100.0,
+     "upper_rps": null,
+     "point_rps": null,
+     "relative_width": null,
+     "valid_experiments": 1,
+     "experiment_ids": [
+      "f619549c-cd6e-48f0-9b57-d26769d2fd39"
+     ]
+    }
+   },
+   "explanation": "continue to the next round"
+  },
+  {
+   "iteration": 2,
+   "decision": "CONTINUE",
+   "reason": null,
+   "estimate": {
+    "capacity": {
+     "lower_rps": 200.0,
+     "upper_rps": null,
+     "point_rps": null,
+     "relative_width": null,
+     "valid_experiments": 2,
+     "experiment_ids": [
+      "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+      "b397c099-3dea-4849-9f5f-56f4077e0e3f"
+     ]
+    }
+   },
+   "explanation": "continue to the next round"
+  },
+  {
+   "iteration": 3,
+   "decision": "CONTINUE",
+   "reason": null,
+   "estimate": {
+    "capacity": {
+     "lower_rps": 200.0,
+     "upper_rps": null,
+     "point_rps": null,
+     "relative_width": null,
+     "valid_experiments": 2,
+     "experiment_ids": [
+      "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+      "b397c099-3dea-4849-9f5f-56f4077e0e3f"
+     ]
+    }
+   },
+   "explanation": "continue to the next round"
+  },
+  {
+   "iteration": 4,
+   "decision": "CONTINUE",
+   "reason": null,
+   "estimate": {
+    "capacity": {
+     "lower_rps": 300.0,
+     "upper_rps": null,
+     "point_rps": null,
+     "relative_width": null,
+     "valid_experiments": 3,
+     "experiment_ids": [
+      "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+      "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+      "85d00a5c-8b8c-47a4-a80b-7a96fd174703"
+     ]
+    }
+   },
+   "explanation": "continue to the next round"
+  },
+  {
+   "iteration": 5,
+   "decision": "CONTINUE",
+   "reason": null,
+   "estimate": {
+    "capacity": {
+     "lower_rps": 300.0,
+     "upper_rps": 350.0,
+     "point_rps": 325.0,
+     "relative_width": 0.16666666666666666,
+     "valid_experiments": 4,
+     "experiment_ids": [
+      "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+      "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+      "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+      "0c67b61b-d66d-4067-b545-251d8c7f3031"
+     ]
+    }
+   },
+   "explanation": "continue to the next round"
+  },
+  {
+   "iteration": 6,
+   "decision": "STOP",
+   "reason": "OBJECTIVE_REACHED",
+   "estimate": {
+    "capacity": {
+     "lower_rps": 300.0,
+     "upper_rps": 325.0,
+     "point_rps": 312.5,
+     "relative_width": 0.08333333333333333,
+     "valid_experiments": 5,
+     "experiment_ids": [
+      "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+      "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+      "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+      "0c67b61b-d66d-4067-b545-251d8c7f3031",
+      "7afea1f0-882c-452c-92cf-140f50dcff4c"
+     ]
+    }
+   },
+   "explanation": "capacity between 300 and 325 rps (width 8% <= 10%)"
+  }
+ ],
+ "/api/v1/campaigns/CID/policy-decisions": [
+  {
+   "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+   "iteration": 1,
+   "attempt": 1,
+   "status": "APPROVED",
+   "reason": null,
+   "violations": [],
+   "authorized_plan": {
+    "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+    "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2",
+    "experiment_spec": {
+     "load": {
+      "executor": "constant-arrival-rate",
+      "rate_rps": 100,
+      "duration_seconds": 60,
+      "warmup_seconds": 10,
+      "pre_allocated_vus": 50,
+      "max_vus": 200,
+      "iterations": null
+     },
+     "hypothesis": "latency stays within the SLO at 100 rps"
+    },
+    "authorization": {
+     "decision_id": "547da130-7285-4a2b-9489-dbaa7e99ab12",
+     "policy_version": "stub-1",
+     "deadline_seconds": 150
+    }
+   },
+   "retry_after_seconds": null
+  },
+  {
+   "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+   "iteration": 2,
+   "attempt": 1,
+   "status": "APPROVED",
+   "reason": null,
+   "violations": [],
+   "authorized_plan": {
+    "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+    "run_id": "9da9446d-aaee-4697-b6ab-4ec27c829b8d",
+    "experiment_spec": {
+     "load": {
+      "executor": "constant-arrival-rate",
+      "rate_rps": 200,
+      "duration_seconds": 60,
+      "warmup_seconds": 10,
+      "pre_allocated_vus": 50,
+      "max_vus": 200,
+      "iterations": null
+     },
+     "hypothesis": "latency stays within the SLO at 200 rps"
+    },
+    "authorization": {
+     "decision_id": "dae7bd47-026a-4e4c-a69b-7e063c266fc4",
+     "policy_version": "stub-1",
+     "deadline_seconds": 150
+    }
+   },
+   "retry_after_seconds": null
+  },
+  {
+   "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+   "iteration": 3,
+   "attempt": 1,
+   "status": "APPROVED",
+   "reason": null,
+   "violations": [],
+   "authorized_plan": {
+    "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+    "run_id": "d41d726e-e92b-422d-af6b-f1f605f393d5",
+    "experiment_spec": {
+     "load": {
+      "executor": "constant-arrival-rate",
+      "rate_rps": 400,
+      "duration_seconds": 60,
+      "warmup_seconds": 10,
+      "pre_allocated_vus": 50,
+      "max_vus": 200,
+      "iterations": null
+     },
+     "hypothesis": "latency stays within the SLO at 400 rps"
+    },
+    "authorization": {
+     "decision_id": "d8aeefa1-0b12-4ec5-a6b4-20073b0982bd",
+     "policy_version": "stub-1",
+     "deadline_seconds": 150
+    }
+   },
+   "retry_after_seconds": null
+  },
+  {
+   "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+   "iteration": 4,
+   "attempt": 1,
+   "status": "APPROVED",
+   "reason": null,
+   "violations": [],
+   "authorized_plan": {
+    "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+    "run_id": "50ff718c-9f09-4c50-ae2f-7b12b125c61c",
+    "experiment_spec": {
+     "load": {
+      "executor": "constant-arrival-rate",
+      "rate_rps": 300,
+      "duration_seconds": 60,
+      "warmup_seconds": 10,
+      "pre_allocated_vus": 50,
+      "max_vus": 200,
+      "iterations": null
+     },
+     "hypothesis": "latency stays within the SLO at 300 rps"
+    },
+    "authorization": {
+     "decision_id": "50df1401-c9a7-4389-b865-7e423ed882e2",
+     "policy_version": "stub-1",
+     "deadline_seconds": 150
+    }
+   },
+   "retry_after_seconds": null
+  },
+  {
+   "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+   "iteration": 5,
+   "attempt": 1,
+   "status": "APPROVED",
+   "reason": null,
+   "violations": [],
+   "authorized_plan": {
+    "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+    "run_id": "0f96f0ba-4eaf-4724-9443-65b8261c1136",
+    "experiment_spec": {
+     "load": {
+      "executor": "constant-arrival-rate",
+      "rate_rps": 350,
+      "duration_seconds": 60,
+      "warmup_seconds": 10,
+      "pre_allocated_vus": 50,
+      "max_vus": 200,
+      "iterations": null
+     },
+     "hypothesis": "latency stays within the SLO at 350 rps"
+    },
+    "authorization": {
+     "decision_id": "8173d156-0862-4f5d-adb8-a0efb6e2e986",
+     "policy_version": "stub-1",
+     "deadline_seconds": 150
+    }
+   },
+   "retry_after_seconds": null
+  },
+  {
+   "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+   "iteration": 6,
+   "attempt": 1,
+   "status": "APPROVED",
+   "reason": null,
+   "violations": [],
+   "authorized_plan": {
+    "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+    "run_id": "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a",
+    "experiment_spec": {
+     "load": {
+      "executor": "constant-arrival-rate",
+      "rate_rps": 325,
+      "duration_seconds": 60,
+      "warmup_seconds": 10,
+      "pre_allocated_vus": 50,
+      "max_vus": 200,
+      "iterations": null
+     },
+     "hypothesis": "latency stays within the SLO at 325 rps"
+    },
+    "authorization": {
+     "decision_id": "7319b07a-7d89-4a8e-be59-b3c7f6eac4d8",
+     "policy_version": "stub-1",
+     "deadline_seconds": 150
+    }
+   },
+   "retry_after_seconds": null
+  }
+ ],
+ "/api/v1/campaigns/CID/deployments": [
+  {
+   "iteration": 1,
+   "attempt": 1,
+   "deployment_id": "c075964e-c4de-4a9e-b56f-894bdd71594a",
+   "status": "READY",
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   },
+   "service_endpoint": "http://target-8425b24488c5535c903472b6:3333",
+   "host_endpoint": "http://127.0.0.1:49152",
+   "worker": {
+    "campaign_id": "c-finished",
+    "deployment_id": "c075964e-c4de-4a9e-b56f-894bdd71594a",
+    "status": "DELETED",
+    "project_name": "atlas-8425b24488c5535c903472b6",
+    "service_name": "target-8425b24488c5535c903472b6",
+    "backend": "compose",
+    "namespace": null,
+    "deployment_uid": null,
+    "service_uid": null,
+    "container_ids": [],
+    "service_endpoint": null,
+    "host_endpoint": null,
+    "reason": null
+   },
+   "cleaned": true,
+   "proposal": {
+    "campaign_id": "c-finished",
+    "deployment_id": "c075964e-c4de-4a9e-b56f-894bdd71594a",
+    "status": "PROPOSE",
+    "backend": "compose",
+    "compose_yaml": "name: atlas-8425b24488c5535c903472b6\nservices:\n  target-8425b24488c5535c903472b6:\n    image: ghcr.io/grafana/quickpizza-local:latest\n    cpus: '0.5'\n    mem_limit: 256m\n",
+    "kubernetes_yaml": null,
+    "service_name": "target-8425b24488c5535c903472b6",
+    "reason": null
+   }
+  },
+  {
+   "iteration": 2,
+   "attempt": 1,
+   "deployment_id": "ecb80a05-67b9-411d-8a75-6f61f76c5ebe",
+   "status": "READY",
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   },
+   "service_endpoint": "http://target-8f6b16946425a7a2a210f0a1:3333",
+   "host_endpoint": "http://127.0.0.1:49152",
+   "worker": {
+    "campaign_id": "c-finished",
+    "deployment_id": "ecb80a05-67b9-411d-8a75-6f61f76c5ebe",
+    "status": "DELETED",
+    "project_name": "atlas-8f6b16946425a7a2a210f0a1",
+    "service_name": "target-8f6b16946425a7a2a210f0a1",
+    "backend": "compose",
+    "namespace": null,
+    "deployment_uid": null,
+    "service_uid": null,
+    "container_ids": [],
+    "service_endpoint": null,
+    "host_endpoint": null,
+    "reason": null
+   },
+   "cleaned": true,
+   "proposal": {
+    "campaign_id": "c-finished",
+    "deployment_id": "ecb80a05-67b9-411d-8a75-6f61f76c5ebe",
+    "status": "PROPOSE",
+    "backend": "compose",
+    "compose_yaml": "name: atlas-8f6b16946425a7a2a210f0a1\nservices:\n  target-8f6b16946425a7a2a210f0a1:\n    image: ghcr.io/grafana/quickpizza-local:latest\n    cpus: '0.5'\n    mem_limit: 256m\n",
+    "kubernetes_yaml": null,
+    "service_name": "target-8f6b16946425a7a2a210f0a1",
+    "reason": null
+   }
+  },
+  {
+   "iteration": 3,
+   "attempt": 1,
+   "deployment_id": "caa059ea-85ea-4bb8-bafb-efcf8c75dd2c",
+   "status": "READY",
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   },
+   "service_endpoint": "http://target-a60c1abdfb25080e7ebf71c2:3333",
+   "host_endpoint": "http://127.0.0.1:49152",
+   "worker": {
+    "campaign_id": "c-finished",
+    "deployment_id": "caa059ea-85ea-4bb8-bafb-efcf8c75dd2c",
+    "status": "DELETED",
+    "project_name": "atlas-a60c1abdfb25080e7ebf71c2",
+    "service_name": "target-a60c1abdfb25080e7ebf71c2",
+    "backend": "compose",
+    "namespace": null,
+    "deployment_uid": null,
+    "service_uid": null,
+    "container_ids": [],
+    "service_endpoint": null,
+    "host_endpoint": null,
+    "reason": null
+   },
+   "cleaned": true,
+   "proposal": {
+    "campaign_id": "c-finished",
+    "deployment_id": "caa059ea-85ea-4bb8-bafb-efcf8c75dd2c",
+    "status": "PROPOSE",
+    "backend": "compose",
+    "compose_yaml": "name: atlas-a60c1abdfb25080e7ebf71c2\nservices:\n  target-a60c1abdfb25080e7ebf71c2:\n    image: ghcr.io/grafana/quickpizza-local:latest\n    cpus: '0.5'\n    mem_limit: 256m\n",
+    "kubernetes_yaml": null,
+    "service_name": "target-a60c1abdfb25080e7ebf71c2",
+    "reason": null
+   }
+  },
+  {
+   "iteration": 4,
+   "attempt": 1,
+   "deployment_id": "6f6360d8-b73e-4c06-b962-fae6ab915ac9",
+   "status": "READY",
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   },
+   "service_endpoint": "http://target-c82e38947407fe7109d647bc:3333",
+   "host_endpoint": "http://127.0.0.1:49152",
+   "worker": {
+    "campaign_id": "c-finished",
+    "deployment_id": "6f6360d8-b73e-4c06-b962-fae6ab915ac9",
+    "status": "DELETED",
+    "project_name": "atlas-c82e38947407fe7109d647bc",
+    "service_name": "target-c82e38947407fe7109d647bc",
+    "backend": "compose",
+    "namespace": null,
+    "deployment_uid": null,
+    "service_uid": null,
+    "container_ids": [],
+    "service_endpoint": null,
+    "host_endpoint": null,
+    "reason": null
+   },
+   "cleaned": true,
+   "proposal": {
+    "campaign_id": "c-finished",
+    "deployment_id": "6f6360d8-b73e-4c06-b962-fae6ab915ac9",
+    "status": "PROPOSE",
+    "backend": "compose",
+    "compose_yaml": "name: atlas-c82e38947407fe7109d647bc\nservices:\n  target-c82e38947407fe7109d647bc:\n    image: ghcr.io/grafana/quickpizza-local:latest\n    cpus: '0.5'\n    mem_limit: 256m\n",
+    "kubernetes_yaml": null,
+    "service_name": "target-c82e38947407fe7109d647bc",
+    "reason": null
+   }
+  },
+  {
+   "iteration": 5,
+   "attempt": 1,
+   "deployment_id": "0ec6a589-7c2e-4c74-b1ef-8709fb25e4e7",
+   "status": "READY",
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   },
+   "service_endpoint": "http://target-05790cd48c590f511e5299c5:3333",
+   "host_endpoint": "http://127.0.0.1:49152",
+   "worker": {
+    "campaign_id": "c-finished",
+    "deployment_id": "0ec6a589-7c2e-4c74-b1ef-8709fb25e4e7",
+    "status": "DELETED",
+    "project_name": "atlas-05790cd48c590f511e5299c5",
+    "service_name": "target-05790cd48c590f511e5299c5",
+    "backend": "compose",
+    "namespace": null,
+    "deployment_uid": null,
+    "service_uid": null,
+    "container_ids": [],
+    "service_endpoint": null,
+    "host_endpoint": null,
+    "reason": null
+   },
+   "cleaned": true,
+   "proposal": {
+    "campaign_id": "c-finished",
+    "deployment_id": "0ec6a589-7c2e-4c74-b1ef-8709fb25e4e7",
+    "status": "PROPOSE",
+    "backend": "compose",
+    "compose_yaml": "name: atlas-05790cd48c590f511e5299c5\nservices:\n  target-05790cd48c590f511e5299c5:\n    image: ghcr.io/grafana/quickpizza-local:latest\n    cpus: '0.5'\n    mem_limit: 256m\n",
+    "kubernetes_yaml": null,
+    "service_name": "target-05790cd48c590f511e5299c5",
+    "reason": null
+   }
+  },
+  {
+   "iteration": 6,
+   "attempt": 1,
+   "deployment_id": "b1aedc77-9510-4ce8-86f2-05e1455b6e53",
+   "status": "READY",
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   },
+   "service_endpoint": "http://target-760fa90ca6865f9b05b53d01:3333",
+   "host_endpoint": "http://127.0.0.1:49152",
+   "worker": {
+    "campaign_id": "c-finished",
+    "deployment_id": "b1aedc77-9510-4ce8-86f2-05e1455b6e53",
+    "status": "DELETED",
+    "project_name": "atlas-760fa90ca6865f9b05b53d01",
+    "service_name": "target-760fa90ca6865f9b05b53d01",
+    "backend": "compose",
+    "namespace": null,
+    "deployment_uid": null,
+    "service_uid": null,
+    "container_ids": [],
+    "service_endpoint": null,
+    "host_endpoint": null,
+    "reason": null
+   },
+   "cleaned": true,
+   "proposal": {
+    "campaign_id": "c-finished",
+    "deployment_id": "b1aedc77-9510-4ce8-86f2-05e1455b6e53",
+    "status": "PROPOSE",
+    "backend": "compose",
+    "compose_yaml": "name: atlas-760fa90ca6865f9b05b53d01\nservices:\n  target-760fa90ca6865f9b05b53d01:\n    image: ghcr.io/grafana/quickpizza-local:latest\n    cpus: '0.5'\n    mem_limit: 256m\n",
+    "kubernetes_yaml": null,
+    "service_name": "target-760fa90ca6865f9b05b53d01",
+    "reason": null
+   }
+  }
+ ],
+ "/api/v1/campaigns/CID/history": [
+  {
+   "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+   "iteration": 1,
+   "status": "FINISHED",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 100,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 100 rps"
+   },
+   "rejection": null,
+   "quality": "VALID",
+   "offered_rps": 100.0,
+   "achieved_rps": 100.0,
+   "p95_latency_ms": 80.0,
+   "error_rate": 0.0,
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 80.0,
+     "status": "PASS"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.0,
+     "status": "PASS"
+    }
+   ],
+   "slo_passed": true,
+   "status_codes": {},
+   "findings": [
+    "At 100.0 rps the service is within its SLO."
+   ],
+   "recommendations": [
+    "Narrow the interval between the highest passing and lowest failing rate."
+   ]
+  },
+  {
+   "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+   "iteration": 2,
+   "status": "FINISHED",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 200,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 200 rps"
+   },
+   "rejection": null,
+   "quality": "VALID",
+   "offered_rps": 200.0,
+   "achieved_rps": 200.0,
+   "p95_latency_ms": 80.0,
+   "error_rate": 0.0,
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 80.0,
+     "status": "PASS"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.0,
+     "status": "PASS"
+    }
+   ],
+   "slo_passed": true,
+   "status_codes": {},
+   "findings": [
+    "At 200.0 rps the service is within its SLO."
+   ],
+   "recommendations": [
+    "Narrow the interval between the highest passing and lowest failing rate."
+   ]
+  },
+  {
+   "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+   "iteration": 3,
+   "status": "FINISHED",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 400,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 400 rps"
+   },
+   "rejection": null,
+   "quality": "VALID",
+   "offered_rps": 400.0,
+   "achieved_rps": 352.0,
+   "p95_latency_ms": 4080.0,
+   "error_rate": 0.08,
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 4080.0,
+     "status": "FAIL"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.08,
+     "status": "FAIL"
+    }
+   ],
+   "slo_passed": false,
+   "status_codes": {},
+   "findings": [
+    "At 400.0 rps the service is beyond its SLO."
+   ],
+   "recommendations": [
+    "Narrow the interval between the highest passing and lowest failing rate."
+   ]
+  },
+  {
+   "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+   "iteration": 4,
+   "status": "FINISHED",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 300,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 300 rps"
+   },
+   "rejection": null,
+   "quality": "VALID",
+   "offered_rps": 300.0,
+   "achieved_rps": 300.0,
+   "p95_latency_ms": 80.0,
+   "error_rate": 0.0,
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 80.0,
+     "status": "PASS"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.0,
+     "status": "PASS"
+    }
+   ],
+   "slo_passed": true,
+   "status_codes": {},
+   "findings": [
+    "At 300.0 rps the service is within its SLO."
+   ],
+   "recommendations": [
+    "Narrow the interval between the highest passing and lowest failing rate."
+   ]
+  },
+  {
+   "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+   "iteration": 5,
+   "status": "FINISHED",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 350,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 350 rps"
+   },
+   "rejection": null,
+   "quality": "VALID",
+   "offered_rps": 350.0,
+   "achieved_rps": 350.0,
+   "p95_latency_ms": 1580.0,
+   "error_rate": 0.03,
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 1580.0,
+     "status": "FAIL"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.03,
+     "status": "FAIL"
+    }
+   ],
+   "slo_passed": false,
+   "status_codes": {},
+   "findings": [
+    "At 350.0 rps the service is beyond its SLO."
+   ],
+   "recommendations": [
+    "Narrow the interval between the highest passing and lowest failing rate."
+   ]
+  },
+  {
+   "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+   "iteration": 6,
+   "status": "FINISHED",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 325,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 325 rps"
+   },
+   "rejection": null,
+   "quality": "VALID",
+   "offered_rps": 325.0,
+   "achieved_rps": 325.0,
+   "p95_latency_ms": 330.0,
+   "error_rate": 0.005,
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 330.0,
+     "status": "FAIL"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.005,
+     "status": "PASS"
+    }
+   ],
+   "slo_passed": false,
+   "status_codes": {},
+   "findings": [
+    "At 325.0 rps the service is beyond its SLO."
+   ],
+   "recommendations": [
+    "Narrow the interval between the highest passing and lowest failing rate."
+   ]
+  }
+ ],
+ "/api/v1/campaigns/CID/messages": [
+  {
+   "role": "user",
+   "content": "Find the capacity of quickpizza with p95 under 300 ms and errors under 1%",
+   "data": {
+    "spec": {
+     "target": {
+      "type": "docker_image",
+      "image": "ghcr.io/grafana/quickpizza-local:latest",
+      "port": 3333,
+      "health_path": "/"
+     },
+     "specs": [
+      {
+       "workload": {
+        "method": "POST",
+        "path": "/api/pizza",
+        "headers": {
+         "Content-Type": "application/json",
+         "Authorization": "token abcdef0123456789"
+        },
+        "body": {
+         "maxCaloriesPerSlice": 1000,
+         "mustBeVegetarian": false,
+         "excludedIngredients": [],
+         "excludedTools": [],
+         "maxNumberOfToppings": 5,
+         "minNumberOfToppings": 2
+        }
+       }
+      }
+     ]
+    },
+    "structured_only": false
+   },
+   "created_at": "2026-12-03T19:11:02.934444Z"
+  }
+ ],
+ "/api/v1/campaigns/CID/evidence": [
+  {
+   "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+   "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2",
+   "execution_status": "SUCCEEDED",
+   "quality": {
+    "status": "VALID",
+    "issues": []
+   },
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 80.0,
+     "status": "PASS"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.0,
+     "status": "PASS"
+    }
+   ],
+   "offered_rps": 100.0,
+   "achieved_rps": 100.0,
+   "metrics": [
+    {
+     "name": "LATENCY",
+     "type": "p95",
+     "value": 80.0,
+     "unit": "ms"
+    }
+   ],
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   }
+  },
+  {
+   "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+   "run_id": "9da9446d-aaee-4697-b6ab-4ec27c829b8d",
+   "execution_status": "SUCCEEDED",
+   "quality": {
+    "status": "VALID",
+    "issues": []
+   },
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 80.0,
+     "status": "PASS"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.0,
+     "status": "PASS"
+    }
+   ],
+   "offered_rps": 200.0,
+   "achieved_rps": 200.0,
+   "metrics": [
+    {
+     "name": "LATENCY",
+     "type": "p95",
+     "value": 80.0,
+     "unit": "ms"
+    }
+   ],
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   }
+  },
+  {
+   "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+   "run_id": "d41d726e-e92b-422d-af6b-f1f605f393d5",
+   "execution_status": "SUCCEEDED",
+   "quality": {
+    "status": "VALID",
+    "issues": []
+   },
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 4080.0,
+     "status": "FAIL"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.08,
+     "status": "FAIL"
+    }
+   ],
+   "offered_rps": 400.0,
+   "achieved_rps": 352.0,
+   "metrics": [
+    {
+     "name": "LATENCY",
+     "type": "p95",
+     "value": 4080.0,
+     "unit": "ms"
+    }
+   ],
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   }
+  },
+  {
+   "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+   "run_id": "50ff718c-9f09-4c50-ae2f-7b12b125c61c",
+   "execution_status": "SUCCEEDED",
+   "quality": {
+    "status": "VALID",
+    "issues": []
+   },
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 80.0,
+     "status": "PASS"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.0,
+     "status": "PASS"
+    }
+   ],
+   "offered_rps": 300.0,
+   "achieved_rps": 300.0,
+   "metrics": [
+    {
+     "name": "LATENCY",
+     "type": "p95",
+     "value": 80.0,
+     "unit": "ms"
+    }
+   ],
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   }
+  },
+  {
+   "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+   "run_id": "0f96f0ba-4eaf-4724-9443-65b8261c1136",
+   "execution_status": "SUCCEEDED",
+   "quality": {
+    "status": "VALID",
+    "issues": []
+   },
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 1580.0,
+     "status": "FAIL"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.03,
+     "status": "FAIL"
+    }
+   ],
+   "offered_rps": 350.0,
+   "achieved_rps": 350.0,
+   "metrics": [
+    {
+     "name": "LATENCY",
+     "type": "p95",
+     "value": 1580.0,
+     "unit": "ms"
+    }
+   ],
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   }
+  },
+  {
+   "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+   "run_id": "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a",
+   "execution_status": "SUCCEEDED",
+   "quality": {
+    "status": "VALID",
+    "issues": []
+   },
+   "slo_results": [
+    {
+     "slo": "p95_latency_ms",
+     "limit": 300.0,
+     "observed": 330.0,
+     "status": "FAIL"
+    },
+    {
+     "slo": "max_error_rate",
+     "limit": 0.01,
+     "observed": 0.005,
+     "status": "PASS"
+    }
+   ],
+   "offered_rps": 325.0,
+   "achieved_rps": 325.0,
+   "metrics": [
+    {
+     "name": "LATENCY",
+     "type": "p95",
+     "value": 330.0,
+     "unit": "ms"
+    }
+   ],
+   "service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+   }
+  }
+ ],
+ "/api/v1/campaigns/CID/events": {
+  "items": [
+   {
+    "seq": 1,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:02.935035+00:00",
+    "type": "campaign.created",
+    "level": "info",
+    "message": "campaign created",
+    "data": {}
+   },
+   {
+    "seq": 2,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:02.962645+00:00",
+    "type": "request.resolved",
+    "level": "info",
+    "message": "request resolved into 1 campaign spec(s)",
+    "data": {
+     "campaigns": 1
+    }
+   },
+   {
+    "seq": 3,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:02.962650+00:00",
+    "type": "phase.changed",
+    "level": "info",
+    "message": "UNDERSTANDING -> VALIDATING",
+    "data": {
+     "phase": "VALIDATING"
+    }
+   },
+   {
+    "seq": 4,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:02.963281+00:00",
+    "type": "validation.accepted",
+    "level": "info",
+    "message": "request accepted; waiting for approval",
+    "data": {
+     "spec_version": 1
+    }
+   },
+   {
+    "seq": 5,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:02.963283+00:00",
+    "type": "phase.changed",
+    "level": "info",
+    "message": "VALIDATING -> AWAITING_APPROVAL",
+    "data": {
+     "phase": "AWAITING_APPROVAL"
+    }
+   },
+   {
+    "seq": 6,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:04.954320+00:00",
+    "type": "approval.granted",
+    "level": "info",
+    "message": "spec v1 approved (1 campaign(s))",
+    "data": {
+     "spec_version": 1,
+     "campaigns": 1
+    }
+   },
+   {
+    "seq": 7,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:04.963998+00:00",
+    "type": "round.started",
+    "level": "info",
+    "message": "round 1 started",
+    "data": {
+     "iteration": 1
+    }
+   },
+   {
+    "seq": 8,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:04.966106+00:00",
+    "type": "planning.proposed",
+    "level": "info",
+    "message": "experiment proposed: 100 rps for 60s",
+    "data": {
+     "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+     "rationale": "bisection: passes=[] fails=[]"
+    }
+   },
+   {
+    "seq": 9,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:04.966110+00:00",
+    "type": "policy.approved",
+    "level": "info",
+    "message": "experiment authorized",
+    "data": {
+     "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+     "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2"
+    }
+   },
+   {
+    "seq": 10,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:04.966111+00:00",
+    "type": "provisioning.proposed",
+    "level": "info",
+    "message": "Deployment manifests generated",
+    "data": {
+     "deployment_id": "c075964e-c4de-4a9e-b56f-894bdd71594a"
+    }
+   },
+   {
+    "seq": 11,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:04.966113+00:00",
+    "type": "manifests.approved",
+    "level": "info",
+    "message": "Deployment manifests authorized",
+    "data": {
+     "deployment_id": "c075964e-c4de-4a9e-b56f-894bdd71594a"
+    }
+   },
+   {
+    "seq": 12,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:14.976321+00:00",
+    "type": "deployment.ready",
+    "level": "info",
+    "message": "service ready",
+    "data": {
+     "endpoint": "http://target-8425b24488c5535c903472b6:3333",
+     "host": "http://127.0.0.1:49152"
+    }
+   },
+   {
+    "seq": 13,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:14.976332+00:00",
+    "type": "round.joined",
+    "level": "info",
+    "message": "experiment authorized and service ready",
+    "data": {
+     "endpoint": "http://target-8425b24488c5535c903472b6:3333"
+    }
+   },
+   {
+    "seq": 14,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:14.976335+00:00",
+    "type": "phase.changed",
+    "level": "info",
+    "message": "PREPARING -> EXECUTING",
+    "data": {
+     "phase": "EXECUTING"
+    }
+   },
+   {
+    "seq": 15,
+    "campaign_id": "c-finished",
+    "ts": "2026-12-03T19:11:14.978148+00:00",
+    "type": "run.submitted",
+    "level": "info",
+    "message": "k6 run submitted",
+    "data": {
+     "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2"
+    }
+   }
+  ],
+  "last_seq": 15
+ },
+ "/api/v1/campaigns/CID/planning": [
+  {
+   "iteration": 1,
+   "type": "PROPOSE",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 100,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 100 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[] fails=[]"
+   }
+  },
+  {
+   "iteration": 2,
+   "type": "PROPOSE",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 200,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 200 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0] fails=[]"
+   }
+  },
+  {
+   "iteration": 3,
+   "type": "PROPOSE",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 400,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 400 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0, 200.0] fails=[]"
+   }
+  },
+  {
+   "iteration": 4,
+   "type": "PROPOSE",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 300,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 300 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0, 200.0] fails=[400.0]"
+   }
+  },
+  {
+   "iteration": 5,
+   "type": "PROPOSE",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 350,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 350 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0, 200.0, 300.0] fails=[400.0]"
+   }
+  },
+  {
+   "iteration": 6,
+   "type": "PROPOSE",
+   "proposal": {
+    "load": {
+     "executor": "constant-arrival-rate",
+     "rate_rps": 325,
+     "duration_seconds": 60,
+     "warmup_seconds": 10,
+     "pre_allocated_vus": 50,
+     "max_vus": 200,
+     "iterations": null
+    },
+    "hypothesis": "latency stays within the SLO at 325 rps"
+   },
+   "justification": {
+    "rationale": "bisection: passes=[100.0, 200.0, 300.0] fails=[350.0, 400.0]"
+   }
+  }
+ ],
+ "/api/v1/campaigns/CID/specs": [
+  {
+   "version": 1,
+   "specs": [
+    {
+     "target": {
+      "type": "docker_image",
+      "url": null,
+      "image": "ghcr.io/grafana/quickpizza-local:latest",
+      "upload": null,
+      "git": null,
+      "port": 3333,
+      "health_path": "/",
+      "env": {}
+     },
+     "objective": {
+      "type": "capacity_estimation"
+     },
+     "slo": {
+      "p95_latency_ms": 300.0,
+      "p99_latency_ms": null,
+      "max_error_rate": 0.01
+     },
+     "workload": {
+      "method": "POST",
+      "path": "/api/pizza",
+      "headers": {
+       "Content-Type": "application/json",
+       "Authorization": "token abcdef0123456789"
+      },
+      "body": {
+       "maxCaloriesPerSlice": 1000,
+       "mustBeVegetarian": false,
+       "excludedIngredients": [],
+       "excludedTools": [],
+       "maxNumberOfToppings": 5,
+       "minNumberOfToppings": 2
+      },
+      "target_rps": null
+     },
+     "constraints": {
+      "budget": {
+       "max_experiments": 8,
+       "max_total_runtime_sec": 1800,
+       "max_cost_usd": 2.5
+      },
+      "execution": {
+       "max_rps": 1000,
+       "max_concurrency": 200,
+       "max_experiment_duration_sec": 120
+      }
+     },
+     "flow": null,
+     "notes": ""
+    }
+   ],
+   "total_budget_usd": 2.5,
+   "field_sources": {
+    "target.type": "user",
+    "target.image": "user",
+    "target.port": "user",
+    "target.health_path": "user",
+    "specs[0].constraints.budget.max_cost_usd": "default",
+    "specs[0].constraints.execution.max_rps": "default"
+   },
+   "validation": {
+    "request_id": "625fa6ff-37a0-4019-a534-e6cc54efb9d0",
+    "status": "ACCEPTED",
+    "specs": [
+     {
+      "target": {
+       "type": "docker_image",
+       "url": null,
+       "image": "ghcr.io/grafana/quickpizza-local:latest",
+       "upload": null,
+       "git": null,
+       "port": 3333,
+       "health_path": "/",
+       "env": {}
+      },
+      "objective": {
+       "type": "capacity_estimation"
+      },
+      "slo": {
+       "p95_latency_ms": 300.0,
+       "p99_latency_ms": null,
+       "max_error_rate": 0.01
+      },
+      "workload": {
+       "method": "POST",
+       "path": "/api/pizza",
+       "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "token abcdef0123456789"
+       },
+       "body": {
+        "maxCaloriesPerSlice": 1000,
+        "mustBeVegetarian": false,
+        "excludedIngredients": [],
+        "excludedTools": [],
+        "maxNumberOfToppings": 5,
+        "minNumberOfToppings": 2
+       },
+       "target_rps": null
+      },
+      "constraints": {
+       "budget": {
+        "max_experiments": 8,
+        "max_total_runtime_sec": 1800,
+        "max_cost_usd": 2.5
+       },
+       "execution": {
+        "max_rps": 1000,
+        "max_concurrency": 200,
+        "max_experiment_duration_sec": 120
+       }
+      },
+      "flow": null,
+      "notes": ""
+     }
+    ],
+    "issues": []
+   },
+   "approved_at": "2026-12-03T19:11:04.953832Z",
+   "approved_by": "dev-user"
+  }
+ ],
+ "/api/v1/campaigns/CID/draft": {
+  "round": 1,
+  "draft": null,
+  "questions": []
+ },
+ "/api/v1/campaigns/CID/estimate": {
+  "capacity": {
+   "lower_rps": 300.0,
+   "upper_rps": 325.0,
+   "point_rps": 312.5,
+   "relative_width": 0.08333333333333333,
+   "valid_experiments": 5,
+   "experiment_ids": [
+    "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+    "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+    "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+    "0c67b61b-d66d-4067-b545-251d8c7f3031",
+    "7afea1f0-882c-452c-92cf-140f50dcff4c"
+   ]
+  }
+ },
+ "/api/v1/campaigns/CID/group": {
+  "session_id": "8e46be2a-515b-4e58-820a-9512a7d684a0",
+  "items": [
+   {
+    "campaign": {
+     "id": "c-finished",
+     "title": "Capacity estimation of ghcr.io/grafana/quickpizza-local:latest",
+     "status": "FINISHED",
+     "phase": "DONE",
+     "stop_reason": "OBJECTIVE_REACHED",
+     "objective": "capacity_estimation",
+     "target": "ghcr.io/grafana/quickpizza-local:latest",
+     "endpoint": "POST /api/pizza",
+     "session_id": "8e46be2a-515b-4e58-820a-9512a7d684a0",
+     "campaign_index": 0,
+     "related_campaign_ids": [],
+     "experiments": 6,
+     "headline": "≈ 312.5 rps (between 300 and 325)",
+     "health": "green",
+     "created_at": "2026-12-03T19:11:02.934203+00:00",
+     "finished_at": "2026-12-03T19:12:35.328600+00:00",
+     "upload_id": null,
+     "iteration": 6,
+     "spec_version": 1,
+     "approved_spec_version": 1,
+     "validation": {
+      "request_id": "625fa6ff-37a0-4019-a534-e6cc54efb9d0",
+      "status": "ACCEPTED",
+      "specs": [
+       {
+        "target": {
+         "type": "docker_image",
+         "url": null,
+         "image": "ghcr.io/grafana/quickpizza-local:latest",
+         "upload": null,
+         "git": null,
+         "port": 3333,
+         "health_path": "/",
+         "env": {}
+        },
+        "objective": {
+         "type": "capacity_estimation"
+        },
+        "slo": {
+         "p95_latency_ms": 300.0,
+         "p99_latency_ms": null,
+         "max_error_rate": 0.01
+        },
+        "workload": {
+         "method": "POST",
+         "path": "/api/pizza",
+         "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "token abcdef0123456789"
+         },
+         "body": {
+          "maxCaloriesPerSlice": 1000,
+          "mustBeVegetarian": false,
+          "excludedIngredients": [],
+          "excludedTools": [],
+          "maxNumberOfToppings": 5,
+          "minNumberOfToppings": 2
+         },
+         "target_rps": null
+        },
+        "constraints": {
+         "budget": {
+          "max_experiments": 8,
+          "max_total_runtime_sec": 1800,
+          "max_cost_usd": 2.5
+         },
+         "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 200,
+          "max_experiment_duration_sec": 120
+         }
+        },
+        "flow": null,
+        "notes": ""
+       }
+      ],
+      "issues": []
+     },
+     "specs": [
+      {
+       "target": {
+        "type": "docker_image",
+        "url": null,
+        "image": "ghcr.io/grafana/quickpizza-local:latest",
+        "upload": null,
+        "git": null,
+        "port": 3333,
+        "health_path": "/",
+        "env": {}
+       },
+       "objective": {
+        "type": "capacity_estimation"
+       },
+       "slo": {
+        "p95_latency_ms": 300.0,
+        "p99_latency_ms": null,
+        "max_error_rate": 0.01
+       },
+       "workload": {
+        "method": "POST",
+        "path": "/api/pizza",
+        "headers": {
+         "Content-Type": "application/json",
+         "Authorization": "token abcdef0123456789"
+        },
+        "body": {
+         "maxCaloriesPerSlice": 1000,
+         "mustBeVegetarian": false,
+         "excludedIngredients": [],
+         "excludedTools": [],
+         "maxNumberOfToppings": 5,
+         "minNumberOfToppings": 2
+        },
+        "target_rps": null
+       },
+       "constraints": {
+        "budget": {
+         "max_experiments": 8,
+         "max_total_runtime_sec": 1800,
+         "max_cost_usd": 2.5
+        },
+        "execution": {
+         "max_rps": 1000,
+         "max_concurrency": 200,
+         "max_experiment_duration_sec": 120
+        }
+       },
+       "flow": null,
+       "notes": ""
+      }
+     ],
+     "total_budget_usd": 2.5,
+     "field_sources": {
+      "target.type": "user",
+      "target.image": "user",
+      "target.port": "user",
+      "target.health_path": "user",
+      "specs[0].constraints.budget.max_cost_usd": "default",
+      "specs[0].constraints.execution.max_rps": "default"
+     },
+     "spec": {
+      "target": {
+       "type": "docker_image",
+       "url": null,
+       "image": "ghcr.io/grafana/quickpizza-local:latest",
+       "upload": null,
+       "git": null,
+       "port": 3333,
+       "health_path": "/",
+       "env": {}
+      },
+      "objective": {
+       "type": "capacity_estimation"
+      },
+      "slo": {
+       "p95_latency_ms": 300.0,
+       "p99_latency_ms": null,
+       "max_error_rate": 0.01
+      },
+      "workload": {
+       "method": "POST",
+       "path": "/api/pizza",
+       "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "token abcdef0123456789"
+       },
+       "body": {
+        "maxCaloriesPerSlice": 1000,
+        "mustBeVegetarian": false,
+        "excludedIngredients": [],
+        "excludedTools": [],
+        "maxNumberOfToppings": 5,
+        "minNumberOfToppings": 2
+       },
+       "target_rps": null
+      },
+      "constraints": {
+       "budget": {
+        "max_experiments": 8,
+        "max_total_runtime_sec": 1800,
+        "max_cost_usd": 2.5
+       },
+       "execution": {
+        "max_rps": 1000,
+        "max_concurrency": 200,
+        "max_experiment_duration_sec": 120
+       }
+      },
+      "flow": null,
+      "notes": ""
+     },
+     "pending_questions": [],
+     "current_service": {
+      "cpu": 0.5,
+      "memory_mb": 256
+     },
+     "remaining_budget": {
+      "experiments": 2,
+      "runtime_seconds": 1380,
+      "cost_usd": 2.08
+     },
+     "round": null,
+     "estimate": {
+      "capacity": {
+       "lower_rps": 300.0,
+       "upper_rps": 325.0,
+       "point_rps": 312.5,
+       "relative_width": 0.08333333333333333,
+       "valid_experiments": 5,
+       "experiment_ids": [
+        "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+        "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+        "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+        "0c67b61b-d66d-4067-b545-251d8c7f3031",
+        "7afea1f0-882c-452c-92cf-140f50dcff4c"
+       ]
+      }
+     },
+     "last_stop_decision": {
+      "iteration": 6,
+      "decision": "STOP",
+      "reason": "OBJECTIVE_REACHED",
+      "estimate": {
+       "capacity": {
+        "lower_rps": 300.0,
+        "upper_rps": 325.0,
+        "point_rps": 312.5,
+        "relative_width": 0.08333333333333333,
+        "valid_experiments": 5,
+        "experiment_ids": [
+         "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+         "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+         "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+         "0c67b61b-d66d-4067-b545-251d8c7f3031",
+         "7afea1f0-882c-452c-92cf-140f50dcff4c"
+        ]
+       }
+      },
+      "explanation": "capacity between 300 and 325 rps (width 8% <= 10%)"
+     },
+     "stop_requested": false,
+     "last_error": null,
+     "last_event_seq": 0
+    },
+    "experiments": [
+     {
+      "id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+      "iteration": 1,
+      "status": "FINISHED",
+      "spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 100,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 100 rps"
+      },
+      "justification": {
+       "rationale": "bisection: passes=[] fails=[]"
+      },
+      "policy_decisions": [
+       {
+        "attempt": 1,
+        "status": "APPROVED",
+        "reason": null,
+        "violations": [],
+        "authorized_plan": {
+         "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+         "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2",
+         "experiment_spec": {
+          "load": {
+           "executor": "constant-arrival-rate",
+           "rate_rps": 100,
+           "duration_seconds": 60,
+           "warmup_seconds": 10,
+           "pre_allocated_vus": 50,
+           "max_vus": 200,
+           "iterations": null
+          },
+          "hypothesis": "latency stays within the SLO at 100 rps"
+         },
+         "authorization": {
+          "decision_id": "547da130-7285-4a2b-9489-dbaa7e99ab12",
+          "policy_version": "stub-1",
+          "deadline_seconds": 150
+         }
+        },
+        "retry_after_seconds": null
+       }
+      ],
+      "run_ids": [
+       "240e3fee-79bd-4588-986e-7017b8fc7ed2"
+      ],
+      "runs": [
+       {
+        "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-03T19:11:14.977299Z",
+        "started_at": "2026-12-03T19:11:14.977299Z",
+        "finished_at": "2026-12-03T19:11:19.980658Z",
+        "container_id": "stub-k6-240e3fee",
+        "result": {
+         "exit_code": 0,
+         "artifacts": {
+          "script": null,
+          "summary": "stub://runs/240e3fee-79bd-4588-986e-7017b8fc7ed2/summary.json",
+          "raw_metrics": null,
+          "stdout": null,
+          "stderr": null
+         },
+         "remote_artifacts": null,
+         "aborted_by": null
+        },
+        "reason": null
+       }
+      ],
+      "evidence": {
+       "experiment_id": "f619549c-cd6e-48f0-9b57-d26769d2fd39",
+       "run_id": "240e3fee-79bd-4588-986e-7017b8fc7ed2",
+       "execution_status": "SUCCEEDED",
+       "quality": {
+        "status": "VALID",
+        "issues": []
+       },
+       "slo_results": [
+        {
+         "slo": "p95_latency_ms",
+         "limit": 300.0,
+         "observed": 80.0,
+         "status": "PASS"
+        },
+        {
+         "slo": "max_error_rate",
+         "limit": 0.01,
+         "observed": 0.0,
+         "status": "PASS"
+        }
+       ],
+       "offered_rps": 100.0,
+       "achieved_rps": 100.0,
+       "metrics": [
+        {
+         "name": "LATENCY",
+         "type": "p95",
+         "value": 80.0,
+         "unit": "ms"
+        }
+       ],
+       "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+       }
+      },
+      "feedback": {
+       "findings": [
+        "At 100.0 rps the service is within its SLO."
+       ],
+       "hypotheses": [
+        "Latency grows sharply once CPU saturates (unverified)."
+       ],
+       "recommendations": [
+        "Narrow the interval between the highest passing and lowest failing rate."
+       ]
+      },
+      "analysis": {
+       "feedback": {
+        "findings": [
+         "At 100.0 rps the service is within its SLO."
+        ],
+        "hypotheses": [
+         "Latency grows sharply once CPU saturates (unverified)."
+        ],
+        "recommendations": [
+         "Narrow the interval between the highest passing and lowest failing rate."
+        ]
+       },
+       "referenced_experiment_ids": [
+        "f619549c-cd6e-48f0-9b57-d26769d2fd39"
+       ],
+       "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured."
+       ],
+       "status": "SUCCEEDED",
+       "mode": "stub",
+       "reason": null
+      },
+      "created_at": "2026-12-03T19:11:04.965243Z"
+     },
+     {
+      "id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+      "iteration": 2,
+      "status": "FINISHED",
+      "spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 200,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 200 rps"
+      },
+      "justification": {
+       "rationale": "bisection: passes=[100.0] fails=[]"
+      },
+      "policy_decisions": [
+       {
+        "attempt": 1,
+        "status": "APPROVED",
+        "reason": null,
+        "violations": [],
+        "authorized_plan": {
+         "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+         "run_id": "9da9446d-aaee-4697-b6ab-4ec27c829b8d",
+         "experiment_spec": {
+          "load": {
+           "executor": "constant-arrival-rate",
+           "rate_rps": 200,
+           "duration_seconds": 60,
+           "warmup_seconds": 10,
+           "pre_allocated_vus": 50,
+           "max_vus": 200,
+           "iterations": null
+          },
+          "hypothesis": "latency stays within the SLO at 200 rps"
+         },
+         "authorization": {
+          "decision_id": "dae7bd47-026a-4e4c-a69b-7e063c266fc4",
+          "policy_version": "stub-1",
+          "deadline_seconds": 150
+         }
+        },
+        "retry_after_seconds": null
+       }
+      ],
+      "run_ids": [
+       "9da9446d-aaee-4697-b6ab-4ec27c829b8d"
+      ],
+      "runs": [
+       {
+        "run_id": "9da9446d-aaee-4697-b6ab-4ec27c829b8d",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-03T19:11:30.019480Z",
+        "started_at": "2026-12-03T19:11:30.019480Z",
+        "finished_at": "2026-12-03T19:11:35.030231Z",
+        "container_id": "stub-k6-9da9446d",
+        "result": {
+         "exit_code": 0,
+         "artifacts": {
+          "script": null,
+          "summary": "stub://runs/9da9446d-aaee-4697-b6ab-4ec27c829b8d/summary.json",
+          "raw_metrics": null,
+          "stdout": null,
+          "stderr": null
+         },
+         "remote_artifacts": null,
+         "aborted_by": null
+        },
+        "reason": null
+       }
+      ],
+      "evidence": {
+       "experiment_id": "b397c099-3dea-4849-9f5f-56f4077e0e3f",
+       "run_id": "9da9446d-aaee-4697-b6ab-4ec27c829b8d",
+       "execution_status": "SUCCEEDED",
+       "quality": {
+        "status": "VALID",
+        "issues": []
+       },
+       "slo_results": [
+        {
+         "slo": "p95_latency_ms",
+         "limit": 300.0,
+         "observed": 80.0,
+         "status": "PASS"
+        },
+        {
+         "slo": "max_error_rate",
+         "limit": 0.01,
+         "observed": 0.0,
+         "status": "PASS"
+        }
+       ],
+       "offered_rps": 200.0,
+       "achieved_rps": 200.0,
+       "metrics": [
+        {
+         "name": "LATENCY",
+         "type": "p95",
+         "value": 80.0,
+         "unit": "ms"
+        }
+       ],
+       "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+       }
+      },
+      "feedback": {
+       "findings": [
+        "At 200.0 rps the service is within its SLO."
+       ],
+       "hypotheses": [
+        "Latency grows sharply once CPU saturates (unverified)."
+       ],
+       "recommendations": [
+        "Narrow the interval between the highest passing and lowest failing rate."
+       ]
+      },
+      "analysis": {
+       "feedback": {
+        "findings": [
+         "At 200.0 rps the service is within its SLO."
+        ],
+        "hypotheses": [
+         "Latency grows sharply once CPU saturates (unverified)."
+        ],
+        "recommendations": [
+         "Narrow the interval between the highest passing and lowest failing rate."
+        ]
+       },
+       "referenced_experiment_ids": [
+        "b397c099-3dea-4849-9f5f-56f4077e0e3f"
+       ],
+       "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured."
+       ],
+       "status": "SUCCEEDED",
+       "mode": "stub",
+       "reason": null
+      },
+      "created_at": "2026-12-03T19:11:19.994162Z"
+     },
+     {
+      "id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+      "iteration": 3,
+      "status": "FINISHED",
+      "spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 400,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 400 rps"
+      },
+      "justification": {
+       "rationale": "bisection: passes=[100.0, 200.0] fails=[]"
+      },
+      "policy_decisions": [
+       {
+        "attempt": 1,
+        "status": "APPROVED",
+        "reason": null,
+        "violations": [],
+        "authorized_plan": {
+         "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+         "run_id": "d41d726e-e92b-422d-af6b-f1f605f393d5",
+         "experiment_spec": {
+          "load": {
+           "executor": "constant-arrival-rate",
+           "rate_rps": 400,
+           "duration_seconds": 60,
+           "warmup_seconds": 10,
+           "pre_allocated_vus": 50,
+           "max_vus": 200,
+           "iterations": null
+          },
+          "hypothesis": "latency stays within the SLO at 400 rps"
+         },
+         "authorization": {
+          "decision_id": "d8aeefa1-0b12-4ec5-a6b4-20073b0982bd",
+          "policy_version": "stub-1",
+          "deadline_seconds": 150
+         }
+        },
+        "retry_after_seconds": null
+       }
+      ],
+      "run_ids": [
+       "d41d726e-e92b-422d-af6b-f1f605f393d5"
+      ],
+      "runs": [
+       {
+        "run_id": "d41d726e-e92b-422d-af6b-f1f605f393d5",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-03T19:11:45.075468Z",
+        "started_at": "2026-12-03T19:11:45.075468Z",
+        "finished_at": "2026-12-03T19:11:50.085872Z",
+        "container_id": "stub-k6-d41d726e",
+        "result": {
+         "exit_code": 0,
+         "artifacts": {
+          "script": null,
+          "summary": "stub://runs/d41d726e-e92b-422d-af6b-f1f605f393d5/summary.json",
+          "raw_metrics": null,
+          "stdout": null,
+          "stderr": null
+         },
+         "remote_artifacts": null,
+         "aborted_by": null
+        },
+        "reason": null
+       }
+      ],
+      "evidence": {
+       "experiment_id": "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2",
+       "run_id": "d41d726e-e92b-422d-af6b-f1f605f393d5",
+       "execution_status": "SUCCEEDED",
+       "quality": {
+        "status": "VALID",
+        "issues": []
+       },
+       "slo_results": [
+        {
+         "slo": "p95_latency_ms",
+         "limit": 300.0,
+         "observed": 4080.0,
+         "status": "FAIL"
+        },
+        {
+         "slo": "max_error_rate",
+         "limit": 0.01,
+         "observed": 0.08,
+         "status": "FAIL"
+        }
+       ],
+       "offered_rps": 400.0,
+       "achieved_rps": 352.0,
+       "metrics": [
+        {
+         "name": "LATENCY",
+         "type": "p95",
+         "value": 4080.0,
+         "unit": "ms"
+        }
+       ],
+       "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+       }
+      },
+      "feedback": {
+       "findings": [
+        "At 400.0 rps the service is beyond its SLO."
+       ],
+       "hypotheses": [
+        "Latency grows sharply once CPU saturates (unverified)."
+       ],
+       "recommendations": [
+        "Narrow the interval between the highest passing and lowest failing rate."
+       ]
+      },
+      "analysis": {
+       "feedback": {
+        "findings": [
+         "At 400.0 rps the service is beyond its SLO."
+        ],
+        "hypotheses": [
+         "Latency grows sharply once CPU saturates (unverified)."
+        ],
+        "recommendations": [
+         "Narrow the interval between the highest passing and lowest failing rate."
+        ]
+       },
+       "referenced_experiment_ids": [
+        "cad7c8ea-9cbc-4377-9a2a-79c692b00cb2"
+       ],
+       "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured."
+       ],
+       "status": "SUCCEEDED",
+       "mode": "stub",
+       "reason": null
+      },
+      "created_at": "2026-12-03T19:11:35.053690Z"
+     },
+     {
+      "id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+      "iteration": 4,
+      "status": "FINISHED",
+      "spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 300,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 300 rps"
+      },
+      "justification": {
+       "rationale": "bisection: passes=[100.0, 200.0] fails=[400.0]"
+      },
+      "policy_decisions": [
+       {
+        "attempt": 1,
+        "status": "APPROVED",
+        "reason": null,
+        "violations": [],
+        "authorized_plan": {
+         "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+         "run_id": "50ff718c-9f09-4c50-ae2f-7b12b125c61c",
+         "experiment_spec": {
+          "load": {
+           "executor": "constant-arrival-rate",
+           "rate_rps": 300,
+           "duration_seconds": 60,
+           "warmup_seconds": 10,
+           "pre_allocated_vus": 50,
+           "max_vus": 200,
+           "iterations": null
+          },
+          "hypothesis": "latency stays within the SLO at 300 rps"
+         },
+         "authorization": {
+          "decision_id": "50df1401-c9a7-4389-b865-7e423ed882e2",
+          "policy_version": "stub-1",
+          "deadline_seconds": 150
+         }
+        },
+        "retry_after_seconds": null
+       }
+      ],
+      "run_ids": [
+       "50ff718c-9f09-4c50-ae2f-7b12b125c61c"
+      ],
+      "runs": [
+       {
+        "run_id": "50ff718c-9f09-4c50-ae2f-7b12b125c61c",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-03T19:12:00.130306Z",
+        "started_at": "2026-12-03T19:12:00.130306Z",
+        "finished_at": "2026-12-03T19:12:05.143590Z",
+        "container_id": "stub-k6-50ff718c",
+        "result": {
+         "exit_code": 0,
+         "artifacts": {
+          "script": null,
+          "summary": "stub://runs/50ff718c-9f09-4c50-ae2f-7b12b125c61c/summary.json",
+          "raw_metrics": null,
+          "stdout": null,
+          "stderr": null
+         },
+         "remote_artifacts": null,
+         "aborted_by": null
+        },
+        "reason": null
+       }
+      ],
+      "evidence": {
+       "experiment_id": "85d00a5c-8b8c-47a4-a80b-7a96fd174703",
+       "run_id": "50ff718c-9f09-4c50-ae2f-7b12b125c61c",
+       "execution_status": "SUCCEEDED",
+       "quality": {
+        "status": "VALID",
+        "issues": []
+       },
+       "slo_results": [
+        {
+         "slo": "p95_latency_ms",
+         "limit": 300.0,
+         "observed": 80.0,
+         "status": "PASS"
+        },
+        {
+         "slo": "max_error_rate",
+         "limit": 0.01,
+         "observed": 0.0,
+         "status": "PASS"
+        }
+       ],
+       "offered_rps": 300.0,
+       "achieved_rps": 300.0,
+       "metrics": [
+        {
+         "name": "LATENCY",
+         "type": "p95",
+         "value": 80.0,
+         "unit": "ms"
+        }
+       ],
+       "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+       }
+      },
+      "feedback": {
+       "findings": [
+        "At 300.0 rps the service is within its SLO."
+       ],
+       "hypotheses": [
+        "Latency grows sharply once CPU saturates (unverified)."
+       ],
+       "recommendations": [
+        "Narrow the interval between the highest passing and lowest failing rate."
+       ]
+      },
+      "analysis": {
+       "feedback": {
+        "findings": [
+         "At 300.0 rps the service is within its SLO."
+        ],
+        "hypotheses": [
+         "Latency grows sharply once CPU saturates (unverified)."
+        ],
+        "recommendations": [
+         "Narrow the interval between the highest passing and lowest failing rate."
+        ]
+       },
+       "referenced_experiment_ids": [
+        "85d00a5c-8b8c-47a4-a80b-7a96fd174703"
+       ],
+       "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured."
+       ],
+       "status": "SUCCEEDED",
+       "mode": "stub",
+       "reason": null
+      },
+      "created_at": "2026-12-03T19:11:50.104561Z"
+     },
+     {
+      "id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+      "iteration": 5,
+      "status": "FINISHED",
+      "spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 350,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 350 rps"
+      },
+      "justification": {
+       "rationale": "bisection: passes=[100.0, 200.0, 300.0] fails=[400.0]"
+      },
+      "policy_decisions": [
+       {
+        "attempt": 1,
+        "status": "APPROVED",
+        "reason": null,
+        "violations": [],
+        "authorized_plan": {
+         "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+         "run_id": "0f96f0ba-4eaf-4724-9443-65b8261c1136",
+         "experiment_spec": {
+          "load": {
+           "executor": "constant-arrival-rate",
+           "rate_rps": 350,
+           "duration_seconds": 60,
+           "warmup_seconds": 10,
+           "pre_allocated_vus": 50,
+           "max_vus": 200,
+           "iterations": null
+          },
+          "hypothesis": "latency stays within the SLO at 350 rps"
+         },
+         "authorization": {
+          "decision_id": "8173d156-0862-4f5d-adb8-a0efb6e2e986",
+          "policy_version": "stub-1",
+          "deadline_seconds": 150
+         }
+        },
+        "retry_after_seconds": null
+       }
+      ],
+      "run_ids": [
+       "0f96f0ba-4eaf-4724-9443-65b8261c1136"
+      ],
+      "runs": [
+       {
+        "run_id": "0f96f0ba-4eaf-4724-9443-65b8261c1136",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-03T19:12:15.211588Z",
+        "started_at": "2026-12-03T19:12:15.211588Z",
+        "finished_at": "2026-12-03T19:12:20.223796Z",
+        "container_id": "stub-k6-0f96f0ba",
+        "result": {
+         "exit_code": 0,
+         "artifacts": {
+          "script": null,
+          "summary": "stub://runs/0f96f0ba-4eaf-4724-9443-65b8261c1136/summary.json",
+          "raw_metrics": null,
+          "stdout": null,
+          "stderr": null
+         },
+         "remote_artifacts": null,
+         "aborted_by": null
+        },
+        "reason": null
+       }
+      ],
+      "evidence": {
+       "experiment_id": "0c67b61b-d66d-4067-b545-251d8c7f3031",
+       "run_id": "0f96f0ba-4eaf-4724-9443-65b8261c1136",
+       "execution_status": "SUCCEEDED",
+       "quality": {
+        "status": "VALID",
+        "issues": []
+       },
+       "slo_results": [
+        {
+         "slo": "p95_latency_ms",
+         "limit": 300.0,
+         "observed": 1580.0,
+         "status": "FAIL"
+        },
+        {
+         "slo": "max_error_rate",
+         "limit": 0.01,
+         "observed": 0.03,
+         "status": "FAIL"
+        }
+       ],
+       "offered_rps": 350.0,
+       "achieved_rps": 350.0,
+       "metrics": [
+        {
+         "name": "LATENCY",
+         "type": "p95",
+         "value": 1580.0,
+         "unit": "ms"
+        }
+       ],
+       "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+       }
+      },
+      "feedback": {
+       "findings": [
+        "At 350.0 rps the service is beyond its SLO."
+       ],
+       "hypotheses": [
+        "Latency grows sharply once CPU saturates (unverified)."
+       ],
+       "recommendations": [
+        "Narrow the interval between the highest passing and lowest failing rate."
+       ]
+      },
+      "analysis": {
+       "feedback": {
+        "findings": [
+         "At 350.0 rps the service is beyond its SLO."
+        ],
+        "hypotheses": [
+         "Latency grows sharply once CPU saturates (unverified)."
+        ],
+        "recommendations": [
+         "Narrow the interval between the highest passing and lowest failing rate."
+        ]
+       },
+       "referenced_experiment_ids": [
+        "0c67b61b-d66d-4067-b545-251d8c7f3031"
+       ],
+       "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured."
+       ],
+       "status": "SUCCEEDED",
+       "mode": "stub",
+       "reason": null
+      },
+      "created_at": "2026-12-03T19:12:05.175220Z"
+     },
+     {
+      "id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+      "iteration": 6,
+      "status": "FINISHED",
+      "spec": {
+       "load": {
+        "executor": "constant-arrival-rate",
+        "rate_rps": 325,
+        "duration_seconds": 60,
+        "warmup_seconds": 10,
+        "pre_allocated_vus": 50,
+        "max_vus": 200,
+        "iterations": null
+       },
+       "hypothesis": "latency stays within the SLO at 325 rps"
+      },
+      "justification": {
+       "rationale": "bisection: passes=[100.0, 200.0, 300.0] fails=[350.0, 400.0]"
+      },
+      "policy_decisions": [
+       {
+        "attempt": 1,
+        "status": "APPROVED",
+        "reason": null,
+        "violations": [],
+        "authorized_plan": {
+         "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+         "run_id": "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a",
+         "experiment_spec": {
+          "load": {
+           "executor": "constant-arrival-rate",
+           "rate_rps": 325,
+           "duration_seconds": 60,
+           "warmup_seconds": 10,
+           "pre_allocated_vus": 50,
+           "max_vus": 200,
+           "iterations": null
+          },
+          "hypothesis": "latency stays within the SLO at 325 rps"
+         },
+         "authorization": {
+          "decision_id": "7319b07a-7d89-4a8e-be59-b3c7f6eac4d8",
+          "policy_version": "stub-1",
+          "deadline_seconds": 150
+         }
+        },
+        "retry_after_seconds": null
+       }
+      ],
+      "run_ids": [
+       "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a"
+      ],
+      "runs": [
+       {
+        "run_id": "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-03T19:12:30.286842Z",
+        "started_at": "2026-12-03T19:12:30.286842Z",
+        "finished_at": "2026-12-03T19:12:35.300622Z",
+        "container_id": "stub-k6-dc81b72f",
+        "result": {
+         "exit_code": 0,
+         "artifacts": {
+          "script": null,
+          "summary": "stub://runs/dc81b72f-bb1e-4305-b44b-c3c11c5eb52a/summary.json",
+          "raw_metrics": null,
+          "stdout": null,
+          "stderr": null
+         },
+         "remote_artifacts": null,
+         "aborted_by": null
+        },
+        "reason": null
+       }
+      ],
+      "evidence": {
+       "experiment_id": "7afea1f0-882c-452c-92cf-140f50dcff4c",
+       "run_id": "dc81b72f-bb1e-4305-b44b-c3c11c5eb52a",
+       "execution_status": "SUCCEEDED",
+       "quality": {
+        "status": "VALID",
+        "issues": []
+       },
+       "slo_results": [
+        {
+         "slo": "p95_latency_ms",
+         "limit": 300.0,
+         "observed": 330.0,
+         "status": "FAIL"
+        },
+        {
+         "slo": "max_error_rate",
+         "limit": 0.01,
+         "observed": 0.005,
+         "status": "PASS"
+        }
+       ],
+       "offered_rps": 325.0,
+       "achieved_rps": 325.0,
+       "metrics": [
+        {
+         "name": "LATENCY",
+         "type": "p95",
+         "value": 330.0,
+         "unit": "ms"
+        }
+       ],
+       "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+       }
+      },
+      "feedback": {
+       "findings": [
+        "At 325.0 rps the service is beyond its SLO."
+       ],
+       "hypotheses": [
+        "Latency grows sharply once CPU saturates (unverified)."
+       ],
+       "recommendations": [
+        "Narrow the interval between the highest passing and lowest failing rate."
+       ]
+      },
+      "analysis": {
+       "feedback": {
+        "findings": [
+         "At 325.0 rps the service is beyond its SLO."
+        ],
+        "hypotheses": [
+         "Latency grows sharply once CPU saturates (unverified)."
+        ],
+        "recommendations": [
+         "Narrow the interval between the highest passing and lowest failing rate."
+        ]
+       },
+       "referenced_experiment_ids": [
+        "7afea1f0-882c-452c-92cf-140f50dcff4c"
+       ],
+       "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured."
+       ],
+       "status": "SUCCEEDED",
+       "mode": "stub",
+       "reason": null
+      },
+      "created_at": "2026-12-03T19:12:20.255069Z"
+     }
+    ]
+   }
+  ]
+ }
+}

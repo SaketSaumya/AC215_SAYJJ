@@ -159,6 +159,18 @@ bash scripts/test_backend.sh
 
 GitHub Actions runs the same command and uploads the coverage and test reports. For the test strategy, measured coverage, and optional database and Docker checks, see the [MS4 backend test report](docs/ms4/backend-test-report.md).
 
+To run the frontend tests from `src/frontend` (Node 22):
+
+```bash
+npm ci
+npm run test:coverage      # unit, component and screen tests; fails below 50% coverage
+npm run test:integration   # the frontend's API modules against a real coordinator (needs uv)
+ATLAS_PROVISIONING=template bash ../../scripts/start_local.sh   # the whole app in Docker Compose (template: no Gemini key needed)
+npx playwright install chromium && npm run test:e2e             # browser tests against it
+```
+
+GitHub Actions runs all three (`.github/workflows/frontend-tests.yml`, called from `ci.yml`); a failure blocks the deployment. See the [MS4 frontend test report](docs/ms4/frontend-test-report.md).
+
 The [MS4 CI/CD verification record](docs/ms4/ci-cd-verification.md) traces PR #32 from approval and merge through automated tests, coverage, Cloud Build and a verified GKE rollout, with archived evidence. The [cicd test run evidence folder](cicd%20test%20run%20evidence/README.md) contains the full report, original ZIP and all extracted evidence files.
 
 Other Python suites:

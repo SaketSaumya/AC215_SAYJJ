@@ -187,10 +187,16 @@ jobs:
         if: always()
         run: docker compose -f infra/compose/docker-compose.yml down --volumes --remove-orphans
 
+  frontend-tests:
+    name: Frontend tests
+    needs: event
+    if: needs.event.outputs.run_checks == 'true'
+    uses: ./.github/workflows/frontend-tests.yml
+
   ci:
     name: CI passed
     if: always() && needs.event.outputs.run_checks != 'false'
-    needs: [event, backend, frontend, containers]
+    needs: [event, backend, frontend, containers, frontend-tests]
     runs-on: ubuntu-latest
     steps:
       - name: Require every check
@@ -199,7 +205,10 @@ jobs:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
           CONTAINERS: ${{ needs.containers.result }}
-        run: test "$EVENT" = success && test "$BACKEND" = success && test "$FRONTEND" = success && test "$CONTAINERS" = success
+          FRONTEND_TESTS: ${{ needs.frontend-tests.result }}
+        run: |
+          test "$EVENT" = success && test "$BACKEND" = success && test "$FRONTEND" = success && test "$CONTAINERS" = success \
+            && test "$FRONTEND_TESTS" = success
 
   deploy:
     name: Deploy main to GKE

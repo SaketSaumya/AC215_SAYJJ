@@ -1028,3 +1028,59 @@ body[data-step="au-quake"] #globe { animation: quake .11s linear 14; }
 .lineup.in .wave:nth-child(7) { animation-delay: 2.1s, 2.9s; } .lineup.in .wave:nth-child(8) { animation-delay: 2.2s, 3s; }
 .credits { left: 0; width: 1600px; top: 836px; margin: 0; text-align: center; font: 700 26px var(--font-hand); color: var(--muted); }
 .credits.in { transition-delay: 3s; }
+
+/* ---------- extras ---------- */
+#rps { left: 0; top: 0; width: 1600px; height: 900px; opacity: 0; visibility: hidden; transform: scale(.96);
+  transition: opacity .35s ease, transform .5s var(--spring), visibility 0s linear .35s; }
+body.rps-on #rps { opacity: 1; visibility: visible; transform: none; transition: opacity .35s ease .15s, transform .5s var(--spring) .15s, visibility 0s; }
+body.rps-on #scene-finale > :not(#rps), body.rps-on #progress, body.rps-on #counter { opacity: 0 !important; pointer-events: none; transition: opacity .3s ease !important; }
+#rps > * { position: absolute; }
+#rps .rps-head { left: 96px; top: 40px; }
+.rps-score { left: 100px; top: 168px; margin: 0; font: 700 40px var(--font-hand); color: var(--muted); }
+.rps-score b { color: var(--ink); font-family: var(--font-display); }
+.rps-card { top: 230px; width: 280px; height: 260px; background: var(--surface); border: 3px solid var(--ink); border-radius: var(--sketch-radius); box-shadow: var(--ink-shadow); }
+.rps-card.you { left: 250px; transform: rotate(-2deg); }
+.rps-card.pv { left: 980px; transform: rotate(1.5deg); }
+.rps-card span { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font: 700 34px var(--font-hand); color: var(--muted); }
+.rps-face { position: absolute; left: 50px; top: 14px; width: 180px; height: 180px; display: grid; place-items: center; font: 700 150px/1 var(--font-display); color: var(--muted); }
+.rps-face svg { width: 100%; height: 100%; overflow: visible; animation: rps-reveal .45s var(--spring); }
+@keyframes rps-reveal { from { transform: scale(.3) rotate(-20deg); opacity: 0; } }
+#rps[data-state="shake"] .rps-card { animation: rps-pump .42s ease-in-out 3; }
+@keyframes rps-pump { 50% { translate: 0 -26px; } }
+.rps-vs { left: 700px; top: 300px; width: 120px; text-align: center; font: 700 80px var(--font-display); color: var(--bad); transform: rotate(-6deg); }
+
+.rps-pv { left: 1310px; top: 210px; width: 220px; height: 341px; transform: scale(1.15); transform-origin: 50% 100%; }
+.rps-pv > * { position: absolute; }
+.rps-fig { left: 0; top: 0; width: 220px; height: 341px; }
+.rps-fig svg { width: 100%; height: 100%; overflow: visible; }
+.rps-fig.f-angry, .rps-fig.f-joy { opacity: 0; }
+#rps[data-state="boom"] .f-calm { opacity: 0; }
+#rps[data-state="boom"] .f-angry { animation: pv-show .01s linear forwards, pv-rage 1s linear forwards, pv-hide .01s linear 1s forwards; }
+#rps[data-state="boom"] .flash { animation: flash .7s ease-out 1s forwards; }
+#rps[data-state="boom"] .kabrie { animation: kabrie .6s cubic-bezier(.3,1.6,.6,1) 1.05s forwards; }
+#rps[data-state="boom"] .wedges i { animation: wedge 1.1s cubic-bezier(.15,.7,.3,1) 1s forwards; }
+#rps[data-state="boom"] .specs { animation: specs-fall 1s cubic-bezier(.5,0,.8,.5) 1.05s forwards; }
+#rps[data-state="joy"] .f-calm { opacity: 0; }
+#rps[data-state="joy"] .f-joy { opacity: 1; animation: rps-sob .3s ease-in-out infinite alternate; }
+@keyframes rps-sob { to { translate: 0 -12px; } }
+.rps-fig .tear-drop { transform-box: fill-box; opacity: 0; }
+#rps[data-state="joy"] .tear-drop { animation: tear-fall .8s ease-in infinite; }
+#rps[data-state="joy"] .tear-drop.late { animation-delay: .4s; }
+@keyframes tear-fall { 0% { opacity: 0; transform: translateY(-6px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(46px); } }
+
+.rps-bubble { left: 990px; top: 70px; width: auto; max-width: 340px; white-space: nowrap; font-size: 42px; opacity: 0; transform: scale(.6); transform-origin: 100% 100%;
+  transition: opacity .25s ease, transform .5s var(--spring); }
+.rps-bubble::before { left: auto; right: -38px; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.rps-bubble::after { left: auto; right: -43px; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+#rps[data-state="joy"] .rps-bubble, #rps[data-state="tie"] .rps-bubble { opacity: 1; transform: none; transition-delay: .3s; }
+
+.rps-say { left: 0; width: 1600px; top: 520px; margin: 0; text-align: center; font: 700 54px var(--font-display); }
+.rps-picks { left: 445px; top: 620px; width: 710px; display: flex; gap: 40px; }
+.rps-pick { width: 210px; height: 180px; padding: 12px 0 0; cursor: pointer; font: 700 32px var(--font-hand); color: var(--ink);
+  background: var(--surface); border: 3px solid var(--ink); border-radius: var(--sketch-radius); box-shadow: var(--ink-shadow);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; transition: transform .2s var(--spring), box-shadow .2s ease, opacity .2s ease; }
+.rps-pick svg { width: 110px; height: 110px; overflow: visible; }
+.rps-pick:hover { transform: translateY(-6px) rotate(-1.5deg); box-shadow: 6px 8px 0 var(--ink); }
+.rps-pick:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+#rps.busy .rps-pick { opacity: .45; pointer-events: none; }
+.rps-hint { left: 0; width: 1600px; bottom: 26px; margin: 0; text-align: center; font: 600 28px var(--font-hand); color: var(--muted); }

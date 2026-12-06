@@ -35,7 +35,7 @@ const KICK_LEGS = (pants) => `
     <path d="M101 238 L119 238 L118 262 L102 262 Z" fill="${pants}" class="ink"/>
     <path class="ink" d="M110 262 L111 298"/><path d="M106 296 Q124 294 132 302 L106 304 Z" fill="#23262D" class="ink"/>
   </g>`;
-function pavlos({ angry = false, kick = false } = {}) {
+function pavlos({ angry = false, kick = false, joy = false } = {}) {
   const skin = angry ? '#F4A6A0' : '#fff';
   return `
   ${kick ? KICK_LEGS('#2E3140') : legs('#2E3140')}
@@ -66,7 +66,20 @@ function pavlos({ angry = false, kick = false } = {}) {
   <!-- stubble beard -->
   <path d="M58 116 Q60 154 100 164 Q140 154 142 116 Q134 128 122 128 Q100 122 78 128 Q66 128 58 116 Z" fill="url(#stubble)" stroke="none"/>
   <path d="M82 124 Q100 117 118 124" stroke="#6F7279" stroke-width="5" stroke-linecap="round" fill="none"/>
-  ${angry ? `
+  ${joy ? `
+    <!-- happy crying: brows up, eyes squeezed shut, mouth wide open, tears running -->
+    <path class="ink" d="M72 78 Q82 70 92 77" stroke-width="2.6"/><path class="ink" d="M108 77 Q118 70 128 78" stroke-width="2.6"/>
+    <path class="ink" d="M75 98 Q84 88 93 98" stroke-width="3"/><path class="ink" d="M107 98 Q116 88 125 98" stroke-width="3"/>
+    <ellipse cx="68" cy="114" rx="9" ry="5" fill="#F4A6A0" opacity=".6"/><ellipse cx="132" cy="114" rx="9" ry="5" fill="#F4A6A0" opacity=".6"/>
+    <path d="M78 125 Q100 160 122 125 Z" fill="#8E3B3B" class="ink" stroke-width="2.8"/>
+    <path d="M82 127 L118 127 L116 133 L84 133 Z" fill="#fff"/>
+    <path d="M76 100 Q69 120 73 146" stroke="#7FB6E8" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M124 100 Q131 120 127 146" stroke="#7FB6E8" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <g fill="#7FB6E8" stroke="${INK}" stroke-width="1.4">
+      <path class="tear-drop" d="M73 146 Q66 156 73 161 Q80 156 73 146 Z"/>
+      <path class="tear-drop late" d="M127 146 Q120 156 127 161 Q134 156 127 146 Z"/>
+    </g>`
+  : angry ? `
     <path class="ink" d="M72 80 L92 88"/><path class="ink" d="M128 80 L108 88"/>
     <circle cx="84" cy="96" r="3.6" fill="${INK}"/><circle cx="116" cy="96" r="3.6" fill="${INK}"/>
     <path d="M84 138 L116 138 L116 146 L84 146 Z" fill="#fff" class="ink" stroke-width="2.4"/>
@@ -317,5 +330,6 @@ const figure = (inner, label) => `<svg viewBox="0 0 200 310" class="figure" role
 const pavlosAngry = () => pavlos({ angry: true });
 const akulCasts = () => akul({ casts: true });
 const pavlosKick = () => pavlos({ kick: true });
-return { figure, alyssa, pavlos, pavlosAngry, pavlosKick, akulCasts, cheeseBurst, sangat, saumya, akul, yuanke, jiayu, jiaqing, miniUser, INK };
+const pavlosJoy = () => pavlos({ joy: true });
+return { figure, alyssa, pavlos, pavlosAngry, pavlosKick, pavlosJoy, akulCasts, cheeseBurst, sangat, saumya, akul, yuanke, jiayu, jiaqing, miniUser, INK };
 })();

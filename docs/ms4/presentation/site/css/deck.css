@@ -1084,3 +1084,14 @@ body.rps-on #scene-finale > :not(#rps), body.rps-on #progress, body.rps-on #coun
 .rps-pick:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
 #rps.busy .rps-pick { opacity: .45; pointer-events: none; }
 .rps-hint { left: 0; width: 1600px; bottom: 26px; margin: 0; text-align: center; font: 600 28px var(--font-hand); color: var(--muted); }
+
+#scene-sa[data-beat="3"] .sa-team .lander:nth-child(3) { animation: yk-jump .55s cubic-bezier(.3,0,.7,1) .9s infinite; transform-origin: 50% 100%; }
+@keyframes yk-jump { 0%, 100% { transform: scaleY(.9); } 15% { transform: none; } 50% { transform: translateY(-70px) rotate(-4deg); } 85% { transform: none; } }
+.logging-bubble { left: 50px; top: 430px; width: auto; white-space: nowrap; padding: 16px 26px; font-size: 44px; color: #D2372C; transform-origin: 85% 100%; }
+.logging-bubble.in { transition-delay: .9s; animation: yk-shout .55s ease-in-out .9s infinite; }
+@keyframes yk-shout { 50% { transform: rotate(-3deg) scale(1.06); } }
+.logging-bubble::before { left: auto; right: 30px; bottom: -32px; width: 34px; height: 34px; clip-path: polygon(0 0, 100% 0, 80% 100%); }
+.logging-bubble::after { left: auto; right: 26px; bottom: -39px; width: 42px; height: 42px; clip-path: polygon(0 0, 100% 0, 80% 100%); }
+
+#globe .g-face { opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+#globe.show-face .g-face { opacity: .3; }

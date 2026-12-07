@@ -114,6 +114,8 @@ const AU_GLOBE = { lon: 134, lat: -25, highlight: 'au' };
 const SA_GLOBE = { lon: -60, lat: -15, highlight: 'sa' };
 const AN_GLOBE = { lon: 20, lat: -82, highlight: 'an' };
 const AF_GLOBE = at => ({ lon: AF_CAM.lon, lat: AF_CAM.lat, highlight: 'af', ...at(AF_CAM.x, AF_CAM.y, AF_CAM.r), opacity: 0.95, pins: [] });
+const AF_FACE = at => ({ ...AF_GLOBE(at), face: true });
+Globe.setFace(Cast.figure(Cast.akul(), 'Akul'), '30 24 140 140');
 const OVERVIEW = { lon: 20, lat: 18, zoom: 1, ox: 0, oy: 0, opacity: 1, spin: true, deco: true };
 
 window.STEPS = [
@@ -222,19 +224,19 @@ window.STEPS = [
   // ---------- Chapter 4 · Africa ----------
   {
     id: 'af-pipeline', scene: 'af', beat: 0, title: 'The pipeline', nav: true, chapter: 'af', chapterName: 'Africa',
-    globe: AF_GLOBE,
+    globe: AF_FACE,
     enter: () => { counters.set($('#af-tests'), 0); $('#af-tests').textContent = '0'; },
     notes: 'In Africa we built the road every change now travels. A push or pull request starts it: lint and type checks, backend tests against real databases with a coverage gate, frontend and browser tests, four container builds and a smoke test with real k6 load. If CI passes and someone approves, it merges, deploys to GKE, checks the exact image digests, and updates the public site.',
   },
   {
     id: 'af-numbers', scene: 'af', beat: 1, title: 'The Dec 3 run', nav: true, chapter: 'af', chapterName: 'Africa',
-    globe: AF_GLOBE,
+    globe: AF_FACE,
     enter: ({ instant }) => countTo($('#af-tests'), 1001, instant ? 0 : 1800, { curve: 'lin' }),
     notes: 'Our recorded run on December 3rd: 1,001 tests passed (974 backend, 17 frontend, 10 Docker), zero failures, and the HTTP smoke campaign passed. Backend line coverage is 93.75 percent; the milestone asks for 50, and our own gate is 70.',
   },
   {
     id: 'af-merge', scene: 'af', beat: 2, title: 'Merge with your nose', nav: true, chapter: 'af', chapterName: 'Africa',
-    globe: AF_GLOBE,
+    globe: AF_FACE,
     notes: 'And Akul? He can merge with his nose. One boop, and the pipeline takes it all the way to production. Merging to main is the deployment. No hands needed.',
   },
   {

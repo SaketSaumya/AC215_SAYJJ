@@ -22,6 +22,7 @@ window.Globe = (() => {
   const ocean = el('circle', { class: 'g-ocean' }, root);
   const grat = el('path', { class: 'g-grat' }, root);
   const lands = el('g', { class: 'g-lands' }, root);
+  const faceG = el('g', { class: 'g-face', 'clip-path': 'url(#g-face-clip)' }, root);
   const limb = el('circle', { class: 'g-limb' }, root);
   const decoG = el('g', { class: 'g-deco' }, root);
   const pinG = el('g', { class: 'g-pins' }, root);
@@ -41,6 +42,28 @@ window.Globe = (() => {
     sketch: el('path', { class: 'g-land-sketch' }, lands),
     path: el('path', { class: `g-land k-${w.key}`, 'data-name': w.name }, lands),
   }));
+
+  // a picture painted onto one land shape, clipped to its outline
+  const faceLand = shapes.find(s => s.path.dataset.name === 'Africa').path;
+  faceLand.id = 'g-face-land';
+  el('use', { href: '#g-face-land' }, el('clipPath', { id: 'g-face-clip' }, el('defs', {}, svg)));
+  let faceSvg = null;
+  function setFace(markup, viewBox) {
+    faceG.innerHTML = markup;
+    faceSvg = faceG.querySelector('svg');
+    faceSvg.setAttribute('viewBox', viewBox);
+    faceSvg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    render();
+  }
+  function placeFace() {
+    if (!faceSvg) return;
+    const b = faceLand.getBBox();
+    const size = Math.max(b.width, b.height) * 0.92;
+    faceSvg.setAttribute('x', (b.x + b.width / 2 - size / 2).toFixed(1));
+    faceSvg.setAttribute('y', (b.y + b.height * 0.42 - size / 2).toFixed(1));
+    faceSvg.setAttribute('width', size.toFixed(1));
+    faceSvg.setAttribute('height', size.toFixed(1));
+  }
 
   // little doodles on the surface, after the logo: servers, containers, clouds
   const DECO = [
@@ -149,6 +172,7 @@ window.Globe = (() => {
       s.sketch.setAttribute('d', d);
       s.sketch.setAttribute('transform', 'translate(2.2 1.6)');
     }
+    placeFace();
     const place = (item, minZ) => {
       const p = project(item.lon, item.lat);
       const on = p.z > minZ;
@@ -194,6 +218,7 @@ window.Globe = (() => {
     spin = !!target.spin;
     svg.style.opacity = target.opacity ?? 1;
     svg.classList.toggle('show-deco', !!target.deco);
+    svg.classList.toggle('show-face', !!target.face);
     for (const s of shapes) s.path.classList.toggle('hl', s.key === target.highlight);
     for (const [id, pin] of pins) pin.g.classList.toggle('show', (target.pins || []).includes(id));
     const to = {};
@@ -247,5 +272,5 @@ window.Globe = (() => {
     return { x: cx + p.x * R, y: cy + p.y * R, visible: p.z > 0 };
   }
 
-  return { go, addPin, screenOf, cam };
+  return { go, addPin, screenOf, setFace, cam };
 })();

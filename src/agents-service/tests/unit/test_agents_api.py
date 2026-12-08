@@ -137,6 +137,47 @@ def test_the_planning_backend_owns_its_retries(monkeypatch):
     assert calls == [{"sdk_retries": False}]  # no SDK retries under the backend's own 429/503 loop
 
 
+def test_gemini_mode_routes_capacity_search_to_rules(monkeypatch):
+    from atlas_agents.planning.agent import GeminiPlanningBackend
+    from atlas_agents.runtime.rules import RuleBasedPlanningBackend
+
+    monkeypatch.setattr("atlas_agents.api.app.gemini_client", lambda *args, **kwargs: object())
+    gemini_rates = []
+
+    async def generate(self, context):
+        gemini_rates.append(context.campaign_spec.workload.target_rps)
+        return await RuleBasedPlanningBackend().generate(context)
+
+    async def review(self, context, decision):
+        return await RuleBasedPlanningBackend().review(context, decision)
+
+    monkeypatch.setattr(GeminiPlanningBackend, "generate", generate)
+    monkeypatch.setattr(GeminiPlanningBackend, "review", review)
+    client = TestClient(create_app(AgentSettings(
+        _env_file=None, request_understanding="rules", planning="gemini", provisioning="template",
+    )))
+    context = {
+        "campaign_id": "c",
+        "campaign_spec": SPEC,
+        "iteration": 1,
+        "remaining_budget": {"experiments": 10, "runtime_seconds": 600, "cost_usd": 2},
+    }
+    capacity = client.post("/internal/v1/planning", json=context).json()
+    assert capacity["type"] == "PROPOSE"
+    assert capacity["proposal"]["load"]["rate_rps"] == 50
+    assert gemini_rates == []
+
+    context["campaign_spec"] = {
+        **SPEC,
+        "objective": {"type": "performance_characterization"},
+        "workload": {**SPEC["workload"], "target_rps": 25},
+    }
+    fixed_rate = client.post("/internal/v1/planning", json=context).json()
+    assert fixed_rate["type"] == "PROPOSE"
+    assert fixed_rate["proposal"]["load"]["rate_rps"] == 25
+    assert gemini_rates == [25]
+
+
 def test_provisioning_defaults_to_gemini_without_nested_sdk_retries(monkeypatch):
     from atlas_agents.provisioning.agent import GeminiGenerator
 

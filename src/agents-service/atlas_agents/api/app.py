@@ -18,6 +18,7 @@ from typing import Any
 from fastapi import FastAPI, Header, HTTPException
 
 from atlas_contracts.analysis import AnalysisContext, AnalysisResult
+from atlas_contracts.campaign import ObjectiveType
 from atlas_contracts.flow_draft import FlowDraftRequest, FlowDraftResult
 from atlas_contracts.planning import PlanningContext
 from atlas_contracts.provisioning import ProvisioningContext
@@ -50,17 +51,21 @@ def build_agents(settings: AgentSettings, gemini_problem: str | None = None, *, 
         drafting_llm = GeminiLLM(model=model, client=client)
     else:
         understanding = RequestUnderstandingAgent(RuleBasedExtractor())
-    if settings.planning == "gemini":
-        from atlas_agents.planning.agent import GeminiPlanningBackend
-
-        # Lareina's backend owns its 429/503 retries: same timeout and model checks, no SDK retries
-        backend = GeminiPlanningBackend(model=model, client=gemini_client(settings, sdk_retries=False))
-    else:
-        backend = RuleBasedPlanningBackend(
+    rules_planner = ExperimentPlanningAgent(
+        RuleBasedPlanningBackend(
             settings.planner_duration_seconds,
             settings.planner_warmup_seconds,
             settings.planner_start_rps,
             settings.planner_precision,
+        )
+    )
+    planner = rules_planner
+    if settings.planning == "gemini":
+        from atlas_agents.planning.agent import GeminiPlanningBackend
+
+        # Lareina's backend owns its 429/503 retries: same timeout and model checks, no SDK retries
+        planner = ExperimentPlanningAgent(
+            GeminiPlanningBackend(model=model, client=gemini_client(settings, sdk_retries=False))
         )
     if settings.provisioning == "gemini":
         from atlas_agents.request_understanding.agent import GeminiLLM
@@ -78,7 +83,8 @@ def build_agents(settings: AgentSettings, gemini_problem: str | None = None, *, 
     return {
         "understanding": understanding,
         "flow_drafting": FlowDraftingAgent(drafting_llm),
-        "planning": ExperimentPlanningAgent(backend),
+        "planning": planner,
+        "capacity_planning": rules_planner,
         "provisioning": ProvisioningAgent(generator, timeout_seconds=settings.provisioning_timeout_seconds),
         "analysis": ResultAnalysisAgent(
             analysis_backend,
@@ -152,7 +158,11 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
 
     @app.post("/internal/v1/planning")
     async def planning(context: PlanningContext) -> dict:
-        result = await agents["planning"].plan(context)
+        # Gemini handles fixed-rate characterization. Capacity search uses the rules planner's experiment history.
+        planner = agents["planning"]
+        if context.campaign_spec.objective.type == ObjectiveType.CAPACITY_ESTIMATION:
+            planner = agents["capacity_planning"]
+        result = await planner.plan(context)
         return result.model_dump(mode="json")
 
     @app.post("/internal/v1/provisioning")

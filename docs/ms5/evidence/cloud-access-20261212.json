@@ -7,5 +7,10 @@
   "ml_billing_enabled": true,
   "ml_endpoints_observed": 0,
   "scaling_demonstration": "not_executed",
-  "new_ml_release": "not_executed"
+  "new_ml_release": "not_executed",
+  "public_http_status": {
+    "/": 503,
+    "/api/healthz": 503,
+    "/readyz": 503
+  }
 }

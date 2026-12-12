@@ -22,6 +22,6 @@ Requirements: https://harvard-iacs.github.io/2026-AC215/milestone5/ (checked Dec
 
 ## Current blockers
 
-On December 12, `gcloud container clusters get-credentials` returned a billing-disabled 403 for `atlas-513600`. No billing configuration was changed. The separate existing ML project has billing enabled but no endpoints were listed. The new ML workflow is intentionally inactive until its explicit configuration is supplied; a skipped workflow is not CT evidence.
+On December 12, `gcloud container clusters get-credentials` returned a billing-disabled 403 for `atlas-513600`. No billing configuration was changed. The public homepage, `/api/healthz` and `/readyz` each returned HTTP 503 in the same check. The separate existing ML project has billing enabled but no endpoints were listed. The new ML workflow is intentionally inactive until its explicit configuration is supplied; a skipped workflow is not CT evidence.
 
 The course requests a December 14 showcase and final submission by December 15, 10 PM ET. Submit the **main** repository link, actual MP4, blog link, and personal review forms through the course portal. A merged PR does not submit these deliverables.

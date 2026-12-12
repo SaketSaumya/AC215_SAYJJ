@@ -193,10 +193,37 @@ jobs:
     if: needs.event.outputs.run_checks == 'true'
     uses: ./.github/workflows/frontend-tests.yml
 
+  model-tests:
+    name: Model data, serving and release tests
+    needs: event
+    if: needs.event.outputs.run_checks == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.10'
+      - run: uv venv --python 3.12
+      - name: Check ML test dependency lock
+        run: |
+          uv pip compile --python-version 3.12 --universal ml/request-extraction/requirements-ci.in -o ml/request-extraction/requirements-ci.txt
+          git diff --exit-code -- ml/request-extraction/requirements-ci.txt
+      - run: uv pip sync ml/request-extraction/requirements-ci.txt
+      - name: Test dataset preparation, model server and promotion guards
+        env:
+          PYTHONPATH: ml/request-extraction
+        run: .venv/bin/python -m pytest -q -o addopts='' ml/request-extraction/tests --junitxml=reports/ml-tests.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-test-reports
+          path: reports/
+
   ci:
     name: CI passed
     if: always() && needs.event.outputs.run_checks != 'false'
-    needs: [event, backend, frontend, containers, frontend-tests]
+    needs: [event, backend, frontend, containers, frontend-tests, model-tests]
     runs-on: ubuntu-latest
     steps:
       - name: Require every check
@@ -206,9 +233,10 @@ jobs:
           FRONTEND: ${{ needs.frontend.result }}
           CONTAINERS: ${{ needs.containers.result }}
           FRONTEND_TESTS: ${{ needs.frontend-tests.result }}
+          MODEL_TESTS: ${{ needs.model-tests.result }}
         run: |
           test "$EVENT" = success && test "$BACKEND" = success && test "$FRONTEND" = success && test "$CONTAINERS" = success \
-            && test "$FRONTEND_TESTS" = success
+            && test "$FRONTEND_TESTS" = success && test "$MODEL_TESTS" = success
 
   deploy:
     name: Deploy main to GKE

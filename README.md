@@ -2,6 +2,8 @@
 
 AC215 (Harvard) course project, Team SAYJJ. Users state what to investigate about an HTTP service and the constraints; ATLAS plans, runs and analyzes budget-constrained load-testing experiments to characterize performance, estimate SLO-limited capacity and diagnose bottlenecks. A deterministic Coordinator orchestrates four reasoning agents (request understanding, experiment planning, provisioning, result analysis) and a rule-enforced Harness that validates, deploys and executes every experiment using local Docker Compose or Kubernetes deployment and k6 execution backends.
 
+**Milestone 5:** [Requirements, implementation, evidence and remaining submission tasks](MS5README.md).
+
 **Contents:** [Milestone 4](#milestone-4) · [Milestone 3](#milestone-3) · [Run it locally](#run-it-locally) · [Code layout](#code-layout) · [Documentation](#documentation)
 
 ## Milestone 4

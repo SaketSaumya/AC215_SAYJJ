@@ -200,9 +200,8 @@ before CD runs. Plan backward-compatible migrations and recovery separately;
 rolling back images does not roll back the database. The guard refuses both an
 outdated database and an unknown/newer revision.
 
-The pipeline targets GKE. The separately hosted Cloud Run frontend retains its
-existing release procedure. Cloud scaling evidence, continuous training, model
-quality gates and model promotion remain separate MS5 work.
+The application pipeline targets GKE and promotes the same frontend image to the public Cloud Run service.
+[MS5 delivery](../MS5README.md) tracks scaling evidence and the separate, explicitly enabled model-release workflow.
 
 ## Deployment logs, retries and recovery
 
@@ -254,3 +253,7 @@ Release-script tests use a fake Kubernetes CLI to exercise transient/permanent e
 ambiguous writes, diagnostic ordering, successful recovery, failed recovery and deadlines.
 They do not deliberately fail a live production deployment. Live evidence for the new
 behavior must be collected after this PR is merged and deployed.
+
+## MS5 additions
+
+CPU model/data/serving and release tests are now a required CI job. API and overall backend line coverage are independently gated at 70%, alongside the existing combined and per-package gates. See [MS5](../MS5README.md) for live evidence status; an implemented workflow is not proof of a successful cloud run.

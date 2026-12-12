@@ -1,0 +1,7 @@
+.venv/
+.pulumi/
+Pulumi.*.yaml
+*.plan
+*.state.json
+__pycache__/
+.pytest_cache/

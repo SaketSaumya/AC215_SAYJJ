@@ -135,3 +135,17 @@ def test_training_deadline_requests_cancellation():
     with pytest.raises(TimeoutError):
         wait_pipeline(job, timeout=0)
     assert cancelled == [True]
+
+
+def test_unobserved_ambiguous_deploy_requires_operator_reconciliation(tmp_path):
+    endpoint = Endpoint()
+    model = Model()
+
+    def unknown(**kwargs):
+        raise TimeoutError("operation may still be queued")
+
+    model.deploy = unknown
+    with pytest.raises(RuntimeError, match="completion is unknown"):
+        promote(model, endpoint, {"machine_type": "test"}, tmp_path, {})
+    assert endpoint.ids == ["old"]
+    assert (tmp_path / "model-outcome.txt").read_text() == "rollback_failed\n"

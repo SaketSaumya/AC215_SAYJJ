@@ -26,7 +26,7 @@ Missing, nonnumeric, nonfinite, and out-of-range metrics fail closed. A pipeline
 
 Use a dedicated endpoint with no concurrent manual or external deployment writers. GitHub concurrency serializes this workflow, not other tools.
 
-The previous serving model stays allocated until candidate verification; custom traffic splits are refused. Failed deployment/verification attempts restore previous traffic and remove only new deployments. Writes are not blindly retried. Recovery metadata and outcomes are saved before mutation. Forced runner termination can still require manual recovery; inspect the saved endpoint/model IDs and traffic before retrying. A second GPU's serving quota may be needed temporarily; the script never evicts a serving model to free quota.
+The previous serving model stays allocated until candidate verification; custom traffic splits are refused. Failed deployment/verification attempts restore previous traffic and remove only new deployments. Writes are not blindly retried. If a timed-out deployment has not appeared in the endpoint inventory, recovery is unverified: inspect Vertex operations before retrying because the operation may still complete later. Recovery metadata and outcomes are saved before mutation. Forced runner termination can still require manual recovery; inspect the saved endpoint/model IDs and traffic before retrying. A second GPU's serving quota may be needed temporarily; the script never evicts a serving model to free quota.
 
 ## Setup still required
 

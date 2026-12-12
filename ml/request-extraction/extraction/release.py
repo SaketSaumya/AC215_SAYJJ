@@ -47,12 +47,14 @@ def promote(model, endpoint, machine, output, instance):
     recovery = {"endpoint": endpoint.resource_name, "previous_traffic": previous,
                 "previous_deployments": sorted(old_ids), "candidate_model": model.resource_name}
     (output / "model-recovery.json").write_text(json.dumps(recovery, indent=2) + "\n")
+    deploy_completed = False
     try:
         model.deploy(endpoint=endpoint, deployed_model_display_name="atlas-ct-candidate",
                      machine_type=machine["machine_type"], accelerator_type=machine.get("accelerator_type"),
                      accelerator_count=machine.get("accelerator_count") or None,
                      min_replica_count=1, max_replica_count=1, traffic_percentage=100,
                      deploy_request_timeout=3600)
+        deploy_completed = True
         candidates = [m.id for m in endpoint.list_models() if m.id not in old_ids]
         if len(candidates) != 1:
             raise RuntimeError("Cannot identify exactly one deployed candidate")
@@ -68,9 +70,11 @@ def promote(model, endpoint, machine, output, instance):
             endpoint.update(traffic_split=previous)
             if dict(endpoint.traffic_split) != previous:
                 raise RuntimeError("Model traffic restoration could not be verified")
-        for deployed in endpoint.list_models():
-            if deployed.id not in old_ids:
-                endpoint.undeploy(deployed.id)
+        new_ids = [deployed.id for deployed in endpoint.list_models() if deployed.id not in old_ids]
+        for deployed_id in new_ids:
+            endpoint.undeploy(deployed_id)
+        if not deploy_completed and not new_ids:
+            raise RuntimeError("Deployment completion is unknown; inspect Vertex operations before retrying")
         (output / "model-outcome.txt").write_text("failed_but_recovered\n")
         raise
     (output / "model-outcome.txt").write_text("promoted_cleanup_pending\n")

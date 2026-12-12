@@ -77,3 +77,7 @@ The endpoint bills for its GPU node while it is deployed, so it is removed after
 ```bash
 .venv/bin/python -m pytest -q tests
 ```
+
+## MS5 automation
+
+See [automatic retraining and gated release](../../docs/ms5/ml-release.md). The source pipeline now snapshots and validates supplied or generated data. The checked-in `pipeline.yaml` is historical MS3 evidence; the automated release compiles a fresh spec from `extraction/pipeline.py` for its newly built image and archives it.

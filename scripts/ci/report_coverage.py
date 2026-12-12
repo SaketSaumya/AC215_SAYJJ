@@ -5,6 +5,18 @@ import os
 from pathlib import Path
 
 
+def line_gates(report):
+    """MS5 requires line coverage for backend and API; enforce both explicitly."""
+    groups = {"backend": list(report["files"].values()),
+              "API": [data for name, data in report["files"].items() if "/api/" in name.replace("\\", "/")]}
+    results = {}
+    for name, files in groups.items():
+        statements = sum(item["summary"]["num_statements"] for item in files)
+        covered = sum(item["summary"]["covered_lines"] for item in files)
+        results[name] = 100 * covered / statements if statements else 0
+    return results
+
+
 def main() -> None:
     source = Path("reports/coverage.json")
     if not source.exists():
@@ -39,7 +51,13 @@ def main() -> None:
     if destination := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(destination, "a") as output:
             output.write(summary)
+    gates = line_gates(report)
+    Path("reports/line-coverage-gates.json").write_text(json.dumps(gates, indent=2) + "\n")
     print(summary)
+    for name, percent in gates.items():
+        print(f"MS5 {name} line coverage: {percent:.2f}% (required: 70%)")
+    if any(percent < 70 for percent in gates.values()):
+        raise SystemExit("MS5 backend/API line coverage gate failed (or no matching code was measured)")
 
 
 if __name__ == "__main__":

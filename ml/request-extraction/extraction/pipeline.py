@@ -37,9 +37,9 @@ def build(g: dict, tag: str):
         if train_machine["accelerator_type"] == "NVIDIA_TESLA_T4" else []
 
     @dsl.container_component
-    def generate_data(out_dir: str, seed: int):
-        return dsl.ContainerSpec(image=image, command=["python", "-m", "extraction.generate"],
-                                 args=["--out", out_dir, "--seed", seed])
+    def generate_data(out_dir: str, seed: int, source_uri: str):
+        return dsl.ContainerSpec(image=image, command=["python", "-m", "extraction.prepare"],
+                                 args=["--out", out_dir, "--seed", seed, "--source", source_uri])
 
     @dsl.container_component
     def train_and_evaluate(run_name: str, data_dir: str, output_dir: str):
@@ -75,14 +75,14 @@ def build(g: dict, tag: str):
     @dsl.pipeline(name=NAME, description="Request extraction: generate data, fine-tune with LoRA, evaluate, "
                                          "and merge the adapter when the test metrics are within their limits.")
     def pipeline(run_name: str = "qwen2.5-1.5b-lora-r16-pipeline", data_version: str = g["data_version"],
-                 data_seed: int = 7, dtype: str = "float32", min_valid_json_rate: float = 0.99,
+                 data_seed: int = 7, dtype: str = "float32", source_uri: str = "", min_valid_json_rate: float = 0.99,
                  min_field_f1: float = 0.95, max_invented_field_rate: float = 0.15):
         data = f"{base}/data/{data_version}"
         run = f"{base}/runs/{run_name}"
 
         # Inside a step Cloud Storage is mounted at /gcs; generate.py takes a plain folder.
         generate = generate_data(out_dir=f"/gcs/{g['bucket']}/request-extraction/data/{data_version}",
-                                 seed=data_seed)
+                                 seed=data_seed, source_uri=source_uri)
         generate.set_display_name("Generate dataset")
 
         train = train_and_evaluate(run_name=run_name, data_dir=data, output_dir=f"{base}/runs")

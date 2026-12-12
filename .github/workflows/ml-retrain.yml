@@ -1,0 +1,65 @@
+name: Retrain and release extraction model
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ml/request-extraction/extraction/**'
+      - 'ml/request-extraction/configs/**'
+      - 'ml/request-extraction/Dockerfile'
+      - 'ml/request-extraction/requirements-train.txt'
+      - 'ml/request-extraction/requirements-serve.txt'
+      - 'src/agents-service/atlas_agents/request_understanding/prompts/extract.md'
+      - '.github/workflows/ml-retrain.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: extraction-model-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && vars.ML_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.10'
+      - name: Install locked CPU orchestration dependencies
+        run: |
+          uv venv --python 3.12
+          uv pip sync ml/request-extraction/requirements-ci.txt
+      - name: Require explicit ML identity and endpoint
+        env:
+          PROVIDER: ${{ vars.ML_WORKLOAD_IDENTITY_PROVIDER }}
+          ACCOUNT: ${{ vars.ML_DEPLOY_SERVICE_ACCOUNT }}
+          ENDPOINT: ${{ vars.ML_ENDPOINT }}
+        run: test -n "$PROVIDER" && test -n "$ACCOUNT" && test -n "$ENDPOINT"
+      - name: Model contracts and release safety tests
+        env:
+          PYTHONPATH: ml/request-extraction
+        run: .venv/bin/python -m pytest -q -o addopts='' ml/request-extraction/tests --junitxml=reports/ml-tests.xml
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.ML_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.ML_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Train, evaluate and deploy only an accepted model
+        env:
+          PYTHONPATH: ml/request-extraction
+          ML_ENDPOINT: ${{ vars.ML_ENDPOINT }}
+        run: |
+          source_uri=$(.venv/bin/python -c 'import json; print(json.load(open("ml/request-extraction/configs/data-source.json"))["source_uri"])')
+          .venv/bin/python -m extraction.release --endpoint "$ML_ENDPOINT" --source-uri "$source_uri" --output reports/ml-release
+      - name: Model release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-release-${{ github.sha }}-${{ github.run_attempt }}
+          path: reports/
+          retention-days: 90

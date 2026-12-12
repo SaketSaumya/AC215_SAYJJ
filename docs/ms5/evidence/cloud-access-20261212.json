@@ -1,0 +1,16 @@
+{
+  "checked_on": "2026-12-12",
+  "application_project": "atlas-513600",
+  "gke_access": "blocked",
+  "reason": "GKE credentials request returned HTTP 403: billing must be enabled",
+  "ml_project": "project-4ac7148a-da89-4827-87d",
+  "ml_billing_enabled": true,
+  "ml_endpoints_observed": 0,
+  "scaling_demonstration": "not_executed",
+  "new_ml_release": "not_executed",
+  "public_http_status": {
+    "/": 503,
+    "/api/healthz": 503,
+    "/readyz": 503
+  }
+}

@@ -1,0 +1,8 @@
+# CPU-only model contract and pipeline tests; no torch/model weights.
+pytest==9.1.1
+pytest-asyncio>=0.24,<2
+fastapi==0.162.4
+httpx>=0.28,<1
+PyYAML>=6.0.2,<7
+kfp>=2.16,<3
+google-cloud-aiplatform>=1.100,<3

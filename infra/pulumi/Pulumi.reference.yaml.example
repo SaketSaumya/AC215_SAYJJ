@@ -1,0 +1,7 @@
+config:
+  gcp:project: atlas-513600
+  atlas-infrastructure:mode: reference
+  atlas-infrastructure:region: us-east1
+  atlas-infrastructure:clusterName: atlas-dev-cluster
+  atlas-infrastructure:repositoryName: atlas-images
+  atlas-infrastructure:bucketName: atlas-513600-artifacts

@@ -1,0 +1,44 @@
+name: Pulumi infrastructure checks
+on:
+  pull_request:
+    paths:
+      - 'infra/pulumi/**'
+      - '.github/workflows/pulumi.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/pulumi/**'
+      - '.github/workflows/pulumi.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pulumi-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    name: Validate Pulumi foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.10'
+      - run: uv venv --python 3.12
+      - name: Verify pinned infrastructure dependencies
+        run: |
+          uv pip compile --python-version 3.12 --universal infra/pulumi/requirements.in -o infra/pulumi/requirements.txt
+          git diff --exit-code -- infra/pulumi/requirements.txt
+      - run: uv pip sync infra/pulumi/requirements.txt
+      - name: Lint infrastructure code
+        run: .venv/bin/flake8 infra/pulumi
+      - name: Test resources and reference-only behavior without cloud credentials
+        env:
+          PYTHONPATH: infra/pulumi
+        run: .venv/bin/python -m pytest -c infra/pulumi/pytest.ini infra/pulumi/tests -q --junitxml=reports/pulumi-tests.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulumi-tests
+          path: reports/pulumi-tests.xml

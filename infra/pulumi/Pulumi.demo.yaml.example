@@ -1,0 +1,8 @@
+config:
+  gcp:project: REPLACE_WITH_PROJECT_ID
+  atlas-infrastructure:mode: create
+  atlas-infrastructure:region: us-east1
+  atlas-infrastructure:prefix: atlas-ms5-demo
+  atlas-infrastructure:protectResources: true
+  atlas-infrastructure:authorizedCidrs:
+    - REPLACE_WITH_YOUR_PUBLIC_IPV4_ADDRESS/32

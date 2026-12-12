@@ -230,3 +230,7 @@ Component guides: [Policy Validator](src/harness-service/atlas_harness/policy_va
 - [`docs/reference/ATLAS_Complete_Workflow.pdf`](docs/reference/ATLAS_Complete_Workflow.pdf): the team's decided end-to-end campaign workflow (rendered as Markdown in `docs/design/workflow.md`).
 - [`docs/reviews/`](docs/reviews/): review records of merged pull requests.
 - `latex/sow.tex` and `latex/proposal.tex` build the Milestone 1 Statement of Work and the full project proposal (`cd latex && latexmk -pdf proposal.tex sow.tex`). Shared style and team block: `latex/preamble.tex`, `latex/meta.tex`; figures in `latex/figures/`.
+
+## Pulumi infrastructure
+
+[Pulumi foundation and ownership guide](infra/pulumi/README.md) provides read-only references to the existing GCP resources and a separate create mode for an isolated GKE/VPC/NAT/registry/artifact-bucket stack. Infrastructure code is tested in a credential-free PR workflow. Application deployment remains in the existing CI/CD workflow; existing production resources have not been imported or recreated by Pulumi.

@@ -1,0 +1,6 @@
+name: atlas-infrastructure
+runtime:
+  name: python
+  options:
+    virtualenv: .venv
+description: ATLAS GCP foundation; reference existing infrastructure or provision an isolated stack.

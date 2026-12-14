@@ -18,4 +18,4 @@ Evidence: review `scaling.jsonl` and `recovery.json`, then copy the small allowl
 
 If recovery fails or the runner is killed, inspect `recovery.json`, the cluster, and concurrent changes. Restore the saved count with `kubectl --context CONTEXT -n atlas scale deployment/atlas-frontend --replicas=ORIGINAL` only after resolving conflicts, then verify all replicas are ready. Logs exclude raw pod specs, environment and credentials.
 
-December 12 status: live execution blocked by disabled application-project billing. The script's regression tests cover planning, normal restoration, ambiguous writes, HPA refusal and readiness guards.
+December 14 UTC result: **PASS**, frontend scaled from 1 ready replica to 2 and restored to 1. [Exact command and readiness log](evidence/scaling-20261214/scaling.jsonl), [saved recovery target](evidence/scaling-20261214/recovery.json). The run lasted 05:22:48–05:23:02 UTC (December 14, 00:22–00:23 ET). Billing had been restored before this run; the December 12 blockage is historical. The script's regression tests cover planning, normal restoration, ambiguous writes, HPA refusal and readiness guards.

@@ -1,0 +1,54 @@
+{
+  "campaign_id": "1894b780-c18a-4459-8392-8de3422d9995",
+  "status": "FINISHED",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": {
+    "type": "performance_characterization"
+  },
+  "estimate": {
+    "capacity": {
+      "lower_rps": 10.0,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 1,
+      "experiment_ids": [
+        "2756212d-688c-4a40-95d3-1ab7266e927f"
+      ]
+    }
+  },
+  "uncertainty": [
+    "Single run per load level; run-to-run noise is not measured.",
+    "No previous experiment history is available for this campaign."
+  ],
+  "limits": [
+    "no SLO failure observed up to 10 rps (max_rps 10)"
+  ],
+  "findings": [
+    "At 10 rps offered (10 achieved) the service is within its SLO.",
+    "p95_latency_ms: observed 1.1423 against a limit of 1000 (PASS).",
+    "max_error_rate: observed 0 against a limit of 0.05 (PASS)."
+  ],
+  "hypotheses": [],
+  "experiments": [
+    {
+      "experiment_id": "2756212d-688c-4a40-95d3-1ab7266e927f",
+      "iteration": 1,
+      "offered_rps": 10.0,
+      "quality": "VALID",
+      "achieved_rps": 10.0,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    }
+  ],
+  "remaining_budget": {
+    "cost_usd": 0.075,
+    "experiments": 0,
+    "runtime_seconds": 5
+  },
+  "defaults_applied": [],
+  "notes": "",
+  "flow": null,
+  "generated_at": "2026-12-14T05:28:28.227797+00:00"
+}

@@ -2,12 +2,12 @@
 
 For GKE log queries, workflow-error troubleshooting and Cloud Logging evidence, see the [logging guide](../../docs/ms3/logging.md).
 
-**Owner:** Saumya. Public router files belong to their component owners ([api.md](../../docs/design/api.md#ownership)).
+**Owner:** Saumya. Public router files belong to their component owners ([api.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/api.md#ownership)).
 
 One container with two parts:
 
 - **Public API** (FastAPI) for the frontend and scripts. Request handlers only record intent and serve reads.
-- **Workflow runtime**: a background loop that owns every campaign transition. It runs planning (branch A) and provisioning (branch B) in parallel each round, joins them, runs the experiment, cleans up, processes, analyzes and decides to stop or continue ([coordinator.md](../../docs/design/coordinator.md), [workflow.md](../../docs/design/workflow.md)).
+- **Workflow runtime**: a background loop that owns every campaign transition. It runs planning (branch A) and provisioning (branch B) in parallel each round, joins them, runs the experiment, cleans up, processes, analyzes and decides to stop or continue ([coordinator.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/coordinator.md), [workflow.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/workflow.md)).
 
 It talks to `agents-service` and `harness-service` over internal HTTP; in Docker Compose both are real containers. For development and tests, **built-in stubs** (`ATLAS_STUB_SERVICES=agents,harness`, the default outside Compose) answer for them with the same contracts and a simulated service whose capacity is 320 requests per second, so whole campaigns run in seconds without Docker.
 
@@ -101,6 +101,6 @@ atlas_coordinator/
 - **Remaining drafts:** policy, evidence and analysis messages move to `shared/contracts` as their owners publish them.
 - **Service changes between rounds:** not in `ExperimentSpec` yet; every round deploys the approved service size.
 - **HTTP bootstraps:** Remi's, Akul's and Lareina's components expose Python methods; the internal HTTP routes in `operations.py` are the coordinator's proposal for those service wrappers.
-- **Supervisor:** placement is still open ([open issue 29](../../docs/design/open-issues.md#29-four-container-runtime-integration-2026-10-13)). Stop requests already work through the workflow runner.
+- **Supervisor:** placement is still open ([open issue 29](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/open-issues.md#29-four-container-runtime-integration-2026-10-13)). Stop requests already work through the workflow runner.
 - **Authentication:** `ATLAS_AUTH_MODE=dev` (the default) keeps development sign-in (`X-Dev-User` / `X-Dev-Role` headers simulate other users). `ATLAS_AUTH_MODE=google` verifies Google ID tokens and keeps server-side sessions (`atlas_coordinator/auth/`); the frontend reads the mode from `GET /api/v1/auth/config` and shows the matching sign-in.
 - **Platform policy and token budgets:** the Policy Validator and agents-service will enforce them; the coordinator only sends the allowance and records usage.

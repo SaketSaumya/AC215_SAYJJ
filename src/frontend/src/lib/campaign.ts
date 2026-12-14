@@ -5,7 +5,7 @@ export type HealthStatus = 'idle' | 'healthy' | 'warning' | 'failure' | 'running
 
 export const STATUS_COLOR = { pass: 'var(--atlas-ok)', warn: 'var(--atlas-warn)', fail: 'var(--atlas-bad)' };
 
-/** The mascot's status (docs/design/user-interaction.md §3): health green/amber/red, running while active. */
+/** The mascot's status: health green/amber/red, running while active. */
 export function healthFor(c: Pick<CampaignSummary, 'status' | 'health'> | undefined | null): HealthStatus {
   if (!c) return 'idle';
   if (c.status === 'ACTIVE') return c.health === 'red' ? 'failure' : c.health === 'amber' ? 'warning' : 'running';

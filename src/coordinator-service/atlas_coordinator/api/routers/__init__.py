@@ -1,4 +1,4 @@
-"""Public API routers, one file per owner (docs/design/api.md#ownership). Add a router here to expose it."""
+"""Public API routers, one file per owner. Add a router here to expose it."""
 
 from atlas_coordinator.api.routers import (
     admin,

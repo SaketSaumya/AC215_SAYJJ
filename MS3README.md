@@ -131,7 +131,7 @@ needs and what they will cost, and includes the forecast in each proposal.
 If nothing has been measured yet and the budget cannot cover even the best
 case, it stops with `BUDGET_EXHAUSTED` and says what is missing. Costs are
 ATLAS accounting estimates (`COST_PER_SECOND_USD`), not GCP bills. Design and
-trade-offs: [budget forecast design](docs/design/lld/budget-forecast.md).
+trade-offs: [budget forecast design](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/lld/budget-forecast.md).
 
 ## 3. Rebuild and redeploy
 

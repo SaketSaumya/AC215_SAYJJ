@@ -1,4 +1,4 @@
-"""Campaign phases, statuses and stop reasons (docs/design/coordinator.md §2)."""
+"""Campaign phases, statuses and stop reasons."""
 
 from enum import StrEnum
 

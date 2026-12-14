@@ -1,0 +1,270 @@
+{
+  "started_at": "2026-12-14T05:27:21.401886+00:00",
+  "source_sha": "7ef3dfc680791f09939329a1173a75af7738ef33",
+  "source_note": "Evaluation tooling may be uncommitted; see the enclosing evidence commit.",
+  "environment": "isolated local Docker Compose; real services, template/rules agents, real k6",
+  "limits_per_campaign": {
+    "rps": 10,
+    "experiments": 1,
+    "runtime_seconds": 30,
+    "budget_usd": 0.1
+  },
+  "metric": "completed verified campaigns / attempted catalog campaigns; not AI accuracy or capacity",
+  "results": [
+    {
+      "name": "quickpizza",
+      "repository": "https://github.com/grafana/quickpizza",
+      "target": {
+        "type": "docker_image",
+        "image": "ghcr.io/grafana/quickpizza-local@sha256:29dbf276f9d7f82a20c250f8bfcf6e482491118c8a8a6db7cc6fe163e59a9b79",
+        "port": 3333,
+        "health_path": "/"
+      },
+      "passed": true,
+      "campaign_id": "421f1939-8dc4-4baa-a77a-bb7db1515aad",
+      "elapsed_seconds": 34.35,
+      "campaign_status": "FINISHED",
+      "experiments": [
+        {
+          "status": "FINISHED",
+          "evidence": {
+            "run_id": "64cfae74-2a51-463b-bee0-d07e7e3c9acd",
+            "metrics": [
+              {
+                "name": "LATENCY",
+                "type": "p95",
+                "unit": "ms",
+                "value": 1.850792
+              },
+              {
+                "name": "LATENCY",
+                "type": "p99",
+                "unit": "ms",
+                "value": 2.909208
+              },
+              {
+                "name": "ERRORS",
+                "type": "error_rate",
+                "unit": "ratio",
+                "value": 0.0
+              },
+              {
+                "name": "THROUGHPUT",
+                "type": "achieved_rps",
+                "unit": "rps",
+                "value": 10.0
+              }
+            ],
+            "quality": {
+              "issues": [],
+              "status": "VALID"
+            },
+            "service": {
+              "cpu": 0.5,
+              "memory_mb": 256
+            },
+            "requests": 200,
+            "offered_rps": 10.0,
+            "slo_results": [
+              {
+                "slo": "p95_latency_ms",
+                "limit": 1000.0,
+                "status": "PASS",
+                "observed": 1.8508
+              },
+              {
+                "slo": "max_error_rate",
+                "limit": 0.05,
+                "status": "PASS",
+                "observed": 0.0
+              }
+            ],
+            "achieved_rps": 10.0,
+            "status_codes": {
+              "200": 200
+            },
+            "experiment_id": "bc5e5546-a804-440d-ab17-f26ddf1448c5",
+            "execution_status": "SUCCEEDED",
+            "dropped_iterations": 0,
+            "measurement_seconds": 20.0
+          },
+          "analysis_status": "SUCCEEDED"
+        }
+      ],
+      "deployments_cleaned": true,
+      "report_file": "quickpizza-report.json"
+    },
+    {
+      "name": "go-httpbin",
+      "repository": "https://github.com/mccutchen/go-httpbin",
+      "target": {
+        "type": "docker_image",
+        "image": "mccutchen/go-httpbin@sha256:24528cf5229d0b70065ac27e6c9e4d96f5452a84a3ce4433e56573c18d96827a",
+        "port": 8080,
+        "health_path": "/"
+      },
+      "passed": true,
+      "campaign_id": "1894b780-c18a-4459-8392-8de3422d9995",
+      "elapsed_seconds": 34.32,
+      "campaign_status": "FINISHED",
+      "experiments": [
+        {
+          "status": "FINISHED",
+          "evidence": {
+            "run_id": "5787a981-4bb9-40e3-9edc-7cabe9b7fb9a",
+            "metrics": [
+              {
+                "name": "LATENCY",
+                "type": "p95",
+                "unit": "ms",
+                "value": 1.142334
+              },
+              {
+                "name": "LATENCY",
+                "type": "p99",
+                "unit": "ms",
+                "value": 1.581209
+              },
+              {
+                "name": "ERRORS",
+                "type": "error_rate",
+                "unit": "ratio",
+                "value": 0.0
+              },
+              {
+                "name": "THROUGHPUT",
+                "type": "achieved_rps",
+                "unit": "rps",
+                "value": 10.0
+              }
+            ],
+            "quality": {
+              "issues": [],
+              "status": "VALID"
+            },
+            "service": {
+              "cpu": 0.5,
+              "memory_mb": 256
+            },
+            "requests": 200,
+            "offered_rps": 10.0,
+            "slo_results": [
+              {
+                "slo": "p95_latency_ms",
+                "limit": 1000.0,
+                "status": "PASS",
+                "observed": 1.1423
+              },
+              {
+                "slo": "max_error_rate",
+                "limit": 0.05,
+                "status": "PASS",
+                "observed": 0.0
+              }
+            ],
+            "achieved_rps": 10.0,
+            "status_codes": {
+              "200": 200
+            },
+            "experiment_id": "2756212d-688c-4a40-95d3-1ab7266e927f",
+            "execution_status": "SUCCEEDED",
+            "dropped_iterations": 0,
+            "measurement_seconds": 20.0
+          },
+          "analysis_status": "SUCCEEDED"
+        }
+      ],
+      "deployments_cleaned": true,
+      "report_file": "go-httpbin-report.json"
+    },
+    {
+      "name": "whoami",
+      "repository": "https://github.com/traefik/whoami",
+      "target": {
+        "type": "docker_image",
+        "git": {
+          "url": "https://github.com/traefik/whoami",
+          "ref": "7e57190724ca7c0a74aa7f878b6cefe13b11994f"
+        },
+        "port": 80,
+        "health_path": "/"
+      },
+      "passed": true,
+      "campaign_id": "e4569a01-3522-4188-9e45-9265fc8f5852",
+      "elapsed_seconds": 52.5,
+      "campaign_status": "FINISHED",
+      "experiments": [
+        {
+          "status": "FINISHED",
+          "evidence": {
+            "run_id": "cd2c87a6-567b-4afc-a829-0b724d410a9f",
+            "metrics": [
+              {
+                "name": "LATENCY",
+                "type": "p95",
+                "unit": "ms",
+                "value": 2.379917
+              },
+              {
+                "name": "LATENCY",
+                "type": "p99",
+                "unit": "ms",
+                "value": 3.168583
+              },
+              {
+                "name": "ERRORS",
+                "type": "error_rate",
+                "unit": "ratio",
+                "value": 0.0
+              },
+              {
+                "name": "THROUGHPUT",
+                "type": "achieved_rps",
+                "unit": "rps",
+                "value": 10.0
+              }
+            ],
+            "quality": {
+              "issues": [],
+              "status": "VALID"
+            },
+            "service": {
+              "cpu": 0.5,
+              "memory_mb": 256
+            },
+            "requests": 200,
+            "offered_rps": 10.0,
+            "slo_results": [
+              {
+                "slo": "p95_latency_ms",
+                "limit": 1000.0,
+                "status": "PASS",
+                "observed": 2.3799
+              },
+              {
+                "slo": "max_error_rate",
+                "limit": 0.05,
+                "status": "PASS",
+                "observed": 0.0
+              }
+            ],
+            "achieved_rps": 10.0,
+            "status_codes": {
+              "200": 200
+            },
+            "experiment_id": "8953bebe-2f37-4ba3-b2b9-a21a7b907be5",
+            "execution_status": "SUCCEEDED",
+            "dropped_iterations": 0,
+            "measurement_seconds": 20.0
+          },
+          "analysis_status": "SUCCEEDED"
+        }
+      ],
+      "deployments_cleaned": true,
+      "report_file": "whoami-report.json"
+    }
+  ],
+  "attempted": 3,
+  "passed": 3,
+  "completion_percentage": 100.0
+}

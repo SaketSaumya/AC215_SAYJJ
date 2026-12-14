@@ -1,4 +1,4 @@
-"""One error format for the public API: {"error": {"code", "message", "details"}} (docs/design/api.md)."""
+"""One error format for the public API: {"error": {"code", "message", "details"}}."""
 
 from typing import Any
 

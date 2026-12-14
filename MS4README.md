@@ -8,7 +8,7 @@ Start with the [application design](docs/ms4/application-design.md), or follow t
 
 | Area | Implemented behavior | Source and verification |
 |---|---|---|
-| User-flow testing | Ordered requests, response checks, saved values, secret inputs and per-step results | [Flow design](docs/design/user-flows.md); [real-service tests](docs/ms4/user-flow-test-report.md) |
+| User-flow testing | Ordered requests, response checks, saved values, secret inputs and per-step results | [Flow design](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/user-flows.md); [real-service tests](docs/ms4/user-flow-test-report.md) |
 | Flow drafting | Gemini drafts steps from an API document; users edit, trial and request repairs | [Flow Drafting agent](src/agents-service/atlas_agents/flow_drafting/); [editor](src/frontend/src/panels/flow/) |
 | Target sources | Registry images, image archives, public Git builds and approved running endpoints; Git builds record the source commit, while endpoint tests leave the existing service running | [Target source handling](docs/ms4/application-design.md#target-source-handling); [provisioning](src/harness-service/atlas_harness/provisioning_worker/) |
 | Endpoint management | Administrators manage the running-endpoint allowlist in ATLAS | [Admin routes](src/coordinator-service/atlas_coordinator/api/routers/admin.py) |
@@ -43,7 +43,7 @@ Local development sign-in uses `dev@atlas.local` and any password. The [walkthro
 
 ## Application design
 
-The [MS4 design document](docs/ms4/application-design.md) covers original mockups, the implemented screen flow, service architecture, data flow, a runtime sequence, API contracts and code organization. The existing [detailed design](docs/design/README.md) remains available for component-level decisions.
+The [MS4 design document](docs/ms4/application-design.md) covers original mockups, the implemented screen flow, service architecture, data flow, a runtime sequence, API contracts and code organization. The existing [detailed design](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/README.md) remains available for component-level decisions.
 
 ## Tests and CI
 

@@ -1,6 +1,6 @@
 # atlas_persistence
 
-Storage library shared by the services (a library, not a container). Owner: Saumya. Design: [database.md](../../docs/design/database.md), decision [D21](../../docs/design/decisions.md#d21-postgresql--mongodb-history-from-the-evidence-store).
+Storage library shared by the services (a library, not a container). Owner: Saumya. Design: [database.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/database.md), decision [D21](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/decisions.md#d21-postgresql--mongodb-history-from-the-evidence-store).
 
 | Module | What |
 |---|---|

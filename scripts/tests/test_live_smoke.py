@@ -122,3 +122,20 @@ def test_timeout_produces_failure_report_and_stops_campaign(live, scenario, tmp_
     assert live.execute(smoke, report) == 1
     assert state["stopped"]
     assert "timeout" in ET.parse(report).getroot().find("testcase/failure").get("message")
+
+
+def test_custom_target_isolated_and_guarded(live, scenario, tmp_path):
+    original, _, state, spec = scenario
+    target = {"type": "docker_image", "git": {"url": "https://github.com/traefik/whoami", "ref": "v1.11.0"},
+              "port": 80, "health_path": "/"}
+    smoke = live.LiveSmoke(original.base, "agents", "gemini", target=target)
+    spec["target"] = deepcopy(target)
+    target["port"] = 9999
+    assert smoke.target["port"] == 80
+    assert live.SPEC["target"] == live.QUICKPIZZA
+    assert live.execute(smoke, tmp_path / "custom.xml") == 0
+    assert state["approved"]
+    state["approved"] = False
+    spec["target"]["port"] = 9999
+    assert live.execute(smoke, tmp_path / "wrong-target.xml") == 1
+    assert not state["approved"]

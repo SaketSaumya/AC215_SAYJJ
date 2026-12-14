@@ -8,7 +8,7 @@ The original mockups establish the New Test and Results screens:
 
 | New Test | Description-based setup | Results |
 |---|---|---|
-| ![Original New Test mockup](../../latex/figures/ui/new-test.jpg) | ![Original description mockup](../../latex/figures/ui/new-test-describe.jpg) | ![Original Results mockup](../../latex/figures/ui/results.jpg) |
+| ![Original New Test mockup](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/latex/figures/ui/new-test.jpg) | ![Original description mockup](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/latex/figures/ui/new-test-describe.jpg) | ![Original Results mockup](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/latex/figures/ui/results.jpg) |
 
 The desktop application uses a shared navigation shell, session context, typed API client and loading/error/empty components.
 
@@ -35,7 +35,7 @@ flowchart LR
     F -->|trial and repair| F
 ```
 
-Follow the [local walkthrough](local-walkthrough.md) to use these screens. [Flow design](../design/user-flows.md) explains drafting, validation and trial/repair controls.
+Follow the [local walkthrough](local-walkthrough.md) to use these screens. [Flow design](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/user-flows.md) explains drafting, validation and trial/repair controls.
 
 The screenshots below come from a new local walkthrough at application source `d56ead0`, including the [interface redesign](https://github.com/SaketSaumya/AC215_SAYJJ/pull/32). They show the notebook-style layout and ATLAS mascot during plan review and after a successful four-step QuickPizza journey. The interface also includes an About page and appearance controls.
 
@@ -100,7 +100,7 @@ flowchart LR
 
 For drafting, OpenAPI/Swagger documents are condensed into operation descriptions. The Flow Drafting agent returns a `UserFlow`; code checks its structure and documented operations before review. Input values are omitted from model requests.
 
-A flow uses a fixed number of users and journeys. Steps can save response values, check statuses/JSON fields and impose latency limits. The Processor calculates completion counts, per-step results and failure reasons. Capacity campaigns additionally use iterative planning and analysis; the [flow design](../design/user-flows.md#how-it-runs) explains the fixed-run path.
+A flow uses a fixed number of users and journeys. Steps can save response values, check statuses/JSON fields and impose latency limits. The Processor calculates completion counts, per-step results and failure reasons. Capacity campaigns additionally use iterative planning and analysis; the [flow design](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/user-flows.md#how-it-runs) explains the fixed-run path.
 
 ## Sequence: review and execute a user flow
 
@@ -159,7 +159,7 @@ Paths are relative to `/api/v1`. Local Swagger is at `http://localhost:9000/docs
 | `GET /campaigns/{id}/report` | ID | Report and flow results |
 | `GET/POST/DELETE /admin/endpoints` | Administrator; endpoint data for writes | Allowlist management |
 
-Pydantic models and OpenAPI define the full shapes. Routes live in `atlas_coordinator/api/routers/`; callers live in `src/frontend/src/api/`. See [API design](../design/api.md) and [API reference](../ms3/api.md).
+Pydantic models and OpenAPI define the full shapes. Routes live in `atlas_coordinator/api/routers/`; callers live in `src/frontend/src/api/`. See [API design](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/api.md) and [API reference](../ms3/api.md).
 
 ## Authentication and data handling
 

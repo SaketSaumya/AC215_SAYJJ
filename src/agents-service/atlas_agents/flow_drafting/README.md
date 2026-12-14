@@ -1,6 +1,6 @@
 # Flow Drafting agent
 
-**Owner:** Saumya. **Design:** [User flows](../../../../docs/design/user-flows.md#atlas-drafts-the-flow)
+**Owner:** Saumya. **Design:** [User flows](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/user-flows.md#atlas-drafts-the-flow)
 
 Turns a description of a user journey ("log in, search, add to cart, check out") and the service's API document into a `UserFlow` draft, which the user reviews in the step-by-step form. After a trial run fails, it repairs the flow from the failing step's reason and masked response sample.
 

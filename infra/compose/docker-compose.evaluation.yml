@@ -1,0 +1,29 @@
+# Isolated, credential-free evaluation. Invoke with -p atlas-evaluation and the base file.
+services:
+  postgres:
+    ports: !override ["127.0.0.1:25432:5432"]
+  mongo:
+    ports: !override ["127.0.0.1:37017:27017"]
+  migrate:
+    image: atlas-evaluation-coordinator:ms5
+  coordinator:
+    image: atlas-evaluation-coordinator:ms5
+    ports: !override ["127.0.0.1:19000:9000"]
+    environment:
+      ATLAS_STUB_SERVICES: ""
+      ATLAS_CORS_ORIGINS: http://localhost:3100
+  agents-service:
+    image: atlas-evaluation-agents:ms5
+    env_file: !reset []
+    ports: !override ["127.0.0.1:19100:9100"]
+    environment:
+      ATLAS_REQUEST_UNDERSTANDING: rules
+      ATLAS_PLANNING: rules
+      ATLAS_PROVISIONING: template
+      ATLAS_ANALYSIS: rules
+  harness-service:
+    image: atlas-evaluation-harness:ms5
+    ports: !override ["127.0.0.1:19200:9200"]
+  frontend:
+    image: atlas-evaluation-frontend:ms5
+    ports: !override ["127.0.0.1:3100:3000"]

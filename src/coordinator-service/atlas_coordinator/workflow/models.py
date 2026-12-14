@@ -2,7 +2,7 @@
 
 One CampaignRecord per campaign, holding everything the workflow and the public API need. Payloads coming from
 agents and harness are kept as plain dicts so draft message changes never require a change here. The Postgres store
-(shared/persistence) will map this record onto the tables in docs/design/database.md.
+(shared/persistence) will map this record onto the tables in the persistence package.
 """
 
 from datetime import datetime

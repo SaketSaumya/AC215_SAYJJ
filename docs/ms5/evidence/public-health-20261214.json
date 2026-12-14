@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-12-14T05:31:15.885403+00:00",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "expected_content_present": true,
+      "body": "HTML omitted"
+    },
+    {
+      "path": "/api/healthz",
+      "status": 200,
+      "expected_content_present": true,
+      "body": "{\"status\":\"ok\"}"
+    },
+    {
+      "path": "/readyz",
+      "status": 200,
+      "expected_content_present": true,
+      "body": "{\"status\":\"ready\",\"stubbed_services\":[],\"workflow\":true,\"auth_mode\":\"google\"}"
+    }
+  ]
+}

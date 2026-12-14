@@ -1,6 +1,6 @@
 # Request Validator
 
-**Owner:** Jiaqing (Remi). **Design:** [Request Understanding & Validation LLD](../../../../docs/design/lld/request.md) ([original on HackMD](https://hackmd.io/XgUbEBolRlCEihf9sVXxpQ?view))
+**Owner:** Jiaqing (Remi). **Design:** [Request Understanding & Validation LLD](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/lld/request.md) ([original on HackMD](https://hackmd.io/XgUbEBolRlCEihf9sVXxpQ?view))
 
 Deterministic checks on the `CampaignSpec`s of one request, once, before any experiment runs. It reports every failed check: `BLOCKED` if the user can fix it, `REJECTED` if it is not allowed (unsupported target, not authorized), otherwise `ACCEPTED` with the specs.
 

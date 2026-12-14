@@ -37,7 +37,7 @@ flowchart LR
 
 ## 3. Experiment evidence
 
-The full `ExperimentEvidence` contract is in [design/contracts.md](design/contracts.md#5-experiment-contractsexperimentpy). The quality rules are in [design/execution.md](design/execution.md#4-result-processing-step-11-yuanke). The main fields:
+The full `ExperimentEvidence` contract is in [design/contracts.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/contracts.md#5-experiment-contractsexperimentpy). The quality rules are in [design/execution.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/execution.md#4-result-processing-step-11-yuanke). The main fields:
 
 | Field | Meaning |
 |---|---|

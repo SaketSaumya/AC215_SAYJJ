@@ -62,7 +62,7 @@ Overall: **7,400/7,893 lines** and **1,827/2,202 branches** covered; combined co
 | `atlas_harness` | 89.03% | 50% | pass |
 | `atlas_harness/api` | 92.73% | 50% | pass |
 
-The repository retains the [complete evidence bundle](../../cicd%20test%20run%20evidence/README.md), including the original ZIP and all extracted contents: coverage XML/JSON/HTML, complete workflow and Cloud Build logs, configuration snapshots and SHA-256 checksums. Compact evidence plus JUnit and coverage-gap reports remain alongside this report.
+The repository retains curated JUnit, coverage-summary, deployment and provenance records in [the evidence directory](evidence/cicd-pr32-20261203/). Duplicate generated HTML/ZIP bundles were removed for the final submission; the original bundle remains available in Git history.
 
 ## Deployment evidence — additional MS5 overlap
 
@@ -97,4 +97,4 @@ gh run download 47203991886 --repo SaketSaumya/AC215_SAYJJ --dir pr32-cicd-artif
 gh run view 47203991886 --repo SaketSaumya/AC215_SAYJJ --log > pr32-cicd.log
 ```
 
-Download the [original ZIP](../../cicd%20test%20run%20evidence/pr32-20261203.zip), or browse its [extracted contents](../../cicd%20test%20run%20evidence/pr32-20261203/). Open `REPORT.md`, then `artifacts/backend-reports/html/index.html` locally for detailed coverage. `SHA256SUMS` covers its files (excluding the checksum file itself). Check them from the extracted bundle root with `shasum -a 256 -c SHA256SUMS`.
+For the original ZIP and generated HTML coverage, use the [historical bundle](https://github.com/SaketSaumya/AC215_SAYJJ/tree/7ef3dfc680791f09939329a1173a75af7738ef33/cicd%20test%20run%20evidence). Current CI artifacts remain downloadable using the commands above.

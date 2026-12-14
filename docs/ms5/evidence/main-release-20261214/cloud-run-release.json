@@ -1,0 +1,21 @@
+{
+  "owner": "49022205190-2",
+  "project": "atlas-513600",
+  "region": "europe-west1",
+  "service": "atlas-frontend",
+  "url": "https://atlas-frontend-137413154615.europe-west1.run.app",
+  "commit": "7ef3dfc680791f09939329a1173a75af7738ef33",
+  "candidate": "atlas-frontend-ci-49022205190-2",
+  "image": "us-east1-docker.pkg.dev/atlas-513600/atlas-images/atlas-frontend@sha256:3628de3c5226f643ca6a44dcc8a5e2c95fed25dcc4994d07f2d2d25f92bc9048",
+  "previous_traffic": {
+    "atlas-frontend-ci-47967097457-3": 100
+  },
+  "previous_assets": [
+    "/assets/index-CthXEg43.css",
+    "/assets/index-D5TAeZZP.js"
+  ],
+  "expected_assets": [
+    "/assets/index-CthXEg43.css",
+    "/assets/index-D5TAeZZP.js"
+  ]
+}

@@ -7,7 +7,7 @@ ATLAS exposes two HTTP APIs:
 
 ## 1. ATLAS REST API
 
-The Coordinator hosts the API with FastAPI. The frontend and every script use it; no client calls the agents or the Harness directly. The full design, with every endpoint and its owner, is in [docs/design/api.md](../design/api.md). FastAPI also serves the OpenAPI description at `/docs` on the Coordinator.
+The Coordinator hosts the API with FastAPI. The frontend and every script use it; no client calls the agents or the Harness directly. The full design, with every endpoint and its owner, is in [docs/design/api.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/api.md). FastAPI also serves the OpenAPI description at `/docs` on the Coordinator.
 
 | Where | Base URL |
 |---|---|

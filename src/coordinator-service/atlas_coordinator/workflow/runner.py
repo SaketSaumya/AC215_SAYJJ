@@ -1,4 +1,4 @@
-"""Background workflow loop: claim a campaign, run one step, save it (docs/design/coordinator.md §4).
+"""Background workflow loop: claim a campaign, run one step, save it.
 
 Runs inside the coordinator-service container next to the API (never inside a request handler). Several replicas
 can run it at once; leases and row_version keep each campaign on one worker at a time.

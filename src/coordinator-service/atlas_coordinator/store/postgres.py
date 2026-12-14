@@ -3,7 +3,7 @@
 
 Each campaign is one row: promoted columns the coordinator filters, sorts and locks on, plus the full CampaignRecord
 as JSONB (`state`). The lease and `row_version` live only in columns. Claiming uses `FOR UPDATE SKIP LOCKED` and a
-lease, so several coordinator replicas can share the work (docs/design/decisions.md D5).
+lease, so several coordinator replicas can share the work.
 """
 
 import json

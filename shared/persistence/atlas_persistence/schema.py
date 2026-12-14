@@ -1,7 +1,7 @@
 """PostgreSQL tables (SQLAlchemy Core). The migrations in migrations/versions create exactly these.
 
 MS2 keeps each campaign as one JSONB document (`campaigns.state`) next to the columns the coordinator filters, sorts
-and locks on (docs/design/decisions.md D15). Per-experiment documents live in MongoDB (documents.py).
+and locks on. Per-experiment documents live in MongoDB (documents.py).
 """
 
 from sqlalchemy import (

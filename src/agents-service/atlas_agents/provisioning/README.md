@@ -1,6 +1,6 @@
 # Provisioning agent
 
-Owner: Akul. [Local design](../../../../docs/design/lld/provisioning.md).
+Owner: Akul. [Local design](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/lld/provisioning.md).
 
 `await ProvisioningAgent().propose(context)` generates and checks Compose YAML using Gemini.
 The coordinator supplies `ProvisioningContext` built from an accepted `CampaignSpec`.
@@ -17,4 +17,4 @@ adapter and `GEMINI_API_KEY` / optional `GEMINI_MODEL`; it is not yet an ADK wra
 - `atlas_contracts.provisioning`: shared input/output models.
 - `atlas_contracts.compose`: shared pure rendering and strict V1 manifest checks.
 
-See the [demo guide](../../../../docs/design/lld/provisioning-local-demo.md) for installation and real deployment.
+See the [demo guide](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/lld/provisioning-local-demo.md) for installation and real deployment.

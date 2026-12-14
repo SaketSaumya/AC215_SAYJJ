@@ -1,4 +1,4 @@
-"""Public request and response bodies (docs/design/api.md).
+"""Public request and response bodies.
 
 Like messages.py, these are lenient on purpose: request bodies accept extra fields and response models keep any
 extra keys that views.py adds. To change what the frontend receives, edit views.py; add a field here when you want

@@ -5,6 +5,7 @@ The caller controls credentials; this script never reads or prints them.
 """
 
 import argparse
+from copy import deepcopy
 from pathlib import Path
 import time
 import xml.etree.ElementTree as ET
@@ -37,11 +38,15 @@ def require(condition: bool, message: str) -> None:
 
 
 class LiveSmoke(Smoke):
-    def __init__(self, base: str, agents_base: str, mode: str, timeout: float = 900):
+    def __init__(self, base: str, agents_base: str, mode: str, timeout: float = 900, *, target=None):
         super().__init__(base, timeout=timeout)
         self.agents = Smoke(agents_base)
         self.mode = mode
         self.campaign_id = None
+        self.target = deepcopy(QUICKPIZZA if target is None else target)
+        self.spec = deepcopy(SPEC)
+        self.spec["target"] = self.target
+        self.intent = INTENT if target is None else INTENT.replace("QuickPizza", "the supplied service")
 
     def get(self, suffix: str):
         status, data = self.call("GET", f"/api/v1/campaigns/{self.campaign_id}{suffix}")
@@ -98,7 +103,7 @@ class LiveSmoke(Smoke):
 
     def run(self):
         self.preflight()
-        status, created = self.call("POST", "/api/v1/campaigns", {"intent": INTENT, "spec": SPEC})
+        status, created = self.call("POST", "/api/v1/campaigns", {"intent": self.intent, "spec": self.spec})
         require(status == 202, f"Campaign creation returned {status}")
         self.campaign_id = created["id"]
         print(f"Campaign {self.campaign_id}: {self.mode} agents, real harness and k6", flush=True)
@@ -108,9 +113,9 @@ class LiveSmoke(Smoke):
         specs = detail.get("specs", [])
         require(len(specs) == 1, "Expected one campaign spec")
         spec = specs[0]
-        require(spec.get("target") == QUICKPIZZA or all(
-            spec.get("target", {}).get(k) == v for k, v in QUICKPIZZA.items()), "Unexpected target")
-        require(spec.get("constraints") == SPEC["specs"][0]["constraints"], "Campaign limits changed")
+        require(spec.get("target") == self.target or all(
+            spec.get("target", {}).get(k) == v for k, v in self.target.items()), "Unexpected target")
+        require(spec.get("constraints") == self.spec["specs"][0]["constraints"], "Campaign limits changed")
         require(spec.get("workload", {}).get("target_rps") == 10, "Unexpected load")
         status, _ = self.call("POST", f"/api/v1/campaigns/{self.campaign_id}/approve",
                               {"spec_version": detail["spec_version"]})

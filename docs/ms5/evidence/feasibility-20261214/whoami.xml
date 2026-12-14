@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="live-campaign" tests="1" failures="1"><testcase classname="system" name="rules-campaign" time="4.080"><failure message="AssertionError: Unexpected target">AssertionError: Unexpected target</failure></testcase></testsuite>

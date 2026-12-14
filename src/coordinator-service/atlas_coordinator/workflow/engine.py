@@ -1,4 +1,4 @@
-"""Campaign workflow engine: one step = one handler for the current phase (docs/design/coordinator.md §3).
+"""Campaign workflow engine: one step = one handler for the current phase.
 
 Handlers mutate the CampaignRecord they are given and return the next phase. They never touch the store: the runner
 saves the record and the emitted events after a successful step, so a failed step leaves no partial state behind.

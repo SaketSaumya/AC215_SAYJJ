@@ -1,4 +1,4 @@
-"""Catalog of every internal call the coordinator makes (docs/design/api.md, "Internal service APIs").
+"""Catalog of every internal call the coordinator makes.
 
 One row per operation: which service, HTTP method and route, request and reply message, timeout, retries, and how
 the idempotency key is built. Changing a route, a timeout or a message type is a one-line edit here.

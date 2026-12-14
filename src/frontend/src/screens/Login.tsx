@@ -16,7 +16,7 @@ import type { HealthStatus } from '../lib/campaign';
 // The mascot follows the cursor, looks at the Google button when it is hovered, shuts its eyes while a password is
 // shown, strains while the sign-in is checked, and cheers when it succeeds.
 
-// The coordinator's refusals (docs/design/api.md), in words for the person signing in.
+// The coordinator's refusals, in words for the person signing in.
 const SIGN_IN_ERRORS: Record<string, string> = {
   SIGN_IN_NOT_ALLOWED: 'This Google account is not allowed to use ATLAS. Ask an administrator to add it.',
   EMAIL_NOT_VERIFIED: 'Google has not verified this account\'s email address.',

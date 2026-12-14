@@ -1,6 +1,6 @@
 # Provisioning worker
 
-Owner: Akul. [Local design](../../../../docs/design/lld/provisioning.md).
+Owner: Akul. [Local design](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/lld/provisioning.md).
 
 Existing deterministic harness component; no separate manifest validator service is added.
 
@@ -29,7 +29,7 @@ The coordinator calls these methods through the team's future internal API. Do n
 operations directly to public user requests. Authentication, image ownership and aggregate
 resource reservations remain team integration responsibilities.
 
-See the [demo guide](../../../../docs/design/lld/provisioning-local-demo.md).
+See the [demo guide](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/lld/provisioning-local-demo.md).
 
 
 ## Uploaded Docker images

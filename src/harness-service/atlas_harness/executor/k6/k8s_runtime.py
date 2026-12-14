@@ -427,7 +427,7 @@ class K8sK6Runtime:
             await asyncio.sleep(self.settings.poll_interval_seconds)
 
     async def _interpret(self, outcome, directory):
-        """Map the Job outcome and k6 exit code to an execution status (docs/design/execution.md §3)."""
+        """Map the Job outcome and k6 exit code to an execution status."""
         operation = json.loads((directory / "operation.json").read_text(encoding="utf-8"))
         if outcome["type"] == "Failed" and outcome.get("reason") == "DeadlineExceeded":
             return ExecutionStatus.TIMED_OUT, "Kubernetes Job deadline exceeded", "TIMEOUT", None

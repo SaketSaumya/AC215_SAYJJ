@@ -1,0 +1,8 @@
+{
+  "context": "gke_atlas-513600_us-east1_atlas-dev-cluster",
+  "namespace": "atlas",
+  "deployment": "atlas-frontend",
+  "uid": "49ce9f89-0903-43de-a6b1-e7785b4423c3",
+  "original_replicas": 1,
+  "temporary_replicas": 2
+}

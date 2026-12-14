@@ -1,6 +1,6 @@
 """Owner: Jiaqing (Remi). Clarification messages and answers, request draft, spec versions.
 
-Starter endpoints wired to the workflow; change the replies freely (docs/design/api.md).
+Starter endpoints wired to the workflow; change the replies freely.
 """
 
 from fastapi import APIRouter, Depends

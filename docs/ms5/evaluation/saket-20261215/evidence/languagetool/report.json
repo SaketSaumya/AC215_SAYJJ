@@ -1,0 +1,106 @@
+{
+  "flow": {
+    "name": "LanguageTool: grammar checks",
+    "steps": [
+      {
+        "ok": 10,
+        "name": "List languages",
+        "path": "/v2/languages",
+        "index": 0,
+        "failed": 5,
+        "method": "GET",
+        "p50_ms": 232.8,
+        "p95_ms": 10000.8,
+        "failures": [
+          {
+            "count": 5,
+            "reason": "no response",
+            "sample": null
+          }
+        ]
+      },
+      {
+        "ok": 0,
+        "name": "Check English",
+        "path": "/v2/check",
+        "index": 1,
+        "failed": 10,
+        "method": "POST",
+        "p50_ms": 10000.6,
+        "p95_ms": 10001.1,
+        "failures": [
+          {
+            "count": 10,
+            "reason": "no response",
+            "sample": null
+          }
+        ]
+      },
+      {
+        "ok": 0,
+        "name": "Check German",
+        "path": "/v2/check",
+        "index": 2,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": null,
+        "p95_ms": null,
+        "failures": []
+      }
+    ],
+    "summary": "0/15 journeys completed. The journey breaks at step 1 (List languages): no response in 5 journey(s).",
+    "verdict": "FAIL",
+    "journeys": 15,
+    "completed": 0,
+    "pass_threshold": 1.0,
+    "completion_rate": 0.0,
+    "planned_journeys": 15
+  },
+  "notes": "",
+  "limits": [],
+  "status": "FINISHED",
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "point_rps": null,
+      "upper_rps": null,
+      "experiment_ids": [],
+      "relative_width": null,
+      "valid_experiments": 0
+    }
+  },
+  "findings": [
+    "0/15 journeys completed. The journey breaks at step 1 (List languages): no response in 5 journey(s)."
+  ],
+  "objective": {
+    "type": "flow_verification"
+  },
+  "hypotheses": [],
+  "campaign_id": "8f407e58-3f9d-410d-8e39-acd4a09c6b80",
+  "experiments": [
+    {
+      "usable": true,
+      "quality": "VALID",
+      "iteration": 1,
+      "slo_failed": false,
+      "slo_passed": false,
+      "offered_rps": null,
+      "achieved_rps": null,
+      "experiment_id": "f34d8663-1713-4c68-b3c7-ca2caeeead93"
+    }
+  ],
+  "stop_reason": "OBJECTIVE_REACHED",
+  "uncertainty": [],
+  "generated_at": "2026-12-15T07:20:52.709915+00:00",
+  "defaults_applied": [
+    "specs[0].constraints.budget.max_cost_usd",
+    "specs[0].constraints.execution.max_rps",
+    "specs[0].slo.max_error_rate",
+    "total_budget_usd"
+  ],
+  "remaining_budget": {
+    "cost_usd": 4.7,
+    "experiments": 2,
+    "runtime_seconds": 600
+  }
+}

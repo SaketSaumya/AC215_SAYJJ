@@ -1,0 +1,116 @@
+{
+  "flow": {
+    "name": "Qdrant: collection, upsert, search",
+    "steps": [
+      {
+        "ok": 15,
+        "name": "Create collection",
+        "path": "/collections/c-{{$uuid}}",
+        "index": 0,
+        "failed": 0,
+        "method": "PUT",
+        "p50_ms": 212.6,
+        "p95_ms": 516.7,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Upsert points",
+        "path": "/collections/c-{{$uuid}}/points?wait=true",
+        "index": 1,
+        "failed": 0,
+        "method": "PUT",
+        "p50_ms": 46.2,
+        "p95_ms": 91.9,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Vector search",
+        "path": "/collections/c-{{$uuid}}/points/query",
+        "index": 2,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 28.2,
+        "p95_ms": 120.6,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Filtered search",
+        "path": "/collections/c-{{$uuid}}/points/query",
+        "index": 3,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 27.4,
+        "p95_ms": 121.6,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Delete collection",
+        "path": "/collections/c-{{$uuid}}",
+        "index": 4,
+        "failed": 0,
+        "method": "DELETE",
+        "p50_ms": 127.3,
+        "p95_ms": 286.5,
+        "failures": []
+      }
+    ],
+    "summary": "All 15 journeys completed.",
+    "verdict": "PASS",
+    "journeys": 15,
+    "completed": 15,
+    "pass_threshold": 1.0,
+    "completion_rate": 1.0,
+    "planned_journeys": 15
+  },
+  "notes": "",
+  "limits": [],
+  "status": "FINISHED",
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "point_rps": null,
+      "upper_rps": null,
+      "experiment_ids": [],
+      "relative_width": null,
+      "valid_experiments": 0
+    }
+  },
+  "findings": [
+    "All 15 journeys completed."
+  ],
+  "objective": {
+    "type": "flow_verification"
+  },
+  "hypotheses": [],
+  "campaign_id": "2827dfde-7ad3-4c49-8eea-156c5160f646",
+  "experiments": [
+    {
+      "usable": true,
+      "quality": "VALID",
+      "iteration": 1,
+      "slo_failed": false,
+      "slo_passed": false,
+      "offered_rps": null,
+      "achieved_rps": null,
+      "experiment_id": "337d0464-1979-4d26-a812-220e5d1be8d0"
+    }
+  ],
+  "stop_reason": "OBJECTIVE_REACHED",
+  "uncertainty": [],
+  "generated_at": "2026-12-15T07:13:45.296072+00:00",
+  "defaults_applied": [
+    "specs[0].constraints.budget.max_cost_usd",
+    "specs[0].constraints.execution.max_rps",
+    "specs[0].slo.max_error_rate",
+    "total_budget_usd"
+  ],
+  "remaining_budget": {
+    "cost_usd": 4.7,
+    "experiments": 2,
+    "runtime_seconds": 600
+  }
+}

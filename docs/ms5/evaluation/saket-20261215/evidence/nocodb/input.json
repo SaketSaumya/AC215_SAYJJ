@@ -1,0 +1,171 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "NocoDB: sign up, build a table, add rows",
+        "steps": [
+          {
+            "body": {
+              "email": "atlas-{{$uuid}}@noco.test",
+              "password": "[REDACTED: supply disposable test credential]"
+            },
+            "name": "Sign up",
+            "path": "/api/v1/auth/user/signup",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "token": "$.token"
+            },
+            "headers": {}
+          },
+          {
+            "body": {
+              "title": "b-{{$uuid}}"
+            },
+            "name": "Create base",
+            "path": "/api/v2/meta/bases",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "base": "$.id"
+            },
+            "headers": {
+              "xc-auth": "{{token}}"
+            }
+          },
+          {
+            "body": {
+              "title": "orders",
+              "columns": [
+                {
+                  "uidt": "SingleLineText",
+                  "title": "item",
+                  "column_name": "item"
+                },
+                {
+                  "uidt": "Number",
+                  "title": "qty",
+                  "column_name": "qty"
+                }
+              ],
+              "table_name": "orders"
+            },
+            "name": "Create table",
+            "path": "/api/v2/meta/bases/{{base}}/tables",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "tbl": "$.id"
+            },
+            "headers": {
+              "xc-auth": "{{token}}"
+            }
+          },
+          {
+            "body": {
+              "qty": 2,
+              "item": "basil pizza"
+            },
+            "name": "Insert row",
+            "path": "/api/v2/tables/{{tbl}}/records",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.Id",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {
+              "xc-auth": "{{token}}"
+            }
+          },
+          {
+            "body": null,
+            "name": "List rows",
+            "path": "/api/v2/tables/{{tbl}}/records",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.list[0].Id",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {
+              "xc-auth": "{{token}}"
+            }
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 8080,
+        "type": "docker_image",
+        "image": "docker.io/nocodb/nocodb:latest",
+        "upload": null,
+        "health_path": "/api/v1/health"
+      },
+      "workload": {
+        "body": null,
+        "path": "/api/v1/auth/user/signup",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

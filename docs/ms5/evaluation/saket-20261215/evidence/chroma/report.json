@@ -1,0 +1,116 @@
+{
+  "flow": {
+    "name": "Chroma: collection, add, query",
+    "steps": [
+      {
+        "ok": 15,
+        "name": "Create collection",
+        "path": "/api/v2/tenants/default_tenant/databases/default_database/collections",
+        "index": 0,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 21.6,
+        "p95_ms": 451.5,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Add embeddings",
+        "path": "/api/v2/tenants/default_tenant/databases/default_database/collections/{{cid}}/add",
+        "index": 1,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 747.2,
+        "p95_ms": 1493.8,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Nearest neighbours",
+        "path": "/api/v2/tenants/default_tenant/databases/default_database/collections/{{cid}}/query",
+        "index": 2,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 503.0,
+        "p95_ms": 1264.0,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Count",
+        "path": "/api/v2/tenants/default_tenant/databases/default_database/collections/{{cid}}/count",
+        "index": 3,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 4.2,
+        "p95_ms": 59.8,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Delete collection",
+        "path": "/api/v2/tenants/default_tenant/databases/default_database/collections/c-{{$uuid}}",
+        "index": 4,
+        "failed": 0,
+        "method": "DELETE",
+        "p50_ms": 237.5,
+        "p95_ms": 778.2,
+        "failures": []
+      }
+    ],
+    "summary": "All 15 journeys completed.",
+    "verdict": "PASS",
+    "journeys": 15,
+    "completed": 15,
+    "pass_threshold": 1.0,
+    "completion_rate": 1.0,
+    "planned_journeys": 15
+  },
+  "notes": "",
+  "limits": [],
+  "status": "FINISHED",
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "point_rps": null,
+      "upper_rps": null,
+      "experiment_ids": [],
+      "relative_width": null,
+      "valid_experiments": 0
+    }
+  },
+  "findings": [
+    "All 15 journeys completed."
+  ],
+  "objective": {
+    "type": "flow_verification"
+  },
+  "hypotheses": [],
+  "campaign_id": "c6fbaf5e-a44c-42ba-bf78-b39cbb682ded",
+  "experiments": [
+    {
+      "usable": true,
+      "quality": "VALID",
+      "iteration": 1,
+      "slo_failed": false,
+      "slo_passed": false,
+      "offered_rps": null,
+      "achieved_rps": null,
+      "experiment_id": "e609d2ad-2e64-4dba-a994-46e8175e8289"
+    }
+  ],
+  "stop_reason": "OBJECTIVE_REACHED",
+  "uncertainty": [],
+  "generated_at": "2026-12-15T07:14:29.351854+00:00",
+  "defaults_applied": [
+    "specs[0].constraints.budget.max_cost_usd",
+    "specs[0].constraints.execution.max_rps",
+    "specs[0].slo.max_error_rate",
+    "total_budget_usd"
+  ],
+  "remaining_budget": {
+    "cost_usd": 4.7,
+    "experiments": 2,
+    "runtime_seconds": 600
+  }
+}

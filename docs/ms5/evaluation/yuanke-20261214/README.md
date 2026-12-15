@@ -8,11 +8,11 @@ Each service receives a capacity-estimation campaign and a separate request-jour
 
 | Service | Capacity search | Final journey |
 |---|---|---|
-| [podinfo](podinfo/README.md) | Passed through 1000 RPS; no upper bound | PASS 10/10 |
-| [ealen](ealen/README.md) | Passed through 1000 RPS; no upper bound | PASS 10/10 |
-| [mendhak](mendhak/README.md) | Passed through 1000 RPS; no upper bound | PASS 10/10 |
-| [jmalloc](jmalloc/README.md) | Passed through 1000 RPS; no upper bound | PASS 10/10 |
-| [json-server](json-server/README.md) | 950–1000 RPS SLO interval | PASS 10/10 |
+| [podinfo](podinfo/README.md) | Passed through 1000 offered RPS; no upper bound | PASS 10/10 |
+| [ealen](ealen/README.md) | Passed through 1000 offered RPS; no upper bound | PASS 10/10 |
+| [mendhak](mendhak/README.md) | Passed through 1000 offered RPS; no upper bound | PASS 10/10 |
+| [jmalloc](jmalloc/README.md) | Passed through 1000 offered RPS; no upper bound | PASS 10/10 |
+| [json-server](json-server/README.md) | 950–1000 offered RPS SLO interval | PASS 10/10 |
 
 All five corrected journeys passed (50/50). There are 32 measured capacity experiments, 5 final journey runs and one preserved initial Podinfo expectation failure. JSON Server exceeded the 50 ms latency SLO at 1,000 RPS; the other four targets did not exceed their SLOs within the 1,000 RPS ceiling. Full per-round measurements are in the individual reports and [machine-readable summary](summary.json).
 
@@ -46,3 +46,5 @@ The script skips folders with an existing saved report; choose a different `--ou
 ## Interpretation
 
 A journey's PASS/FAIL comes from the report's flow verdict, not merely the campaign ending with `OBJECTIVE_REACHED`. A capacity claim requires usable evidence and passing/failing SLO bounds. Passing at 1,000 RPS means only that no SLO boundary was found within the configured ceiling. PARTIAL evidence is retained but is not a valid capacity bound. Request-definition mistakes and reruns are recorded separately.
+
+The offered rate is the configured load; achieved throughput is listed separately in each report. Ealen achieved 969.6 RPS at 1,000 offered RPS. The local targets were started separately by Compose, so endpoint campaigns did not exercise ATLAS target creation or target-container cleanup. The `service.memory_mb: 256` field in experiment evidence is coordinator configuration metadata for these existing endpoints; the external target Compose configuration and environment manifest specify 128 MiB. Do not interpret that metadata field as a measured container limit.

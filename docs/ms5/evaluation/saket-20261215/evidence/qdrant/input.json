@@ -1,0 +1,254 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "Qdrant: collection, upsert, search",
+        "steps": [
+          {
+            "body": {
+              "vectors": {
+                "size": 4,
+                "distance": "Cosine"
+              }
+            },
+            "name": "Create collection",
+            "path": "/collections/c-{{$uuid}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.result",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "PUT",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": {
+              "points": [
+                {
+                  "id": 1,
+                  "vector": [
+                    0.05,
+                    0.61,
+                    0.76,
+                    0.74
+                  ],
+                  "payload": {
+                    "city": "Berlin"
+                  }
+                },
+                {
+                  "id": 2,
+                  "vector": [
+                    0.19,
+                    0.81,
+                    0.75,
+                    0.11
+                  ],
+                  "payload": {
+                    "city": "London"
+                  }
+                },
+                {
+                  "id": 3,
+                  "vector": [
+                    0.36,
+                    0.55,
+                    0.47,
+                    0.94
+                  ],
+                  "payload": {
+                    "city": "Moscow"
+                  }
+                },
+                {
+                  "id": 4,
+                  "vector": [
+                    0.18,
+                    0.01,
+                    0.85,
+                    0.8
+                  ],
+                  "payload": {
+                    "city": "New York"
+                  }
+                },
+                {
+                  "id": 5,
+                  "vector": [
+                    0.24,
+                    0.18,
+                    0.22,
+                    0.44
+                  ],
+                  "payload": {
+                    "city": "Beijing"
+                  }
+                },
+                {
+                  "id": 6,
+                  "vector": [
+                    0.35,
+                    0.08,
+                    0.11,
+                    0.44
+                  ],
+                  "payload": {
+                    "city": "Mumbai"
+                  }
+                }
+              ]
+            },
+            "name": "Upsert points",
+            "path": "/collections/c-{{$uuid}}/points?wait=true",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.result.status",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "PUT",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": {
+              "limit": 3,
+              "query": [
+                0.2,
+                0.1,
+                0.9,
+                0.7
+              ],
+              "with_payload": true
+            },
+            "name": "Vector search",
+            "path": "/collections/c-{{$uuid}}/points/query",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.result.points[0].id",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": {
+              "limit": 3,
+              "query": [
+                0.2,
+                0.1,
+                0.9,
+                0.7
+              ],
+              "filter": {
+                "must": [
+                  {
+                    "key": "city",
+                    "match": {
+                      "value": "London"
+                    }
+                  }
+                ]
+              },
+              "with_payload": true
+            },
+            "name": "Filtered search",
+            "path": "/collections/c-{{$uuid}}/points/query",
+            "expect": {
+              "checks": [
+                {
+                  "op": "equals",
+                  "path": "$.result.points[0].payload.city",
+                  "value": "London"
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": null,
+            "name": "Delete collection",
+            "path": "/collections/c-{{$uuid}}",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {}
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 6333,
+        "type": "docker_image",
+        "image": "docker.io/qdrant/qdrant:latest",
+        "upload": null,
+        "health_path": "/healthz"
+      },
+      "workload": {
+        "body": null,
+        "path": "/collections/c-x",
+        "method": "PUT",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

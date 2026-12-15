@@ -1,0 +1,38 @@
+[
+  {
+    "timestamp": "2026-12-15T07:32:18.039160659Z",
+    "deployment_id": "3ad09116-50ea-4f28-800b-7d74bfd54100",
+    "pod": "target-43ed240e6c4284ab1c4f5e78-75c8b69869-g4d7p",
+    "message": "error: failed switching to \"911\": operation not permitted"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:18.035850789Z",
+    "deployment_id": "3ad09116-50ea-4f28-800b-7d74bfd54100",
+    "pod": "target-43ed240e6c4284ab1c4f5e78-75c8b69869-g4d7p",
+    "message": "chown: changing ownership of '/app': Operation not permitted"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:18.035830979Z",
+    "deployment_id": "3ad09116-50ea-4f28-800b-7d74bfd54100",
+    "pod": "target-43ed240e6c4284ab1c4f5e78-75c8b69869-g4d7p",
+    "message": "chown: changing ownership of '/app/setup_nltk_data.sh': Operation not permitted"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:18.035378699Z",
+    "deployment_id": "3ad09116-50ea-4f28-800b-7d74bfd54100",
+    "pod": "target-43ed240e6c4284ab1c4f5e78-75c8b69869-g4d7p",
+    "message": "chown: changing ownership of '/app/healthcheck.sh': Operation not permitted"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:18.034988450Z",
+    "deployment_id": "3ad09116-50ea-4f28-800b-7d74bfd54100",
+    "pod": "target-43ed240e6c4284ab1c4f5e78-75c8b69869-g4d7p",
+    "message": "chown: changing ownership of '/app/run.sh': Operation not permitted"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:18.034964999Z",
+    "deployment_id": "3ad09116-50ea-4f28-800b-7d74bfd54100",
+    "pod": "target-43ed240e6c4284ab1c4f5e78-75c8b69869-g4d7p",
+    "message": "chown: changing ownership of '/app/data': Operation not permitted"
+  }
+]

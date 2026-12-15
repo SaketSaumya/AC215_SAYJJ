@@ -1,0 +1,181 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "Meilisearch: index, search, drop",
+        "steps": [
+          {
+            "body": {
+              "uid": "atlas-{{$uuid}}",
+              "primaryKey": "id"
+            },
+            "name": "Create index",
+            "path": "/indexes",
+            "expect": {
+              "checks": [],
+              "status": 202,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": [
+              {
+                "id": 1,
+                "tags": [
+                  "pizza",
+                  "vegetarian"
+                ],
+                "title": "Basil margherita pizza"
+              },
+              {
+                "id": 2,
+                "tags": [
+                  "pizza"
+                ],
+                "title": "Pepperoni pizza"
+              },
+              {
+                "id": 3,
+                "tags": [
+                  "salad"
+                ],
+                "title": "Caesar salad"
+              },
+              {
+                "id": 4,
+                "tags": [
+                  "rice",
+                  "vegetarian"
+                ],
+                "title": "Mushroom risotto"
+              },
+              {
+                "id": 5,
+                "tags": [
+                  "pizza",
+                  "vegetarian"
+                ],
+                "title": "Four cheese pizza"
+              }
+            ],
+            "name": "Add documents",
+            "path": "/indexes/atlas-{{$uuid}}/documents",
+            "expect": {
+              "checks": [],
+              "status": 202,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "task": "$.taskUid"
+            },
+            "headers": {}
+          },
+          {
+            "body": null,
+            "name": "Check indexing task",
+            "path": "/tasks/{{task}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.status",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": {
+              "q": "pizza",
+              "limit": 5
+            },
+            "name": "Search",
+            "path": "/indexes/atlas-{{$uuid}}/search",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.hits",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": null,
+            "name": "Delete index",
+            "path": "/indexes/atlas-{{$uuid}}",
+            "expect": {
+              "checks": [],
+              "status": 202,
+              "max_latency_ms": null
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {}
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 7700,
+        "type": "docker_image",
+        "image": "docker.io/getmeili/meilisearch:latest",
+        "upload": null,
+        "health_path": "/health"
+      },
+      "workload": {
+        "body": null,
+        "path": "/indexes",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

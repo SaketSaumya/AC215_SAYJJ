@@ -1,0 +1,71 @@
+{
+  "method": "Recomputed flow_journeys, flow_journeys_completed, per-step success/failure counts, and p50/p95 using nearest-rank percentiles rounded to 0.1 ms, matching the result processor. Compared to exported report.flow.",
+  "results": [
+    {
+      "service": "chroma",
+      "verdict": "PASS",
+      "journeys": 15,
+      "completed": 15,
+      "steps_verified": 5
+    },
+    {
+      "service": "gotify",
+      "verdict": "PASS",
+      "journeys": 15,
+      "completed": 15,
+      "steps_verified": 5
+    },
+    {
+      "service": "grafana",
+      "verdict": "PASS",
+      "journeys": 15,
+      "completed": 15,
+      "steps_verified": 6
+    },
+    {
+      "service": "juice-shop",
+      "verdict": "PASS",
+      "journeys": 15,
+      "completed": 15,
+      "steps_verified": 6
+    },
+    {
+      "service": "kanboard",
+      "verdict": "NOT_MEASURED",
+      "raw_metrics_present": false
+    },
+    {
+      "service": "languagetool",
+      "verdict": "FAIL",
+      "journeys": 15,
+      "completed": 0,
+      "steps_verified": 3
+    },
+    {
+      "service": "mealie",
+      "verdict": "NOT_MEASURED",
+      "raw_metrics_present": false
+    },
+    {
+      "service": "meilisearch",
+      "verdict": "FAIL",
+      "journeys": 15,
+      "completed": 1,
+      "steps_verified": 5
+    },
+    {
+      "service": "nocodb",
+      "verdict": "FAIL",
+      "journeys": 15,
+      "completed": 1,
+      "steps_verified": 5
+    },
+    {
+      "service": "qdrant",
+      "verdict": "PASS",
+      "journeys": 15,
+      "completed": 15,
+      "steps_verified": 5
+    }
+  ]
+}

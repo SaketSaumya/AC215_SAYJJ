@@ -1,0 +1,246 @@
+[
+  {
+    "file": "README.md",
+    "sha256": "4ffe140b6a3d3234c49f6ee08522512dfed168b7437c1b11858d257d64bf4d17"
+  },
+  {
+    "file": "chroma/campaign.json",
+    "sha256": "1ca6fe26454562bbc060050b297bda7b3c9029beb847eeb7b8f5a3d01f3aa9ba"
+  },
+  {
+    "file": "chroma/experiments.json",
+    "sha256": "17527b41a0dbb4ac65e9d01996c2b3618ddaf940de89f4cb401b9740e4617a21"
+  },
+  {
+    "file": "chroma/input.json",
+    "sha256": "1f791a4665a3c6a0f7efee9e3186f117e1f6fd23191b755ff5df5ada2bbdae7d"
+  },
+  {
+    "file": "chroma/k6-summary.json",
+    "sha256": "507318d656e4754e87843fd648850653f9ef1305e9e7ccbc5091601668a59f94"
+  },
+  {
+    "file": "chroma/metrics.sanitized.json.gz",
+    "sha256": "1b3b2a15a60c36809ddb6a5274279daa2193cfbbd68916f4de8c55d90c4a03fd"
+  },
+  {
+    "file": "chroma/report.json",
+    "sha256": "2126f0d7c69db19a448d262fa040d494e22b30440a4dc15bfcc17e275a078349"
+  },
+  {
+    "file": "gotify/campaign.json",
+    "sha256": "056e51b990dea335cb5c17157b2a4fcc0772045a63bdd66a9373bfea16365bce"
+  },
+  {
+    "file": "gotify/experiments.json",
+    "sha256": "1c8b35554778b792b9c1aa274ef99fd7a3fce3e394abc2a661c813e5ad299169"
+  },
+  {
+    "file": "gotify/input.json",
+    "sha256": "e9a12abca43370eea0e7212928eefedfaafbfdd5f55645f37362bcb241a64cbe"
+  },
+  {
+    "file": "gotify/k6-summary.json",
+    "sha256": "50ab899539eb9b36fb24a79b62916c875507b6f40c9397bbfb6949e1efe55f1d"
+  },
+  {
+    "file": "gotify/metrics.sanitized.json.gz",
+    "sha256": "4d17fd24290b036479bfc2f1ad5f4c1fa0e536ca02a62a89870a89f5c96654e2"
+  },
+  {
+    "file": "gotify/report.json",
+    "sha256": "298f053383a5cd9d3826c97f501e4e07c6a80b6ed92965b9727bb2a4d1006ddd"
+  },
+  {
+    "file": "grafana/campaign.json",
+    "sha256": "d8367995c799fcd914a421a4988e085b070ce9b38b381050295c1a943480a0da"
+  },
+  {
+    "file": "grafana/experiments.json",
+    "sha256": "29053655123db38bfa6e55457be1a2ef1dcf5c714bcd30f642adaa05a37f120a"
+  },
+  {
+    "file": "grafana/input.json",
+    "sha256": "dad953383c9147edceed678b70f4cac04ed85d6e07bbca4ce270cbb36f46d34a"
+  },
+  {
+    "file": "grafana/k6-summary.json",
+    "sha256": "dc11d7d2cf62167fc8723c79d87e98f95c0c4761bcc72b57f9d02060830c6bdd"
+  },
+  {
+    "file": "grafana/metrics.sanitized.json.gz",
+    "sha256": "cfab04d9032ab2a34af342b50fe3cedb04f62100cb7816c3ed208529ddf9524e"
+  },
+  {
+    "file": "grafana/report.json",
+    "sha256": "3a93968bd7c70b50ad974d10ec08d2e76a2c1041245d8e52bdb9704c7ab9c9e7"
+  },
+  {
+    "file": "juice-shop/campaign.json",
+    "sha256": "b3de7a399df6e9793a32c085b4d8a8ac0a6c19fce090a82efeff13cf5f9acd2e"
+  },
+  {
+    "file": "juice-shop/experiments.json",
+    "sha256": "3fe7ea4ed3bae4bc56da3810faf1d6618c5781b6e9726d6d97f2012d804cda91"
+  },
+  {
+    "file": "juice-shop/input.json",
+    "sha256": "5086537014ec02977c7f5e2f315057e6a3cba1ab575c8aaa55fe58c21d499d5a"
+  },
+  {
+    "file": "juice-shop/k6-summary.json",
+    "sha256": "902670b6f8faa0f1435c1ba39e32ed42847edb54d7ad9094c246981e8f0f504f"
+  },
+  {
+    "file": "juice-shop/metrics.sanitized.json.gz",
+    "sha256": "ff95c58f2d4ab10f55bac2eb8663d51bd5f31083b1b98f7143631d0fed6fb0fc"
+  },
+  {
+    "file": "juice-shop/report.json",
+    "sha256": "9c9fe144769c31e79430773de9c46a05f494fbae3c0db594e2334dae2c8d4b09"
+  },
+  {
+    "file": "kanboard/campaign.json",
+    "sha256": "900649a9d4a611c62f888ea71624f2f059b55747690d5a2810b6e4ea0c409f58"
+  },
+  {
+    "file": "kanboard/experiments.json",
+    "sha256": "b732a13890bc14fb570be46f81f06e3075e8a801d4716d7019909a5bf14d70b2"
+  },
+  {
+    "file": "kanboard/input.json",
+    "sha256": "f05f2bf91aca9647940559e7dffcf972e079f72e335cd3db23496c2ac02bb04c"
+  },
+  {
+    "file": "kanboard/report.json",
+    "sha256": "e9cf86fca70202630f4309b851a0fcc81fccd072270eb4933362fa7466ceaa36"
+  },
+  {
+    "file": "kanboard/startup-logs.json",
+    "sha256": "72aabe80a4b6618cd9dcc3f63638a221b4786e74014f9b74f5d0d3fd6591a9f3"
+  },
+  {
+    "file": "languagetool/campaign.json",
+    "sha256": "4fb1af0d3c521c73e1612ebf511bf314e73adda7594759f142c0e4838225d6d7"
+  },
+  {
+    "file": "languagetool/experiments.json",
+    "sha256": "f1568361efb27e9a1c80d79f641c984c308aca5d2ef27d1435d3fd71140fe792"
+  },
+  {
+    "file": "languagetool/input.json",
+    "sha256": "b65c4bff71f9b3e7dabb11cd1658286b196f726689ca05f90180e62fd3234e8b"
+  },
+  {
+    "file": "languagetool/k6-summary.json",
+    "sha256": "24f27de4eab61dc07f4cfd6246ce23b311ed671a4578948d84c035c2e25b7f16"
+  },
+  {
+    "file": "languagetool/metrics.sanitized.json.gz",
+    "sha256": "23523b42258a71eeb8c22a66a67cf963f5989f560f3b555a0ebf4b20f54bcd35"
+  },
+  {
+    "file": "languagetool/report.json",
+    "sha256": "17363198cf9ac748893b52d5e3ef9bb0cfff55baa33e98bba52d3768da4cef8b"
+  },
+  {
+    "file": "manifest.json",
+    "sha256": "fa2979c6a5885d874cce4cd267578307e64a623f697ff151dfc7ae7e96bf38e4"
+  },
+  {
+    "file": "mealie/campaign.json",
+    "sha256": "e5b6a414e78171b5785179a7f8e47ee2fcc3c39cc57f94e1ad96724854f4ba91"
+  },
+  {
+    "file": "mealie/experiments.json",
+    "sha256": "48acb39640210317038132fa9ddf59272d235a401c0e8df27dddf7b52a6de983"
+  },
+  {
+    "file": "mealie/input.json",
+    "sha256": "846d36ef09dc959f7cd79f51e5804cc9e80d4dfc25424f7213c9365a17d96173"
+  },
+  {
+    "file": "mealie/report.json",
+    "sha256": "c38cb61884c1f6c7ebf583a80c0f73972d1fb1252c1b6c1651646c37b18715b3"
+  },
+  {
+    "file": "mealie/startup-logs.json",
+    "sha256": "aa54bdb94b3ca43345be6de3f8801777567943a2181c6533f7860dc77a20b364"
+  },
+  {
+    "file": "meilisearch/campaign.json",
+    "sha256": "81e7a0fa06fef8f488d306a28a84afb9a0d3653760127676b831ea089bea3ab6"
+  },
+  {
+    "file": "meilisearch/experiments.json",
+    "sha256": "47f9df7822c714ddaaa84a0fbed6d8b0ec99781a74614eff568fb40f68804ea8"
+  },
+  {
+    "file": "meilisearch/input.json",
+    "sha256": "9f858e452db5b310bdf181481301da9c3a683363633ed7c36504387b146a3ba5"
+  },
+  {
+    "file": "meilisearch/k6-summary.json",
+    "sha256": "81b9ef35babda27eb32609d230e7a667d43782ccba532cbb53b317e2d3a6717b"
+  },
+  {
+    "file": "meilisearch/metrics.sanitized.json.gz",
+    "sha256": "c6839b213c7c8d5cd979b6ef1abfe34f535f9631ed33a04ed997d86a74521e04"
+  },
+  {
+    "file": "meilisearch/report.json",
+    "sha256": "bcf91ad488256d42ab5c01b3ff4a1c5a887d2e466ed4738ed17181e67e4be5dc"
+  },
+  {
+    "file": "nocodb/campaign.json",
+    "sha256": "02207dee993ad4f3b844b653b015142198eb5d0ddeb627ee9e39acd024ce8e23"
+  },
+  {
+    "file": "nocodb/experiments.json",
+    "sha256": "068021a17bdbd093afaa0329728e16586aefd7767b20b7af5d1bc495d1b5e050"
+  },
+  {
+    "file": "nocodb/input.json",
+    "sha256": "2179b88e0b1cdc2663253634bffdec451cace0af856b576d16df322117067607"
+  },
+  {
+    "file": "nocodb/k6-summary.json",
+    "sha256": "c2d55db80c6582a510b3a92627a030b3ac8c01dec7bd22df267539e9675767c3"
+  },
+  {
+    "file": "nocodb/metrics.sanitized.json.gz",
+    "sha256": "01d8ead9b4a19a42ca8f40538bb32b91766969e8f5d714f73b5202449b377933"
+  },
+  {
+    "file": "nocodb/report.json",
+    "sha256": "5ba60dad924354381aa4341150844e078a259b3d38edf24a578730b1097a684a"
+  },
+  {
+    "file": "qdrant/campaign.json",
+    "sha256": "2aa21ec56e53a36ecd7a20433612ea36b01834fb9e25136709f5c222fae73cfa"
+  },
+  {
+    "file": "qdrant/experiments.json",
+    "sha256": "a2c82d2cd7a8134b9ff827793b941152bc3f2619fe92c5f2a8ab829394b2ec48"
+  },
+  {
+    "file": "qdrant/input.json",
+    "sha256": "2320ebba5b3d622f9d4d2b7dfaf6ed23c123c84172162312e3ea423257d05742"
+  },
+  {
+    "file": "qdrant/k6-summary.json",
+    "sha256": "b818c0bf0874beba2d0e587544203f4aa8a9182885a143878ad93c9c255f1f61"
+  },
+  {
+    "file": "qdrant/metrics.sanitized.json.gz",
+    "sha256": "f19c746ab07641726a480f6c7ed84a2efd7e68763aea85c80a1518db094fe08e"
+  },
+  {
+    "file": "qdrant/report.json",
+    "sha256": "26116de14bb366c68201f54b4cfdafc19e28fadb440de1ce6c00be39b4002df8"
+  },
+  {
+    "file": "verification.json",
+    "sha256": "52a552ab19d09c5c47f2238af606e2730ed1190be33c47c15e4ab5d3c064863b"
+  }
+]

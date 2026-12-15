@@ -1,0 +1,127 @@
+{
+  "flow": {
+    "name": "Juice Shop: register to checkout",
+    "steps": [
+      {
+        "ok": 15,
+        "name": "Register",
+        "path": "/api/Users/",
+        "index": 0,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 503.5,
+        "p95_ms": 894.5,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Log in",
+        "path": "/rest/user/login",
+        "index": 1,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 305.9,
+        "p95_ms": 464.6,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Search products",
+        "path": "/rest/products/search?q=apple",
+        "index": 2,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 307.5,
+        "p95_ms": 458.3,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Add to basket",
+        "path": "/api/BasketItems/",
+        "index": 3,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 410.3,
+        "p95_ms": 806.5,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "View basket",
+        "path": "/rest/basket/{{bid}}",
+        "index": 4,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 385.2,
+        "p95_ms": 796.6,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Check out",
+        "path": "/rest/basket/{{bid}}/checkout",
+        "index": 5,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 945.8,
+        "p95_ms": 3629.5,
+        "failures": []
+      }
+    ],
+    "summary": "All 15 journeys completed.",
+    "verdict": "PASS",
+    "journeys": 15,
+    "completed": 15,
+    "pass_threshold": 1.0,
+    "completion_rate": 1.0,
+    "planned_journeys": 15
+  },
+  "notes": "",
+  "limits": [],
+  "status": "FINISHED",
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "point_rps": null,
+      "upper_rps": null,
+      "experiment_ids": [],
+      "relative_width": null,
+      "valid_experiments": 0
+    }
+  },
+  "findings": [
+    "All 15 journeys completed."
+  ],
+  "objective": {
+    "type": "flow_verification"
+  },
+  "hypotheses": [],
+  "campaign_id": "9126dc03-0993-4251-86d7-c5b52841e8f1",
+  "experiments": [
+    {
+      "usable": true,
+      "quality": "VALID",
+      "iteration": 1,
+      "slo_failed": false,
+      "slo_passed": false,
+      "offered_rps": null,
+      "achieved_rps": null,
+      "experiment_id": "2e43957b-8c97-4d4d-b0ba-2ddc3674bbcb"
+    }
+  ],
+  "stop_reason": "OBJECTIVE_REACHED",
+  "uncertainty": [],
+  "generated_at": "2026-12-15T07:09:13.738655+00:00",
+  "defaults_applied": [
+    "specs[0].constraints.budget.max_cost_usd",
+    "specs[0].constraints.execution.max_rps",
+    "specs[0].slo.max_error_rate",
+    "total_budget_usd"
+  ],
+  "remaining_budget": {
+    "cost_usd": 4.7,
+    "experiments": 2,
+    "runtime_seconds": 600
+  }
+}

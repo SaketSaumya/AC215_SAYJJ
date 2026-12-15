@@ -1,0 +1,193 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "Chroma: collection, add, query",
+        "steps": [
+          {
+            "body": {
+              "name": "c-{{$uuid}}"
+            },
+            "name": "Create collection",
+            "path": "/api/v2/tenants/default_tenant/databases/default_database/collections",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "cid": "$.id"
+            },
+            "headers": {}
+          },
+          {
+            "body": {
+              "ids": [
+                "a",
+                "b",
+                "c",
+                "d",
+                "e"
+              ],
+              "documents": [
+                "basil pizza",
+                "pepperoni pizza",
+                "caesar salad",
+                "mushroom risotto",
+                "four cheese pizza"
+              ],
+              "embeddings": [
+                [
+                  0.1,
+                  0.2,
+                  0.3,
+                  0.4
+                ],
+                [
+                  0.4,
+                  0.5,
+                  0.6,
+                  0.1
+                ],
+                [
+                  0.7,
+                  0.8,
+                  0.9,
+                  0.2
+                ],
+                [
+                  0.9,
+                  0.1,
+                  0.3,
+                  0.5
+                ],
+                [
+                  0.2,
+                  0.9,
+                  0.4,
+                  0.8
+                ]
+              ]
+            },
+            "name": "Add embeddings",
+            "path": "/api/v2/tenants/default_tenant/databases/default_database/collections/{{cid}}/add",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": {
+              "include": [
+                "documents",
+                "distances"
+              ],
+              "n_results": 3,
+              "query_embeddings": [
+                [
+                  0.1,
+                  0.2,
+                  0.3,
+                  0.4
+                ]
+              ]
+            },
+            "name": "Nearest neighbours",
+            "path": "/api/v2/tenants/default_tenant/databases/default_database/collections/{{cid}}/query",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.ids[0][0]",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": null,
+            "name": "Count",
+            "path": "/api/v2/tenants/default_tenant/databases/default_database/collections/{{cid}}/count",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": null,
+            "name": "Delete collection",
+            "path": "/api/v2/tenants/default_tenant/databases/default_database/collections/c-{{$uuid}}",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {}
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 8000,
+        "type": "docker_image",
+        "image": "docker.io/chromadb/chroma:latest",
+        "upload": null,
+        "health_path": "/api/v2/heartbeat"
+      },
+      "workload": {
+        "body": null,
+        "path": "/api/v2/tenants/default_tenant/databases/default_database/collections",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

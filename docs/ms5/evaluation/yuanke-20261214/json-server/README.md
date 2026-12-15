@@ -2,7 +2,7 @@
 
 Source: [https://github.com/clue/docker-json-server](https://github.com/clue/docker-json-server) · Image: `clue/json-server:latest`.
 
-**Capacity:** 950–1000 RPS SLO boundary. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
+**Capacity:** 950–1000 offered RPS SLO interval. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
 
 Campaign: `8d6e91ab-cb8a-4bc9-bc18-e1b8d38a014c` · stop: `OBJECTIVE_REACHED`.
 

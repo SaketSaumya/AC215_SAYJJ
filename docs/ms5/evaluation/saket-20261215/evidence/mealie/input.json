@@ -1,0 +1,152 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "Mealie: log in and manage a recipe",
+        "steps": [
+          {
+            "body": "username=changeme%40example.com&password=MyPassword",
+            "name": "Log in (form)",
+            "path": "/api/auth/token",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "token": "$.access_token"
+            },
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded"
+            }
+          },
+          {
+            "body": {
+              "name": "ATLAS {{$uuid}}"
+            },
+            "name": "Create recipe",
+            "path": "/api/recipes",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "slug": "$"
+            },
+            "headers": {
+              "Authorization": "Bearer {{token}}"
+            }
+          },
+          {
+            "body": null,
+            "name": "Get recipe",
+            "path": "/api/recipes/{{slug}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.id",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {
+              "Authorization": "Bearer {{token}}"
+            }
+          },
+          {
+            "body": {
+              "description": "Checked by ATLAS"
+            },
+            "name": "Update recipe",
+            "path": "/api/recipes/{{slug}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.description",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "PATCH",
+            "extract": {},
+            "headers": {
+              "Authorization": "Bearer {{token}}"
+            }
+          },
+          {
+            "body": null,
+            "name": "Delete recipe",
+            "path": "/api/recipes/{{slug}}",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {
+              "Authorization": "Bearer {{token}}"
+            }
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 9000,
+        "type": "docker_image",
+        "image": "docker.io/hkotel/mealie:latest",
+        "upload": null,
+        "health_path": "/api/app/about"
+      },
+      "workload": {
+        "body": null,
+        "path": "/api/auth/token",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

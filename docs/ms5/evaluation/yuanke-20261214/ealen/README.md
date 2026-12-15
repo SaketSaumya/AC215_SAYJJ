@@ -2,7 +2,7 @@
 
 Source: [https://github.com/Ealenn/Echo-Server](https://github.com/Ealenn/Echo-Server) · Image: `ealen/echo-server:0.9.2`.
 
-**Capacity:** At least 1000 RPS; boundary not reached. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
+**Capacity:** Passed at 1000 offered RPS; boundary not reached. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
 
 Campaign: `eb1670e3-2764-4d02-844c-265df80c1936` · stop: `NO_FEASIBLE_EXPERIMENT`.
 

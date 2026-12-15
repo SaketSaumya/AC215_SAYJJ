@@ -1,0 +1,449 @@
+{
+  "id": "692f297b-9212-4afc-8fbc-7abb4fcc6505",
+  "title": "Yuanke evaluation: ealen journey",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": "flow_verification",
+  "endpoint": "POST /orders",
+  "experiments": 1,
+  "headline": "flow PASS: 10/10 journeys",
+  "health": "green",
+  "created_at": "2026-12-15T01:13:02.106005+00:00",
+  "finished_at": "2026-12-15T01:13:06.345256+00:00",
+  "iteration": 1,
+  "spec_version": 1,
+  "approved_spec_version": 1,
+  "pending_questions": [],
+  "current_service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+  },
+  "remaining_budget": {
+    "cost_usd": 0.94,
+    "experiments": 0,
+    "runtime_seconds": 0
+  },
+  "round": null,
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 0,
+      "experiment_ids": []
+    }
+  },
+  "last_stop_decision": {
+    "reason": "OBJECTIVE_REACHED",
+    "decision": "STOP",
+    "estimate": {
+      "capacity": {
+        "lower_rps": null,
+        "point_rps": null,
+        "upper_rps": null,
+        "experiment_ids": [],
+        "relative_width": null,
+        "valid_experiments": 0
+      }
+    },
+    "iteration": 1,
+    "explanation": "user flow PASS: All 10 journeys completed."
+  },
+  "last_event_seq": 171,
+  "target": "http://ealen:80",
+  "session_id": "08a41faf-b842-4e5b-a581-14062fe88b6f",
+  "campaign_index": 0,
+  "related_campaign_ids": [],
+  "upload_id": null,
+  "validation": {
+    "specs": [
+      {
+        "slo": {
+          "max_error_rate": 0.01,
+          "p95_latency_ms": null,
+          "p99_latency_ms": null
+        },
+        "flow": {
+          "run": {
+            "users": 2,
+            "pass_threshold": 1.0,
+            "max_duration_sec": 60,
+            "journeys_per_user": 5
+          },
+          "name": "ealen request journey",
+          "steps": [
+            {
+              "body": {
+                "item": "tea",
+                "order_id": "{{$id}}"
+              },
+              "name": "Submit order",
+              "path": "/orders",
+              "expect": {
+                "checks": [
+                  {
+                    "op": "equals",
+                    "path": "$.request.body.item",
+                    "value": "tea"
+                  }
+                ],
+                "status": 200,
+                "max_latency_ms": 2000
+              },
+              "method": "POST",
+              "extract": {
+                "order_id": "$.request.body.order_id"
+              },
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            },
+            {
+              "body": null,
+              "name": "Read order request",
+              "path": "/orders/{{order_id}}",
+              "expect": {
+                "checks": [
+                  {
+                    "op": "equals",
+                    "path": "$.http.method",
+                    "value": "GET"
+                  }
+                ],
+                "status": 200,
+                "max_latency_ms": 2000
+              },
+              "method": "GET",
+              "extract": {},
+              "headers": {}
+            },
+            {
+              "body": {
+                "state": "confirmed"
+              },
+              "name": "Update order request",
+              "path": "/orders/{{order_id}}",
+              "expect": {
+                "checks": [
+                  {
+                    "op": "equals",
+                    "path": "$.request.body.state",
+                    "value": "confirmed"
+                  }
+                ],
+                "status": 200,
+                "max_latency_ms": 2000
+              },
+              "method": "PUT",
+              "extract": {},
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            }
+          ],
+          "inputs": []
+        },
+        "notes": "",
+        "target": {
+          "env": {},
+          "git": null,
+          "url": "http://ealen:80",
+          "port": null,
+          "type": "endpoint",
+          "image": null,
+          "upload": null,
+          "health_path": "/"
+        },
+        "workload": {
+          "body": null,
+          "path": "/orders",
+          "method": "POST",
+          "headers": {},
+          "target_rps": null
+        },
+        "objective": {
+          "type": "flow_verification"
+        },
+        "constraints": {
+          "budget": {
+            "max_cost_usd": 1.0,
+            "max_experiments": 1,
+            "max_total_runtime_sec": 60
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "issues": [],
+    "status": "ACCEPTED",
+    "request_id": "29e388d4-14ef-4a8b-b57b-6cacde2ba1b4"
+  },
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 2,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 60,
+          "journeys_per_user": 5
+        },
+        "name": "ealen request journey",
+        "steps": [
+          {
+            "body": {
+              "item": "tea",
+              "order_id": "{{$id}}"
+            },
+            "name": "Submit order",
+            "path": "/orders",
+            "expect": {
+              "checks": [
+                {
+                  "op": "equals",
+                  "path": "$.request.body.item",
+                  "value": "tea"
+                }
+              ],
+              "status": 200,
+              "max_latency_ms": 2000
+            },
+            "method": "POST",
+            "extract": {
+              "order_id": "$.request.body.order_id"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            }
+          },
+          {
+            "body": null,
+            "name": "Read order request",
+            "path": "/orders/{{order_id}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "equals",
+                  "path": "$.http.method",
+                  "value": "GET"
+                }
+              ],
+              "status": 200,
+              "max_latency_ms": 2000
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": {
+              "state": "confirmed"
+            },
+            "name": "Update order request",
+            "path": "/orders/{{order_id}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "equals",
+                  "path": "$.request.body.state",
+                  "value": "confirmed"
+                }
+              ],
+              "status": 200,
+              "max_latency_ms": 2000
+            },
+            "method": "PUT",
+            "extract": {},
+            "headers": {
+              "Content-Type": "application/json"
+            }
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": "http://ealen:80",
+        "port": null,
+        "type": "endpoint",
+        "image": null,
+        "upload": null,
+        "health_path": "/"
+      },
+      "workload": {
+        "body": null,
+        "path": "/orders",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 1.0,
+          "max_experiments": 1,
+          "max_total_runtime_sec": 60
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 100,
+          "max_experiment_duration_sec": 60
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 1.0,
+  "field_sources": {
+    "target.url": "user",
+    "target.type": "user",
+    "specs[0].flow": "user",
+    "total_budget_usd": "user",
+    "target.health_path": "user",
+    "specs[0].workload.path": "user",
+    "specs[0].objective.type": "user",
+    "specs[0].workload.method": "user",
+    "specs[0].slo.max_error_rate": "default",
+    "specs[0].constraints.execution.max_rps": "user",
+    "specs[0].constraints.budget.max_cost_usd": "user",
+    "specs[0].constraints.budget.max_experiments": "user",
+    "specs[0].constraints.execution.max_concurrency": "user",
+    "specs[0].constraints.budget.max_total_runtime_sec": "user",
+    "specs[0].constraints.execution.max_experiment_duration_sec": "user"
+  },
+  "spec": {
+    "slo": {
+      "max_error_rate": 0.01,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null
+    },
+    "flow": {
+      "run": {
+        "users": 2,
+        "pass_threshold": 1.0,
+        "max_duration_sec": 60,
+        "journeys_per_user": 5
+      },
+      "name": "ealen request journey",
+      "steps": [
+        {
+          "body": {
+            "item": "tea",
+            "order_id": "{{$id}}"
+          },
+          "name": "Submit order",
+          "path": "/orders",
+          "expect": {
+            "checks": [
+              {
+                "op": "equals",
+                "path": "$.request.body.item",
+                "value": "tea"
+              }
+            ],
+            "status": 200,
+            "max_latency_ms": 2000
+          },
+          "method": "POST",
+          "extract": {
+            "order_id": "$.request.body.order_id"
+          },
+          "headers": {
+            "Content-Type": "application/json"
+          }
+        },
+        {
+          "body": null,
+          "name": "Read order request",
+          "path": "/orders/{{order_id}}",
+          "expect": {
+            "checks": [
+              {
+                "op": "equals",
+                "path": "$.http.method",
+                "value": "GET"
+              }
+            ],
+            "status": 200,
+            "max_latency_ms": 2000
+          },
+          "method": "GET",
+          "extract": {},
+          "headers": {}
+        },
+        {
+          "body": {
+            "state": "confirmed"
+          },
+          "name": "Update order request",
+          "path": "/orders/{{order_id}}",
+          "expect": {
+            "checks": [
+              {
+                "op": "equals",
+                "path": "$.request.body.state",
+                "value": "confirmed"
+              }
+            ],
+            "status": 200,
+            "max_latency_ms": 2000
+          },
+          "method": "PUT",
+          "extract": {},
+          "headers": {
+            "Content-Type": "application/json"
+          }
+        }
+      ],
+      "inputs": []
+    },
+    "notes": "",
+    "target": {
+      "env": {},
+      "git": null,
+      "url": "http://ealen:80",
+      "port": null,
+      "type": "endpoint",
+      "image": null,
+      "upload": null,
+      "health_path": "/"
+    },
+    "workload": {
+      "body": null,
+      "path": "/orders",
+      "method": "POST",
+      "headers": {},
+      "target_rps": null
+    },
+    "objective": {
+      "type": "flow_verification"
+    },
+    "constraints": {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_experiments": 1,
+        "max_total_runtime_sec": 60
+      },
+      "execution": {
+        "max_rps": 1000,
+        "max_concurrency": 100,
+        "max_experiment_duration_sec": 60
+      }
+    }
+  },
+  "stop_requested": false,
+  "last_error": null
+}

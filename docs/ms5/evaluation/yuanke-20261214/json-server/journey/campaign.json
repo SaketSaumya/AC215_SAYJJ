@@ -1,0 +1,509 @@
+{
+  "id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+  "title": "Yuanke evaluation: json-server journey",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": "flow_verification",
+  "endpoint": "POST /posts",
+  "experiments": 1,
+  "headline": "flow PASS: 10/10 journeys",
+  "health": "green",
+  "created_at": "2026-12-15T01:18:05.363482+00:00",
+  "finished_at": "2026-12-15T01:18:10.024418+00:00",
+  "iteration": 1,
+  "spec_version": 1,
+  "approved_spec_version": 1,
+  "pending_questions": [],
+  "current_service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+  },
+  "remaining_budget": {
+    "cost_usd": 0.94,
+    "experiments": 0,
+    "runtime_seconds": 0
+  },
+  "round": null,
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 0,
+      "experiment_ids": []
+    }
+  },
+  "last_stop_decision": {
+    "reason": "OBJECTIVE_REACHED",
+    "decision": "STOP",
+    "estimate": {
+      "capacity": {
+        "lower_rps": null,
+        "point_rps": null,
+        "upper_rps": null,
+        "experiment_ids": [],
+        "relative_width": null,
+        "valid_experiments": 0
+      }
+    },
+    "iteration": 1,
+    "explanation": "user flow PASS: All 10 journeys completed."
+  },
+  "last_event_seq": 606,
+  "target": "http://json-server:80",
+  "session_id": "f02d6eeb-0e13-4638-9446-0d1393733039",
+  "campaign_index": 0,
+  "related_campaign_ids": [],
+  "upload_id": null,
+  "validation": {
+    "specs": [
+      {
+        "slo": {
+          "max_error_rate": 0.01,
+          "p95_latency_ms": null,
+          "p99_latency_ms": null
+        },
+        "flow": {
+          "run": {
+            "users": 2,
+            "pass_threshold": 1.0,
+            "max_duration_sec": 60,
+            "journeys_per_user": 5
+          },
+          "name": "json-server request journey",
+          "steps": [
+            {
+              "body": {
+                "done": false,
+                "title": "ATLAS {{$id}}"
+              },
+              "name": "Create post",
+              "path": "/posts",
+              "expect": {
+                "checks": [],
+                "status": 201,
+                "max_latency_ms": 2000
+              },
+              "method": "POST",
+              "extract": {
+                "post_id": "$.id"
+              },
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            },
+            {
+              "body": null,
+              "name": "Read own post",
+              "path": "/posts/{{post_id}}",
+              "expect": {
+                "checks": [
+                  {
+                    "op": "equals",
+                    "path": "$.done",
+                    "value": false
+                  }
+                ],
+                "status": 200,
+                "max_latency_ms": 2000
+              },
+              "method": "GET",
+              "extract": {},
+              "headers": {}
+            },
+            {
+              "body": {
+                "done": true
+              },
+              "name": "Update own post",
+              "path": "/posts/{{post_id}}",
+              "expect": {
+                "checks": [
+                  {
+                    "op": "equals",
+                    "path": "$.done",
+                    "value": true
+                  }
+                ],
+                "status": 200,
+                "max_latency_ms": 2000
+              },
+              "method": "PATCH",
+              "extract": {},
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            },
+            {
+              "body": null,
+              "name": "Delete own post",
+              "path": "/posts/{{post_id}}",
+              "expect": {
+                "checks": [],
+                "status": 200,
+                "max_latency_ms": 2000
+              },
+              "method": "DELETE",
+              "extract": {},
+              "headers": {}
+            },
+            {
+              "body": null,
+              "name": "Confirm removed",
+              "path": "/posts/{{post_id}}",
+              "expect": {
+                "checks": [],
+                "status": 404,
+                "max_latency_ms": 2000
+              },
+              "method": "GET",
+              "extract": {},
+              "headers": {}
+            }
+          ],
+          "inputs": []
+        },
+        "notes": "",
+        "target": {
+          "env": {},
+          "git": null,
+          "url": "http://json-server:80",
+          "port": null,
+          "type": "endpoint",
+          "image": null,
+          "upload": null,
+          "health_path": "/"
+        },
+        "workload": {
+          "body": null,
+          "path": "/posts",
+          "method": "POST",
+          "headers": {},
+          "target_rps": null
+        },
+        "objective": {
+          "type": "flow_verification"
+        },
+        "constraints": {
+          "budget": {
+            "max_cost_usd": 1.0,
+            "max_experiments": 1,
+            "max_total_runtime_sec": 60
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "issues": [],
+    "status": "ACCEPTED",
+    "request_id": "eea6eb8c-ebe2-4dd6-8306-5c8a2c8ffd9b"
+  },
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 2,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 60,
+          "journeys_per_user": 5
+        },
+        "name": "json-server request journey",
+        "steps": [
+          {
+            "body": {
+              "done": false,
+              "title": "ATLAS {{$id}}"
+            },
+            "name": "Create post",
+            "path": "/posts",
+            "expect": {
+              "checks": [],
+              "status": 201,
+              "max_latency_ms": 2000
+            },
+            "method": "POST",
+            "extract": {
+              "post_id": "$.id"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            }
+          },
+          {
+            "body": null,
+            "name": "Read own post",
+            "path": "/posts/{{post_id}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "equals",
+                  "path": "$.done",
+                  "value": false
+                }
+              ],
+              "status": 200,
+              "max_latency_ms": 2000
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": {
+              "done": true
+            },
+            "name": "Update own post",
+            "path": "/posts/{{post_id}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "equals",
+                  "path": "$.done",
+                  "value": true
+                }
+              ],
+              "status": 200,
+              "max_latency_ms": 2000
+            },
+            "method": "PATCH",
+            "extract": {},
+            "headers": {
+              "Content-Type": "application/json"
+            }
+          },
+          {
+            "body": null,
+            "name": "Delete own post",
+            "path": "/posts/{{post_id}}",
+            "expect": {
+              "checks": [],
+              "status": 200,
+              "max_latency_ms": 2000
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": null,
+            "name": "Confirm removed",
+            "path": "/posts/{{post_id}}",
+            "expect": {
+              "checks": [],
+              "status": 404,
+              "max_latency_ms": 2000
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {}
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": "http://json-server:80",
+        "port": null,
+        "type": "endpoint",
+        "image": null,
+        "upload": null,
+        "health_path": "/"
+      },
+      "workload": {
+        "body": null,
+        "path": "/posts",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 1.0,
+          "max_experiments": 1,
+          "max_total_runtime_sec": 60
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 100,
+          "max_experiment_duration_sec": 60
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 1.0,
+  "field_sources": {
+    "target.url": "user",
+    "target.type": "user",
+    "specs[0].flow": "user",
+    "total_budget_usd": "user",
+    "target.health_path": "user",
+    "specs[0].workload.path": "user",
+    "specs[0].objective.type": "user",
+    "specs[0].workload.method": "user",
+    "specs[0].slo.max_error_rate": "default",
+    "specs[0].constraints.execution.max_rps": "user",
+    "specs[0].constraints.budget.max_cost_usd": "user",
+    "specs[0].constraints.budget.max_experiments": "user",
+    "specs[0].constraints.execution.max_concurrency": "user",
+    "specs[0].constraints.budget.max_total_runtime_sec": "user",
+    "specs[0].constraints.execution.max_experiment_duration_sec": "user"
+  },
+  "spec": {
+    "slo": {
+      "max_error_rate": 0.01,
+      "p95_latency_ms": null,
+      "p99_latency_ms": null
+    },
+    "flow": {
+      "run": {
+        "users": 2,
+        "pass_threshold": 1.0,
+        "max_duration_sec": 60,
+        "journeys_per_user": 5
+      },
+      "name": "json-server request journey",
+      "steps": [
+        {
+          "body": {
+            "done": false,
+            "title": "ATLAS {{$id}}"
+          },
+          "name": "Create post",
+          "path": "/posts",
+          "expect": {
+            "checks": [],
+            "status": 201,
+            "max_latency_ms": 2000
+          },
+          "method": "POST",
+          "extract": {
+            "post_id": "$.id"
+          },
+          "headers": {
+            "Content-Type": "application/json"
+          }
+        },
+        {
+          "body": null,
+          "name": "Read own post",
+          "path": "/posts/{{post_id}}",
+          "expect": {
+            "checks": [
+              {
+                "op": "equals",
+                "path": "$.done",
+                "value": false
+              }
+            ],
+            "status": 200,
+            "max_latency_ms": 2000
+          },
+          "method": "GET",
+          "extract": {},
+          "headers": {}
+        },
+        {
+          "body": {
+            "done": true
+          },
+          "name": "Update own post",
+          "path": "/posts/{{post_id}}",
+          "expect": {
+            "checks": [
+              {
+                "op": "equals",
+                "path": "$.done",
+                "value": true
+              }
+            ],
+            "status": 200,
+            "max_latency_ms": 2000
+          },
+          "method": "PATCH",
+          "extract": {},
+          "headers": {
+            "Content-Type": "application/json"
+          }
+        },
+        {
+          "body": null,
+          "name": "Delete own post",
+          "path": "/posts/{{post_id}}",
+          "expect": {
+            "checks": [],
+            "status": 200,
+            "max_latency_ms": 2000
+          },
+          "method": "DELETE",
+          "extract": {},
+          "headers": {}
+        },
+        {
+          "body": null,
+          "name": "Confirm removed",
+          "path": "/posts/{{post_id}}",
+          "expect": {
+            "checks": [],
+            "status": 404,
+            "max_latency_ms": 2000
+          },
+          "method": "GET",
+          "extract": {},
+          "headers": {}
+        }
+      ],
+      "inputs": []
+    },
+    "notes": "",
+    "target": {
+      "env": {},
+      "git": null,
+      "url": "http://json-server:80",
+      "port": null,
+      "type": "endpoint",
+      "image": null,
+      "upload": null,
+      "health_path": "/"
+    },
+    "workload": {
+      "body": null,
+      "path": "/posts",
+      "method": "POST",
+      "headers": {},
+      "target_rps": null
+    },
+    "objective": {
+      "type": "flow_verification"
+    },
+    "constraints": {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_experiments": 1,
+        "max_total_runtime_sec": 60
+      },
+      "execution": {
+        "max_rps": 1000,
+        "max_concurrency": 100,
+        "max_experiment_duration_sec": 60
+      }
+    }
+  },
+  "stop_requested": false,
+  "last_error": null
+}

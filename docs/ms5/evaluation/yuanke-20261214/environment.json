@@ -1,0 +1,102 @@
+{
+  "checked_at": "2026-12-15T01:20:33.836980+00:00",
+  "host": "macOS-26.6.2-arm64-arm-64bit",
+  "source_commit": "c2dc963a52906b1e9daa283f2531e71ab7dd6271",
+  "target_limits": {
+    "cpus": 0.5,
+    "memory_mib": 128
+  },
+  "max_rps": 1000,
+  "measurement_seconds": 10,
+  "warmup_seconds": 2,
+  "capacity_p95_slo_ms": 50,
+  "images": [
+    {
+      "tags": [
+        "stefanprodan/podinfo:6.7.1"
+      ],
+      "id": "sha256:862ca45e61b32392f7941a1bdfdbe5ff8b6899070135f1bdca1c287d0057fc94",
+      "digests": [
+        "stefanprodan/podinfo@sha256:862ca45e61b32392f7941a1bdfdbe5ff8b6899070135f1bdca1c287d0057fc94"
+      ],
+      "architecture": "arm64",
+      "size_bytes": 30125084
+    },
+    {
+      "tags": [
+        "ealen/echo-server:0.9.2"
+      ],
+      "id": "sha256:006b92e1d6682442e29d1d0d73c34a61166d42f8a5bf1ea10c318f07ad4790e2",
+      "digests": [
+        "ealen/echo-server@sha256:006b92e1d6682442e29d1d0d73c34a61166d42f8a5bf1ea10c318f07ad4790e2"
+      ],
+      "architecture": "arm64",
+      "size_bytes": 48133493
+    },
+    {
+      "tags": [
+        "mendhak/http-https-echo:37"
+      ],
+      "id": "sha256:f55000d9196bd3c853d384af7315f509d21ffb85de315c26e9874033b9f83e15",
+      "digests": [
+        "mendhak/http-https-echo@sha256:f55000d9196bd3c853d384af7315f509d21ffb85de315c26e9874033b9f83e15"
+      ],
+      "architecture": "arm64",
+      "size_bytes": 58149034
+    },
+    {
+      "tags": [
+        "jmalloc/echo-server:latest"
+      ],
+      "id": "sha256:86f2c45aa7e7ebe1be30b21f8cfff25a7ed6e3b059751822d4b35bf244a688d5",
+      "digests": [
+        "jmalloc/echo-server@sha256:86f2c45aa7e7ebe1be30b21f8cfff25a7ed6e3b059751822d4b35bf244a688d5"
+      ],
+      "architecture": "arm64",
+      "size_bytes": 2080065
+    },
+    {
+      "tags": [
+        "clue/json-server:latest"
+      ],
+      "id": "sha256:955daef288324b1d7b3f51c580b2978d66485dd3a65b75eb718b9bb35d893f1a",
+      "digests": [
+        "clue/json-server@sha256:955daef288324b1d7b3f51c580b2978d66485dd3a65b75eb718b9bb35d893f1a"
+      ],
+      "architecture": "amd64",
+      "size_bytes": 271315937
+    }
+  ],
+  "services": [
+    {
+      "name": "podinfo",
+      "repo": "https://github.com/stefanprodan/podinfo",
+      "image": "stefanprodan/podinfo:6.7.1",
+      "port": 9898
+    },
+    {
+      "name": "ealen",
+      "repo": "https://github.com/Ealenn/Echo-Server",
+      "image": "ealen/echo-server:0.9.2",
+      "port": 80
+    },
+    {
+      "name": "mendhak",
+      "repo": "https://github.com/mendhak/docker-http-https-echo",
+      "image": "mendhak/http-https-echo:37",
+      "port": 8080
+    },
+    {
+      "name": "jmalloc",
+      "repo": "https://github.com/jmalloc/echo-server",
+      "image": "jmalloc/echo-server:latest",
+      "port": 8080
+    },
+    {
+      "name": "json-server",
+      "repo": "https://github.com/clue/docker-json-server",
+      "image": "clue/json-server:latest",
+      "port": 80
+    }
+  ]
+}

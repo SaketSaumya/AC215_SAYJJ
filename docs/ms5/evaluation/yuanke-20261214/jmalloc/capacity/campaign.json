@@ -1,0 +1,226 @@
+{
+  "id": "cc9bbae7-008f-480b-8fc1-301300696316",
+  "title": "Yuanke evaluation: jmalloc capacity",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "NO_FEASIBLE_EXPERIMENT",
+  "objective": "capacity_estimation",
+  "endpoint": "GET /",
+  "experiments": 6,
+  "headline": "at least 1000 rps",
+  "health": "amber",
+  "created_at": "2026-12-15T01:16:29.037216+00:00",
+  "finished_at": "2026-12-15T01:18:04.780786+00:00",
+  "iteration": 7,
+  "spec_version": 1,
+  "approved_spec_version": 1,
+  "pending_questions": [],
+  "current_service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+  },
+  "remaining_budget": {
+    "cost_usd": 0.928,
+    "experiments": 10,
+    "runtime_seconds": 168
+  },
+  "round": null,
+  "estimate": {
+    "capacity": {
+      "lower_rps": 1000.0,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 6,
+      "experiment_ids": [
+        "07a1cc48-8f1a-489d-b776-c3105f6e5476",
+        "8bd65e44-7798-45dc-8f77-4798142a0a08",
+        "59ecc442-6ed7-4b15-abbe-6a6fbb4c3511",
+        "8ac7ca24-f29f-480c-b624-55ee0cffe29b",
+        "a53bd501-135f-4754-9133-1016519377fa",
+        "2106dbac-db7b-4628-96de-5a01116083e6"
+      ]
+    }
+  },
+  "last_stop_decision": {
+    "reason": "NO_FEASIBLE_EXPERIMENT",
+    "decision": "STOP",
+    "estimate": {
+      "capacity": {
+        "lower_rps": 1000.0,
+        "point_rps": null,
+        "upper_rps": null,
+        "experiment_ids": [
+          "07a1cc48-8f1a-489d-b776-c3105f6e5476",
+          "8bd65e44-7798-45dc-8f77-4798142a0a08",
+          "59ecc442-6ed7-4b15-abbe-6a6fbb4c3511",
+          "8ac7ca24-f29f-480c-b624-55ee0cffe29b",
+          "a53bd501-135f-4754-9133-1016519377fa",
+          "2106dbac-db7b-4628-96de-5a01116083e6"
+        ],
+        "relative_width": null,
+        "valid_experiments": 6
+      }
+    },
+    "iteration": 7,
+    "explanation": "planner stopped: NO_FEASIBLE_EXPERIMENT"
+  },
+  "last_event_seq": 580,
+  "target": "http://jmalloc:8080",
+  "session_id": "eba1eb27-5621-4f38-be25-030189ee0fac",
+  "campaign_index": 0,
+  "related_campaign_ids": [],
+  "upload_id": null,
+  "validation": {
+    "specs": [
+      {
+        "slo": {
+          "max_error_rate": 0.01,
+          "p95_latency_ms": 50.0,
+          "p99_latency_ms": null
+        },
+        "flow": null,
+        "notes": "",
+        "target": {
+          "env": {},
+          "git": null,
+          "url": "http://jmalloc:8080",
+          "port": null,
+          "type": "endpoint",
+          "image": null,
+          "upload": null,
+          "health_path": "/"
+        },
+        "workload": {
+          "body": null,
+          "path": "/",
+          "method": "GET",
+          "headers": {},
+          "target_rps": null
+        },
+        "objective": {
+          "type": "capacity_estimation"
+        },
+        "constraints": {
+          "budget": {
+            "max_cost_usd": 1.0,
+            "max_experiments": 16,
+            "max_total_runtime_sec": 240
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "issues": [],
+    "status": "ACCEPTED",
+    "request_id": "c926b069-3c14-43bb-b0f5-00562542b580"
+  },
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": 50.0,
+        "p99_latency_ms": null
+      },
+      "flow": null,
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": "http://jmalloc:8080",
+        "port": null,
+        "type": "endpoint",
+        "image": null,
+        "upload": null,
+        "health_path": "/"
+      },
+      "workload": {
+        "body": null,
+        "path": "/",
+        "method": "GET",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "capacity_estimation"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 1.0,
+          "max_experiments": 16,
+          "max_total_runtime_sec": 240
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 100,
+          "max_experiment_duration_sec": 60
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 1.0,
+  "field_sources": {
+    "target.url": "user",
+    "target.type": "user",
+    "total_budget_usd": "user",
+    "target.health_path": "user",
+    "specs[0].workload.path": "user",
+    "specs[0].objective.type": "user",
+    "specs[0].workload.method": "user",
+    "specs[0].slo.max_error_rate": "user",
+    "specs[0].slo.p95_latency_ms": "user",
+    "specs[0].constraints.execution.max_rps": "user",
+    "specs[0].constraints.budget.max_cost_usd": "user",
+    "specs[0].constraints.budget.max_experiments": "user",
+    "specs[0].constraints.execution.max_concurrency": "user",
+    "specs[0].constraints.budget.max_total_runtime_sec": "user",
+    "specs[0].constraints.execution.max_experiment_duration_sec": "user"
+  },
+  "spec": {
+    "slo": {
+      "max_error_rate": 0.01,
+      "p95_latency_ms": 50.0,
+      "p99_latency_ms": null
+    },
+    "flow": null,
+    "notes": "",
+    "target": {
+      "env": {},
+      "git": null,
+      "url": "http://jmalloc:8080",
+      "port": null,
+      "type": "endpoint",
+      "image": null,
+      "upload": null,
+      "health_path": "/"
+    },
+    "workload": {
+      "body": null,
+      "path": "/",
+      "method": "GET",
+      "headers": {},
+      "target_rps": null
+    },
+    "objective": {
+      "type": "capacity_estimation"
+    },
+    "constraints": {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_experiments": 16,
+        "max_total_runtime_sec": 240
+      },
+      "execution": {
+        "max_rps": 1000,
+        "max_concurrency": 100,
+        "max_experiment_duration_sec": 60
+      }
+    }
+  },
+  "stop_requested": false,
+  "last_error": null
+}

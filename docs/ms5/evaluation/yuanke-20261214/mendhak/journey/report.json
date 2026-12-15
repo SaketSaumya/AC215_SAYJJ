@@ -1,0 +1,91 @@
+{
+  "campaign_id": "f62cc30c-80b6-4fb2-8eea-41d9cc7a1949",
+  "status": "FINISHED",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": {
+    "type": "flow_verification"
+  },
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 0,
+      "experiment_ids": []
+    }
+  },
+  "uncertainty": [],
+  "limits": [],
+  "findings": [
+    "All 10 journeys completed."
+  ],
+  "hypotheses": [],
+  "experiments": [
+    {
+      "experiment_id": "a7ca1987-b96f-4bdd-911f-fd59175e3d4b",
+      "iteration": 1,
+      "offered_rps": null,
+      "quality": "VALID",
+      "achieved_rps": null,
+      "usable": true,
+      "slo_passed": false,
+      "slo_failed": false
+    }
+  ],
+  "remaining_budget": {
+    "cost_usd": 0.94,
+    "experiments": 0,
+    "runtime_seconds": 0
+  },
+  "defaults_applied": [
+    "specs[0].slo.max_error_rate"
+  ],
+  "notes": "",
+  "flow": {
+    "name": "mendhak request journey",
+    "steps": [
+      {
+        "ok": 10,
+        "name": "Discover request endpoint",
+        "path": "/",
+        "index": 0,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 2.6,
+        "p95_ms": 5.4,
+        "failures": []
+      },
+      {
+        "ok": 10,
+        "name": "Submit order payload",
+        "path": "/orders/{{$id}}",
+        "index": 1,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 3.6,
+        "p95_ms": 4.9,
+        "failures": []
+      },
+      {
+        "ok": 10,
+        "name": "Follow saved request path",
+        "path": "/orders/{{$id}}",
+        "index": 2,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 2.5,
+        "p95_ms": 4.2,
+        "failures": []
+      }
+    ],
+    "summary": "All 10 journeys completed.",
+    "verdict": "PASS",
+    "journeys": 10,
+    "completed": 10,
+    "pass_threshold": 1.0,
+    "completion_rate": 1.0,
+    "planned_journeys": 10
+  },
+  "generated_at": "2026-12-15T01:14:47.617810+00:00"
+}

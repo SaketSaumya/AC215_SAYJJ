@@ -1,0 +1,129 @@
+{
+  "title": "Yuanke evaluation: json-server journey",
+  "intent": "Evaluate local json-server journey; use the supplied explicit specification.",
+  "spec": {
+    "target": {
+      "type": "endpoint",
+      "url": "http://json-server:80",
+      "health_path": "/"
+    },
+    "specs": [
+      {
+        "objective": {
+          "type": "flow_verification"
+        },
+        "workload": {
+          "method": "POST",
+          "path": "/posts"
+        },
+        "slo": {},
+        "constraints": {
+          "budget": {
+            "max_experiments": 1,
+            "max_total_runtime_sec": 60,
+            "max_cost_usd": 1
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        },
+        "flow": {
+          "name": "json-server request journey",
+          "steps": [
+            {
+              "name": "Create post",
+              "method": "POST",
+              "path": "/posts",
+              "expect": {
+                "status": 201,
+                "checks": [],
+                "max_latency_ms": 2000
+              },
+              "extract": {
+                "post_id": "$.id"
+              },
+              "body": {
+                "title": "ATLAS {{$id}}",
+                "done": false
+              },
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            },
+            {
+              "name": "Read own post",
+              "method": "GET",
+              "path": "/posts/{{post_id}}",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.done",
+                    "op": "equals",
+                    "value": false
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {}
+            },
+            {
+              "name": "Update own post",
+              "method": "PATCH",
+              "path": "/posts/{{post_id}}",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.done",
+                    "op": "equals",
+                    "value": true
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {},
+              "body": {
+                "done": true
+              },
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            },
+            {
+              "name": "Delete own post",
+              "method": "DELETE",
+              "path": "/posts/{{post_id}}",
+              "expect": {
+                "status": 200,
+                "checks": [],
+                "max_latency_ms": 2000
+              },
+              "extract": {}
+            },
+            {
+              "name": "Confirm removed",
+              "method": "GET",
+              "path": "/posts/{{post_id}}",
+              "expect": {
+                "status": 404,
+                "checks": [],
+                "max_latency_ms": 2000
+              },
+              "extract": {}
+            }
+          ],
+          "run": {
+            "users": 2,
+            "journeys_per_user": 5,
+            "pass_threshold": 1,
+            "max_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "total_budget_usd": 1
+  }
+}

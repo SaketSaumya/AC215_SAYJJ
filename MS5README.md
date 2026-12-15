@@ -1,5 +1,7 @@
 # MS5: deployment and final delivery
 
+Additional testing: [five local service evaluations](docs/ms5/evaluation/yuanke-20261214/README.md), with individual capacity searches, request journeys and raw evidence.
+
 This is the submission index for **main**. It distinguishes implementation from live evidence and remaining team deliverables. It is not a claim that the submission is complete.
 
 Requirements: https://harvard-iacs.github.io/2026-AC215/milestone5/ (checked December 14, 2026).

@@ -1,0 +1,292 @@
+{
+  "items": [
+    {
+      "seq": 581,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:05.369868+00:00",
+      "type": "campaign.created",
+      "level": "info",
+      "message": "campaign created",
+      "data": {}
+    },
+    {
+      "seq": 582,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:05.823056+00:00",
+      "type": "request.resolved",
+      "level": "info",
+      "message": "request resolved into 1 campaign spec(s)",
+      "data": {
+        "campaigns": 1
+      }
+    },
+    {
+      "seq": 583,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:05.823056+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "UNDERSTANDING -> VALIDATING",
+      "data": {
+        "phase": "VALIDATING"
+      }
+    },
+    {
+      "seq": 584,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:05.858125+00:00",
+      "type": "validation.accepted",
+      "level": "info",
+      "message": "request accepted; waiting for approval",
+      "data": {
+        "spec_version": 1
+      }
+    },
+    {
+      "seq": 585,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:05.858125+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "VALIDATING -> AWAITING_APPROVAL",
+      "data": {
+        "phase": "AWAITING_APPROVAL"
+      }
+    },
+    {
+      "seq": 586,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:06.419831+00:00",
+      "type": "approval.granted",
+      "level": "info",
+      "message": "spec v1 approved (1 campaign(s))",
+      "data": {
+        "campaigns": 1,
+        "spec_version": 1
+      }
+    },
+    {
+      "seq": 587,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:06.870523+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 1 started",
+      "data": {
+        "iteration": 1
+      }
+    },
+    {
+      "seq": 588,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:06.924690+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "flow run: 2 user(s) x 5 journey(s)",
+      "data": {
+        "experiment_id": "12030ccc-528c-4e56-ac22-0a0589c5f25d"
+      }
+    },
+    {
+      "seq": 589,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:06.924690+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "dba14019-d942-4e79-a0c2-e64b3aa98f4e",
+        "experiment_id": "12030ccc-528c-4e56-ac22-0a0589c5f25d"
+      }
+    },
+    {
+      "seq": 590,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:06.924690+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://json-server:80",
+        "endpoint": "http://json-server:80"
+      }
+    },
+    {
+      "seq": 591,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:06.924690+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://json-server:80"
+      }
+    },
+    {
+      "seq": 592,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:06.924690+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 593,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:06.948346+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "dba14019-d942-4e79-a0c2-e64b3aa98f4e"
+      }
+    },
+    {
+      "seq": 594,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:09.975472+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "dba14019-d942-4e79-a0c2-e64b3aa98f4e",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 595,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:09.975472+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 596,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:09.987097+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment a967d089 removed",
+      "data": {
+        "deployment_id": "a967d089-b10a-4f2b-bb7e-42707fad7492"
+      }
+    },
+    {
+      "seq": 597,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:09.987097+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 598,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.004092+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality VALID",
+      "data": {
+        "quality": "VALID",
+        "experiment_id": "12030ccc-528c-4e56-ac22-0a0589c5f25d"
+      }
+    },
+    {
+      "seq": 599,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.004092+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 600,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.012214+00:00",
+      "type": "analysis.skipped",
+      "level": "info",
+      "message": "user flow PASS: All 10 journeys completed.",
+      "data": {
+        "experiment_id": "12030ccc-528c-4e56-ac22-0a0589c5f25d"
+      }
+    },
+    {
+      "seq": 601,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.012214+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 602,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.020441+00:00",
+      "type": "stop.stop",
+      "level": "info",
+      "message": "user flow PASS: All 10 journeys completed.",
+      "data": {
+        "reason": "OBJECTIVE_REACHED"
+      }
+    },
+    {
+      "seq": 603,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.020441+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> REPORTING",
+      "data": {
+        "phase": "REPORTING"
+      }
+    },
+    {
+      "seq": 604,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.027951+00:00",
+      "type": "report.generated",
+      "level": "info",
+      "message": "final report generated",
+      "data": {}
+    },
+    {
+      "seq": 605,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.027951+00:00",
+      "type": "campaign.finished",
+      "level": "info",
+      "message": "campaign FINISHED",
+      "data": {
+        "stop_reason": "OBJECTIVE_REACHED"
+      }
+    },
+    {
+      "seq": 606,
+      "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+      "ts": "2026-12-15T01:18:10.027951+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "REPORTING -> DONE",
+      "data": {
+        "phase": "DONE"
+      }
+    }
+  ],
+  "last_seq": 606
+}

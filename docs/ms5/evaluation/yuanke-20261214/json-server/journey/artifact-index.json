@@ -1,0 +1,32 @@
+[
+  {
+    "run_id": "dba14019-d942-4e79-a0c2-e64b3aa98f4e",
+    "kind": "script",
+    "file": "artifacts/dba14019-d942-4e79-a0c2-e64b3aa98f4e/script.js",
+    "sha256": "85dc489d9fd4739043a358fdaa8bba9400555fafe2415aa57aa38b7478a8139a"
+  },
+  {
+    "run_id": "dba14019-d942-4e79-a0c2-e64b3aa98f4e",
+    "kind": "stderr",
+    "file": "artifacts/dba14019-d942-4e79-a0c2-e64b3aa98f4e/stderr.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "run_id": "dba14019-d942-4e79-a0c2-e64b3aa98f4e",
+    "kind": "stdout",
+    "file": "artifacts/dba14019-d942-4e79-a0c2-e64b3aa98f4e/stdout.log",
+    "sha256": "1cbd0f38e38218272ed3a7d9e4e0e8a9bc1b019c0850b08f60a3a63f0c1f6746"
+  },
+  {
+    "run_id": "dba14019-d942-4e79-a0c2-e64b3aa98f4e",
+    "kind": "summary",
+    "file": "artifacts/dba14019-d942-4e79-a0c2-e64b3aa98f4e/summary.json",
+    "sha256": "a2f3d28a12e590649963ab1a24a0c1082e5430894ccceb8775fc68e30e7a1857"
+  },
+  {
+    "run_id": "dba14019-d942-4e79-a0c2-e64b3aa98f4e",
+    "kind": "raw_metrics",
+    "file": "artifacts/dba14019-d942-4e79-a0c2-e64b3aa98f4e/metrics.json.gz",
+    "sha256": "d1a76d02149a60a3dad06fc8c1769de5a1aa342036d8edd4279f642f1e2ecf4c"
+  }
+]

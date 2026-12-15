@@ -1,0 +1,230 @@
+{
+  "id": "8d6e91ab-cb8a-4bc9-bc18-e1b8d38a014c",
+  "title": "Yuanke evaluation: json-server capacity",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": "capacity_estimation",
+  "endpoint": "GET /",
+  "experiments": 8,
+  "headline": "\u2248 975 rps (between 950 and 1000)",
+  "health": "green",
+  "created_at": "2026-12-15T01:18:10.515438+00:00",
+  "finished_at": "2026-12-15T01:20:18.351969+00:00",
+  "iteration": 8,
+  "spec_version": 1,
+  "approved_spec_version": 1,
+  "pending_questions": [],
+  "current_service": {
+    "cpu": 0.5,
+    "memory_mb": 256
+  },
+  "remaining_budget": {
+    "cost_usd": 0.904,
+    "experiments": 8,
+    "runtime_seconds": 144
+  },
+  "round": null,
+  "estimate": {
+    "capacity": {
+      "lower_rps": 950.0,
+      "upper_rps": 1000.0,
+      "point_rps": 975.0,
+      "relative_width": 0.05263157894736842,
+      "valid_experiments": 8,
+      "experiment_ids": [
+        "49d3fd58-7169-4138-9820-45ccebc76f20",
+        "c1048dbd-ef83-4b32-ad7e-18bdb3a9c108",
+        "058cd1ad-2278-47ac-a2bf-3601a482aa99",
+        "d86ec4c3-0eed-4a78-aad2-2f24a43d22b5",
+        "5249f470-5ed9-4b88-b234-205b39782249",
+        "fba644ca-83c3-4a77-b7ef-0f2db00d37fb",
+        "3de87f8e-e8cb-4700-9e66-fc0d4cfb452a",
+        "ab480344-a2e8-4e21-ab15-6650c7ce35c7"
+      ]
+    }
+  },
+  "last_stop_decision": {
+    "reason": "OBJECTIVE_REACHED",
+    "decision": "STOP",
+    "estimate": {
+      "capacity": {
+        "lower_rps": 950.0,
+        "point_rps": 975.0,
+        "upper_rps": 1000.0,
+        "experiment_ids": [
+          "49d3fd58-7169-4138-9820-45ccebc76f20",
+          "c1048dbd-ef83-4b32-ad7e-18bdb3a9c108",
+          "058cd1ad-2278-47ac-a2bf-3601a482aa99",
+          "d86ec4c3-0eed-4a78-aad2-2f24a43d22b5",
+          "5249f470-5ed9-4b88-b234-205b39782249",
+          "fba644ca-83c3-4a77-b7ef-0f2db00d37fb",
+          "3de87f8e-e8cb-4700-9e66-fc0d4cfb452a",
+          "ab480344-a2e8-4e21-ab15-6650c7ce35c7"
+        ],
+        "relative_width": 0.05263157894736842,
+        "valid_experiments": 8
+      }
+    },
+    "iteration": 8,
+    "explanation": "capacity between 950 and 1000 rps (width 5% <= 10%)"
+  },
+  "last_event_seq": 751,
+  "target": "http://json-server:80",
+  "session_id": "23cf5844-e3df-4591-aafa-3a4813dedd90",
+  "campaign_index": 0,
+  "related_campaign_ids": [],
+  "upload_id": null,
+  "validation": {
+    "specs": [
+      {
+        "slo": {
+          "max_error_rate": 0.01,
+          "p95_latency_ms": 50.0,
+          "p99_latency_ms": null
+        },
+        "flow": null,
+        "notes": "",
+        "target": {
+          "env": {},
+          "git": null,
+          "url": "http://json-server:80",
+          "port": null,
+          "type": "endpoint",
+          "image": null,
+          "upload": null,
+          "health_path": "/"
+        },
+        "workload": {
+          "body": null,
+          "path": "/",
+          "method": "GET",
+          "headers": {},
+          "target_rps": null
+        },
+        "objective": {
+          "type": "capacity_estimation"
+        },
+        "constraints": {
+          "budget": {
+            "max_cost_usd": 1.0,
+            "max_experiments": 16,
+            "max_total_runtime_sec": 240
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "issues": [],
+    "status": "ACCEPTED",
+    "request_id": "d1056b5c-208e-47ca-b2ba-4230bc28af57"
+  },
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": 50.0,
+        "p99_latency_ms": null
+      },
+      "flow": null,
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": "http://json-server:80",
+        "port": null,
+        "type": "endpoint",
+        "image": null,
+        "upload": null,
+        "health_path": "/"
+      },
+      "workload": {
+        "body": null,
+        "path": "/",
+        "method": "GET",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "capacity_estimation"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 1.0,
+          "max_experiments": 16,
+          "max_total_runtime_sec": 240
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 100,
+          "max_experiment_duration_sec": 60
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 1.0,
+  "field_sources": {
+    "target.url": "user",
+    "target.type": "user",
+    "total_budget_usd": "user",
+    "target.health_path": "user",
+    "specs[0].workload.path": "user",
+    "specs[0].objective.type": "user",
+    "specs[0].workload.method": "user",
+    "specs[0].slo.max_error_rate": "user",
+    "specs[0].slo.p95_latency_ms": "user",
+    "specs[0].constraints.execution.max_rps": "user",
+    "specs[0].constraints.budget.max_cost_usd": "user",
+    "specs[0].constraints.budget.max_experiments": "user",
+    "specs[0].constraints.execution.max_concurrency": "user",
+    "specs[0].constraints.budget.max_total_runtime_sec": "user",
+    "specs[0].constraints.execution.max_experiment_duration_sec": "user"
+  },
+  "spec": {
+    "slo": {
+      "max_error_rate": 0.01,
+      "p95_latency_ms": 50.0,
+      "p99_latency_ms": null
+    },
+    "flow": null,
+    "notes": "",
+    "target": {
+      "env": {},
+      "git": null,
+      "url": "http://json-server:80",
+      "port": null,
+      "type": "endpoint",
+      "image": null,
+      "upload": null,
+      "health_path": "/"
+    },
+    "workload": {
+      "body": null,
+      "path": "/",
+      "method": "GET",
+      "headers": {},
+      "target_rps": null
+    },
+    "objective": {
+      "type": "capacity_estimation"
+    },
+    "constraints": {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_experiments": 16,
+        "max_total_runtime_sec": 240
+      },
+      "execution": {
+        "max_rps": 1000,
+        "max_concurrency": 100,
+        "max_experiment_duration_sec": 60
+      }
+    }
+  },
+  "stop_requested": false,
+  "last_error": null
+}

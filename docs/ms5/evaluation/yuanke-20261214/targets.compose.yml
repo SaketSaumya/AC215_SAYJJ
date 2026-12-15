@@ -1,0 +1,36 @@
+name: atlas-yuanke-targets
+x-target: &target
+  cpus: 0.5
+  mem_limit: 128m
+  networks: [atlas-local]
+  logging:
+    driver: json-file
+    options: {max-size: 5m, max-file: '1'}
+services:
+  podinfo:
+    <<: *target
+    image: stefanprodan/podinfo:6.7.1
+    ports: ['127.0.0.1:28101:9898']
+  ealen:
+    <<: *target
+    image: ealen/echo-server:0.9.2
+    ports: ['127.0.0.1:28102:80']
+  mendhak:
+    <<: *target
+    image: mendhak/http-https-echo:37
+    environment: {DISABLE_REQUEST_LOGS: 'true'}
+    ports: ['127.0.0.1:28103:8080']
+  jmalloc:
+    <<: *target
+    image: jmalloc/echo-server:latest
+    ports: ['127.0.0.1:28104:8080']
+  json-server:
+    <<: *target
+    image: clue/json-server:latest
+    platform: linux/amd64
+    volumes: ['json-data:/data']
+    ports: ['127.0.0.1:28105:80']
+networks:
+  atlas-local: {external: true, name: atlas-local}
+volumes:
+  json-data:

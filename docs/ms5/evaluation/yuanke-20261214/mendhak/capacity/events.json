@@ -1,0 +1,1328 @@
+{
+  "items": [
+    {
+      "seq": 317,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:48.227103+00:00",
+      "type": "campaign.created",
+      "level": "info",
+      "message": "campaign created",
+      "data": {}
+    },
+    {
+      "seq": 318,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:48.628034+00:00",
+      "type": "request.resolved",
+      "level": "info",
+      "message": "request resolved into 1 campaign spec(s)",
+      "data": {
+        "campaigns": 1
+      }
+    },
+    {
+      "seq": 319,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:48.628034+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "UNDERSTANDING -> VALIDATING",
+      "data": {
+        "phase": "VALIDATING"
+      }
+    },
+    {
+      "seq": 320,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:48.641851+00:00",
+      "type": "validation.accepted",
+      "level": "info",
+      "message": "request accepted; waiting for approval",
+      "data": {
+        "spec_version": 1
+      }
+    },
+    {
+      "seq": 321,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:48.641851+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "VALIDATING -> AWAITING_APPROVAL",
+      "data": {
+        "phase": "AWAITING_APPROVAL"
+      }
+    },
+    {
+      "seq": 322,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:49.255730+00:00",
+      "type": "approval.granted",
+      "level": "info",
+      "message": "spec v1 approved (1 campaign(s))",
+      "data": {
+        "campaigns": 1,
+        "spec_version": 1
+      }
+    },
+    {
+      "seq": 323,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:49.634719+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 1 started",
+      "data": {
+        "iteration": 1
+      }
+    },
+    {
+      "seq": 324,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:49.676380+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "experiment proposed: 50 rps for 10s",
+      "data": {
+        "rationale": "bisection: passing [], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 5-9 more experiments of 12s, about $0.060-$0.108 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.000, $1.00 left.",
+        "experiment_id": "5b810b8d-1e3f-4776-a6e9-71c8fa5aa7c9"
+      }
+    },
+    {
+      "seq": 325,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:49.676380+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "da3100f2-c823-4298-9b25-700ffeb30032",
+        "experiment_id": "5b810b8d-1e3f-4776-a6e9-71c8fa5aa7c9"
+      }
+    },
+    {
+      "seq": 326,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:49.676380+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://mendhak:8080",
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 327,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:49.676380+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 328,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:49.676380+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 329,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:14:49.693412+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "da3100f2-c823-4298-9b25-700ffeb30032"
+      }
+    },
+    {
+      "seq": 330,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.887846+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "da3100f2-c823-4298-9b25-700ffeb30032",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 331,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.887846+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 332,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.901941+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment f82fdf63 removed",
+      "data": {
+        "deployment_id": "f82fdf63-b9b1-4269-9df2-b4449a0efde5"
+      }
+    },
+    {
+      "seq": 333,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.901941+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 334,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.963079+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality VALID",
+      "data": {
+        "quality": "VALID",
+        "experiment_id": "5b810b8d-1e3f-4776-a6e9-71c8fa5aa7c9"
+      }
+    },
+    {
+      "seq": 335,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.963079+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 336,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.979611+00:00",
+      "type": "analysis.completed",
+      "level": "info",
+      "message": "feedback recorded",
+      "data": {
+        "experiment_id": "5b810b8d-1e3f-4776-a6e9-71c8fa5aa7c9"
+      }
+    },
+    {
+      "seq": 337,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.979611+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 338,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.990745+00:00",
+      "type": "stop.continue",
+      "level": "info",
+      "message": "continue to the next round",
+      "data": {}
+    },
+    {
+      "seq": 339,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:04.990745+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> PREPARING",
+      "data": {
+        "phase": "PREPARING"
+      }
+    },
+    {
+      "seq": 340,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:05.000031+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 2 started",
+      "data": {
+        "iteration": 2
+      }
+    },
+    {
+      "seq": 341,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:05.044450+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "experiment proposed: 100 rps for 10s",
+      "data": {
+        "rationale": "bisection: passing [50.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 4-8 more experiments of 12s, about $0.048-$0.096 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.012, $0.988 left.",
+        "experiment_id": "39de06ac-dc48-4b7a-8247-c214c5722b5e"
+      }
+    },
+    {
+      "seq": 342,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:05.044450+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "443d646a-841c-41c5-aeb1-6d42db76ccd6",
+        "experiment_id": "39de06ac-dc48-4b7a-8247-c214c5722b5e"
+      }
+    },
+    {
+      "seq": 343,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:05.044450+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://mendhak:8080",
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 344,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:05.044450+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 345,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:05.044450+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 346,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:05.065797+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "443d646a-841c-41c5-aeb1-6d42db76ccd6"
+      }
+    },
+    {
+      "seq": 347,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.309168+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "443d646a-841c-41c5-aeb1-6d42db76ccd6",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 348,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.309168+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 349,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.326204+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment 600f97c3 removed",
+      "data": {
+        "deployment_id": "600f97c3-af31-4083-9764-5783901c21e4"
+      }
+    },
+    {
+      "seq": 350,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.326204+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 351,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.429809+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality VALID",
+      "data": {
+        "quality": "VALID",
+        "experiment_id": "39de06ac-dc48-4b7a-8247-c214c5722b5e"
+      }
+    },
+    {
+      "seq": 352,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.429809+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 353,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.445224+00:00",
+      "type": "analysis.completed",
+      "level": "info",
+      "message": "feedback recorded",
+      "data": {
+        "experiment_id": "39de06ac-dc48-4b7a-8247-c214c5722b5e"
+      }
+    },
+    {
+      "seq": 354,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.445224+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 355,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.455747+00:00",
+      "type": "stop.continue",
+      "level": "info",
+      "message": "continue to the next round",
+      "data": {}
+    },
+    {
+      "seq": 356,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.455747+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> PREPARING",
+      "data": {
+        "phase": "PREPARING"
+      }
+    },
+    {
+      "seq": 357,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.465057+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 3 started",
+      "data": {
+        "iteration": 3
+      }
+    },
+    {
+      "seq": 358,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.509549+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "experiment proposed: 200 rps for 10s",
+      "data": {
+        "rationale": "bisection: passing [50.0, 100.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 4-7 more experiments of 12s, about $0.048-$0.084 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.024, $0.976 left.",
+        "experiment_id": "f5b02b01-1b5f-4733-87f8-4e32dbe08ead"
+      }
+    },
+    {
+      "seq": 359,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.509549+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "4e3f134c-0ac9-42da-9c80-9186d5f1abf9",
+        "experiment_id": "f5b02b01-1b5f-4733-87f8-4e32dbe08ead"
+      }
+    },
+    {
+      "seq": 360,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.509549+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://mendhak:8080",
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 361,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.509549+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 362,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.509549+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 363,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:20.528722+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "4e3f134c-0ac9-42da-9c80-9186d5f1abf9"
+      }
+    },
+    {
+      "seq": 364,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.679558+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "4e3f134c-0ac9-42da-9c80-9186d5f1abf9",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 365,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.679558+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 366,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.696954+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment 2ea20070 removed",
+      "data": {
+        "deployment_id": "2ea20070-aca0-42d3-91e6-b210794b2d71"
+      }
+    },
+    {
+      "seq": 367,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.696954+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 368,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.887474+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality VALID",
+      "data": {
+        "quality": "VALID",
+        "experiment_id": "f5b02b01-1b5f-4733-87f8-4e32dbe08ead"
+      }
+    },
+    {
+      "seq": 369,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.887474+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 370,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.907196+00:00",
+      "type": "analysis.completed",
+      "level": "info",
+      "message": "feedback recorded",
+      "data": {
+        "experiment_id": "f5b02b01-1b5f-4733-87f8-4e32dbe08ead"
+      }
+    },
+    {
+      "seq": 371,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.907196+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 372,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.918998+00:00",
+      "type": "stop.continue",
+      "level": "info",
+      "message": "continue to the next round",
+      "data": {}
+    },
+    {
+      "seq": 373,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.918998+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> PREPARING",
+      "data": {
+        "phase": "PREPARING"
+      }
+    },
+    {
+      "seq": 374,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.930554+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 4 started",
+      "data": {
+        "iteration": 4
+      }
+    },
+    {
+      "seq": 375,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.975309+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "experiment proposed: 400 rps for 10s",
+      "data": {
+        "rationale": "bisection: passing [50.0, 100.0, 200.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 3-6 more experiments of 12s, about $0.036-$0.072 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.036, $0.964 left.",
+        "experiment_id": "8e88ff2f-d813-4ddb-9365-236be621742b"
+      }
+    },
+    {
+      "seq": 376,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.975309+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "d652535e-5e41-4b7b-acb3-361b9531e261",
+        "experiment_id": "8e88ff2f-d813-4ddb-9365-236be621742b"
+      }
+    },
+    {
+      "seq": 377,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.975309+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://mendhak:8080",
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 378,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.975309+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 379,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.975309+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 380,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:35.999531+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "d652535e-5e41-4b7b-acb3-361b9531e261"
+      }
+    },
+    {
+      "seq": 381,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.180092+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "d652535e-5e41-4b7b-acb3-361b9531e261",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 382,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.180092+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 383,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.197829+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment e4458354 removed",
+      "data": {
+        "deployment_id": "e4458354-decc-4dfb-b67d-a0e9eab5c6d5"
+      }
+    },
+    {
+      "seq": 384,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.197829+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 385,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.554058+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality VALID",
+      "data": {
+        "quality": "VALID",
+        "experiment_id": "8e88ff2f-d813-4ddb-9365-236be621742b"
+      }
+    },
+    {
+      "seq": 386,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.554058+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 387,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.571157+00:00",
+      "type": "analysis.completed",
+      "level": "info",
+      "message": "feedback recorded",
+      "data": {
+        "experiment_id": "8e88ff2f-d813-4ddb-9365-236be621742b"
+      }
+    },
+    {
+      "seq": 388,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.571157+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 389,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.581083+00:00",
+      "type": "stop.continue",
+      "level": "info",
+      "message": "continue to the next round",
+      "data": {}
+    },
+    {
+      "seq": 390,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.581083+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> PREPARING",
+      "data": {
+        "phase": "PREPARING"
+      }
+    },
+    {
+      "seq": 391,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.590732+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 5 started",
+      "data": {
+        "iteration": 5
+      }
+    },
+    {
+      "seq": 392,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.633873+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "experiment proposed: 800 rps for 10s",
+      "data": {
+        "rationale": "bisection: passing [50.0, 100.0, 200.0, 400.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 2-5 more experiments of 12s, about $0.024-$0.060 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.048, $0.952 left.",
+        "experiment_id": "3902e662-54fb-4e5a-8def-4eb1a92ae272"
+      }
+    },
+    {
+      "seq": 393,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.633873+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "93f2fc89-16bf-4bcc-a9fb-938985847325",
+        "experiment_id": "3902e662-54fb-4e5a-8def-4eb1a92ae272"
+      }
+    },
+    {
+      "seq": 394,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.633873+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://mendhak:8080",
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 395,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.633873+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 396,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.633873+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 397,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:15:51.653426+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "93f2fc89-16bf-4bcc-a9fb-938985847325"
+      }
+    },
+    {
+      "seq": 398,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:06.806601+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "93f2fc89-16bf-4bcc-a9fb-938985847325",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 399,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:06.806601+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 400,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:06.827633+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment f8dcd3e3 removed",
+      "data": {
+        "deployment_id": "f8dcd3e3-7b7c-4496-8453-d058563a51f3"
+      }
+    },
+    {
+      "seq": 401,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:06.827633+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 402,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.523700+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality VALID",
+      "data": {
+        "quality": "VALID",
+        "experiment_id": "3902e662-54fb-4e5a-8def-4eb1a92ae272"
+      }
+    },
+    {
+      "seq": 403,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.523700+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 404,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.542067+00:00",
+      "type": "analysis.completed",
+      "level": "info",
+      "message": "feedback recorded",
+      "data": {
+        "experiment_id": "3902e662-54fb-4e5a-8def-4eb1a92ae272"
+      }
+    },
+    {
+      "seq": 405,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.542067+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 406,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.553601+00:00",
+      "type": "stop.continue",
+      "level": "info",
+      "message": "continue to the next round",
+      "data": {}
+    },
+    {
+      "seq": 407,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.553601+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> PREPARING",
+      "data": {
+        "phase": "PREPARING"
+      }
+    },
+    {
+      "seq": 408,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.570337+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 6 started",
+      "data": {
+        "iteration": 6
+      }
+    },
+    {
+      "seq": 409,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.618555+00:00",
+      "type": "planning.proposed",
+      "level": "info",
+      "message": "experiment proposed: 1000 rps for 10s",
+      "data": {
+        "rationale": "bisection: passing [50.0, 100.0, 200.0, 400.0, 800.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 1-3 more experiments of 12s, about $0.012-$0.036 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.060, $0.940 left.",
+        "experiment_id": "5aba3905-de81-47b1-8682-e5e9c67046d7"
+      }
+    },
+    {
+      "seq": 410,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.618555+00:00",
+      "type": "policy.approved",
+      "level": "info",
+      "message": "experiment authorized",
+      "data": {
+        "run_id": "9ba14499-426a-4926-9f33-ca9074464543",
+        "experiment_id": "5aba3905-de81-47b1-8682-e5e9c67046d7"
+      }
+    },
+    {
+      "seq": 411,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.618555+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://mendhak:8080",
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 412,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.618555+00:00",
+      "type": "round.joined",
+      "level": "info",
+      "message": "experiment authorized and service ready",
+      "data": {
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 413,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.618555+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> EXECUTING",
+      "data": {
+        "phase": "EXECUTING"
+      }
+    },
+    {
+      "seq": 414,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:07.643611+00:00",
+      "type": "run.submitted",
+      "level": "info",
+      "message": "k6 run submitted",
+      "data": {
+        "run_id": "9ba14499-426a-4926-9f33-ca9074464543"
+      }
+    },
+    {
+      "seq": 415,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:22.812053+00:00",
+      "type": "run.finished",
+      "level": "info",
+      "message": "run SUCCEEDED",
+      "data": {
+        "run_id": "9ba14499-426a-4926-9f33-ca9074464543",
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "seq": 416,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:22.812053+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EXECUTING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 417,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:22.827296+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment 55c9a9c4 removed",
+      "data": {
+        "deployment_id": "55c9a9c4-5faf-4563-a6d5-050c3d06dc14"
+      }
+    },
+    {
+      "seq": 418,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:22.827296+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> PROCESSING",
+      "data": {
+        "phase": "PROCESSING"
+      }
+    },
+    {
+      "seq": 419,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.604618+00:00",
+      "type": "evidence.recorded",
+      "level": "info",
+      "message": "evidence quality VALID",
+      "data": {
+        "quality": "VALID",
+        "experiment_id": "5aba3905-de81-47b1-8682-e5e9c67046d7"
+      }
+    },
+    {
+      "seq": 420,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.604618+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PROCESSING -> ANALYZING",
+      "data": {
+        "phase": "ANALYZING"
+      }
+    },
+    {
+      "seq": 421,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.623658+00:00",
+      "type": "analysis.completed",
+      "level": "info",
+      "message": "feedback recorded",
+      "data": {
+        "experiment_id": "5aba3905-de81-47b1-8682-e5e9c67046d7"
+      }
+    },
+    {
+      "seq": 422,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.623658+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "ANALYZING -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 423,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.634774+00:00",
+      "type": "stop.continue",
+      "level": "info",
+      "message": "continue to the next round",
+      "data": {}
+    },
+    {
+      "seq": 424,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.634774+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> PREPARING",
+      "data": {
+        "phase": "PREPARING"
+      }
+    },
+    {
+      "seq": 425,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.645110+00:00",
+      "type": "round.started",
+      "level": "info",
+      "message": "round 7 started",
+      "data": {
+        "iteration": 7
+      }
+    },
+    {
+      "seq": 426,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.682550+00:00",
+      "type": "planning.stopped",
+      "level": "info",
+      "message": "planner stopped: NO_FEASIBLE_EXPERIMENT: The SLO held up to max_rps (1000 rps).",
+      "data": {}
+    },
+    {
+      "seq": 427,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.682550+00:00",
+      "type": "deployment.ready",
+      "level": "info",
+      "message": "service ready",
+      "data": {
+        "host": "http://mendhak:8080",
+        "endpoint": "http://mendhak:8080"
+      }
+    },
+    {
+      "seq": 428,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.682550+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "PREPARING -> CLEANING_UP",
+      "data": {
+        "phase": "CLEANING_UP"
+      }
+    },
+    {
+      "seq": 429,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.698364+00:00",
+      "type": "cleanup.done",
+      "level": "info",
+      "message": "deployment 1569b0c8 removed",
+      "data": {
+        "deployment_id": "1569b0c8-f3f8-4800-8987-4c3e1ee3949a"
+      }
+    },
+    {
+      "seq": 430,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.698364+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "CLEANING_UP -> EVALUATING",
+      "data": {
+        "phase": "EVALUATING"
+      }
+    },
+    {
+      "seq": 431,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.710339+00:00",
+      "type": "stop.stop",
+      "level": "info",
+      "message": "planner stopped: NO_FEASIBLE_EXPERIMENT",
+      "data": {
+        "reason": "NO_FEASIBLE_EXPERIMENT"
+      }
+    },
+    {
+      "seq": 432,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.710339+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "EVALUATING -> REPORTING",
+      "data": {
+        "phase": "REPORTING"
+      }
+    },
+    {
+      "seq": 433,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.721525+00:00",
+      "type": "report.generated",
+      "level": "info",
+      "message": "final report generated",
+      "data": {}
+    },
+    {
+      "seq": 434,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.721525+00:00",
+      "type": "campaign.finished",
+      "level": "info",
+      "message": "campaign FINISHED",
+      "data": {
+        "stop_reason": "NO_FEASIBLE_EXPERIMENT"
+      }
+    },
+    {
+      "seq": 435,
+      "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+      "ts": "2026-12-15T01:16:23.721525+00:00",
+      "type": "phase.changed",
+      "level": "info",
+      "message": "REPORTING -> DONE",
+      "data": {
+        "phase": "DONE"
+      }
+    }
+  ],
+  "last_seq": 435
+}

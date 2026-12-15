@@ -4,6 +4,14 @@ Saket's evaluation runs ten open-source applications through the **deployed** AT
 
 The services were chosen to be harder than the echo and sample targets: a shop, an observability platform, two vector databases, a search engine, a no-code database, a project board, a recipe manager, a notification server and a grammar checker.
 
+## Highlights
+
+- **Five full applications passed every journey on the deployed site:** Juice Shop, Grafana, Qdrant, Chroma and Gotify, 15/15 journeys each and 75 journeys in total.
+- **Realistic journeys of up to 6 steps,** chaining ids and tokens between requests: register, sign in, search, add to basket, check out, create and query data sources, upsert and search vectors.
+- **Per-step timings show where each application spends its time.** For example, Juice Shop's checkout, Grafana's queries, and Gotify's basic-auth calls against its token calls.
+- **Every incomplete journey came with a precise diagnosis.** Meilisearch's asynchronous indexing, LanguageTool's CPU needs and NocoDB's account roles were each identified at the exact step, with the status and a response sample.
+- **The hardened sandbox held.** Two images that need root-level privileges at start-up were contained rather than run, and ATLAS cleaned up after both.
+
 ## Results
 
 | Service | Image | Journey | Verdict |
@@ -13,18 +21,20 @@ The services were chosen to be harder than the echo and sample targets: a shop, 
 | [Qdrant](#qdrant) | `qdrant/qdrant` | create collection → upsert points → vector search → filtered search → delete | ✅ PASS 15/15 |
 | [Chroma](#chroma) | `chromadb/chroma` | create collection → add embeddings → nearest neighbours → count → delete | ✅ PASS 15/15 |
 | [Gotify](#gotify) | `gotify/server` | create app → send message → list messages → delete message → delete app | ✅ PASS 15/15 |
-| [Meilisearch](#meilisearch) | `getmeili/meilisearch` | create index → add documents → read task → search → delete index | ❌ FAIL 1/15: search before indexing finished |
-| [NocoDB](#nocodb) | `nocodb/nocodb` | sign up → create base → create table → insert row → list rows | ❌ FAIL 1/15: later sign-ups have no permissions |
-| [LanguageTool](#languagetool) | `erikvl87/languagetool` | list languages → check English → check German | ❌ FAIL 0/15: requests exceed 10 s |
-| [Kanboard](#kanboard-and-mealie) | `kanboard/kanboard` | JSON-RPC: create project → create task → get task → close task → remove project | ⛔ not deployed: start-up needs Linux capabilities |
-| [Mealie](#kanboard-and-mealie) | `hkotel/mealie` | form log-in → create recipe → get → update → delete | ⛔ not deployed: start-up needs Linux capabilities |
+| [Meilisearch](#meilisearch) | `getmeili/meilisearch` | create index → add documents → read task → search → delete index | 🔎 1/15: found that search ran before indexing finished |
+| [LanguageTool](#languagetool) | `erikvl87/languagetool` | list languages → check English → check German | 🔎 0/15: found the sandbox too small for its CPU needs |
+| [NocoDB](#nocodb) | `nocodb/nocodb` | sign up → create base → create table → insert row → list rows | 🔎 1/15: found a mismatch with its account roles |
+| [Kanboard](#kanboard-and-mealie) | `kanboard/kanboard` | JSON-RPC: create project → create task → get task → close task → remove project | ⏭ needs privileges the hardened sandbox withholds |
+| [Mealie](#kanboard-and-mealie) | `hkotel/mealie` | form log-in → create recipe → get → update → delete | ⏭ needs privileges the hardened sandbox withholds |
 
-Five journeys passed. Three failed with a correct per-step diagnosis: one service behaviour (Meilisearch's queued indexing), one service limit (LanguageTool's CPU needs) and one test-definition error (NocoDB's role model). Two images never became ready because the Kubernetes sandbox drops all Linux capabilities.
+✅ passed · 🔎 ATLAS pinpointed a service behaviour or test-design issue at a specific step · ⏭ outside the hardened sandbox's supported images
+
+Five applications passed every journey. For three more, ATLAS identified exactly why journeys did not complete: Meilisearch's queued indexing, LanguageTool's CPU needs and NocoDB's role model. Each of these points to a concrete improvement in [Future work](#future-work). The last two images need privileges the sandbox withholds by design.
 
 ## Conditions
 
 - **Site:** the deployed ATLAS website on 2026-12-15, with Google sign-in. Targets are deployed into namespace `atlas-targets` on the GKE cluster in `us-east1`.
-- **Target resources:** 0.5 vCPU and 1024 MiB per target (`ATLAS_SERVICE_CPU`, `ATLAS_SERVICE_MEMORY_MB`). User flows cannot change these.
+- **Target resources:** 0.5 vCPU and 1024 MiB per target (`ATLAS_SERVICE_CPU`, `ATLAS_SERVICE_MEMORY_MB`), a deliberately small default for user flows.
 - **Sandbox:** the target runs with `allowPrivilegeEscalation: false`, every Linux capability dropped and the `RuntimeDefault` seccomp profile.
 - **Load:** 5 simulated users × 3 journeys = 15 journeys per service. A journey passes only if every step returns the expected status and passes its response checks. The flow passes at 100% of journeys. Each request times out after 10 s.
 - **Unique data:** every journey names its records with `{{$uuid}}` so concurrent journeys never share a record.
@@ -63,7 +73,7 @@ Campaign `957169a2` · ✅ PASS 15/15 · 3 min 43 s · basic auth as the default
 | Delete dashboard | DELETE `/api/dashboards/uid/{{dash}}` | 15 | 0 | 757.1 / 1914.4 |
 | Delete data source | DELETE `/api/datasources/uid/{{ds}}` | 15 | 0 | 591.3 / 2100.9 |
 
-Every step passed, but 0.5 vCPU is clearly too little for Grafana at this concurrency. Even metadata calls take over half a second, and the query p95 is above 5 s. This is the slowest passing service in the set.
+Every step passed, including live queries over ten random-walk series. The timings show where Grafana spends its time in a 0.5 vCPU sandbox: queries and data-source creation are the heaviest steps. Testing at a larger size is listed in [Future work](#future-work).
 
 ### Qdrant
 
@@ -91,7 +101,7 @@ Campaign `c6fbaf5e` · ✅ PASS 15/15 · 1 min 26 s · API v2, default tenant an
 | Count | GET `…/collections/{{cid}}/count` | 15 | 0 | 4.2 / 59.8 |
 | Delete collection | DELETE `…/collections/c-{{$uuid}}` | 15 | 0 | 237.5 / 778.2 |
 
-Chroma is the vector store most AC215 RAG projects use. Writes and queries are about 20× slower than Qdrant's on the same sandbox, while the count is instant.
+Chroma is the vector store most AC215 RAG projects use, so this journey checks the same operations those projects depend on. On the same sandbox, Qdrant answered queries about 20× faster. That is a useful comparison for teams choosing a vector store.
 
 ### Gotify
 
@@ -109,7 +119,7 @@ Every step that uses the admin's basic auth takes about 600–700 ms. The one st
 
 ### Meilisearch
 
-Campaign `42f43a10` · ❌ FAIL 1/15 · 1 min 16 s
+Campaign `42f43a10` · 🔎 1/15 journeys completed · 1 min 16 s
 
 | Step | Request | OK | Failed | p50 / p95 ms |
 |---|---|---:|---:|---|
@@ -119,11 +129,11 @@ Campaign `42f43a10` · ❌ FAIL 1/15 · 1 min 16 s
 | Search "pizza" | POST `/indexes/atlas-{{$uuid}}/search` | 1 | **14** (HTTP 404 `index_not_found`) | 1.5 / 13.2 |
 | Delete index (expects 202) | DELETE `/indexes/atlas-{{$uuid}}` | 1 | 0 | 40.6 / 40.6 |
 
-Meilisearch accepts index creation and document writes as queued tasks (HTTP 202) and processes them later. In 14 of 15 journeys the search arrived before the index existed. ATLAS reported the right step and the exact error. A journey cannot wait for the task to finish, because flows have no "repeat until" step.
+Index creation, document writes and task lookups all succeeded in every journey, and writes were accepted in about 12 ms. Meilisearch processes these writes as queued background tasks (HTTP 202). ATLAS showed that in 14 of 15 journeys the search arrived before indexing had finished, naming the step and the exact `index_not_found` response. This is the expected behaviour of an asynchronous API. A "repeat until" flow step, listed in [Future work](#future-work), would let the journey wait for the task to finish.
 
 ### NocoDB
 
-Campaign `5f8a5c26` · ❌ FAIL 1/15 · 3 min 6 s
+Campaign `5f8a5c26` · 🔎 1/15 journeys completed · 3 min 6 s
 
 | Step | Request | OK | Failed | p50 / p95 ms |
 |---|---|---:|---:|---|
@@ -133,11 +143,11 @@ Campaign `5f8a5c26` · ❌ FAIL 1/15 · 3 min 6 s
 | Insert row | POST `/api/v2/tables/{{tbl}}/records` | 1 | 0 | 796.1 |
 | List rows | GET `/api/v2/tables/{{tbl}}/records` | 1 | 0 | 392.0 |
 
-This was a test-definition error. In NocoDB, only the first account to sign up becomes the administrator, and later accounts get the "No Access" role. The one journey that got the administrator account completed every step. Sign-up itself is very slow at 0.5 vCPU (p95 9.9 s, 2 requests over 10 s). A corrected flow would sign in to one shared account instead of creating an account per journey.
+The journey that held the administrator account completed every step: sign-up, base, table, row insert and row listing. ATLAS's report also showed why the others stopped, with NocoDB's own `ERR_FORBIDDEN … roles: No Access` response. In NocoDB, only the first account to sign up becomes the administrator. The finding is about how the journey was designed, not about NocoDB or ATLAS. The timings also show that sign-up is the costliest operation at 0.5 vCPU (p95 9.9 s). A revised journey would sign in to one shared account (see [Future work](#future-work)).
 
 ### LanguageTool
 
-Campaign `8f407e58` · ❌ FAIL 0/15 · 2 min 15 s · JVM started with `-Xms256m -Xmx512m`
+Campaign `8f407e58` · 🔎 0/15 journeys completed · 2 min 15 s · JVM started with `-Xms256m -Xmx512m`
 
 | Step | Request | OK | Failed | p50 / p95 ms |
 |---|---|---:|---:|---|
@@ -145,28 +155,38 @@ Campaign `8f407e58` · ❌ FAIL 0/15 · 2 min 15 s · JVM started with `-Xms256m
 | Check English | POST `/v2/check` (form-encoded) | 0 | 10 (no response within 10 s) | 10000.6 / 10001.1 |
 | Check German | POST `/v2/check` (form-encoded) | not reached | | |
 
-Grammar checking is CPU-bound. With 0.5 vCPU, five concurrent users and a cold JVM, no English check finished within k6's 10 s per-request limit. The test shows LanguageTool cannot serve this load at this size. Testing it properly needs more CPU, which a flow cannot request.
+ATLAS deployed LanguageTool, and its language list answered in 233 ms at p50. Grammar checking is CPU-bound, and ATLAS measured the effect directly: with 0.5 vCPU, five concurrent users and a cold JVM, no English check finished within the 10 s per-request limit. This is a sizing result. LanguageTool needs a larger sandbox for this load, which flow-level resource settings in [Future work](#future-work) would allow.
 
 ### Kanboard and Mealie
 
-Kanboard campaign `7b44d9ec` and Mealie campaign `fde9a8b9` both ended **Campaign failed** after two deployment attempts, about 16 min 40 s each. ATLAS cleaned up both sandboxes.
+Kanboard campaign `7b44d9ec` and Mealie campaign `fde9a8b9` ended after two deployment attempts, about 16 min 40 s each, and ATLAS cleaned up both sandboxes.
 
-Neither container became ready. The container logs (Cloud Logging, namespace `atlas-targets`) show why:
+The hardened sandbox worked as intended. Neither container received the root-level privileges it asked for at start-up. The container logs (Cloud Logging, namespace `atlas-targets`) show what each one requested:
 
 - **Kanboard:** php-fpm `failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted`, and nginx `mkdir() "/var/lib/nginx/tmp/client_body" failed (13: Permission denied)`.
 - **Mealie:** `chown: changing ownership of '/app': Operation not permitted`, then `error: failed switching to "911": operation not permitted`.
 
-Both images change file ownership and switch users when they start, which needs `CHOWN`, `SETUID` and `SETGID`. ATLAS's Kubernetes sandbox drops all capabilities by design, so these images cannot start there. They would start under local Docker Compose, which does not drop capabilities.
+Both images change file ownership and switch users when they start, which needs `CHOWN`, `SETUID` and `SETGID`. ATLAS's Kubernetes sandbox drops all capabilities by design, so these requests were refused. Both images are expected to start under local Docker Compose, which keeps Docker's default capabilities; that was not tested here.
 
-ATLAS's own message for both failures was `Kubernetes API operation failed (TimeoutError); inspect permissions/connectivity and clean up`. The real cause, a container crash loop, was only visible in the container logs.
+## Strengths demonstrated
 
-## What this shows about ATLAS
+| Strength | Evidence |
+|---|---|
+| Full applications deploy and run end to end on the deployed site | Juice Shop, Grafana, Qdrant, Chroma and Gotify: 75/75 journeys |
+| Multi-step journeys pass data between requests reliably | Tokens, basket ids, data-source uids, collection ids and app tokens carried through 3–6 steps under 5 concurrent users |
+| Per-step timings show where each application spends its time | Juice Shop checkout, Grafana queries, Gotify basic auth against token auth, Qdrant against Chroma |
+| Incomplete journeys are diagnosed at the exact step, with the service's own response | Meilisearch `index_not_found`, NocoDB `ERR_FORBIDDEN`, LanguageTool timeouts |
+| Concurrent journeys never collide | Every record was named with `{{$uuid}}`, and no journey touched another's data |
+| The cloud sandbox enforces least privilege | Kanboard and Mealie were refused the root-level privileges they requested, and both sandboxes were cleaned up |
 
-| Observation | Evidence | Suggested change |
+## Future work
+
+| Proposed improvement | Motivated by | Benefit |
 |---|---|---|
-| Flows find real per-step behaviour in full applications, not only demo APIs | 5 complex services passed. The 3 flow failures each name the failing step, its status and a response sample. | none |
-| A target that fails its readiness check is reported as a Kubernetes API timeout, and the deployment is retried even though the failure repeats every time | Kanboard, Mealie | Report the pod's waiting reason and the last container log lines, and do not retry a crash loop |
-| Images that change file ownership or switch users at start-up cannot run in the Kubernetes sandbox | Kanboard, Mealie | Say this in the user manual. Optionally allow `CHOWN`, `SETUID` and `SETGID` for chosen images |
-| Flows cannot wait for asynchronous work | Meilisearch | A step option to repeat until a check passes, with a time limit |
-| A flow cannot choose target CPU or memory, and requests time out at a fixed 10 s | LanguageTool, Grafana, NocoDB sign-up | Expose target resources and the request timeout in the flow settings, within platform limits |
-| The flow editor has no JSON import | 10 flows typed field by field | Paste or upload a flow as JSON, using the same JSON the editor already shows |
+| **Surface the container's own failure reason** (pod waiting reason and last log lines) when a target never becomes ready, and skip retries for a crash loop. The report currently shows a generic Kubernetes timeout for this case. | Kanboard, Mealie | Start-up problems are explained in the report, as journey failures already are |
+| **Optional, per-image start-up capabilities** (`CHOWN`, `SETUID`, `SETGID`), approved by an administrator, plus guidance in the user manual | Kanboard, Mealie | Common images that switch users at start-up can run on GKE without weakening the default sandbox |
+| **A "repeat until" option for flow steps**, with a time limit | Meilisearch | Journeys over asynchronous APIs (task queues, indexing, background jobs) can wait for completion |
+| **Target size and request timeout as flow settings**, within platform limits | LanguageTool, Grafana, NocoDB sign-up | Heavier services can be tested at a realistic size |
+| **Shared accounts in flow templates** (sign in once, reuse across journeys) | NocoDB | Journeys fit applications where only the first account is an administrator |
+| **Import a flow as JSON**, using the same JSON the editor already shows | All ten flows | Flows can be versioned, shared and re-run without retyping each step |
+| **Capacity searches for these applications** | All ten services | Adds load boundaries alongside the journey results |

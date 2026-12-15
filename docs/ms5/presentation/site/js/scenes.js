@@ -120,9 +120,9 @@ const OVERVIEW = { lon: 20, lat: 18, zoom: 1, ox: 0, oy: 0, opacity: 1, spin: tr
 
 window.STEPS = [
   {
-    id: 'hello', scene: 'opening', beat: 0, title: 'Hi Alyssa!',
+    id: 'hello', scene: 'opening', beat: 0, title: 'Dear Users!',
     globe: at => ({ lon: 20, lat: 18, ...at(796, 210, 148), opacity: 0, deco: true }),
-    notes: 'Hi Alyssa! Welcome to the milestone 5 story of team SAYJJ, the last one.',
+    notes: 'Dear Users! Welcome to the milestone 5 story of team SAYJJ, the last one.',
   },
   {
     id: 'logo', scene: 'opening', beat: 1, title: 'ATLAS',
@@ -314,15 +314,15 @@ window.STEPS = [
     notes: 'So, the tablet. Kubernetes: four services ready on GKE. Scaled by hand. CI/CD tests every pull request and deploys main. Coverage at 93.77 backend and 95.85 API. And the showcase happened on December 14; the blog and the video are due tonight.',
   },
   {
-    id: 'an-secret', scene: 'an', beat: 4, title: 'The crate', nav: true, chapter: 'an', chapterName: 'Antarctica',
+    id: 'an-secret', scene: 'an', beat: 4, title: 'More features incoming', nav: true, chapter: 'an', chapterName: 'Antarctica',
     globe: at => ({ ...AN_GLOBE, ...at(1460, 660, 640), opacity: 0.12 }),
-    notes: 'And what comes after AC215? Still classified.',
+    notes: 'And what comes after AC215? More features incoming.',
   },
 
   // ---------- Finale ----------
   {
     id: 'thanks', scene: 'finale', beat: 0, title: 'Thank you! Questions?',
     globe: at => ({ lon: 20, lat: 18, ...at(797, 138, 104), opacity: 0, dur: 1300, deco: true }),
-    notes: 'Thank you, Alyssa! Happy to take any questions.',
+    notes: 'Thank you, Users! Questions? Email us anytime.',
   },
 ];

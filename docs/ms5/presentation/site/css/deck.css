@@ -1007,7 +1007,7 @@ body[data-step="au-quake"] #globe { animation: quake .11s linear 14; }
 .peeker.in { animation: peek 2.6s ease-in-out .6s both; }
 @keyframes peek { 0% { opacity: 1; transform: translateX(-160px); } 40% { transform: translate(110px, -30px) rotate(10deg); } 55% { transform: translate(110px, -40px) rotate(10deg); }
   70% { transform: translate(40px, 0) rotate(-14deg); } 100% { opacity: 1; transform: none; } }
-.an-line { left: 840px; top: 430px; margin: 0; font: 700 44px var(--font-display); }
+.an-line { left: 700px; top: 430px; margin: 0; white-space: nowrap; font: 700 44px var(--font-display); }
 .an-line.in { transition-delay: 2.6s; }
 
 /* ---------- Finale: back to the logo ---------- */
@@ -1026,7 +1026,7 @@ body[data-step="au-quake"] #globe { animation: quake .11s linear 14; }
 .lineup.in .wave:nth-child(1) { animation-delay: 1.5s, 2.3s; } .lineup.in .wave:nth-child(2) { animation-delay: 1.6s, 2.4s; } .lineup.in .wave:nth-child(3) { animation-delay: 1.7s, 2.5s; }
 .lineup.in .wave:nth-child(4) { animation-delay: 1.8s, 2.6s; } .lineup.in .wave:nth-child(5) { animation-delay: 1.9s, 2.7s; } .lineup.in .wave:nth-child(6) { animation-delay: 2s, 2.8s; }
 .lineup.in .wave:nth-child(7) { animation-delay: 2.1s, 2.9s; } .lineup.in .wave:nth-child(8) { animation-delay: 2.2s, 3s; }
-.credits { left: 0; width: 1600px; top: 836px; margin: 0; text-align: center; font: 700 26px var(--font-hand); color: var(--muted); }
+.credits { left: 0; width: 1600px; top: 816px; margin: 0; text-align: center; font: 700 26px var(--font-hand); color: var(--muted); }
 .credits.in { transition-delay: 3s; }
 
 /* ---------- extras ---------- */
@@ -1095,3 +1095,14 @@ body.rps-on #scene-finale > :not(#rps), body.rps-on #progress, body.rps-on #coun
 
 #globe .g-face { opacity: 0; transition: opacity .9s ease; pointer-events: none; }
 #globe.show-face .g-face { opacity: .3; }
+
+/* ---------- link to the code ---------- */
+#repo-link { position: fixed; z-index: 6; right: 16px; top: 14px; display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px;
+  font: 700 19px var(--font-hand); color: var(--ink); text-decoration: none; background: var(--surface); border: 2.5px solid var(--ink);
+  border-radius: 12px 5px 10px 6px; box-shadow: 3px 3px 0 var(--ink); transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+#repo-link svg { width: 20px; height: 20px; fill: var(--ink); }
+#repo-link:hover, #repo-link:focus-visible { background: var(--hl); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); outline: none; }
+body.rps-on #repo-link { opacity: 0; pointer-events: none; }
+.repo-line { left: 0; width: 1600px; top: 852px; margin: 0; text-align: center; font: 700 28px var(--font-hand); color: var(--muted); }
+.repo-line.in { transition-delay: 3.2s; }
+.repo-line a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }

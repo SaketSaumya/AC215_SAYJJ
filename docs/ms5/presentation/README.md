@@ -10,6 +10,16 @@ python3 docs/ms5/presentation/serve.py
 
 Then open http://localhost:4818. The deck has to be served; opening `index.html` directly blocks its scripts. Fonts load from Google Fonts, so present while online.
 
+## Published copy
+
+Live at https://saketsaumya.github.io/AC215_SAYJJ/ (GitHub Pages, from the `gh-pages` branch). That page is a single self-contained file built from `site/`:
+
+```bash
+python3 docs/ms5/presentation/build_single.py
+```
+
+It writes `docs/ms5/presentation/dist/index.html`, which opens directly from disk too. Copy it to `index.html` on `gh-pages` to update the live page.
+
 ## Controls
 
 | Key | Action |

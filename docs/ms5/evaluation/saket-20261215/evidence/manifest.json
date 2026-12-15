@@ -1,0 +1,207 @@
+{
+  "retrieved_at": "2026-12-15T23:41:32.460924+00:00",
+  "source": "Read-only SELECT of the ten named campaigns in the coordinator PostgreSQL database; referenced k6 files read from the Harness; Cloud Logging startup excerpts matched to recorded deployment project_name.",
+  "source_project": "atlas-513600",
+  "campaigns": [
+    {
+      "service": "chroma",
+      "campaign_id": "c6fbaf5e-a44c-42ba-bf78-b39cbb682ded",
+      "status": "FINISHED",
+      "verdict": "PASS",
+      "completed": 15,
+      "planned_journeys": 15,
+      "artifacts": [
+        {
+          "kind": "summary",
+          "source_sha256": "9f1177bd6500eacfaaa16ac6ace9ed6fb4df985d16676e57fe61e8d105d35dc4",
+          "file": "chroma/k6-summary.json",
+          "export_sha256": "507318d656e4754e87843fd648850653f9ef1305e9e7ccbc5091601668a59f94"
+        },
+        {
+          "kind": "raw_metrics",
+          "source_sha256": "800ff40d437802bc3ae4f692cf58c13d898c91842d32ac61d781d827c8795cfd",
+          "file": "chroma/metrics.sanitized.json.gz",
+          "export_sha256": "1b3b2a15a60c36809ddb6a5274279daa2193cfbbd68916f4de8c55d90c4a03fd"
+        }
+      ]
+    },
+    {
+      "service": "gotify",
+      "campaign_id": "ea75ab02-fa73-4826-ba82-fe7d2b324e73",
+      "status": "FINISHED",
+      "verdict": "PASS",
+      "completed": 15,
+      "planned_journeys": 15,
+      "artifacts": [
+        {
+          "kind": "summary",
+          "source_sha256": "9c8a67d04e4ef9029dea46af06af4afc75c1563a5d3c75193ab0bdfb9f48d48f",
+          "file": "gotify/k6-summary.json",
+          "export_sha256": "50ab899539eb9b36fb24a79b62916c875507b6f40c9397bbfb6949e1efe55f1d"
+        },
+        {
+          "kind": "raw_metrics",
+          "source_sha256": "a55c9d4bf4a8fcecfe625d239581c2ffb50a6a2c4ae7ff217bd288bd25d0089b",
+          "file": "gotify/metrics.sanitized.json.gz",
+          "export_sha256": "4d17fd24290b036479bfc2f1ad5f4c1fa0e536ca02a62a89870a89f5c96654e2"
+        }
+      ]
+    },
+    {
+      "service": "grafana",
+      "campaign_id": "957169a2-e2c9-4243-b035-4c2f7f0e7fbd",
+      "status": "FINISHED",
+      "verdict": "PASS",
+      "completed": 15,
+      "planned_journeys": 15,
+      "artifacts": [
+        {
+          "kind": "summary",
+          "source_sha256": "83dcc718f1be0ffb890cc87493eb82ef1a94f8384e4653a62d952793a5fbe9d2",
+          "file": "grafana/k6-summary.json",
+          "export_sha256": "dc11d7d2cf62167fc8723c79d87e98f95c0c4761bcc72b57f9d02060830c6bdd"
+        },
+        {
+          "kind": "raw_metrics",
+          "source_sha256": "e0ff1dd65ef8cab18fafa239b2200ee3fe02d583035f63aaf0da644dffdbbb5b",
+          "file": "grafana/metrics.sanitized.json.gz",
+          "export_sha256": "cfab04d9032ab2a34af342b50fe3cedb04f62100cb7816c3ed208529ddf9524e"
+        }
+      ]
+    },
+    {
+      "service": "juice-shop",
+      "campaign_id": "9126dc03-0993-4251-86d7-c5b52841e8f1",
+      "status": "FINISHED",
+      "verdict": "PASS",
+      "completed": 15,
+      "planned_journeys": 15,
+      "artifacts": [
+        {
+          "kind": "summary",
+          "source_sha256": "7608428c60c9229dc12bc0296f4edcad993ff1b6b9747b7b2589c6cc2feaa974",
+          "file": "juice-shop/k6-summary.json",
+          "export_sha256": "902670b6f8faa0f1435c1ba39e32ed42847edb54d7ad9094c246981e8f0f504f"
+        },
+        {
+          "kind": "raw_metrics",
+          "source_sha256": "217ab472debe570aaf4eb3fe4d50c75072553f483dad7a94d42e288c76de7a58",
+          "file": "juice-shop/metrics.sanitized.json.gz",
+          "export_sha256": "ff95c58f2d4ab10f55bac2eb8663d51bd5f31083b1b98f7143631d0fed6fb0fc"
+        }
+      ]
+    },
+    {
+      "service": "kanboard",
+      "campaign_id": "7b44d9ec-10ec-4ae4-a094-357764eae66c",
+      "status": "FAILED",
+      "verdict": "NOT_MEASURED",
+      "completed": null,
+      "planned_journeys": null,
+      "artifacts": []
+    },
+    {
+      "service": "languagetool",
+      "campaign_id": "8f407e58-3f9d-410d-8e39-acd4a09c6b80",
+      "status": "FINISHED",
+      "verdict": "FAIL",
+      "completed": 0,
+      "planned_journeys": 15,
+      "artifacts": [
+        {
+          "kind": "summary",
+          "source_sha256": "956c6d5e7b572fb23653dd5179a6ffdc6a2bf925e012b2b895d386a8b515510c",
+          "file": "languagetool/k6-summary.json",
+          "export_sha256": "24f27de4eab61dc07f4cfd6246ce23b311ed671a4578948d84c035c2e25b7f16"
+        },
+        {
+          "kind": "raw_metrics",
+          "source_sha256": "9d3d37b5f1b39807d428fe6d17ab0635eae0fd8995dfe5e50f30f3e38cf5b242",
+          "file": "languagetool/metrics.sanitized.json.gz",
+          "export_sha256": "23523b42258a71eeb8c22a66a67cf963f5989f560f3b555a0ebf4b20f54bcd35"
+        }
+      ]
+    },
+    {
+      "service": "mealie",
+      "campaign_id": "fde9a8b9-1194-407a-a447-3c15162a833f",
+      "status": "FAILED",
+      "verdict": "NOT_MEASURED",
+      "completed": null,
+      "planned_journeys": null,
+      "artifacts": []
+    },
+    {
+      "service": "meilisearch",
+      "campaign_id": "42f43a10-feb7-4571-b31c-35b4e371043d",
+      "status": "FINISHED",
+      "verdict": "FAIL",
+      "completed": 1,
+      "planned_journeys": 15,
+      "artifacts": [
+        {
+          "kind": "summary",
+          "source_sha256": "c26aafd128f73cb13df0e5fa81f7900363b1f25b752e0fa6547cba4e412ee542",
+          "file": "meilisearch/k6-summary.json",
+          "export_sha256": "81b9ef35babda27eb32609d230e7a667d43782ccba532cbb53b317e2d3a6717b"
+        },
+        {
+          "kind": "raw_metrics",
+          "source_sha256": "ceb74923d9d74513ff142a2ccd4aa5a3d99cdbb622b4e8be82e677f37c836660",
+          "file": "meilisearch/metrics.sanitized.json.gz",
+          "export_sha256": "c6839b213c7c8d5cd979b6ef1abfe34f535f9631ed33a04ed997d86a74521e04"
+        }
+      ]
+    },
+    {
+      "service": "nocodb",
+      "campaign_id": "5f8a5c26-8673-4911-b7fd-618fee70b823",
+      "status": "FINISHED",
+      "verdict": "FAIL",
+      "completed": 1,
+      "planned_journeys": 15,
+      "artifacts": [
+        {
+          "kind": "summary",
+          "source_sha256": "6214e36f16c404195142a362cae80611c651bdb57733a0f02145e3cc9b25ff71",
+          "file": "nocodb/k6-summary.json",
+          "export_sha256": "c2d55db80c6582a510b3a92627a030b3ac8c01dec7bd22df267539e9675767c3"
+        },
+        {
+          "kind": "raw_metrics",
+          "source_sha256": "eb7c99548daf3ccec9013d25f1a6c893275423748da38ebb0a1344478856fb89",
+          "file": "nocodb/metrics.sanitized.json.gz",
+          "export_sha256": "01d8ead9b4a19a42ca8f40538bb32b91766969e8f5d714f73b5202449b377933"
+        }
+      ]
+    },
+    {
+      "service": "qdrant",
+      "campaign_id": "2827dfde-7ad3-4c49-8eea-156c5160f646",
+      "status": "FINISHED",
+      "verdict": "PASS",
+      "completed": 15,
+      "planned_journeys": 15,
+      "artifacts": [
+        {
+          "kind": "summary",
+          "source_sha256": "441ae917769f9589c7d36690b53c37beaeede91022c00404762f84bf0592a378",
+          "file": "qdrant/k6-summary.json",
+          "export_sha256": "b818c0bf0874beba2d0e587544203f4aa8a9182885a143878ad93c9c255f1f61"
+        },
+        {
+          "kind": "raw_metrics",
+          "source_sha256": "e9c305ba521dd782d4fa3f347d6157134c2e7bf4ffdf1b955676a1ed06d4db0f",
+          "file": "qdrant/metrics.sanitized.json.gz",
+          "export_sha256": "f19c746ab07641726a480f6c7ed84a2efd7e68763aea85c80a1518db094fe08e"
+        }
+      ]
+    }
+  ],
+  "sanitization": "Account/session fields excluded. Literal credentials, email addresses, JWTs and token query parameters redacted; metrics and verdicts preserved. Compressed NDJSON is reserialized and recompressed, not byte-identical to source. Source and export SHA-256 values recorded.",
+  "limitations": [
+    "Historical resolved target image digests and exact ATLAS build at execution time have not been recovered. Inputs record mutable latest tags.",
+    "Startup log export is a bounded sample (100 matching entries), not the complete logs.",
+    "Only the ten primary cloud campaigns were exported; the preliminary Juice Shop trial is not included."
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "flow": {
+    "name": "Gotify: app, message, clean up",
+    "steps": [
+      {
+        "ok": 15,
+        "name": "Create application",
+        "path": "/application",
+        "index": 0,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 691.3,
+        "p95_ms": 889.7,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Send message",
+        "path": "/message?token={{apptoken}}",
+        "index": 1,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 181.1,
+        "p95_ms": 493.6,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "List app messages",
+        "path": "/application/{{appid}}/message",
+        "index": 2,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 602.0,
+        "p95_ms": 702.8,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Delete message",
+        "path": "/message/{{mid}}",
+        "index": 3,
+        "failed": 0,
+        "method": "DELETE",
+        "p50_ms": 694.1,
+        "p95_ms": 1003.9,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Delete application",
+        "path": "/application/{{appid}}",
+        "index": 4,
+        "failed": 0,
+        "method": "DELETE",
+        "p50_ms": 608.5,
+        "p95_ms": 899.9,
+        "failures": []
+      }
+    ],
+    "summary": "All 15 journeys completed.",
+    "verdict": "PASS",
+    "journeys": 15,
+    "completed": 15,
+    "pass_threshold": 1.0,
+    "completion_rate": 1.0,
+    "planned_journeys": 15
+  },
+  "notes": "",
+  "limits": [],
+  "status": "FINISHED",
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "point_rps": null,
+      "upper_rps": null,
+      "experiment_ids": [],
+      "relative_width": null,
+      "valid_experiments": 0
+    }
+  },
+  "findings": [
+    "All 15 journeys completed."
+  ],
+  "objective": {
+    "type": "flow_verification"
+  },
+  "hypotheses": [],
+  "campaign_id": "ea75ab02-fa73-4826-ba82-fe7d2b324e73",
+  "experiments": [
+    {
+      "usable": true,
+      "quality": "VALID",
+      "iteration": 1,
+      "slo_failed": false,
+      "slo_passed": false,
+      "offered_rps": null,
+      "achieved_rps": null,
+      "experiment_id": "cefb2cf7-325e-49a6-9428-d0c386e7f7b7"
+    }
+  ],
+  "stop_reason": "OBJECTIVE_REACHED",
+  "uncertainty": [],
+  "generated_at": "2026-12-15T07:15:31.508763+00:00",
+  "defaults_applied": [
+    "specs[0].constraints.budget.max_cost_usd",
+    "specs[0].constraints.execution.max_rps",
+    "specs[0].slo.max_error_rate",
+    "total_budget_usd"
+  ],
+  "remaining_budget": {
+    "cost_usd": 4.7,
+    "experiments": 2,
+    "runtime_seconds": 600
+  }
+}

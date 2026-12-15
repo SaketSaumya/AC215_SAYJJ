@@ -1,0 +1,148 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "Gotify: app, message, clean up",
+        "steps": [
+          {
+            "body": {
+              "name": "atlas-{{$uuid}}",
+              "description": "ATLAS user flow"
+            },
+            "name": "Create application",
+            "path": "/application",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "appid": "$.id",
+              "apptoken": "$.token"
+            },
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          },
+          {
+            "body": {
+              "title": "ATLAS",
+              "message": "journey {{$id}} says hello",
+              "priority": 5
+            },
+            "name": "Send message",
+            "path": "/message?token={{apptoken}}",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "mid": "$.id"
+            },
+            "headers": {}
+          },
+          {
+            "body": null,
+            "name": "List app messages",
+            "path": "/application/{{appid}}/message",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.messages[0].id",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          },
+          {
+            "body": null,
+            "name": "Delete message",
+            "path": "/message/{{mid}}",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          },
+          {
+            "body": null,
+            "name": "Delete application",
+            "path": "/application/{{appid}}",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 80,
+        "type": "docker_image",
+        "image": "docker.io/gotify/server:latest",
+        "upload": null,
+        "health_path": "/health"
+      },
+      "workload": {
+        "body": null,
+        "path": "/application",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

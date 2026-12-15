@@ -1,0 +1,128 @@
+{
+  "flow": {
+    "name": "NocoDB: sign up, build a table, add rows",
+    "steps": [
+      {
+        "ok": 13,
+        "name": "Sign up",
+        "path": "/api/v1/auth/user/signup",
+        "index": 0,
+        "failed": 2,
+        "method": "POST",
+        "p50_ms": 3586.0,
+        "p95_ms": 9895.7,
+        "failures": [
+          {
+            "count": 2,
+            "reason": "no response",
+            "sample": null
+          }
+        ]
+      },
+      {
+        "ok": 1,
+        "name": "Create base",
+        "path": "/api/v2/meta/bases",
+        "index": 1,
+        "failed": 12,
+        "method": "POST",
+        "p50_ms": 47.2,
+        "p95_ms": 362.2,
+        "failures": [
+          {
+            "count": 12,
+            "reason": "HTTP 403",
+            "sample": "{\"error\":\"ERR_FORBIDDEN\",\"message\":\"Forbidden - You do not have permission to perform the action \\\"baseCreate\\\" with the roles: No Access.\",\"details\":{\"permissionName\":\"baseCreate\"}}"
+          }
+        ]
+      },
+      {
+        "ok": 1,
+        "name": "Create table",
+        "path": "/api/v2/meta/bases/{{base}}/tables",
+        "index": 2,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 4051.8,
+        "p95_ms": 4051.8,
+        "failures": []
+      },
+      {
+        "ok": 1,
+        "name": "Insert row",
+        "path": "/api/v2/tables/{{tbl}}/records",
+        "index": 3,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 796.1,
+        "p95_ms": 796.1,
+        "failures": []
+      },
+      {
+        "ok": 1,
+        "name": "List rows",
+        "path": "/api/v2/tables/{{tbl}}/records",
+        "index": 4,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 392.0,
+        "p95_ms": 392.0,
+        "failures": []
+      }
+    ],
+    "summary": "1/15 journeys completed. The journey breaks at step 1 (Sign up): no response in 2 journey(s).",
+    "verdict": "FAIL",
+    "journeys": 15,
+    "completed": 1,
+    "pass_threshold": 1.0,
+    "completion_rate": 0.0667,
+    "planned_journeys": 15
+  },
+  "notes": "",
+  "limits": [],
+  "status": "FINISHED",
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "point_rps": null,
+      "upper_rps": null,
+      "experiment_ids": [],
+      "relative_width": null,
+      "valid_experiments": 0
+    }
+  },
+  "findings": [
+    "1/15 journeys completed. The journey breaks at step 1 (Sign up): no response in 2 journey(s)."
+  ],
+  "objective": {
+    "type": "flow_verification"
+  },
+  "hypotheses": [],
+  "campaign_id": "5f8a5c26-8673-4911-b7fd-618fee70b823",
+  "experiments": [
+    {
+      "usable": true,
+      "quality": "VALID",
+      "iteration": 1,
+      "slo_failed": false,
+      "slo_passed": false,
+      "offered_rps": null,
+      "achieved_rps": null,
+      "experiment_id": "7dc0d41b-f606-4901-b268-bb386f4d40de"
+    }
+  ],
+  "stop_reason": "OBJECTIVE_REACHED",
+  "uncertainty": [],
+  "generated_at": "2026-12-15T07:20:45.601341+00:00",
+  "defaults_applied": [
+    "specs[0].constraints.budget.max_cost_usd",
+    "specs[0].constraints.execution.max_rps",
+    "specs[0].slo.max_error_rate",
+    "total_budget_usd"
+  ],
+  "remaining_budget": {
+    "cost_usd": 4.7,
+    "experiments": 2,
+    "runtime_seconds": 600
+  }
+}

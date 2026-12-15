@@ -1,0 +1,122 @@
+{
+  "flow": {
+    "name": "Meilisearch: index, search, drop",
+    "steps": [
+      {
+        "ok": 15,
+        "name": "Create index",
+        "path": "/indexes",
+        "index": 0,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 31.6,
+        "p95_ms": 65.3,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Add documents",
+        "path": "/indexes/atlas-{{$uuid}}/documents",
+        "index": 1,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 12.4,
+        "p95_ms": 54.7,
+        "failures": []
+      },
+      {
+        "ok": 15,
+        "name": "Check indexing task",
+        "path": "/tasks/{{task}}",
+        "index": 2,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 0.9,
+        "p95_ms": 1.9,
+        "failures": []
+      },
+      {
+        "ok": 1,
+        "name": "Search",
+        "path": "/indexes/atlas-{{$uuid}}/search",
+        "index": 3,
+        "failed": 14,
+        "method": "POST",
+        "p50_ms": 1.5,
+        "p95_ms": 13.2,
+        "failures": [
+          {
+            "count": 14,
+            "reason": "HTTP 404",
+            "sample": "{\"message\":\"Index `atlas-25ee010a-228c-4135-943a-efbe7758b465` not found.\",\"code\":\"index_not_found\",\"type\":\"invalid_request\",\"link\":\"https://docs.meilisearch.com/errors#index_not_found\"}"
+          }
+        ]
+      },
+      {
+        "ok": 1,
+        "name": "Delete index",
+        "path": "/indexes/atlas-{{$uuid}}",
+        "index": 4,
+        "failed": 0,
+        "method": "DELETE",
+        "p50_ms": 40.6,
+        "p95_ms": 40.6,
+        "failures": []
+      }
+    ],
+    "summary": "1/15 journeys completed. The journey breaks at step 4 (Search): HTTP 404 in 14 journey(s).",
+    "verdict": "FAIL",
+    "journeys": 15,
+    "completed": 1,
+    "pass_threshold": 1.0,
+    "completion_rate": 0.0667,
+    "planned_journeys": 15
+  },
+  "notes": "",
+  "limits": [],
+  "status": "FINISHED",
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "point_rps": null,
+      "upper_rps": null,
+      "experiment_ids": [],
+      "relative_width": null,
+      "valid_experiments": 0
+    }
+  },
+  "findings": [
+    "1/15 journeys completed. The journey breaks at step 4 (Search): HTTP 404 in 14 journey(s)."
+  ],
+  "objective": {
+    "type": "flow_verification"
+  },
+  "hypotheses": [],
+  "campaign_id": "42f43a10-feb7-4571-b31c-35b4e371043d",
+  "experiments": [
+    {
+      "usable": true,
+      "quality": "VALID",
+      "iteration": 1,
+      "slo_failed": false,
+      "slo_passed": false,
+      "offered_rps": null,
+      "achieved_rps": null,
+      "experiment_id": "74900042-9a0d-48d0-af35-7530d14d622c"
+    }
+  ],
+  "stop_reason": "OBJECTIVE_REACHED",
+  "uncertainty": [],
+  "generated_at": "2026-12-15T07:12:07.151658+00:00",
+  "defaults_applied": [
+    "specs[0].constraints.budget.max_cost_usd",
+    "specs[0].constraints.execution.max_rps",
+    "specs[0].slo.max_error_rate",
+    "total_budget_usd"
+  ],
+  "remaining_budget": {
+    "cost_usd": 4.7,
+    "experiments": 2,
+    "runtime_seconds": 600
+  }
+}

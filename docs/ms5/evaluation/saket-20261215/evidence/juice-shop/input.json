@@ -1,0 +1,173 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "Juice Shop: register to checkout",
+        "steps": [
+          {
+            "body": {
+              "email": "atlas-{{$uuid}}@juice.test",
+              "password": "[REDACTED: supply disposable test credential]",
+              "passwordRepeat": "[REDACTED: supply disposable test credential]",
+              "securityAnswer": "atlas",
+              "securityQuestion": {
+                "id": 1
+              }
+            },
+            "name": "Register",
+            "path": "/api/Users/",
+            "expect": {
+              "checks": [],
+              "status": 201,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": {
+              "email": "atlas-{{$uuid}}@juice.test",
+              "password": "[REDACTED: supply disposable test credential]"
+            },
+            "name": "Log in",
+            "path": "/rest/user/login",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "bid": "$.authentication.bid",
+              "token": "$.authentication.token"
+            },
+            "headers": {}
+          },
+          {
+            "body": null,
+            "name": "Search products",
+            "path": "/rest/products/search?q=apple",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {
+              "pid": "$.data[0].id"
+            },
+            "headers": {}
+          },
+          {
+            "body": {
+              "BasketId": "{{bid}}",
+              "quantity": 1,
+              "ProductId": "{{pid}}"
+            },
+            "name": "Add to basket",
+            "path": "/api/BasketItems/",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {
+              "Authorization": "Bearer {{token}}"
+            }
+          },
+          {
+            "body": null,
+            "name": "View basket",
+            "path": "/rest/basket/{{bid}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.data.Products[0].id",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {
+              "Authorization": "Bearer {{token}}"
+            }
+          },
+          {
+            "body": {},
+            "name": "Check out",
+            "path": "/rest/basket/{{bid}}/checkout",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.orderConfirmation",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {
+              "Authorization": "Bearer {{token}}"
+            }
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 3000,
+        "type": "docker_image",
+        "image": "docker.io/bkimminich/juice-shop:latest",
+        "upload": null,
+        "health_path": "/rest/admin/application-version"
+      },
+      "workload": {
+        "body": null,
+        "path": "/api/Users/",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

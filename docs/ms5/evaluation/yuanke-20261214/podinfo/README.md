@@ -2,7 +2,7 @@
 
 Source: [https://github.com/stefanprodan/podinfo](https://github.com/stefanprodan/podinfo) · Image: `stefanprodan/podinfo:6.7.1`.
 
-**Capacity:** At least 1000 RPS; boundary not reached. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
+**Capacity:** Passed at 1000 offered RPS; boundary not reached. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
 
 Campaign: `1240694c-c3d9-49d1-81e2-6881eb1ce799` · stop: `NO_FEASIBLE_EXPERIMENT`.
 

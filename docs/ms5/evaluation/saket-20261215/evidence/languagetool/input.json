@@ -1,0 +1,118 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "LanguageTool: grammar checks",
+        "steps": [
+          {
+            "body": null,
+            "name": "List languages",
+            "path": "/v2/languages",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$[0].code",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {}
+          },
+          {
+            "body": "language=en-US&text=This%20are%20a%20sentence%20with%20a%20error%20in%20it%2C%20and%20their%20is%20more%20mistakes%20here%20then%20you%20think.",
+            "name": "Check English",
+            "path": "/v2/check",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.matches[0].message",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded"
+            }
+          },
+          {
+            "body": "language=de-DE&text=Das%20ist%20ein%20Haus%20das%20ich%20gestern%20gekauft%20habe%20und%20es%20sind%20sehr%20schoen.",
+            "name": "Check German",
+            "path": "/v2/check",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.language.code",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded"
+            }
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 8010,
+        "type": "docker_image",
+        "image": "docker.io/erikvl87/languagetool:latest",
+        "upload": null,
+        "health_path": "/v2/languages"
+      },
+      "workload": {
+        "body": null,
+        "path": "/v2/languages",
+        "method": "GET",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

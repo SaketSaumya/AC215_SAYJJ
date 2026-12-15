@@ -1,0 +1,16 @@
+[
+  {
+    "id": "20bde8bf-4951-438f-bf3e-797ebcd9a648",
+    "iteration": 1,
+    "status": "FAILED",
+    "evidence": null,
+    "analysis": null
+  },
+  {
+    "id": "49688f19-90f1-4fb5-a051-4b41c721c57d",
+    "iteration": 2,
+    "status": "FAILED",
+    "evidence": null,
+    "analysis": null
+  }
+]

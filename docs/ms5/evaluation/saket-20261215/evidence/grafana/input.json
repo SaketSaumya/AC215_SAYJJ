@@ -1,0 +1,188 @@
+{
+  "specs": [
+    {
+      "slo": {
+        "max_error_rate": 0.01,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null
+      },
+      "flow": {
+        "run": {
+          "users": 5,
+          "pass_threshold": 1.0,
+          "max_duration_sec": 300,
+          "journeys_per_user": 3
+        },
+        "name": "Grafana: data source to query",
+        "steps": [
+          {
+            "body": {
+              "name": "td-{{$uuid}}",
+              "type": "grafana-testdata-datasource",
+              "access": "proxy"
+            },
+            "name": "Create data source",
+            "path": "/api/datasources",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "ds": "$.datasource.uid"
+            },
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          },
+          {
+            "body": {
+              "dashboard": {
+                "title": "atlas-{{$uuid}}",
+                "panels": []
+              },
+              "overwrite": false
+            },
+            "name": "Create dashboard",
+            "path": "/api/dashboards/db",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {
+              "dash": "$.uid"
+            },
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          },
+          {
+            "body": null,
+            "name": "Search dashboards",
+            "path": "/api/search?query=atlas-{{$uuid}}",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$[0].uid",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "GET",
+            "extract": {},
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          },
+          {
+            "body": {
+              "to": "now",
+              "from": "now-6h",
+              "queries": [
+                {
+                  "refId": "A",
+                  "datasource": {
+                    "uid": "{{ds}}"
+                  },
+                  "intervalMs": 1000,
+                  "scenarioId": "random_walk",
+                  "seriesCount": 10,
+                  "maxDataPoints": 2000
+                }
+              ]
+            },
+            "name": "Run a query",
+            "path": "/api/ds/query",
+            "expect": {
+              "checks": [
+                {
+                  "op": "exists",
+                  "path": "$.results.A.frames[0]",
+                  "value": null
+                }
+              ],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "POST",
+            "extract": {},
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          },
+          {
+            "body": null,
+            "name": "Delete dashboard",
+            "path": "/api/dashboards/uid/{{dash}}",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          },
+          {
+            "body": null,
+            "name": "Delete data source",
+            "path": "/api/datasources/uid/{{ds}}",
+            "expect": {
+              "checks": [],
+              "status": null,
+              "max_latency_ms": null
+            },
+            "method": "DELETE",
+            "extract": {},
+            "headers": {
+              "Authorization": "[REDACTED: supply disposable test credential]"
+            }
+          }
+        ],
+        "inputs": []
+      },
+      "notes": "",
+      "target": {
+        "env": {},
+        "git": null,
+        "url": null,
+        "port": 3000,
+        "type": "docker_image",
+        "image": "docker.io/grafana/grafana:latest",
+        "upload": null,
+        "health_path": "/api/health"
+      },
+      "workload": {
+        "body": null,
+        "path": "/api/datasources",
+        "method": "POST",
+        "headers": {},
+        "target_rps": null
+      },
+      "objective": {
+        "type": "flow_verification"
+      },
+      "constraints": {
+        "budget": {
+          "max_cost_usd": 5.0,
+          "max_experiments": 3,
+          "max_total_runtime_sec": 900
+        },
+        "execution": {
+          "max_rps": 1000,
+          "max_concurrency": 5,
+          "max_experiment_duration_sec": 300
+        }
+      }
+    }
+  ],
+  "total_budget_usd": 5.0
+}

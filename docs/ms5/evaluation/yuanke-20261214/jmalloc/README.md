@@ -2,7 +2,7 @@
 
 Source: [https://github.com/jmalloc/echo-server](https://github.com/jmalloc/echo-server) · Image: `jmalloc/echo-server:latest`.
 
-**Capacity:** At least 1000 RPS; boundary not reached. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
+**Capacity:** Passed at 1000 offered RPS; boundary not reached. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
 
 Campaign: `cc9bbae7-008f-480b-8fc1-301300696316` · stop: `NO_FEASIBLE_EXPERIMENT`.
 

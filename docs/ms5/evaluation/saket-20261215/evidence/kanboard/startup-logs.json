@@ -1,0 +1,566 @@
+[
+  {
+    "timestamp": "2026-12-15T07:32:08.668502424Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:32:08] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:08.386125691Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:08 [emerg] 849#849: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:08.374059341Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:07.469817517Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:32:07] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:07.355023628Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:07 [emerg] 846#846: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:07.338717635Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:06.324200488Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:06 [emerg] 842#842: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:06.302072763Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:06.262590037Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:32:06] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:05.246380588Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:05 [emerg] 839#839: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:05.235733457Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:05.133780771Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:32:05] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:04.222864921Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:04 [emerg] 835#835: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:04.211868772Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:04.017191086Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:32:04] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:03.199637596Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:03 [emerg] 831#831: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:03.188265777Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:02.721001757Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:32:02] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:02.175537448Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:02 [emerg] 827#827: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:02.162081299Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:01.432614965Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:32:01] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:01.145314511Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:01 [emerg] 823#823: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:01.129124642Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:00.025664142Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:32:00 [emerg] 821#821: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:32:00.012248151Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:59.961136920Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:59] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:58.986420562Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:58 [emerg] 817#817: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:58.972910515Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:58.843831475Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:58] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:57.961109331Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:57 [emerg] 813#813: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:57.949175944Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:57.728310256Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:57] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:56.933516528Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:56 [emerg] 809#809: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:56.916833284Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:56.568342658Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:56] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:55.903064881Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:55 [emerg] 805#805: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:55.892046384Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:55.416749678Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:55] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:54.878919429Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:54 [emerg] 801#801: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:54.865153410Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:54.253885376Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:54] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:53.850092578Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:53 [emerg] 797#797: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:53.839610022Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:53.125453274Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:53] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:52.828431757Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:52 [emerg] 793#793: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:52.815506783Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:51.934866787Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:51] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:51.795654686Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:51 [emerg] 790#790: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:51.654820143Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:49.956067776Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:49 [emerg] 787#787: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:49.943190601Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:49.873589913Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:49] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:48.926084631Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:48 [emerg] 783#783: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:48.912440511Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:48.438168565Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:48] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:47.895907428Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:47 [emerg] 779#779: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:47.880764579Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:47.231760280Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:47] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:46.700115558Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:46 [emerg] 775#775: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:46.688581671Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:46.062148201Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:46] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:45.674612875Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:45 [emerg] 771#771: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:45.657707750Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:44.932830980Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:44] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:44.644078885Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:44 [emerg] 767#767: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:44.629485555Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:43.809416977Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:43] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:43.590483454Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:43 [emerg] 763#763: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:43.577225885Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:42.661947665Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:42] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:42.563356396Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:42 [emerg] 759#759: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:42.547213383Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:41.532356250Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:41 [emerg] 756#756: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:41.521259182Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:41] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:41.516828077Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:40.465099800Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:40 [emerg] 753#753: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:40.452364941Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:40.158890232Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:40] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:39.438339474Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:39 [emerg] 749#749: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:39.424115767Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:38.471143882Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:38] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:38.403929924Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:38 [emerg] 746#746: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:38.387536580Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:37.373133359Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:37 [emerg] 743#743: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:37.361241525Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:37.330034121Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:37] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:36.349327554Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:36 [emerg] 739#739: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:36.335801969Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:36.207737331Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:36] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:35.322188876Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:35 [emerg] 735#735: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:35.310623671Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:35.057456868Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "[15-Dec-2026 07:31:35] ERROR: [pool www] failed to chown() the socket '/var/run/php-fpm.sock': Operation not permitted (1)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:34.295231329Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "2026/12/15 07:31:34 [emerg] 731#731: mkdir() \"/var/lib/nginx/tmp/client_body\" failed (13: Permission denied)"
+  },
+  {
+    "timestamp": "2026-12-15T07:31:34.282900609Z",
+    "deployment_id": "2f90e33f-f514-4bb8-a9b9-8db10a121a50",
+    "pod": "target-09837ab88a45dd9d0e689ee6-857d5b44-lglsw",
+    "message": "nginx: [alert] could not open error log file: open() \"/var/lib/nginx/logs/error.log\" failed (13: Permission denied)"
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "id": "9126dc03-0993-4251-86d7-c5b52841e8f1",
+  "status": "FINISHED",
+  "phase": "DONE",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "created_at": "2026-12-15T07:07:30.978797Z",
+  "finished_at": "2026-12-15T07:09:13.738568Z",
+  "current_service": {
+    "cpu": 0.5,
+    "memory_mb": 1024
+  },
+  "deployments": [
+    {
+      "deployment_id": "65b1e185-b59b-4242-9127-ea5225b4caae",
+      "attempt": 1,
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 1024
+      },
+      "deployment_created": true,
+      "deployment_cleaned": true,
+      "deployment": {
+        "reason": null,
+        "status": "DELETED",
+        "backend": "kubernetes",
+        "namespace": "atlas-targets",
+        "campaign_id": "9126dc03-0993-4251-86d7-c5b52841e8f1",
+        "service_uid": null,
+        "project_name": "atlas-dc3ed99acfa781a91191d915",
+        "service_name": "target-dc3ed99acfa781a91191d915",
+        "container_ids": [],
+        "deployment_id": "65b1e185-b59b-4242-9127-ea5225b4caae",
+        "host_endpoint": null,
+        "deployment_uid": null,
+        "service_endpoint": null
+      }
+    }
+  ]
+}

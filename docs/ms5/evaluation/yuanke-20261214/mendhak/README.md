@@ -2,7 +2,7 @@
 
 Source: [https://github.com/mendhak/docker-http-https-echo](https://github.com/mendhak/docker-http-https-echo) · Image: `mendhak/http-https-echo:37`.
 
-**Capacity:** At least 1000 RPS; boundary not reached. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
+**Capacity:** Passed at 1000 offered RPS; boundary not reached. This is for `GET /`, p95 ≤ 50 ms and errors ≤ 1%, under the [shared test conditions](../README.md#conditions). It is an SLO boundary, not a process-crash threshold.
 
 Campaign: `bc6e68ff-d1d0-4c42-96b6-31bd2fa69875` · stop: `NO_FEASIBLE_EXPERIMENT`.
 

@@ -41,13 +41,13 @@ In the container, nginx serves `dist/` and proxies `/api`, `/readyz` and `/healt
 |---|---|---|
 | Login | `GET /auth/config`; google mode: `GET /auth/nonce`, `POST /auth/google`; dev mode: `POST /auth/dev-login`. Sign out: `POST /auth/logout` | Account creation in dev mode (any email works) |
 | Services | `GET /campaigns` grouped by target, plus `GET /targets`: capacity, trend (against the previous run of the same `endpoint`), status, regressions | none |
-| New Test | `POST /campaigns`, then the request conversation (`/messages` answers, `NEEDS_INPUT` questions in the agent panel), validation, then the plan from `spec` + `field_sources`, then `POST /approve`. Editing a validated plan declines it and resubmits your values. *I'll set the targets* sends the workload's method, path, headers and JSON body (QuickPizza presets fill them) | Git repository, running endpoint (MS2 provisions every service under test) and image upload sources; the calibration ("find the limits") preview |
+| New Test | `POST /campaigns`, then the request conversation (`/messages` answers, `NEEDS_INPUT` questions in the agent panel), validation, then the plan from `spec` + `field_sources`, then `POST /approve`. Editing a validated plan declines it and resubmits your values. *I'll set the targets* sends the workload's method, path, headers and JSON body (QuickPizza presets fill them) | The calibration ("find the limits") chart is illustrative. Git/image-upload/endpoint inputs are implemented; backend support and allowlists determine which can execute. |
 | Live Run | `GET /campaigns/{id}` (phase, round, branch A/B), `/experiments`, `/events` (log and agent decisions), `/stop` (kill switch) | Per-second k6 time series (charts show one point per experiment) |
 | Results | `/report`, `/experiments`, `/feedback`, `/stop-decisions`, `/policy-decisions`, `/deployments`, `/events`, `/history` (the planner's history from the MongoDB evidence store, History tab), JSON download | Per-endpoint breakdown, peak CPU/memory, recommendation diffs and expected gains |
 | History | Every campaign with its estimate, evidence and plan origin; trends; comparison of two runs; activity log (key events from each campaign's events) | Commit and branch columns (needs git targets, so the image tag is shown) |
 | Settings | Coordinator status (`/readyz`), signed-in user, admin kill switch (`PUT /admin/kill-switch`) | none |
 
-Mocked parts carry an amber dashed **MOCK** or **PLACEHOLDER** tag in the UI, and their data lives in `src/lib/mocks.ts`.
+The illustrative calibration chart is labeled **preview** and uses `src/lib/mocks.ts`. Other unsupported views display explicit placeholders; campaign measurements come from the API. These are active UI limitations, not unused code.
 
 ## Who owns what
 

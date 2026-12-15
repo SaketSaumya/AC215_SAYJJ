@@ -77,7 +77,7 @@ The Coordinator owns state transitions and persistence, calling Agents and Harne
 | API and orchestration | FastAPI, Pydantic, HTTP clients, workflow state and store adapters | `src/coordinator-service/atlas_coordinator/` |
 | Model-facing components | Gemini adapters, structured-output checks, flow drafting, rule/template modes | `src/agents-service/atlas_agents/` |
 | Experiment backend | Validation, target lifecycle, k6 and deterministic evidence processing | `src/harness-service/atlas_harness/` |
-| Shared boundaries | Typed messages, migrations, document stores and artifact helpers | `shared/contracts/`, `shared/persistence/`, `shared/storage/` |
+| Shared boundaries | Typed messages, migrations and document stores; artifact I/O is implemented in the Harness | `shared/contracts/`, `shared/persistence/`, `src/harness-service/atlas_harness/executor/k6/k8s_runtime.py` |
 | Data science | Dataset generation, LoRA training, evaluation, serving and Vertex pipeline | `ml/request-extraction/` |
 | Runtime and CI | Compose, Kubernetes, validation and release automation | `infra/`, `.github/workflows/`, `scripts/` |
 
@@ -179,4 +179,4 @@ The merged GKE deployment changes record structured phase/attempt outcomes and s
 
 The [backend report](backend-test-report.md) covers service/API tests and the three-service scenario. The [CI guide](../ci-cd.md) explains disposable databases, coverage gates, builds and HTTP smoke tests. The merged [frontend test report](frontend-test-report.md) records 55 unit/component/screen tests with 62.86% line coverage, real-Coordinator integration and Playwright system tests. These frontend suites are required by the CI deployment gate. Actual service journeys are recorded in [user-flow-test-report.md](user-flow-test-report.md).
 
-The December 3 [CI/CD verification](ci-cd-verification.md), archived in PR #33, records 1,001 passing tests and backend coverage of 93.75% for lines and 91.40% for lines plus branches at commit `1a6171f`. It also records a successful four-service GKE release with image digests matched against Cloud Build. The [complete evidence bundle](<../../cicd test run evidence/README.md>) retains original reports and logs. The local walkthrough above separately verifies the redesigned UI through a real-k6 journey and saved-report readback.
+The December 3 [CI/CD verification](ci-cd-verification.md), archived in PR #33, records 1,001 passing tests and backend coverage of 93.75% for lines and 91.40% for lines plus branches at commit `1a6171f`. It also records a successful four-service GKE release with image digests matched against Cloud Build. The [complete evidence bundle](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/cicd%20test%20run%20evidence/README.md) retains original reports and logs. The local walkthrough above separately verifies the redesigned UI through a real-k6 journey and saved-report readback.

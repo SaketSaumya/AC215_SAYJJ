@@ -1,6 +1,6 @@
 """Deterministic capacity estimate from valid evidence (workflow.md §6).
 
-Placeholder for the shared `estimate` computation tool (owner: Yuanke). The stop rules and the final report use it.
+The stop rules and final report use this implementation; only usable measured evidence contributes to bounds.
 """
 
 from typing import Any

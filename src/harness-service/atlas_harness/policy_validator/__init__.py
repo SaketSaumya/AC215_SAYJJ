@@ -1,1 +1,1 @@
-"""Policy Validator. Implementation pending."""
+"""Deterministic workload and budget authorization with persisted decisions."""

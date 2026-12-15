@@ -58,7 +58,7 @@ bash scripts/test_backend.sh
 
 Reports are written under `backend-test-results/`. The [backend report](docs/ms4/backend-test-report.md) describes optional disposable-database and Docker tests. CI supplies test databases and executes container checks separately.
 
-The latest archived CI/CD evidence, published in [PR #33](https://github.com/SaketSaumya/AC215_SAYJJ/pull/33), records [run 47203991886](https://github.com/SaketSaumya/AC215_SAYJJ/actions/runs/47203991886) against commit `1a6171f` on December 3, 2026. **1,001 tests passed: 974 backend, 17 frontend and 10 Docker tests**, alongside a successful HTTP smoke campaign. Backend coverage was **93.75% for lines** and **91.40% combined line/branch**. The [verification report](docs/ms4/ci-cd-verification.md) links the test results, coverage and deployment checks; the [complete archive](<cicd test run evidence/README.md>) preserves the original artifacts and logs.
+The latest archived CI/CD evidence, published in [PR #33](https://github.com/SaketSaumya/AC215_SAYJJ/pull/33), records [run 47203991886](https://github.com/SaketSaumya/AC215_SAYJJ/actions/runs/47203991886) against commit `1a6171f` on December 3, 2026. **1,001 tests passed: 974 backend, 17 frontend and 10 Docker tests**, alongside a successful HTTP smoke campaign. Backend coverage was **93.75% for lines** and **91.40% combined line/branch**. The [verification report](docs/ms4/ci-cd-verification.md) links the test results, coverage and deployment checks; the [complete archive](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/cicd%20test%20run%20evidence/README.md) preserves the original artifacts and logs.
 
 The earlier backend report records 844 passes and 88.98% combined coverage for its December 2 local default run. Unified CI enforces at least **70% overall backend coverage** and **50% for each service and API package**. MS4 requires at least 50% API/backend coverage.
 
@@ -78,7 +78,7 @@ Public availability checks run independently of releases. The homepage and `/rea
 - [Real-service flow report](docs/ms4/user-flow-test-report.md): five services, per-step outcomes and regression checks.
 - [Google sign-in verification](docs/ms4/sign-in-verification.md): authentication tests, browser sign-in and a signed-in campaign.
 - [Backend/API report](docs/ms4/backend-test-report.md): test strategy, coverage and reproduction commands.
-- [CI/CD verification](docs/ms4/ci-cd-verification.md): December 3 test results, coverage and successful GKE release; [full evidence archive](<cicd test run evidence/README.md>).
+- [CI/CD verification](docs/ms4/ci-cd-verification.md): December 3 test results, coverage and successful GKE release; [full evidence archive](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/cicd%20test%20run%20evidence/README.md).
 - [Frontend test report](docs/ms4/frontend-test-report.md): component, integration and browser results from merged PR #30.
 
 ## Submission layout

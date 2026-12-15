@@ -79,7 +79,7 @@ Containers the harness starts and removes on its own, every round, on the `atlas
 | Service under test, `atlas-<campaign>-target-<deployment>-1` | the image you test (sample: `ghcr.io/grafana/quickpizza-local:latest`, 0.5 CPU, 256 MB) | deployed when the round starts, removed after the run |
 | Load generator, `atlas-k6-<run>` | `grafana/k6:1.0.0` (1 CPU, 512 MB) | one k6 run, then removed; its metrics stay in `runtime-artifacts/` |
 
-Shared libraries (installed into the images, not containers): `shared/contracts` (the message types every service agrees on), `shared/persistence` (database schema, migrations, evidence-store layout, history reader), `shared/storage` (artifacts, later).
+Shared libraries (installed into the images, not containers): `shared/contracts` (service message types) and `shared/persistence` (database schema, migrations, evidence-store layout and history reader). Artifact upload/download lives in the Harness Kubernetes executor and Result Processor retrieval code; see [artifact storage](../infra/kubernetes/artifacts/README.md).
 
 ### How a campaign moves through the containers
 
@@ -377,7 +377,7 @@ Compose: `infra/compose/.env` (copy `.env.example`) overrides the local database
 | Frontend shows an old version | `docker compose ... up --build -d frontend`; in the browser, reload without cache. |
 | Signed in but no campaigns | You signed in with a different email; campaigns are private per user. Sign out and use `dev@atlas.local`. |
 
-## 12. What is real and what is a placeholder
+## 12. Implemented components and remaining boundaries
 
 | Component | Owner | Code | In the Compose stack |
 |---|---|---|---|
@@ -390,11 +390,11 @@ Compose: `infra/compose/.env` (copy `.env.example`) overrides the local database
 | Experiment Executor (k6) | Lareina | `src/harness-service/atlas_harness/executor` | real, k6 in containers |
 | Provisioning Agent | Akul | `src/agents-service/atlas_agents/provisioning` | real agent; Gemini-generated Compose by default, explicit offline mode with `ATLAS_PROVISIONING=template` |
 | Provisioning Worker (Docker Compose) | Akul | `src/harness-service/atlas_harness/provisioning_worker` | real |
-| Policy Validator | Yuanke | `src/harness-service/atlas_harness/policy_validator/basic.py` | placeholder: limits, budget and one run slot |
-| Result Processor | Yuanke | `src/harness-service/atlas_harness/result_processor/k6.py` | placeholder: measurement-phase latency percentiles, error rate, achieved rate and evidence quality |
-| Result Analysis Agent | Yuanke | `src/agents-service/atlas_agents/analysis/basic.py` | placeholder: findings and recommendations from the evidence |
+| Policy Validator | Yuanke | `src/harness-service/atlas_harness/policy_validator/basic.py` | implemented: deterministic workload/budget checks and persisted authorizations; active-run checks do not provide distributed admission |
+| Result Processor | Yuanke | `src/harness-service/atlas_harness/result_processor/k6.py` | implemented: measurement-phase metrics, evidence quality and flow verdicts; sample-size/generator-resource checks remain limitations |
+| Result Analysis Agent | Yuanke | `src/agents-service/atlas_agents/analysis/service.py` | implemented: rules backend or Gemini analysis with history, deadlines and cited experiment IDs |
 
-The placeholders speak the shared contracts (`shared/contracts`), so the owners' implementations replace them file for file without changes to the coordinator. Not in MS2: Kubernetes sandboxes, real sign-in, and the secrets and members screens.
+The components use shared contracts. Kubernetes targets and Google sign-in are implemented; frontend calibration/endpoint-breakdown previews remain limited, and full high availability is not established. Local rules-mode runs and contract-test stubs do not demonstrate live model accuracy. See [current limitations](../README.md#model-pipeline-and-limitations) and each component README.
 
 Further reading: [docs/design/README.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/README.md) (design index), [database.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/database.md), [decisions.md](https://github.com/SaketSaumya/AC215_SAYJJ/blob/7ef3dfc680791f09939329a1173a75af7738ef33/docs/design/decisions.md), [src/coordinator-service/README.md](../src/coordinator-service/README.md), [src/agents-service/README.md](../src/agents-service/README.md), [src/harness-service/README.md](../src/harness-service/README.md), [src/frontend/README.md](../src/frontend/README.md).
 

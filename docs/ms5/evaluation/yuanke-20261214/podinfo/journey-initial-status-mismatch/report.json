@@ -1,0 +1,97 @@
+{
+  "campaign_id": "9f0501f0-759d-42a1-b320-e7a652eef7db",
+  "status": "FINISHED",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": {
+    "type": "flow_verification"
+  },
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 0,
+      "experiment_ids": []
+    }
+  },
+  "uncertainty": [],
+  "limits": [],
+  "findings": [
+    "0/10 journeys completed. The journey breaks at step 3 (Echo order): HTTP 202 (expected 200) in 10 journey(s)."
+  ],
+  "hypotheses": [],
+  "experiments": [
+    {
+      "experiment_id": "f0b98386-9e1c-4029-9c79-58ca12f0585e",
+      "iteration": 1,
+      "offered_rps": null,
+      "quality": "VALID",
+      "achieved_rps": null,
+      "usable": true,
+      "slo_passed": false,
+      "slo_failed": false
+    }
+  ],
+  "remaining_budget": {
+    "cost_usd": 0.94,
+    "experiments": 0,
+    "runtime_seconds": 0
+  },
+  "defaults_applied": [
+    "specs[0].slo.max_error_rate"
+  ],
+  "notes": "",
+  "flow": {
+    "name": "podinfo request journey",
+    "steps": [
+      {
+        "ok": 10,
+        "name": "Check health",
+        "path": "/healthz",
+        "index": 0,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 0.3,
+        "p95_ms": 1.1,
+        "failures": []
+      },
+      {
+        "ok": 10,
+        "name": "Read instance version",
+        "path": "/",
+        "index": 1,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 0.2,
+        "p95_ms": 0.5,
+        "failures": []
+      },
+      {
+        "ok": 0,
+        "name": "Echo order",
+        "path": "/echo",
+        "index": 2,
+        "failed": 10,
+        "method": "POST",
+        "p50_ms": 0.3,
+        "p95_ms": 0.9,
+        "failures": [
+          {
+            "count": 10,
+            "reason": "HTTP 202 (expected 200)",
+            "sample": "{\"item\":\"tea\",\"order\":7955000006}"
+          }
+        ]
+      }
+    ],
+    "summary": "0/10 journeys completed. The journey breaks at step 3 (Echo order): HTTP 202 (expected 200) in 10 journey(s).",
+    "verdict": "FAIL",
+    "journeys": 10,
+    "completed": 0,
+    "pass_threshold": 1.0,
+    "completion_rate": 0.0,
+    "planned_journeys": 10
+  },
+  "generated_at": "2026-12-15T01:11:25.830222+00:00"
+}

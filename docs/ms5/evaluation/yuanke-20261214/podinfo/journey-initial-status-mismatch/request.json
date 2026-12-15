@@ -1,0 +1,93 @@
+{
+  "title": "Yuanke evaluation: podinfo journey",
+  "intent": "Evaluate local podinfo journey; use the supplied explicit specification.",
+  "spec": {
+    "target": {
+      "type": "endpoint",
+      "url": "http://podinfo:9898",
+      "health_path": "/"
+    },
+    "specs": [
+      {
+        "objective": {
+          "type": "flow_verification"
+        },
+        "workload": {
+          "method": "GET",
+          "path": "/healthz"
+        },
+        "slo": {},
+        "constraints": {
+          "budget": {
+            "max_experiments": 1,
+            "max_total_runtime_sec": 60,
+            "max_cost_usd": 1
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        },
+        "flow": {
+          "name": "podinfo request journey",
+          "steps": [
+            {
+              "name": "Check health",
+              "method": "GET",
+              "path": "/healthz",
+              "expect": {
+                "status": 200,
+                "checks": [],
+                "max_latency_ms": 2000
+              },
+              "extract": {}
+            },
+            {
+              "name": "Read instance version",
+              "method": "GET",
+              "path": "/",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.version",
+                    "op": "equals",
+                    "value": "6.7.1"
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {}
+            },
+            {
+              "name": "Echo order",
+              "method": "POST",
+              "path": "/echo",
+              "expect": {
+                "status": 200,
+                "checks": [],
+                "max_latency_ms": 2000
+              },
+              "extract": {},
+              "body": {
+                "order": "{{$id}}",
+                "item": "tea"
+              },
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            }
+          ],
+          "run": {
+            "users": 2,
+            "journeys_per_user": 5,
+            "pass_threshold": 1,
+            "max_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "total_budget_usd": 1
+  }
+}

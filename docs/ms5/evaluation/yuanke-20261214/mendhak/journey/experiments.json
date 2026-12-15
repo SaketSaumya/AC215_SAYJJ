@@ -1,0 +1,149 @@
+[
+  {
+    "id": "a7ca1987-b96f-4bdd-911f-fd59175e3d4b",
+    "iteration": 1,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 2,
+        "executor": "per-vu-iterations",
+        "rate_rps": 2,
+        "iterations": 5,
+        "warmup_seconds": 0,
+        "duration_seconds": 60,
+        "pre_allocated_vus": 2
+      },
+      "hypothesis": "at least 100% of 10 journeys complete"
+    },
+    "justification": {
+      "rationale": "user flow: run the journey as the user sized it"
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "39cc91cf-954f-428f-944e-ca42e16f8eba",
+          "authorization": {
+            "decision_id": "81cb594b-a71a-44ca-9c45-a6e3dd8f5dd6",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 120
+          },
+          "experiment_id": "a7ca1987-b96f-4bdd-911f-fd59175e3d4b",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 2,
+              "executor": "per-vu-iterations",
+              "rate_rps": 2,
+              "iterations": 5,
+              "warmup_seconds": 0,
+              "duration_seconds": 60,
+              "pre_allocated_vus": 2
+            },
+            "hypothesis": "at least 100% of 10 journeys complete"
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "39cc91cf-954f-428f-944e-ca42e16f8eba"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/c68b5e7decf1133be863f6d7620158f8fc03495b6b9d2e4ebecf93fa56f27037/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/c68b5e7decf1133be863f6d7620158f8fc03495b6b9d2e4ebecf93fa56f27037/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/c68b5e7decf1133be863f6d7620158f8fc03495b6b9d2e4ebecf93fa56f27037/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/c68b5e7decf1133be863f6d7620158f8fc03495b6b9d2e4ebecf93fa56f27037/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/c68b5e7decf1133be863f6d7620158f8fc03495b6b9d2e4ebecf93fa56f27037/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "39cc91cf-954f-428f-944e-ca42e16f8eba",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:14:44.537819Z",
+        "started_at": "2026-12-15T01:14:44.697055Z",
+        "finished_at": "2026-12-15T01:14:45.066312Z",
+        "container_id": "c02bda0fe5c77b48426bb8a49d5ff8a17af3fdb113046ab4253deb7a140e486d"
+      }
+    ],
+    "evidence": {
+      "flow": {
+        "name": "mendhak request journey",
+        "steps": [
+          {
+            "ok": 10,
+            "name": "Discover request endpoint",
+            "path": "/",
+            "index": 0,
+            "failed": 0,
+            "method": "GET",
+            "p50_ms": 2.6,
+            "p95_ms": 5.4,
+            "failures": []
+          },
+          {
+            "ok": 10,
+            "name": "Submit order payload",
+            "path": "/orders/{{$id}}",
+            "index": 1,
+            "failed": 0,
+            "method": "POST",
+            "p50_ms": 3.6,
+            "p95_ms": 4.9,
+            "failures": []
+          },
+          {
+            "ok": 10,
+            "name": "Follow saved request path",
+            "path": "/orders/{{$id}}",
+            "index": 2,
+            "failed": 0,
+            "method": "GET",
+            "p50_ms": 2.5,
+            "p95_ms": 4.2,
+            "failures": []
+          }
+        ],
+        "summary": "All 10 journeys completed.",
+        "verdict": "PASS",
+        "journeys": 10,
+        "completed": 10,
+        "pass_threshold": 1.0,
+        "completion_rate": 1.0,
+        "planned_journeys": 10
+      },
+      "run_id": "39cc91cf-954f-428f-944e-ca42e16f8eba",
+      "metrics": [],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 30,
+      "offered_rps": null,
+      "slo_results": [],
+      "achieved_rps": null,
+      "experiment_id": "a7ca1987-b96f-4bdd-911f-fd59175e3d4b",
+      "execution_status": "SUCCEEDED"
+    },
+    "feedback": {
+      "findings": [
+        "All 10 journeys completed."
+      ],
+      "hypotheses": []
+    },
+    "analysis": null,
+    "created_at": "2026-12-15T01:14:44.474613Z"
+  }
+]

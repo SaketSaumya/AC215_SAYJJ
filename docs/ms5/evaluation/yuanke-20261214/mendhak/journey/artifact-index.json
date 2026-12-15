@@ -1,0 +1,32 @@
+[
+  {
+    "run_id": "39cc91cf-954f-428f-944e-ca42e16f8eba",
+    "kind": "script",
+    "file": "artifacts/39cc91cf-954f-428f-944e-ca42e16f8eba/script.js",
+    "sha256": "b63d79447e7ff876bd98dd7372fc58767cfebaebf6b203daa2ca638e610db8e3"
+  },
+  {
+    "run_id": "39cc91cf-954f-428f-944e-ca42e16f8eba",
+    "kind": "stderr",
+    "file": "artifacts/39cc91cf-954f-428f-944e-ca42e16f8eba/stderr.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "run_id": "39cc91cf-954f-428f-944e-ca42e16f8eba",
+    "kind": "stdout",
+    "file": "artifacts/39cc91cf-954f-428f-944e-ca42e16f8eba/stdout.log",
+    "sha256": "a3d17e31f1a199b31c3361fbc026b5d0dbb2f8d1b223c3858a58d26e09a95ae9"
+  },
+  {
+    "run_id": "39cc91cf-954f-428f-944e-ca42e16f8eba",
+    "kind": "summary",
+    "file": "artifacts/39cc91cf-954f-428f-944e-ca42e16f8eba/summary.json",
+    "sha256": "3ed047002e1a4a92f17e261c3644de531879ed9a6f5783f40b706f57c96e01c5"
+  },
+  {
+    "run_id": "39cc91cf-954f-428f-944e-ca42e16f8eba",
+    "kind": "raw_metrics",
+    "file": "artifacts/39cc91cf-954f-428f-944e-ca42e16f8eba/metrics.json.gz",
+    "sha256": "b36393e1431f7c340358e7745f58483e5e4477f805d6e558aa404d225d422f91"
+  }
+]

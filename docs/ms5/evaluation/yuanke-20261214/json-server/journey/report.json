@@ -1,0 +1,113 @@
+{
+  "campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+  "status": "FINISHED",
+  "stop_reason": "OBJECTIVE_REACHED",
+  "objective": {
+    "type": "flow_verification"
+  },
+  "estimate": {
+    "capacity": {
+      "lower_rps": null,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 0,
+      "experiment_ids": []
+    }
+  },
+  "uncertainty": [],
+  "limits": [],
+  "findings": [
+    "All 10 journeys completed."
+  ],
+  "hypotheses": [],
+  "experiments": [
+    {
+      "experiment_id": "12030ccc-528c-4e56-ac22-0a0589c5f25d",
+      "iteration": 1,
+      "offered_rps": null,
+      "quality": "VALID",
+      "achieved_rps": null,
+      "usable": true,
+      "slo_passed": false,
+      "slo_failed": false
+    }
+  ],
+  "remaining_budget": {
+    "cost_usd": 0.94,
+    "experiments": 0,
+    "runtime_seconds": 0
+  },
+  "defaults_applied": [
+    "specs[0].slo.max_error_rate"
+  ],
+  "notes": "",
+  "flow": {
+    "name": "json-server request journey",
+    "steps": [
+      {
+        "ok": 10,
+        "name": "Create post",
+        "path": "/posts",
+        "index": 0,
+        "failed": 0,
+        "method": "POST",
+        "p50_ms": 1.0,
+        "p95_ms": 29.4,
+        "failures": []
+      },
+      {
+        "ok": 10,
+        "name": "Read own post",
+        "path": "/posts/{{post_id}}",
+        "index": 1,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 1.2,
+        "p95_ms": 9.5,
+        "failures": []
+      },
+      {
+        "ok": 10,
+        "name": "Update own post",
+        "path": "/posts/{{post_id}}",
+        "index": 2,
+        "failed": 0,
+        "method": "PATCH",
+        "p50_ms": 1.0,
+        "p95_ms": 2.4,
+        "failures": []
+      },
+      {
+        "ok": 10,
+        "name": "Delete own post",
+        "path": "/posts/{{post_id}}",
+        "index": 3,
+        "failed": 0,
+        "method": "DELETE",
+        "p50_ms": 0.9,
+        "p95_ms": 3.5,
+        "failures": []
+      },
+      {
+        "ok": 10,
+        "name": "Confirm removed",
+        "path": "/posts/{{post_id}}",
+        "index": 4,
+        "failed": 0,
+        "method": "GET",
+        "p50_ms": 1.2,
+        "p95_ms": 2.3,
+        "failures": []
+      }
+    ],
+    "summary": "All 10 journeys completed.",
+    "verdict": "PASS",
+    "journeys": 10,
+    "completed": 10,
+    "pass_threshold": 1.0,
+    "completion_rate": 1.0,
+    "planned_journeys": 10
+  },
+  "generated_at": "2026-12-15T01:18:10.024451+00:00"
+}

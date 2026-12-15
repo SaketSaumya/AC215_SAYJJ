@@ -1,0 +1,1382 @@
+[
+  {
+    "id": "49d3fd58-7169-4138-9820-45ccebc76f20",
+    "iteration": 1,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 100,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 50,
+        "iterations": null,
+        "warmup_seconds": 2,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 12
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 50 rps."
+    },
+    "justification": {
+      "rationale": "bisection: passing [], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 5-9 more experiments of 12s, about $0.060-$0.108 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.000, $1.00 left."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "26b31921-5660-48a1-833c-876a35c24dc4",
+          "authorization": {
+            "decision_id": "935cfb22-de7a-4388-bebb-5e88ce6ae57b",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 72
+          },
+          "experiment_id": "49d3fd58-7169-4138-9820-45ccebc76f20",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 100,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 50,
+              "iterations": null,
+              "warmup_seconds": 2,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 12
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 50 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "26b31921-5660-48a1-833c-876a35c24dc4"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/600e1dbc01cc79e84a06fed69f3c766637b2ed7e4410f7d098c1c56cef2fbd6e/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/600e1dbc01cc79e84a06fed69f3c766637b2ed7e4410f7d098c1c56cef2fbd6e/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/600e1dbc01cc79e84a06fed69f3c766637b2ed7e4410f7d098c1c56cef2fbd6e/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/600e1dbc01cc79e84a06fed69f3c766637b2ed7e4410f7d098c1c56cef2fbd6e/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/600e1dbc01cc79e84a06fed69f3c766637b2ed7e4410f7d098c1c56cef2fbd6e/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "26b31921-5660-48a1-833c-876a35c24dc4",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:18:12.148883Z",
+        "started_at": "2026-12-15T01:18:12.318738Z",
+        "finished_at": "2026-12-15T01:18:24.656495Z",
+        "container_id": "05685a4a3496a31d6f56347155a7e4de3258f4250b9a63c72f2abcc98aa9d21d"
+      }
+    ],
+    "evidence": {
+      "run_id": "26b31921-5660-48a1-833c-876a35c24dc4",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 3.532958
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 12.517416
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 50.0
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 500,
+      "offered_rps": 50.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "PASS",
+          "observed": 3.533
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 50.0,
+      "status_codes": {
+        "200": 500
+      },
+      "experiment_id": "49d3fd58-7169-4138-9820-45ccebc76f20",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 0,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "At 50 rps offered (50 achieved) the service is within its SLO.",
+        "p95_latency_ms: observed 3.533 against a limit of 50 (PASS).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate."
+      ]
+    },
+    "analysis": {
+      "mode": "rules",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "At 50 rps offered (50 achieved) the service is within its SLO.",
+          "p95_latency_ms: observed 3.533 against a limit of 50 (PASS).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "No previous experiment history is available for this campaign."
+      ],
+      "referenced_experiment_ids": [
+        "49d3fd58-7169-4138-9820-45ccebc76f20"
+      ]
+    },
+    "created_at": "2026-12-15T01:18:12.093168Z"
+  },
+  {
+    "id": "c1048dbd-ef83-4b32-ad7e-18bdb3a9c108",
+    "iteration": 2,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 100,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 100,
+        "iterations": null,
+        "warmup_seconds": 2,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 25
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 100 rps."
+    },
+    "justification": {
+      "rationale": "bisection: passing [50.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 4-8 more experiments of 12s, about $0.048-$0.096 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.012, $0.988 left."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "a5e003fa-708e-450c-9659-2e99042b98a4",
+          "authorization": {
+            "decision_id": "1ce6eab9-ae65-44eb-975d-86d5f01b27c9",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 72
+          },
+          "experiment_id": "c1048dbd-ef83-4b32-ad7e-18bdb3a9c108",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 100,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 100,
+              "iterations": null,
+              "warmup_seconds": 2,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 25
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 100 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "a5e003fa-708e-450c-9659-2e99042b98a4"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/dbf62f5a124370792ce4cc68b99473037b2216faa776917dbbc0d9236646b0fd/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/dbf62f5a124370792ce4cc68b99473037b2216faa776917dbbc0d9236646b0fd/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/dbf62f5a124370792ce4cc68b99473037b2216faa776917dbbc0d9236646b0fd/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/dbf62f5a124370792ce4cc68b99473037b2216faa776917dbbc0d9236646b0fd/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/dbf62f5a124370792ce4cc68b99473037b2216faa776917dbbc0d9236646b0fd/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "a5e003fa-708e-450c-9659-2e99042b98a4",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:18:27.544739Z",
+        "started_at": "2026-12-15T01:18:27.704432Z",
+        "finished_at": "2026-12-15T01:18:40.069546Z",
+        "container_id": "f20400528b3b204074eb3a39801b826a20d246adac01cb5d42bc6699fce56ced"
+      }
+    ],
+    "evidence": {
+      "run_id": "a5e003fa-708e-450c-9659-2e99042b98a4",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 2.772625
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 6.074375
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 100.0
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 1000,
+      "offered_rps": 100.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "PASS",
+          "observed": 2.7726
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 100.0,
+      "status_codes": {
+        "200": 1000
+      },
+      "experiment_id": "c1048dbd-ef83-4b32-ad7e-18bdb3a9c108",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 0,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "At 100 rps offered (100 achieved) the service is within its SLO.",
+        "p95_latency_ms: observed 2.7726 against a limit of 50 (PASS).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate."
+      ]
+    },
+    "analysis": {
+      "mode": "rules",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "At 100 rps offered (100 achieved) the service is within its SLO.",
+          "p95_latency_ms: observed 2.7726 against a limit of 50 (PASS).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "Rule-based analysis interprets the latest evidence; historical comparison requires Gemini mode."
+      ],
+      "referenced_experiment_ids": [
+        "c1048dbd-ef83-4b32-ad7e-18bdb3a9c108"
+      ]
+    },
+    "created_at": "2026-12-15T01:18:27.488192Z"
+  },
+  {
+    "id": "058cd1ad-2278-47ac-a2bf-3601a482aa99",
+    "iteration": 3,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 100,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 200,
+        "iterations": null,
+        "warmup_seconds": 2,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 50
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 200 rps."
+    },
+    "justification": {
+      "rationale": "bisection: passing [50.0, 100.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 4-7 more experiments of 12s, about $0.048-$0.084 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.024, $0.976 left."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "907d688d-e550-4a22-85ce-0fecd291c2d6",
+          "authorization": {
+            "decision_id": "87870ed1-ada0-4aa3-a153-9d39e4360d12",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 72
+          },
+          "experiment_id": "058cd1ad-2278-47ac-a2bf-3601a482aa99",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 100,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 200,
+              "iterations": null,
+              "warmup_seconds": 2,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 50
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 200 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "907d688d-e550-4a22-85ce-0fecd291c2d6"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d95b8677db221409ff2a1e3519a3e150fb132db7fababf47159f05051f107ed1/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d95b8677db221409ff2a1e3519a3e150fb132db7fababf47159f05051f107ed1/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d95b8677db221409ff2a1e3519a3e150fb132db7fababf47159f05051f107ed1/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d95b8677db221409ff2a1e3519a3e150fb132db7fababf47159f05051f107ed1/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d95b8677db221409ff2a1e3519a3e150fb132db7fababf47159f05051f107ed1/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "907d688d-e550-4a22-85ce-0fecd291c2d6",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:18:42.939638Z",
+        "started_at": "2026-12-15T01:18:43.092852Z",
+        "finished_at": "2026-12-15T01:18:55.395824Z",
+        "container_id": "9f720159e48cce3074fcc7f1ae143bfef522dc7011b2848b26296bb48aa98176"
+      }
+    ],
+    "evidence": {
+      "run_id": "907d688d-e550-4a22-85ce-0fecd291c2d6",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 2.2185
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 4.551875
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 200.0
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 2000,
+      "offered_rps": 200.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "PASS",
+          "observed": 2.2185
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 200.0,
+      "status_codes": {
+        "200": 2000
+      },
+      "experiment_id": "058cd1ad-2278-47ac-a2bf-3601a482aa99",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 0,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "At 200 rps offered (200 achieved) the service is within its SLO.",
+        "p95_latency_ms: observed 2.2185 against a limit of 50 (PASS).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate."
+      ]
+    },
+    "analysis": {
+      "mode": "rules",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "At 200 rps offered (200 achieved) the service is within its SLO.",
+          "p95_latency_ms: observed 2.2185 against a limit of 50 (PASS).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "Rule-based analysis interprets the latest evidence; historical comparison requires Gemini mode."
+      ],
+      "referenced_experiment_ids": [
+        "058cd1ad-2278-47ac-a2bf-3601a482aa99"
+      ]
+    },
+    "created_at": "2026-12-15T01:18:42.886728Z"
+  },
+  {
+    "id": "d86ec4c3-0eed-4a78-aad2-2f24a43d22b5",
+    "iteration": 4,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 100,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 400,
+        "iterations": null,
+        "warmup_seconds": 2,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 100
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 400 rps."
+    },
+    "justification": {
+      "rationale": "bisection: passing [50.0, 100.0, 200.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 3-6 more experiments of 12s, about $0.036-$0.072 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.036, $0.964 left."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "1a410b41-f907-4867-98f8-d973c6e9c4eb",
+          "authorization": {
+            "decision_id": "9827348a-3098-462d-84e3-f916be7e12c7",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 72
+          },
+          "experiment_id": "d86ec4c3-0eed-4a78-aad2-2f24a43d22b5",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 100,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 400,
+              "iterations": null,
+              "warmup_seconds": 2,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 100
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 400 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "1a410b41-f907-4867-98f8-d973c6e9c4eb"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d52c574b77599223a3f899e481ed47b31e4be4c3e10a1af6941898ee2202b8e4/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d52c574b77599223a3f899e481ed47b31e4be4c3e10a1af6941898ee2202b8e4/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d52c574b77599223a3f899e481ed47b31e4be4c3e10a1af6941898ee2202b8e4/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d52c574b77599223a3f899e481ed47b31e4be4c3e10a1af6941898ee2202b8e4/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/d52c574b77599223a3f899e481ed47b31e4be4c3e10a1af6941898ee2202b8e4/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "1a410b41-f907-4867-98f8-d973c6e9c4eb",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:18:58.416839Z",
+        "started_at": "2026-12-15T01:18:58.574417Z",
+        "finished_at": "2026-12-15T01:19:10.893658Z",
+        "container_id": "e2dc1397197e74a0ff475e9e5298b1eadc4c6b6954997fccb8bc52f23e95968e"
+      }
+    ],
+    "evidence": {
+      "run_id": "1a410b41-f907-4867-98f8-d973c6e9c4eb",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 16.315333
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 81.556375
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 400.0
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 4000,
+      "offered_rps": 400.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "PASS",
+          "observed": 16.3153
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 400.0,
+      "status_codes": {
+        "200": 4000
+      },
+      "experiment_id": "d86ec4c3-0eed-4a78-aad2-2f24a43d22b5",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 0,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "At 400 rps offered (400 achieved) the service is within its SLO.",
+        "p95_latency_ms: observed 16.3153 against a limit of 50 (PASS).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate."
+      ]
+    },
+    "analysis": {
+      "mode": "rules",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "At 400 rps offered (400 achieved) the service is within its SLO.",
+          "p95_latency_ms: observed 16.3153 against a limit of 50 (PASS).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "Rule-based analysis interprets the latest evidence; historical comparison requires Gemini mode."
+      ],
+      "referenced_experiment_ids": [
+        "d86ec4c3-0eed-4a78-aad2-2f24a43d22b5"
+      ]
+    },
+    "created_at": "2026-12-15T01:18:58.359900Z"
+  },
+  {
+    "id": "5249f470-5ed9-4b88-b234-205b39782249",
+    "iteration": 5,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 100,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 800,
+        "iterations": null,
+        "warmup_seconds": 2,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 100
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 800 rps."
+    },
+    "justification": {
+      "rationale": "bisection: passing [50.0, 100.0, 200.0, 400.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 2-5 more experiments of 12s, about $0.024-$0.060 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.048, $0.952 left."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "1ed78b12-1967-43aa-b3d8-8472430dbba4",
+          "authorization": {
+            "decision_id": "d8438715-002a-46d4-9414-5ea0faf6fd5a",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 72
+          },
+          "experiment_id": "5249f470-5ed9-4b88-b234-205b39782249",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 100,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 800,
+              "iterations": null,
+              "warmup_seconds": 2,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 100
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 800 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "1ed78b12-1967-43aa-b3d8-8472430dbba4"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/9aad19d26030fc1beb8022fafd8a2053eb71ccc22a3bc056dc0564dcefb40a63/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/9aad19d26030fc1beb8022fafd8a2053eb71ccc22a3bc056dc0564dcefb40a63/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/9aad19d26030fc1beb8022fafd8a2053eb71ccc22a3bc056dc0564dcefb40a63/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/9aad19d26030fc1beb8022fafd8a2053eb71ccc22a3bc056dc0564dcefb40a63/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/9aad19d26030fc1beb8022fafd8a2053eb71ccc22a3bc056dc0564dcefb40a63/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "1ed78b12-1967-43aa-b3d8-8472430dbba4",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:19:14.132997Z",
+        "started_at": "2026-12-15T01:19:14.286169Z",
+        "finished_at": "2026-12-15T01:19:26.630382Z",
+        "container_id": "d87280594749af12b8235db1229a883619e0336e4d94348ee57b0c6c61afe75a"
+      }
+    ],
+    "evidence": {
+      "run_id": "1ed78b12-1967-43aa-b3d8-8472430dbba4",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 21.336583
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 64.2235
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 800.0
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 8000,
+      "offered_rps": 800.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "PASS",
+          "observed": 21.3366
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 800.0,
+      "status_codes": {
+        "200": 8000
+      },
+      "experiment_id": "5249f470-5ed9-4b88-b234-205b39782249",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 0,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "At 800 rps offered (800 achieved) the service is within its SLO.",
+        "p95_latency_ms: observed 21.3366 against a limit of 50 (PASS).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate."
+      ]
+    },
+    "analysis": {
+      "mode": "rules",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "At 800 rps offered (800 achieved) the service is within its SLO.",
+          "p95_latency_ms: observed 21.3366 against a limit of 50 (PASS).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "Rule-based analysis interprets the latest evidence; historical comparison requires Gemini mode."
+      ],
+      "referenced_experiment_ids": [
+        "5249f470-5ed9-4b88-b234-205b39782249"
+      ]
+    },
+    "created_at": "2026-12-15T01:19:14.069688Z"
+  },
+  {
+    "id": "fba644ca-83c3-4a77-b7ef-0f2db00d37fb",
+    "iteration": 6,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 100,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 1000,
+        "iterations": null,
+        "warmup_seconds": 2,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 100
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 1000 rps."
+    },
+    "justification": {
+      "rationale": "bisection: passing [50.0, 100.0, 200.0, 400.0, 800.0], failing []. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 1-3 more experiments of 12s, about $0.012-$0.036 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.060, $0.940 left."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "e6d3fad6-a7e8-4a82-92e4-3efb8a797b33",
+          "authorization": {
+            "decision_id": "4c6754de-7547-4276-afe1-03d077884bcf",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 72
+          },
+          "experiment_id": "fba644ca-83c3-4a77-b7ef-0f2db00d37fb",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 100,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 1000,
+              "iterations": null,
+              "warmup_seconds": 2,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 100
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 1000 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "e6d3fad6-a7e8-4a82-92e4-3efb8a797b33"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/b8be89c9c8532b23f0d0933aed2fe2eeae4d8041d8671e2dcbd4cd0cd57debdd/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/b8be89c9c8532b23f0d0933aed2fe2eeae4d8041d8671e2dcbd4cd0cd57debdd/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/b8be89c9c8532b23f0d0933aed2fe2eeae4d8041d8671e2dcbd4cd0cd57debdd/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/b8be89c9c8532b23f0d0933aed2fe2eeae4d8041d8671e2dcbd4cd0cd57debdd/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/b8be89c9c8532b23f0d0933aed2fe2eeae4d8041d8671e2dcbd4cd0cd57debdd/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "e6d3fad6-a7e8-4a82-92e4-3efb8a797b33",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:19:30.103117Z",
+        "started_at": "2026-12-15T01:19:30.266287Z",
+        "finished_at": "2026-12-15T01:19:42.653164Z",
+        "container_id": "bcb10a7ee8c27df537a379df27f28e543c499d26440f687a9be76998114b4f85"
+      }
+    ],
+    "evidence": {
+      "run_id": "e6d3fad6-a7e8-4a82-92e4-3efb8a797b33",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 56.796375
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 88.190542
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 998.5
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 9985,
+      "offered_rps": 1000.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "FAIL",
+          "observed": 56.7964
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 998.5,
+      "status_codes": {
+        "200": 9985
+      },
+      "experiment_id": "fba644ca-83c3-4a77-b7ef-0f2db00d37fb",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 78,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "At 1000 rps offered (998.5 achieved) the service is beyond its evaluated SLO limits.",
+        "p95_latency_ms: observed 56.7964 against a limit of 50 (FAIL).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [
+        "Latency grows faster than load near this rate: a queueing knee (unverified)."
+      ],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate."
+      ]
+    },
+    "analysis": {
+      "mode": "rules",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "At 1000 rps offered (998.5 achieved) the service is beyond its evaluated SLO limits.",
+          "p95_latency_ms: observed 56.7964 against a limit of 50 (FAIL).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [
+          "Latency grows faster than load near this rate: a queueing knee (unverified)."
+        ],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "Rule-based analysis interprets the latest evidence; historical comparison requires Gemini mode."
+      ],
+      "referenced_experiment_ids": [
+        "fba644ca-83c3-4a77-b7ef-0f2db00d37fb"
+      ]
+    },
+    "created_at": "2026-12-15T01:19:30.048255Z"
+  },
+  {
+    "id": "3de87f8e-e8cb-4700-9e66-fc0d4cfb452a",
+    "iteration": 7,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 100,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 900,
+        "iterations": null,
+        "warmup_seconds": 2,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 100
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 900 rps."
+    },
+    "justification": {
+      "rationale": "bisection: passing [50.0, 100.0, 200.0, 400.0, 800.0], failing [1000.0]. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 2 more experiments of 12s, about $0.024 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.072, $0.928 left."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "1f1e847c-485d-4dc2-8a06-bfc07a7e3c21",
+          "authorization": {
+            "decision_id": "d746ba05-0046-4c87-9461-7e0b3e2ab73f",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 72
+          },
+          "experiment_id": "3de87f8e-e8cb-4700-9e66-fc0d4cfb452a",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 100,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 900,
+              "iterations": null,
+              "warmup_seconds": 2,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 100
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 900 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "1f1e847c-485d-4dc2-8a06-bfc07a7e3c21"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/7380df7eb6c0f7a755b41312e99863c657a1179475e1f1514ac8dc34010aeac6/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/7380df7eb6c0f7a755b41312e99863c657a1179475e1f1514ac8dc34010aeac6/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/7380df7eb6c0f7a755b41312e99863c657a1179475e1f1514ac8dc34010aeac6/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/7380df7eb6c0f7a755b41312e99863c657a1179475e1f1514ac8dc34010aeac6/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/7380df7eb6c0f7a755b41312e99863c657a1179475e1f1514ac8dc34010aeac6/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "1f1e847c-485d-4dc2-8a06-bfc07a7e3c21",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:19:46.242077Z",
+        "started_at": "2026-12-15T01:19:46.399525Z",
+        "finished_at": "2026-12-15T01:19:58.712370Z",
+        "container_id": "f4e71c96b3039d4d093ecc35ef83ca103a3146a1c0e919c190ba50a7c39d256d"
+      }
+    ],
+    "evidence": {
+      "run_id": "1f1e847c-485d-4dc2-8a06-bfc07a7e3c21",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 34.609041
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 66.862333
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 900.1
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 9001,
+      "offered_rps": 900.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "PASS",
+          "observed": 34.609
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 900.1,
+      "status_codes": {
+        "200": 9001
+      },
+      "experiment_id": "3de87f8e-e8cb-4700-9e66-fc0d4cfb452a",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 0,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "At 900 rps offered (900.1 achieved) the service is within its SLO.",
+        "p95_latency_ms: observed 34.609 against a limit of 50 (PASS).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate."
+      ]
+    },
+    "analysis": {
+      "mode": "rules",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "At 900 rps offered (900.1 achieved) the service is within its SLO.",
+          "p95_latency_ms: observed 34.609 against a limit of 50 (PASS).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "Rule-based analysis interprets the latest evidence; historical comparison requires Gemini mode."
+      ],
+      "referenced_experiment_ids": [
+        "3de87f8e-e8cb-4700-9e66-fc0d4cfb452a"
+      ]
+    },
+    "created_at": "2026-12-15T01:19:46.186755Z"
+  },
+  {
+    "id": "ab480344-a2e8-4e21-ab15-6650c7ce35c7",
+    "iteration": 8,
+    "status": "FINISHED",
+    "spec": {
+      "load": {
+        "max_vus": 100,
+        "executor": "constant-arrival-rate",
+        "rate_rps": 950,
+        "iterations": null,
+        "warmup_seconds": 2,
+        "duration_seconds": 10,
+        "pre_allocated_vus": 100
+      },
+      "hypothesis": "Latency and errors stay within the SLO at 950 rps."
+    },
+    "justification": {
+      "rationale": "bisection: passing [50.0, 100.0, 200.0, 400.0, 800.0, 900.0], failing [1000.0]. VUs are load-generator workers sized for the rate; not an HTTP concurrency claim. Budget forecast: 1 more experiment of 12s, about $0.012 (ATLAS accounting estimate, assuming each run gives valid results; not a GCP bill); spent $0.084, $0.916 left."
+    },
+    "policy_decisions": [
+      {
+        "reason": null,
+        "status": "APPROVED",
+        "attempt": 1,
+        "violations": [],
+        "authorized_plan": {
+          "run_id": "d2ede571-a042-48b2-81a2-9fb19bac9752",
+          "authorization": {
+            "decision_id": "47e3bde8-b07d-4916-a857-012d29787517",
+            "policy_version": "local-basic-2",
+            "deadline_seconds": 72
+          },
+          "experiment_id": "ab480344-a2e8-4e21-ab15-6650c7ce35c7",
+          "experiment_spec": {
+            "load": {
+              "max_vus": 100,
+              "executor": "constant-arrival-rate",
+              "rate_rps": 950,
+              "iterations": null,
+              "warmup_seconds": 2,
+              "duration_seconds": 10,
+              "pre_allocated_vus": 100
+            },
+            "hypothesis": "Latency and errors stay within the SLO at 950 rps."
+          }
+        },
+        "retry_after_seconds": null
+      }
+    ],
+    "run_ids": [
+      "d2ede571-a042-48b2-81a2-9fb19bac9752"
+    ],
+    "runs": [
+      {
+        "reason": null,
+        "result": {
+          "artifacts": {
+            "script": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/8e8512150f2a956981508a4c9306b8b6dd25a3ddafcab70d1ff8ae3dd3dafc3c/script.js",
+            "stderr": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/8e8512150f2a956981508a4c9306b8b6dd25a3ddafcab70d1ff8ae3dd3dafc3c/stderr.log",
+            "stdout": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/8e8512150f2a956981508a4c9306b8b6dd25a3ddafcab70d1ff8ae3dd3dafc3c/stdout.log",
+            "summary": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/8e8512150f2a956981508a4c9306b8b6dd25a3ddafcab70d1ff8ae3dd3dafc3c/summary.json",
+            "raw_metrics": "/Users/coco/Desktop/ADA/AC215/Project/ATLAS-five-services/runtime-artifacts/executor/runs/8e8512150f2a956981508a4c9306b8b6dd25a3ddafcab70d1ff8ae3dd3dafc3c/metrics.json"
+          },
+          "exit_code": 0,
+          "aborted_by": null,
+          "remote_artifacts": null
+        },
+        "run_id": "d2ede571-a042-48b2-81a2-9fb19bac9752",
+        "status": "SUCCEEDED",
+        "created_at": "2026-12-15T01:20:02.339790Z",
+        "started_at": "2026-12-15T01:20:02.495920Z",
+        "finished_at": "2026-12-15T01:20:14.863692Z",
+        "container_id": "6778e5110a27f5333cc5bdb2d17863c16227b91206fa703deeb3ddc3fc5d70f9"
+      }
+    ],
+    "evidence": {
+      "run_id": "d2ede571-a042-48b2-81a2-9fb19bac9752",
+      "metrics": [
+        {
+          "name": "LATENCY",
+          "type": "p95",
+          "unit": "ms",
+          "value": 43.20025
+        },
+        {
+          "name": "LATENCY",
+          "type": "p99",
+          "unit": "ms",
+          "value": 164.469333
+        },
+        {
+          "name": "ERRORS",
+          "type": "error_rate",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "name": "THROUGHPUT",
+          "type": "achieved_rps",
+          "unit": "rps",
+          "value": 927.1
+        }
+      ],
+      "quality": {
+        "issues": [],
+        "status": "VALID"
+      },
+      "service": {
+        "cpu": 0.5,
+        "memory_mb": 256
+      },
+      "requests": 9271,
+      "offered_rps": 950.0,
+      "slo_results": [
+        {
+          "slo": "p95_latency_ms",
+          "limit": 50.0,
+          "status": "PASS",
+          "observed": 43.2002
+        },
+        {
+          "slo": "max_error_rate",
+          "limit": 0.01,
+          "status": "PASS",
+          "observed": 0.0
+        }
+      ],
+      "achieved_rps": 927.1,
+      "status_codes": {
+        "200": 9271
+      },
+      "experiment_id": "ab480344-a2e8-4e21-ab15-6650c7ce35c7",
+      "execution_status": "SUCCEEDED",
+      "dropped_iterations": 144,
+      "measurement_seconds": 10.0
+    },
+    "feedback": {
+      "findings": [
+        "At 950 rps offered (927.1 achieved) the service is within its SLO.",
+        "p95_latency_ms: observed 43.2002 against a limit of 50 (PASS).",
+        "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+      ],
+      "hypotheses": [],
+      "recommendations": [
+        "Narrow the interval between the highest passing and the lowest failing rate."
+      ]
+    },
+    "analysis": {
+      "mode": "rules",
+      "reason": null,
+      "status": "SUCCEEDED",
+      "feedback": {
+        "findings": [
+          "At 950 rps offered (927.1 achieved) the service is within its SLO.",
+          "p95_latency_ms: observed 43.2002 against a limit of 50 (PASS).",
+          "max_error_rate: observed 0 against a limit of 0.01 (PASS)."
+        ],
+        "hypotheses": [],
+        "recommendations": [
+          "Narrow the interval between the highest passing and the lowest failing rate."
+        ]
+      },
+      "uncertainties": [
+        "Single run per load level; run-to-run noise is not measured.",
+        "Rule-based analysis interprets the latest evidence; historical comparison requires Gemini mode."
+      ],
+      "referenced_experiment_ids": [
+        "ab480344-a2e8-4e21-ab15-6650c7ce35c7"
+      ]
+    },
+    "created_at": "2026-12-15T01:20:02.271503Z"
+  }
+]

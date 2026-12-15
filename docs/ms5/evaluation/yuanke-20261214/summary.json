@@ -1,0 +1,318 @@
+[
+  {
+    "service": "podinfo",
+    "capacity_campaign_id": "1240694c-c3d9-49d1-81e2-6881eb1ce799",
+    "journey_campaign_id": "da537469-a3db-4870-8789-21eb63502802",
+    "capacity_lower_rps": 1000.0,
+    "capacity_upper_rps": null,
+    "capacity_point_rps": null,
+    "journey_verdict": "PASS",
+    "completed_journeys": 10,
+    "samples": [
+      {
+        "offered_rps": 50.0,
+        "achieved_rps": 50.0,
+        "p95_ms": 0.7943,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 100.0,
+        "achieved_rps": 100.0,
+        "p95_ms": 0.5681,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 200.0,
+        "achieved_rps": 200.0,
+        "p95_ms": 0.5565,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 400.0,
+        "achieved_rps": 400.9,
+        "p95_ms": 0.7359,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 800.0,
+        "achieved_rps": 800.0,
+        "p95_ms": 0.4184,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 1000.0,
+        "achieved_rps": 1000.0,
+        "p95_ms": 0.5252,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      }
+    ]
+  },
+  {
+    "service": "ealen",
+    "capacity_campaign_id": "eb1670e3-2764-4d02-844c-265df80c1936",
+    "journey_campaign_id": "692f297b-9212-4afc-8fbc-7abb4fcc6505",
+    "capacity_lower_rps": 1000.0,
+    "capacity_upper_rps": null,
+    "capacity_point_rps": null,
+    "journey_verdict": "PASS",
+    "completed_journeys": 10,
+    "samples": [
+      {
+        "offered_rps": 50.0,
+        "achieved_rps": 50.0,
+        "p95_ms": 4.2935,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 100.0,
+        "achieved_rps": 100.0,
+        "p95_ms": 4.2297,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 200.0,
+        "achieved_rps": 200.0,
+        "p95_ms": 3.4775,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 400.0,
+        "achieved_rps": 400.0,
+        "p95_ms": 3.3907,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 800.0,
+        "achieved_rps": 799.8,
+        "p95_ms": 3.6324,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 1000.0,
+        "achieved_rps": 969.6,
+        "p95_ms": 18.2326,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      }
+    ]
+  },
+  {
+    "service": "mendhak",
+    "capacity_campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+    "journey_campaign_id": "f62cc30c-80b6-4fb2-8eea-41d9cc7a1949",
+    "capacity_lower_rps": 1000.0,
+    "capacity_upper_rps": null,
+    "capacity_point_rps": null,
+    "journey_verdict": "PASS",
+    "completed_journeys": 10,
+    "samples": [
+      {
+        "offered_rps": 50.0,
+        "achieved_rps": 50.0,
+        "p95_ms": 5.8863,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 100.0,
+        "achieved_rps": 100.0,
+        "p95_ms": 4.6536,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 200.0,
+        "achieved_rps": 196.4,
+        "p95_ms": 3.9463,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 400.0,
+        "achieved_rps": 400.0,
+        "p95_ms": 2.9328,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 800.0,
+        "achieved_rps": 800.0,
+        "p95_ms": 2.9112,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 1000.0,
+        "achieved_rps": 999.8,
+        "p95_ms": 3.4039,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      }
+    ]
+  },
+  {
+    "service": "jmalloc",
+    "capacity_campaign_id": "cc9bbae7-008f-480b-8fc1-301300696316",
+    "journey_campaign_id": "2f6acf27-08fc-4895-a232-0ff2dd9dd5b2",
+    "capacity_lower_rps": 1000.0,
+    "capacity_upper_rps": null,
+    "capacity_point_rps": null,
+    "journey_verdict": "PASS",
+    "completed_journeys": 10,
+    "samples": [
+      {
+        "offered_rps": 50.0,
+        "achieved_rps": 50.0,
+        "p95_ms": 0.8845,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 100.0,
+        "achieved_rps": 100.0,
+        "p95_ms": 0.6396,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 200.0,
+        "achieved_rps": 200.0,
+        "p95_ms": 0.5697,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 400.0,
+        "achieved_rps": 400.0,
+        "p95_ms": 0.5189,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 800.0,
+        "achieved_rps": 799.6,
+        "p95_ms": 3.0924,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 1000.0,
+        "achieved_rps": 998.6,
+        "p95_ms": 0.5242,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      }
+    ]
+  },
+  {
+    "service": "json-server",
+    "capacity_campaign_id": "8d6e91ab-cb8a-4bc9-bc18-e1b8d38a014c",
+    "journey_campaign_id": "8cd689e5-15de-4bad-a258-3a0f6d195d98",
+    "capacity_lower_rps": 950.0,
+    "capacity_upper_rps": 1000.0,
+    "capacity_point_rps": 975.0,
+    "journey_verdict": "PASS",
+    "completed_journeys": 10,
+    "samples": [
+      {
+        "offered_rps": 50.0,
+        "achieved_rps": 50.0,
+        "p95_ms": 3.533,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 100.0,
+        "achieved_rps": 100.0,
+        "p95_ms": 2.7726,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 200.0,
+        "achieved_rps": 200.0,
+        "p95_ms": 2.2185,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 400.0,
+        "achieved_rps": 400.0,
+        "p95_ms": 16.3153,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 800.0,
+        "achieved_rps": 800.0,
+        "p95_ms": 21.3366,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 1000.0,
+        "achieved_rps": 998.5,
+        "p95_ms": 56.7964,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": false
+      },
+      {
+        "offered_rps": 900.0,
+        "achieved_rps": 900.1,
+        "p95_ms": 34.609,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      },
+      {
+        "offered_rps": 950.0,
+        "achieved_rps": 927.1,
+        "p95_ms": 43.2002,
+        "error_rate": 0.0,
+        "quality": "VALID",
+        "slo_passed": true
+      }
+    ]
+  }
+]

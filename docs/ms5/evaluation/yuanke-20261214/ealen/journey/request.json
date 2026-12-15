@@ -1,0 +1,113 @@
+{
+  "title": "Yuanke evaluation: ealen journey",
+  "intent": "Evaluate local ealen journey; use the supplied explicit specification.",
+  "spec": {
+    "target": {
+      "type": "endpoint",
+      "url": "http://ealen:80",
+      "health_path": "/"
+    },
+    "specs": [
+      {
+        "objective": {
+          "type": "flow_verification"
+        },
+        "workload": {
+          "method": "POST",
+          "path": "/orders"
+        },
+        "slo": {},
+        "constraints": {
+          "budget": {
+            "max_experiments": 1,
+            "max_total_runtime_sec": 60,
+            "max_cost_usd": 1
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        },
+        "flow": {
+          "name": "ealen request journey",
+          "steps": [
+            {
+              "name": "Submit order",
+              "method": "POST",
+              "path": "/orders",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.request.body.item",
+                    "op": "equals",
+                    "value": "tea"
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {
+                "order_id": "$.request.body.order_id"
+              },
+              "body": {
+                "order_id": "{{$id}}",
+                "item": "tea"
+              },
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            },
+            {
+              "name": "Read order request",
+              "method": "GET",
+              "path": "/orders/{{order_id}}",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.http.method",
+                    "op": "equals",
+                    "value": "GET"
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {}
+            },
+            {
+              "name": "Update order request",
+              "method": "PUT",
+              "path": "/orders/{{order_id}}",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.request.body.state",
+                    "op": "equals",
+                    "value": "confirmed"
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {},
+              "body": {
+                "state": "confirmed"
+              },
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            }
+          ],
+          "run": {
+            "users": 2,
+            "journeys_per_user": 5,
+            "pass_threshold": 1,
+            "max_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "total_budget_usd": 1
+  }
+}

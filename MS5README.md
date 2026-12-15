@@ -1,5 +1,7 @@
 # MS5: deployment and final delivery
 
+Additional testing: [service evaluations](docs/ms5/evaluation/README.md) against 15 open-source services: five lightweight services with capacity searches and journeys run locally, and ten full applications with user-flow journeys run on the deployed site.
+
 This is the submission index for **main**. It distinguishes implementation from live evidence and remaining team deliverables. It is not a claim that the submission is complete.
 
 Requirements: https://harvard-iacs.github.io/2026-AC215/milestone5/ (checked December 14, 2026).

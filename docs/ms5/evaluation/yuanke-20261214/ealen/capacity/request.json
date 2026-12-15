@@ -1,0 +1,39 @@
+{
+  "title": "Yuanke evaluation: ealen capacity",
+  "intent": "Evaluate local ealen capacity; use the supplied explicit specification.",
+  "spec": {
+    "target": {
+      "type": "endpoint",
+      "url": "http://ealen:80",
+      "health_path": "/"
+    },
+    "specs": [
+      {
+        "objective": {
+          "type": "capacity_estimation"
+        },
+        "workload": {
+          "method": "GET",
+          "path": "/"
+        },
+        "slo": {
+          "p95_latency_ms": 50,
+          "max_error_rate": 0.01
+        },
+        "constraints": {
+          "budget": {
+            "max_experiments": 16,
+            "max_total_runtime_sec": 240,
+            "max_cost_usd": 1
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "total_budget_usd": 1
+  }
+}

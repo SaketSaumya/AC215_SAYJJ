@@ -1,0 +1,111 @@
+{
+  "title": "Yuanke evaluation: mendhak journey",
+  "intent": "Evaluate local mendhak journey; use the supplied explicit specification.",
+  "spec": {
+    "target": {
+      "type": "endpoint",
+      "url": "http://mendhak:8080",
+      "health_path": "/"
+    },
+    "specs": [
+      {
+        "objective": {
+          "type": "flow_verification"
+        },
+        "workload": {
+          "method": "GET",
+          "path": "/"
+        },
+        "slo": {},
+        "constraints": {
+          "budget": {
+            "max_experiments": 1,
+            "max_total_runtime_sec": 60,
+            "max_cost_usd": 1
+          },
+          "execution": {
+            "max_rps": 1000,
+            "max_concurrency": 100,
+            "max_experiment_duration_sec": 60
+          }
+        },
+        "flow": {
+          "name": "mendhak request journey",
+          "steps": [
+            {
+              "name": "Discover request endpoint",
+              "method": "GET",
+              "path": "/",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.method",
+                    "op": "equals",
+                    "value": "GET"
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {}
+            },
+            {
+              "name": "Submit order payload",
+              "method": "POST",
+              "path": "/orders/{{$id}}",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.method",
+                    "op": "equals",
+                    "value": "POST"
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {
+                "order_path": "$.path"
+              },
+              "body": {
+                "item": "tea"
+              },
+              "headers": {
+                "Content-Type": "application/json"
+              }
+            },
+            {
+              "name": "Follow saved request path",
+              "method": "GET",
+              "path": "/orders/{{$id}}",
+              "expect": {
+                "status": 200,
+                "checks": [
+                  {
+                    "path": "$.method",
+                    "op": "equals",
+                    "value": "GET"
+                  },
+                  {
+                    "path": "$.path",
+                    "op": "equals",
+                    "value": "{{order_path}}"
+                  }
+                ],
+                "max_latency_ms": 2000
+              },
+              "extract": {}
+            }
+          ],
+          "run": {
+            "users": 2,
+            "journeys_per_user": 5,
+            "pass_threshold": 1,
+            "max_duration_sec": 60
+          }
+        }
+      }
+    ],
+    "total_budget_usd": 1
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "campaign_id": "bc6e68ff-d1d0-4c42-96b6-31bd2fa69875",
+  "status": "FINISHED",
+  "stop_reason": "NO_FEASIBLE_EXPERIMENT",
+  "objective": {
+    "type": "capacity_estimation"
+  },
+  "estimate": {
+    "capacity": {
+      "lower_rps": 1000.0,
+      "upper_rps": null,
+      "point_rps": null,
+      "relative_width": null,
+      "valid_experiments": 6,
+      "experiment_ids": [
+        "5b810b8d-1e3f-4776-a6e9-71c8fa5aa7c9",
+        "39de06ac-dc48-4b7a-8247-c214c5722b5e",
+        "f5b02b01-1b5f-4733-87f8-4e32dbe08ead",
+        "8e88ff2f-d813-4ddb-9365-236be621742b",
+        "3902e662-54fb-4e5a-8def-4eb1a92ae272",
+        "5aba3905-de81-47b1-8682-e5e9c67046d7"
+      ]
+    }
+  },
+  "uncertainty": [
+    "Single run per load level; run-to-run noise is not measured.",
+    "No previous experiment history is available for this campaign.",
+    "Rule-based analysis interprets the latest evidence; historical comparison requires Gemini mode."
+  ],
+  "limits": [
+    "no SLO failure observed up to 1000 rps (max_rps 1000)"
+  ],
+  "findings": [
+    "At 50 rps offered (50 achieved) the service is within its SLO.",
+    "p95_latency_ms: observed 5.8863 against a limit of 50 (PASS).",
+    "max_error_rate: observed 0 against a limit of 0.01 (PASS).",
+    "At 100 rps offered (100 achieved) the service is within its SLO.",
+    "p95_latency_ms: observed 4.6536 against a limit of 50 (PASS).",
+    "At 200 rps offered (196.4 achieved) the service is within its SLO.",
+    "p95_latency_ms: observed 3.9463 against a limit of 50 (PASS).",
+    "At 400 rps offered (400 achieved) the service is within its SLO.",
+    "p95_latency_ms: observed 2.9328 against a limit of 50 (PASS).",
+    "At 800 rps offered (800 achieved) the service is within its SLO.",
+    "p95_latency_ms: observed 2.9112 against a limit of 50 (PASS).",
+    "At 1000 rps offered (999.8 achieved) the service is within its SLO.",
+    "p95_latency_ms: observed 3.4039 against a limit of 50 (PASS)."
+  ],
+  "hypotheses": [],
+  "experiments": [
+    {
+      "experiment_id": "5b810b8d-1e3f-4776-a6e9-71c8fa5aa7c9",
+      "iteration": 1,
+      "offered_rps": 50.0,
+      "quality": "VALID",
+      "achieved_rps": 50.0,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    },
+    {
+      "experiment_id": "39de06ac-dc48-4b7a-8247-c214c5722b5e",
+      "iteration": 2,
+      "offered_rps": 100.0,
+      "quality": "VALID",
+      "achieved_rps": 100.0,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    },
+    {
+      "experiment_id": "f5b02b01-1b5f-4733-87f8-4e32dbe08ead",
+      "iteration": 3,
+      "offered_rps": 200.0,
+      "quality": "VALID",
+      "achieved_rps": 196.4,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    },
+    {
+      "experiment_id": "8e88ff2f-d813-4ddb-9365-236be621742b",
+      "iteration": 4,
+      "offered_rps": 400.0,
+      "quality": "VALID",
+      "achieved_rps": 400.0,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    },
+    {
+      "experiment_id": "3902e662-54fb-4e5a-8def-4eb1a92ae272",
+      "iteration": 5,
+      "offered_rps": 800.0,
+      "quality": "VALID",
+      "achieved_rps": 800.0,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    },
+    {
+      "experiment_id": "5aba3905-de81-47b1-8682-e5e9c67046d7",
+      "iteration": 6,
+      "offered_rps": 1000.0,
+      "quality": "VALID",
+      "achieved_rps": 999.8,
+      "usable": true,
+      "slo_passed": true,
+      "slo_failed": false
+    }
+  ],
+  "remaining_budget": {
+    "cost_usd": 0.928,
+    "experiments": 10,
+    "runtime_seconds": 168
+  },
+  "defaults_applied": [],
+  "notes": "",
+  "flow": null,
+  "generated_at": "2026-12-15T01:16:23.715995+00:00"
+}

@@ -1,6 +1,6 @@
 # MS5: deployment and final delivery
 
-Additional testing: [five local service evaluations](docs/ms5/evaluation/yuanke-20261214/README.md), with individual capacity searches, request journeys and raw evidence.
+Additional testing: [service evaluations](docs/ms5/evaluation/README.md) against 15 open-source services: five lightweight services with capacity searches and journeys run locally, and ten full applications with user-flow journeys run on the deployed site.
 
 This is the submission index for **main**. It distinguishes implementation from live evidence and remaining team deliverables. It is not a claim that the submission is complete.
 

@@ -2,7 +2,7 @@
 
 ATLAS helps a user describe an HTTP workload, approve a bounded experiment, run it with k6, and inspect measured latency, errors and throughput. Team SAYJJ's AC215 project includes Google sign-in, private campaigns, multi-step user journeys, container/Git targets, and evidence-backed reports.
 
-**[Open the application](https://atlas-frontend-137413154615.europe-west1.run.app)** · **[User manual](docs/user-manual.md)** · **[MS5 deliverables](MS5README.md)** · **[Architecture](docs/architecture.md)**
+**[Open the application](https://atlas-frontend-137413154615.europe-west1.run.app)** · **[Presentation](https://saketsaumya.github.io/AC215_SAYJJ/)** · **[User manual](docs/user-manual.md)** · **[MS5 deliverables](MS5README.md)** · **[Architecture](docs/architecture.md)**
 
 Teaching staff can sign in with a Harvard or Brown Google account. Campaigns belong to their owner; a new account initially has no campaigns. Public [API documentation](https://atlas-frontend-137413154615.europe-west1.run.app/docs) and [readiness](https://atlas-frontend-137413154615.europe-west1.run.app/readyz) are available without a GCP account. [QR code](docs/ms5/app-qr.svg).
 

@@ -1095,3 +1095,95 @@ body.rps-on #scene-finale > :not(#rps), body.rps-on #progress, body.rps-on #coun
 
 #globe .g-face { opacity: 0; transition: opacity .9s ease; pointer-events: none; }
 #globe.show-face .g-face { opacity: .3; }
+
+/* MS5 review: evidence, legibility and complete deployment diagram. */
+.arch .cluster { display: block; }
+.arch .cluster b { position: absolute; left: 20px; bottom: 12px; }
+.arch .cluster span { position: absolute; right: 20px; bottom: 18px; font-size: 16px; }
+.arch .ns-targets { height: 155px; }
+.arch .n-frontend { left: 430px; top: 280px; }
+.arch .n-agents { left: 430px; top: 434px; }
+.arch .n-pg { left: 720px; top: 434px; }
+.arch .n-mongo { left: 970px; top: 434px; }
+.arch .n-run { top: 440px; }
+.arch .node p { font-size: 17px; }
+.arch .wire { transition-delay: .7s !important; }
+.arch .node { z-index: 1; }
+.arch .wire-label { transition-delay: .7s !important; }
+.af-line { font-size: 39px; }
+.report .split { gap: 12px; font-size: 18px; flex-wrap: wrap; }
+.f-flows { left: 100px; width: 850px; }
+.f-sources { left: 990px; width: 500px; }
+.feature p { font-size: 22px; }
+.flow-evidence { width: 100%; border-collapse: collapse; font: 600 22px/1.3 var(--font-body); }
+.flow-evidence caption { text-align: left; padding: 8px 0; font-weight: 800; color: var(--ok); }
+.flow-evidence th, .flow-evidence td { padding: 8px 10px; border-bottom: 1px solid #CBD0D8; text-align: right; }
+.flow-evidence th:first-child, .flow-evidence td:first-child { text-align: left; }
+.flow-evidence td:nth-child(2) { color: var(--ok); }
+.feature .evidence-foot { font-size: 18px; margin: 12px 0 0; }
+.evidence-foot a { color: var(--accent); text-underline-offset: 3px; }
+.chips { top: 680px; width: 1390px; }
+.chest-stage.aside { transform: translate(310px, 150px) scale(.45); }
+#scene-au[data-beat="1"] .au-mascot, #scene-au[data-beat="2"] .au-mascot { display: none; }
+#scene-au .mini-road { top: 750px; height: 30px; }
+#scene-au .mini-parcels { display: none; }
+.au-line { top: 785px; font-size: 32px; }
+.amz-gcp { left: 155px; top: 440px; width: 480px; font-size: 30px; transform: none; }
+.amz-line { left: 710px; top: 410px; width: 820px; }
+.fruit span:nth-child(1) { left: 710px; --y: 220px; }
+.fruit span:nth-child(2) { left: 1010px; --y: 220px; }
+.fruit span:nth-child(3) { left: 1320px; --y: 220px; }
+.scoreboard { left: 600px; top: 190px; width: 940px; padding: 22px 28px; }
+.scoreboard h3, .campaign-card h3 { font: 700 38px/1.2 var(--font-display); margin: 0 0 12px; }
+.scoreboard .sb-sub { font-size: 21px; }
+.sample-table { width: 100%; border-collapse: collapse; font: 600 23px var(--font-body); }
+.sample-table td, .sample-table th { padding: 12px 8px; text-align: right; border-bottom: 2px dashed #D6D9DE; }
+.sample-table td:first-child, .sample-table th:first-child { text-align: left; }
+.sample-table th { font-size: 20px; color: var(--muted); }
+.sample-table td:not(:first-child) { font-family: var(--font-mono); font-size: 21px; }
+.sample-method, .sample-scope { font: 600 21px/1.4 var(--font-body); margin: 14px 0 8px; }
+.scoreboard .sb-count { text-align: left; margin-top: 12px; }
+.scoreboard .sb-count b { font-size: 36px; }
+.evidence-foot { font: 600 18px/1.4 var(--font-body); color: var(--muted); margin: 14px 0 0; }
+.logging-bubble { font-size: 34px; }
+.campaign-card, .next-steps { left: 600px; top: 190px; width: 940px; padding: 26px 30px; background: var(--surface); border: 3px solid var(--ink); border-radius: var(--sketch-radius); box-shadow: var(--ink-shadow); }
+.campaign-card small { color: var(--accent); font: 700 23px var(--font-hand); }
+.campaign-card p { font: 600 23px/1.4 var(--font-body); }
+.campaign-metrics { display: flex; justify-content: space-between; padding: 12px 0 8px; border-bottom: 2px dashed #CBD0D8; }
+.campaign-metrics b, .campaign-metrics span { display: block; }
+.campaign-metrics b { font: 700 33px var(--font-mono); color: var(--ok); }
+.campaign-metrics span { font: 600 20px var(--font-body); margin-top: 6px; }
+.bound { display: flex; justify-content: space-between; align-items: center; border-block: 2px solid var(--ink); padding: 16px 0; font: 700 23px var(--font-body); }
+.bound strong { font: 700 31px var(--font-mono); color: var(--ok); }
+.campaign-card .bound-summary { font: 700 31px/1.4 var(--font-hand); }
+.campaign-card .evidence-foot { font-size: 18px; margin-bottom: 0; }
+.scale-card code { font-size: 17px; }
+.scale-scope { font: 600 21px/1.4 var(--font-body); margin: 12px 0 0; }
+.an-scale-line { top: 735px; font-size: 36px; }
+.next-steps { left: 790px; top: 205px; width: 740px; }
+.next-steps h3 { font: 700 44px var(--font-display); margin: 0 0 18px; }
+.next-steps p, .next-steps li { font: 600 24px/1.45 var(--font-body); }
+.next-steps .limitation { border-bottom: 2px dashed #CBD0D8; padding-bottom: 20px; }
+.next-steps ol { padding-left: 30px; margin-bottom: 0; }
+.next-steps li { padding-left: 8px; margin-bottom: 20px; }
+.delivery-note { font: 600 21px/1.4 var(--font-body); color: var(--muted); margin-top: 20px; }
+#notes .note-sources { font-size: 15px; margin-top: 12px; }
+.note-sources a { color: var(--accent, #2B63C9); }
+.note-sources li { margin-top: 6px; }
+
+#notes { max-height: 80vh; overflow-y: auto; }
+#notes .note-sources a { color: #B7D4FF; }
+
+.f-sources .stamp { top: 330px; }
+.scale-card { top: 200px; }
+.an-scale-line { top: 770px; }
+.icelist { top: 205px; }
+
+/* Short delivery: spend the time on explanations, with quick scene reveals. */
+body.short-talk .scene [data-in] { transition-delay: 0s !important; transition-duration: .35s !important; }
+body.short-talk .arch .wire, body.short-talk .arch .wire-label { transition-delay: .1s !important; }
+body.short-talk .flow .step { transition-delay: .1s !important; }
+body.short-talk .scale-card.in:not(.down) .p-b { transition-duration: .6s; transition-delay: .2s; }
+body.short-talk .scale-card.in:not(.down) .p-b em { transition-delay: .8s; }
+body.short-talk .scale-card.down .p-b { transition-duration: .6s; transition-delay: .2s; }
+body.short-talk .ice, body.short-talk .sliders .lander { animation-duration: .5s; animation-delay: 0s !important; }

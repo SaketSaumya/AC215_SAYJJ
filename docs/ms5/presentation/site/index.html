@@ -260,37 +260,39 @@
 
       <!-- beat 1: what runs where -->
       <div class="arch" data-cls="2:quiet">
-        <svg class="arch-lines" viewBox="0 0 1600 900">
+        <div class="cluster" data-in="1"><b>GKE cluster</b><span>atlas-dev-cluster · us-east1</span></div>
+        <div class="ns ns-app" data-in="1">namespace atlas</div>
+        <div class="ns ns-targets" data-in="1">namespace atlas-targets</div>
+        <svg class="arch-lines" viewBox="0 0 1600 900" aria-label="Application and experiment traffic">
           <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#23262D"/></marker></defs>
-          <path class="wire" style="--d:2.5s" pathLength="1" marker-end="url(#arrow)" d="M210 336 V 446"/>
-          <path class="wire" style="--d:2.65s" pathLength="1" marker-end="url(#arrow)" d="M330 470 C 380 150, 700 170, 772 276"/>
-          <path class="wire" style="--d:2.8s" pathLength="1" marker-end="url(#arrow)" marker-start="url(#arrow)" d="M676 323 H 636"/>
-          <path class="wire" style="--d:2.85s" pathLength="1" marker-end="url(#arrow)" marker-start="url(#arrow)" d="M884 323 H 926"/>
-          <path class="wire" style="--d:2.95s" pathLength="1" marker-end="url(#arrow)" d="M750 368 L 676 418"/>
-          <path class="wire" style="--d:3.0s" pathLength="1" marker-end="url(#arrow)" d="M810 368 L 868 418"/>
-          <path class="wire" style="--d:3.1s" pathLength="1" marker-end="url(#arrow)" d="M1000 368 C 1010 580, 700 540, 620 636"/>
-          <path class="wire" style="--d:3.2s" pathLength="1" marker-end="url(#arrow)" d="M1060 368 C 1070 500, 990 560, 982 636"/>
-          <path class="wire load" style="--d:3.3s" pathLength="1" marker-end="url(#arrow)" d="M858 683 H 714"/>
-          <path class="wire dash" style="--d:3.4s" marker-end="url(#arrow)" d="M530 278 C 560 150, 1150 140, 1266 262"/>
-          <path class="wire dash" style="--d:3.5s" marker-end="url(#arrow)" d="M1102 690 C 1190 690, 1200 470, 1266 463"/>
-          <path class="wire dash" style="--d:3.6s" marker-end="url(#arrow)" d="M1268 653 C 1236 653, 1226 610, 1204 606"/>
-          <text x="786" y="672" class="wire-label">load!</text>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" d="M210 330 V440"/>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" d="M330 482 H355 V245 H780 V280"/>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" d="M634 322 H678"/>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" marker-start="url(#arrow)" d="M884 322 H928"/>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" marker-start="url(#arrow)" d="M700 370 L610 434"/>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" d="M780 370 V434"/>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" d="M840 370 L1010 434"/>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" d="M940 370 V570 H620 V642"/>
+          <path class="wire" pathLength="1" marker-end="url(#arrow)" d="M1110 370 H1175 V580 H1000 V642"/>
+          <path class="wire load" pathLength="1" marker-end="url(#arrow)" d="M858 686 H714"/>
+          <path class="wire dash" marker-end="url(#arrow)" d="M430 480 H400 V230 H1235 V266 H1266"/>
+          <path class="wire dash" marker-end="url(#arrow)" d="M1134 350 C1240 350,1210 466,1266 466"/>
+          <path class="wire dash" marker-end="url(#arrow)" d="M1266 664 H1220"/>
+          <text x="766" y="674" class="wire-label">load</text>
         </svg>
-        <div class="cluster" data-in="1" style="--d:0s"><b>GKE cluster</b> <span>atlas-dev-cluster · us-east1</span></div>
-        <div class="ns ns-app" data-in="1" style="--d:.3s">namespace atlas</div>
-        <div class="ns ns-targets" data-in="1" style="--d:1.4s">namespace atlas-targets</div>
-        <div class="node n-agents" data-in="1" style="--d:.7s"><h4>Agents</h4><p>4 Gemini agents</p></div>
-        <div class="node n-coord" data-in="1" style="--d:.5s"><h4>Coordinator</h4><p>runs every campaign</p></div>
-        <div class="node n-harness" data-in="1" style="--d:.9s"><h4>Harness</h4><p>validates &amp; executes</p></div>
-        <div class="node db n-pg" data-in="1" style="--d:1.1s"><h4>PostgreSQL</h4><p>campaign state</p></div>
-        <div class="node db n-mongo" data-in="1" style="--d:1.2s"><h4>MongoDB</h4><p>experiment history</p></div>
-        <div class="node n-target" data-in="1" style="--d:1.6s"><h4>Your service</h4><p>deployed per campaign</p></div>
-        <div class="node n-k6" data-in="1" style="--d:1.8s"><h4>k6 Jobs</h4><p>real load</p></div>
-        <div class="node gcp n-you" data-in="1" style="--d:2s"><h4>👩‍💻 You</h4><p>in a browser</p></div>
-        <div class="node gcp n-run" data-in="1" style="--d:2.1s"><h4>Cloud Run</h4><p>public frontend · europe-west1</p></div>
-        <div class="node gcp n-vertex" data-in="1" style="--d:2.2s"><h4>Vertex AI</h4><p>Gemini for the agents</p></div>
-        <div class="node gcp n-gcs" data-in="1" style="--d:2.3s"><h4>Cloud Storage</h4><p>raw k6 results</p></div>
-        <div class="node gcp n-ar" data-in="1" style="--d:2.4s"><h4>Artifact Registry</h4><p>our images</p></div>
+        <div class="node n-frontend" data-in="1"><h4>Frontend</h4><p>same image as Cloud Run</p></div>
+        <div class="node n-coord" data-in="1"><h4>Coordinator</h4><p>runs every campaign</p></div>
+        <div class="node n-harness" data-in="1"><h4>Harness</h4><p>validates &amp; executes</p></div>
+        <div class="node n-agents" data-in="1"><h4>Agents</h4><p>Gemini + rules</p></div>
+        <div class="node db n-pg" data-in="1"><h4>PostgreSQL</h4><p>campaign state</p></div>
+        <div class="node db n-mongo" data-in="1"><h4>MongoDB</h4><p>experiment history</p></div>
+        <div class="node n-target" data-in="1"><h4>Your service</h4><p>deployed per campaign</p></div>
+        <div class="node n-k6" data-in="1"><h4>k6 Jobs</h4><p>real load</p></div>
+        <div class="node gcp n-you" data-in="1"><h4>👩‍💻 You</h4><p>in a browser</p></div>
+        <div class="node gcp n-run" data-in="1"><h4>Cloud Run</h4><p>public frontend<br>europe-west1</p></div>
+        <div class="node gcp n-vertex" data-in="1"><h4>Vertex AI</h4><p>Gemini calls</p></div>
+        <div class="node gcp n-gcs" data-in="1"><h4>Cloud Storage</h4><p>Harness uploads results</p></div>
+        <div class="node gcp n-ar" data-in="1"><h4>Artifact Registry</h4><p>application images</p></div>
       </div>
 
       <!-- beat 2: every change, by hand -->
@@ -357,13 +359,13 @@
       <div class="deployed-flag" data-in="2">deployed ✓</div>
 
       <ol class="stages rise" data-in="0" data-out="3" data-cls="1:away 2:back 2:run">
-        <li><b>1</b><h4>Pull request</h4><p>every push or PR starts a run</p></li>
+        <li><b>1</b><h4>Pull request</h4><p>push / PR triggers CI</p></li>
         <li><b>2</b><h4>Lint &amp; types</h4><p>Flake8 · ESLint (zero warnings) · TypeScript</p></li>
-        <li><b>3</b><h4>Backend tests</h4><p>real PostgreSQL + MongoDB · 70% coverage gate</p></li>
+        <li><b>3</b><h4>Backend tests</h4><p>real databases · backend + API lines ≥70%</p></li>
         <li><b>4</b><h4>Frontend tests</h4><p>components · integration · browser</p></li>
         <li><b>5</b><h4>Containers + smoke test</h4><p>4 images · real k6 against a live target</p></li>
-        <li><b>6</b><h4>CI passed + review</h4><p>1 approval to merge into main</p></li>
-        <li><b>7</b><h4>Deploy to GKE</h4><p>rollout · image digests verified · rollback ready</p></li>
+        <li><b>6</b><h4>CI passed + review</h4><p>team review, then merge into main</p></li>
+        <li><b>7</b><h4>Deploy to GKE</h4><p>main CI passes · CD enabled · verified rollout</p></li>
         <li><b>8</b><h4>Public site</h4><p>the same frontend image on Cloud Run</p></li>
       </ol>
 
@@ -371,7 +373,7 @@
       <div class="report pop" data-in="1" data-out="2">
         <small>Dec 14 · main CI/CD release</small>
         <div class="big"><b id="af-tests">0</b><span>/ 10 jobs passed</span></div>
-        <div class="split"><span>backend</span><span>frontend</span><span>browser</span><span>containers</span><span>model</span></div>
+        <div class="split"><span>backend</span><span>frontend</span><span>browser</span><span>containers</span><span>model contracts</span></div>
         <div class="zero"><mark>deployed to GKE</mark> · exact image digests ✓</div>
         <div class="cov">
           <div class="cov-head"><span>backend line coverage</span><b>93.77%</b></div>
@@ -387,7 +389,7 @@
         <div class="boop">boop!</div>
       </div>
       <div class="fig mascot af-mascot" data-in="2" data-out="3" data-mascot="happy" data-mood-map="2:happy"></div>
-      <p class="af-line" data-in="2" data-out="3">Merge = deploy. <mark>No hands needed.</mark></p>
+      <p class="af-line" data-in="2" data-out="3">Main CI passes. <mark>Deployment follows.</mark></p>
 
       <!-- beat 3: Pavlos kicks the team to Australia -->
       <div class="kick-team" data-in="3">
@@ -447,8 +449,10 @@
       <div class="feature f-flows" data-in="1" data-out="4" data-cls="2:shipped">
         <small>new in MS4</small>
         <h3>User-flow testing</h3>
-        <p>Test whole journeys, not just one endpoint: ordered steps, response checks, values saved between steps, secret inputs, a result for every step.</p>
-        <img src="assets/flow-results.png" alt="ATLAS showing a four-step QuickPizza user flow: log in, get a recommendation, rate it, see my ratings, all passed">
+        <p>Ordered steps, saved values, secret inputs and per-step checks.</p>
+        <table class="flow-evidence"><caption>QuickPizza: 1 of 1 journeys completed</caption><thead><tr><th>Step</th><th>Result</th><th>p95 (ms)</th></tr></thead><tbody>
+          <tr><td>1. Log in</td><td>PASS</td><td>0.5</td></tr><tr><td>2. Get recommendation</td><td>PASS</td><td>37.3</td></tr><tr><td>3. Rate it</td><td>PASS</td><td>0.4</td></tr><tr><td>4. See my ratings</td><td>PASS</td><td>0.2</td></tr></tbody></table>
+        <p class="evidence-foot">Local run, 3 Dec 2026. One journey only. <a href="evidence/user-flow-report.json" target="_blank" rel="noopener">Report</a></p>
         <span class="stamp">shipped ✓</span>
       </div>
       <div class="feature f-sources" data-in="1" data-out="4" data-cls="2:shipped">
@@ -472,7 +476,7 @@
         <g class="mr-dots"><circle cx="20" cy="40" r="10"/><circle cx="171" cy="40" r="10"/><circle cx="323" cy="40" r="10"/><circle cx="474" cy="40" r="10"/><circle cx="626" cy="40" r="10"/><circle cx="777" cy="40" r="10"/><circle cx="929" cy="40" r="10"/><circle cx="1080" cy="40" r="10"/></g>
       </svg>
       <div class="mini-parcels" data-out="4" data-in="2"><i>flows</i><i>sources</i><i>sign-in</i></div>
-      <p class="au-line" data-in="2" data-out="3">CI/CD shipped it. <mark>Nobody touched kubectl.</mark></p>
+      <p class="au-line" data-in="2" data-out="3">CI/CD ships approved changes <mark>after main CI passes.</mark></p>
       <div class="fig mascot au-mascot" data-in="2" data-mascot="happy shocked" data-mood-map="2:happy 3:shocked"></div>
 
       <!-- beat 3: the earthquake -->
@@ -547,28 +551,45 @@
         <path class="oar" d="M470 -60 L520 80" stroke="#23262D" stroke-width="6" stroke-linecap="round"/><ellipse class="oar" cx="522" cy="86" rx="10" ry="22" fill="#B88B57" stroke="#23262D" stroke-width="3" transform="rotate(-20 522 86)"/></svg>
 
       <!-- beat 1: but the jungle is full of services -->
-      <div class="fruit" data-in="1" data-out="2"><span>Online shop</span><span>Grafana</span><span>Qdrant</span><span>Chroma</span><span>Gotify</span><span>Podinfo</span><span>Echo server</span><span>WireMock</span><span>Flipt</span><span>JSON Server</span></div>
-      <p class="amz-line" data-in="1" data-out="2">Still, this jungle was <mark>full of services we didn't write.</mark></p>
+      <div class="fruit" data-in="1" data-out="2"><span>QuickPizza</span><span>go-httpbin</span><span>whoami</span></div>
+      <p class="amz-line" data-in="1" data-out="2">Three public projects.<br><mark>Real campaigns, saved evidence.</mark></p>
 
       <!-- beat 2: so we tested them -->
       <div class="scoreboard" data-in="2" data-out="3">
-        <h3>We pointed ATLAS at them</h3>
-        <p class="sb-sub">open-source services, on our laptops and on our live site</p>
-        <div class="sv-grid"><div class="sv"><i></i><b>Online shop</b><span>checkout 15/15</span></div><div class="sv"><i></i><b>Grafana</b><span>15/15 journeys</span></div><div class="sv"><i></i><b>Qdrant</b><span>search 28 ms</span></div><div class="sv"><i></i><b>Chroma</b><span>15/15 journeys</span></div><div class="sv"><i></i><b>Gotify</b><span>15/15 journeys</span></div><div class="sv"><i></i><b>Podinfo</b><span>1,000 req/s</span></div><div class="sv"><i></i><b>Echo server</b><span>1,000 req/s</span></div><div class="sv"><i></i><b>WireMock</b><span>mock call 95 ms</span></div><div class="sv"><i></i><b>Flipt</b><span>flag check 32 ms</span></div><div class="sv"><i></i><b>JSON Server</b><span>950 req/s</span></div></div>
-        <div class="sb-count">passed every journey: <b id="sa-passed">0</b></div>
+        <h3>Three projects, three completed campaigns</h3>
+        <p class="sb-sub">14 Dec 2026 · local Docker · rules/template agents</p>
+        <table class="sample-table"><thead><tr><th>Target</th><th>Requests</th><th>RPS</th><th>p95 (ms)</th><th>Errors</th></tr></thead><tbody>
+          <tr><td>QuickPizza</td><td>200</td><td>10</td><td>1.851</td><td>0%</td></tr>
+          <tr><td>go-httpbin</td><td>200</td><td>10</td><td>1.142</td><td>0%</td></tr>
+          <tr><td>whoami</td><td>200</td><td>10</td><td>2.380</td><td>0%</td></tr>
+        </tbody></table>
+        <p class="sample-method">Each: GET /, 20 seconds measured after 5 seconds warmup.<br>Two pinned images and one pinned Git build (whoami).</p>
+        <div class="sb-count">Final sample: <b id="sa-passed">0</b><b>/3</b> verified</div>
+        <p class="sample-scope">Completed campaign = real load, saved report and cleanup.</p>
+        <p class="evidence-foot">All attempts: 5/6 verified, including the initial tool-guard failure.<br>These measurements do not establish production capacity or AI accuracy. <a href="evidence/feasibility-results.json" target="_blank" rel="noopener">Results</a></p>
       </div>
-      <div class="bubble logging-bubble pop" data-in="2" data-out="3">LOGGING!!!</div>
+      <div class="bubble logging-bubble pop" data-in="2" data-out="3">Saved reports ✓</div>
 
-      <!-- beat 3: Alyssa -->
-      <div class="alyssa-in" data-in="3" data-cast="alyssa"></div>
-      <div class="bubble alyssa-bubble pop" data-in="3">So… are you <u>done</u>?</div>
+      <div class="campaign-card" data-in="3" data-out="4">
+        <small>QuickPizza · 14 Dec 2026 · local Docker</small>
+        <h3>What this run actually proves</h3>
+        <div class="campaign-metrics"><div><b>10 RPS</b><span>offered and achieved</span></div><div><b>1.851 ms</b><span>p95 latency</span></div><div><b>0%</b><span>HTTP errors</span></div></div>
+        <p>200 requests, one valid experiment. Both SLO checks passed:<br>p95 ≤ 1,000 ms and error rate ≤ 5%.</p>
+        <div class="bound"><span>Tested passing load</span><strong>10 RPS</strong><span>Higher loads: untested</span></div>
+        <p class="bound-summary"><mark>Observed lower bound: 10 RPS.</mark><br>The breaking point remains unknown.</p>
+        <p class="evidence-foot">Fixed-load characterization stopped at its configured 10 RPS limit.<br>Next: raise load, observe an SLO failure, then narrow the passing/failing interval. <a href="evidence/quickpizza-report.json" target="_blank" rel="noopener">Campaign report</a></p>
+      </div>
+
+      <!-- beat 4: Alyssa -->
+      <div class="alyssa-in" data-in="4" data-cast="alyssa"></div>
+      <div class="bubble alyssa-bubble pop" data-in="4">So… are you <u>done</u>?</div>
     </section>
 
     <!-- ===================== Chapter 7 · Antarctica ===================== -->
     <section class="scene" id="scene-an">
       <header class="chapter-head rise" data-in="0">
         <small>Chapter 7 · Antarctica</small>
-        <h2>Ready for a crowd</h2>
+        <h2>Scaling the frontend</h2>
       </header>
 
       <svg class="ice" data-in="0" viewBox="0 0 1000 320" preserveAspectRatio="none">
@@ -591,36 +612,31 @@
       <div class="scale-card" data-in="1" data-out="3" data-cls="2:down">
         <small>Dec 14 · our GKE cluster</small>
         <h3>Scale it by hand</h3>
-        <code class="c-up">kubectl scale deployment/atlas-frontend <b>--replicas=2</b></code>
-        <code class="c-down">kubectl scale deployment/atlas-frontend <b>--replicas=1</b></code>
+        <code class="c-up">kubectl -n atlas scale deploy/atlas-frontend <b>--replicas=2</b></code>
+        <code class="c-down">kubectl -n atlas scale deploy/atlas-frontend <b>--replicas=1</b></code>
         <div class="pods">
           <div class="pod p-a"><svg class="peng"><use href="#penguin"/></svg><span>frontend #1</span><em>ready ✓</em></div>
           <div class="pod p-b"><svg class="peng"><use href="#penguin"/></svg><span>frontend #2</span><em>ready ✓</em></div>
         </div>
-        <div class="ready">ready copies: <b class="n-up">1 → 2</b><b class="n-down">2 → 1</b></div>
+        <div class="ready">ready copies: <b class="n-up">1 → 2</b><b class="n-down">2 → 1</b></div><p class="scale-scope">Manual replica scaling verified.<br>Throughput improvement and autoscaling remain unmeasured.</p>
       </div>
       <p class="an-scale-line" data-in="2" data-out="3">1 → 2 → 1, <mark>in 14 seconds.</mark></p>
 
       <!-- beat 3: the tablet, checked -->
       <div class="icelist" data-in="3" data-out="4">
-        <h3>Milestone 5, checked</h3>
+        <h3>Milestone 5 evidence</h3>
         <div class="todo done"><i></i>Kubernetes <em>4 services ready on GKE</em></div>
         <div class="todo done"><i></i>Scaled by hand <em>1 → 2 → 1, Dec 14</em></div>
-        <div class="todo done"><i></i>CI/CD <em>every PR tested, main deployed</em></div>
+        <div class="todo done"><i></i>CI/CD <em>tests gate main deployment</em></div>
         <div class="todo done"><i></i>Coverage <em>93.77% backend · 95.85% API</em></div>
         <div class="todo done"><i></i>Showcase <em>Dec 14</em></div>
       </div>
 
-      <!-- beat 4: the crate is still secret -->
-      <div class="crate" data-in="4" data-cls="4:rattle">
-        <svg viewBox="0 0 240 180"><rect x="10" y="20" width="220" height="150" rx="6" fill="#D9B07A" stroke="#23262D" stroke-width="4"/>
-          <path d="M10 60 H230 M10 130 H230 M50 20 V170 M190 20 V170" stroke="#23262D" stroke-width="3" opacity=".55"/>
-          <path d="M14 24 L226 166 M226 24 L14 166" stroke="#A9784A" stroke-width="5" opacity=".6"/></svg>
-        <span class="secret">TOP SECRET</span>
-        <span class="qm q1">?</span><span class="qm q2">?</span><span class="qm q3">!</span>
+      <div class="next-steps" data-in="4">
+        <h3>What comes next</h3>
+        <p class="limitation"><b>Current limit</b><br>The Harness owns a single execution registry.<br>It stays at one replica.</p>
+        <ol><li><b>Measure the capacity boundary.</b><br>Repeat load levels and bracket the first SLO failure.</li><li><b>Enable safe concurrent execution.</b><br>Externalize ownership before scaling Harness workers.</li></ol>
       </div>
-      <svg class="peng peeker" data-in="4"><use href="#penguin"/></svg>
-      <p class="an-line" data-in="4">And after AC215? <mark>Still classified. 🤫</mark></p>
     </section>
 
     <!-- ===================== Finale ===================== -->
@@ -659,6 +675,7 @@
 <script src="js/cast.js"></script>
 <script src="js/mascot.js"></script>
 <script src="js/scenes.js"></script>
+<script src="js/short-talk.js"></script>
 <script src="js/deck.js"></script>
 <script src="js/extras.js"></script>
 </body>

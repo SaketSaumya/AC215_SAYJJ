@@ -122,17 +122,17 @@ window.STEPS = [
   {
     id: 'hello', scene: 'opening', beat: 0, title: 'Hi Alyssa!',
     globe: at => ({ lon: 20, lat: 18, ...at(796, 210, 148), opacity: 0, deco: true }),
-    notes: 'Hi Alyssa! Welcome to the milestone 5 story of team SAYJJ, the last one.',
+    notes: "Hi Alyssa! Here is how ATLAS grew from a local prototype into a tested cloud application.",
   },
   {
     id: 'logo', scene: 'opening', beat: 1, title: 'ATLAS',
     globe: at => ({ lon: 20, lat: 18, ...at(796, 210, 148), opacity: 0, deco: true }),
-    notes: 'This is ATLAS. Like the titan holding up the sky, it carries the weight of your system so your users don\'t have to.',
+    notes: "ATLAS tests a service under load and reports what the evidence says about its limits.",
   },
   {
     id: 'globe', scene: 'opening', beat: 2, title: 'Seven continents', nav: true,
     globe: { ...OVERVIEW, dur: 900 },
-    notes: 'Our story travels across seven continents. Each one is a stop on the way from a crash to a system that holds.',
+    notes: "Seven continents take us from the problem to our final milestone evidence.",
   },
 
   // ---------- Chapter 1 · Asia ----------
@@ -140,13 +140,13 @@ window.STEPS = [
     id: 'asia-sangat', scene: 'asia', beat: 0, title: 'Meet Sangat', nav: true, chapter: 'asia', chapterName: 'Asia',
     globe: at => ({ lon: 77.6, lat: 12.97, ...at(270, 500, 640), opacity: 0.95, highlight: 'as', pins: ['blr'] }),
     enter: usersAt(10, 600),
-    notes: 'Meet Sangat, a developer in Bangalore. He just deployed his first system, ChaiCart: hot chai at your door in ten minutes.',
+    notes: "Imagine Sangat launching ChaiCart, a delivery app. This opening is an illustrative story.",
   },
   {
     id: 'asia-launch', scene: 'asia', beat: 1, title: 'Launch day', nav: true, chapter: 'asia', chapterName: 'Asia',
     globe: at => ({ lon: 77.6, lat: 12.97, ...at(270, 500, 640), opacity: 0.95, highlight: 'as', pins: ['blr'] }),
     enter: usersAt(100000, 2800),
-    notes: 'Launch day goes better than planned. Ten users, a thousand, a hundred thousand. The server starts to sweat.',
+    notes: "The launch brings more users than the service can handle.",
   },
   {
     id: 'asia-crash', scene: 'asia', beat: 2, title: 'The crash', nav: true, chapter: 'asia', chapterName: 'Asia',
@@ -155,174 +155,158 @@ window.STEPS = [
       countTo($('#asia-users'), 0, instant ? 0 : 1400, { curve: 'lin' });
       countTo($('#asia-money'), 2000000, instant ? 0 : 2400, { prefix: '−$', curve: 'lin' });
     },
-    notes: 'And then much worse. The server falls over, every request gets a 503, and the users walk away. Sangat loses two million dollars of business in an afternoon.',
+    notes: "Requests fail and customers leave. The user count and dollar loss illustrate the risk, rather than measured project results.",
   },
   {
     id: 'asia-ask', scene: 'asia', beat: 3, title: 'Sangat asks SAYJJ', nav: true, chapter: 'asia', chapterName: 'Asia',
     enter: () => { countTo($('#asia-users'), 0, 0); countTo($('#asia-money'), 2000000, 0, { prefix: '−$' }); },
     globe: at => ({ lon: 77.6, lat: 12.97, ...at(270, 500, 640), opacity: 0.55, highlight: 'as', pins: ['blr'] }),
-    notes: 'So he asks us: how do I make sure my next launch survives? The problem is that you don\'t know your system\'s limits until real users find them. That is what ATLAS is for.',
+    notes: "Sangat asks us to find the limit before a real launch exposes it.",
   },
 
   // ---------- Chapter 2 · North America ----------
   {
     id: 'na-harvard', scene: 'na', beat: 0, title: 'Team SAYJJ at Harvard', nav: true, chapter: 'na', chapterName: 'N. America',
     globe: at => ({ ...NA_GLOBE, ...at(1330, 500, 640), opacity: 0.95, pins: ['harvard'] }),
-    notes: 'Sangat\'s question lands at Harvard, with the five of us: Saumya, Akul, Yuanke, Jiayu and Jiaqing. The problem statement: find a system\'s breaking point before its users do, and explain why it breaks.',
+    notes: "The five of us built ATLAS to test services under load and explain the observations.",
   },
   {
     id: 'na-how', scene: 'na', beat: 1, title: 'How ATLAS works', nav: true, chapter: 'na', chapterName: 'N. America',
     globe: at => ({ ...NA_GLOBE, ...at(1460, 560, 640), opacity: 0.16, pins: [] }),
-    notes: 'So we built ATLAS. You describe your service, agents plan an experiment, the Harness deploys it and hits it with real k6 load, and the analysis says where and why it broke. The Coordinator loops until it finds the limit or the budget runs out. Each of us owns one piece of it.',
+    notes: "Describe the service. Agents plan experiments, the Harness deploys the target and generates real k6 traffic, and the Coordinator records and evaluates each round. Capacity search uses the rules planner. Gemini supports request understanding, provisioning and analysis. The loop stops at its objective, budget, or another recorded stopping condition.",
   },
   {
     id: 'na-localhost', scene: 'na', beat: 2, title: 'It works on localhost', nav: true, chapter: 'na', chapterName: 'N. America',
     globe: at => ({ ...NA_GLOBE, ...at(1460, 560, 640), opacity: 0.16, pins: [] }),
-    notes: 'One script brings the whole thing up: database, coordinator, agents, harness, frontend. It works! Problem solved… on localhost.',
+    notes: "One script starts the local stack. Next we needed a cloud deployment that others could use.",
   },
   {
     id: 'na-pavlos', scene: 'na', beat: 3, title: 'Pavlos sees localhost', nav: true, chapter: 'na', chapterName: 'N. America',
     globe: at => ({ ...NA_GLOBE, ...at(1460, 560, 640), opacity: 0.16, pins: [] }),
-    notes: 'And then Pavlos saw the word localhost. (Pause for the cheese.) Fair point: Sangat can\'t use something that only runs on our laptops. So, off to Europe to find a way to kill localhost.',
+    notes: "Pavlos spots localhost. Fair point: it is time to ship.",
   },
   // ---------- Chapter 3 · Europe ----------
   {
     id: 'eu-spell', scene: 'eu', beat: 0, title: 'The cloud spell', nav: true, chapter: 'eu', chapterName: 'Europe',
     globe: at => ({ ...EU_GLOBE, ...at(300, 520, 640), opacity: 0.95, pins: ['ew1'] }),
-    notes: 'To kill localhost we needed the cloud. Fittingly, our public site really does run in Europe, in europe-west1. The spell: put every service in a container, push the images to the cloud, and let Kubernetes run them.',
+    notes: "We containerized the application and deployed it on Google Cloud. The public frontend runs in europe-west1.",
   },
   {
     id: 'eu-arch', scene: 'eu', beat: 1, title: 'What runs where', nav: true, chapter: 'eu', chapterName: 'Europe',
+    sources: [{"label": "Four GKE deployments", "url": "https://github.com/SaketSaumya/AC215_SAYJJ/blob/c2dc963a52906b1e9daa283f2531e71ab7dd6271/docs/ms5/evidence/main-release-20261214/deployments.txt"}, {"label": "Agent routing", "url": "https://github.com/SaketSaumya/AC215_SAYJJ/blob/c2dc963a52906b1e9daa283f2531e71ab7dd6271/src/agents-service/atlas_agents/api/app.py"}],
     globe: at => ({ ...EU_GLOBE, ...at(150, 620, 640), opacity: 0.12, pins: [] }),
     enter: ({ instant }) => { counters.set($('#eu-changes'), 1); $('#eu-changes').textContent = '#1'; },
-    notes: 'Here is what runs where. You open the frontend on Cloud Run. Behind it, a GKE cluster runs the Coordinator, the Agents and the Harness, with PostgreSQL and MongoDB on persistent disks. The Harness deploys the service under test into its own namespace and fires k6 Jobs at it; raw results go to Cloud Storage, the agents call Gemini on Vertex AI, and the images live in Artifact Registry.',
+    notes: "There are four application deployments on GKE: frontend, Coordinator, Agents and Harness. Cloud Run separately serves the public frontend using the same frontend image. Its API calls reach the Coordinator. PostgreSQL stores state and MongoDB stores experiment history. Harness deploys targets and runs k6 Jobs in atlas-targets, then uploads results. Capacity planning uses rules even when the other agent functions use Gemini.",
   },
   {
     id: 'eu-byhand', scene: 'eu', beat: 2, title: 'Every change, by hand', nav: true, chapter: 'eu', chapterName: 'Europe',
     globe: at => ({ ...EU_GLOBE, ...at(150, 620, 640), opacity: 0.12, pins: [] }),
     enter: ({ instant, dir }) => countTo($('#eu-changes'), 27, instant || dir < 0 ? 0 : 5200, { prefix: '#', curve: 'lin' }),
-    notes: 'It worked, but every change meant doing all of it by hand: build four images, push them, apply the manifests, wait for the rollouts, check the pods, run a campaign, and hope nothing else broke. Again, and again, and again.',
-  },
-  {
-    id: 'eu-akul', scene: 'eu', beat: 3, title: 'Change #28 (tell the joke)', nav: true, chapter: 'eu', chapterName: 'Europe',
-    globe: at => ({ ...EU_GLOBE, ...at(150, 620, 640), opacity: 0.12, pins: [] }),
-    notes: 'Tell the joke first, then scroll. Suggested: "Then came change number 28. Akul cracked his knuckles one more time… and his hands decided that was the last crack they were taking."',
-    enter: ({ instant }) => countTo($('#eu-changes'), 28, instant ? 0 : 400, { prefix: '#', curve: 'lin' }),
-  },
-  {
-    id: 'eu-casts', scene: 'eu', beat: 4, title: 'Both hands in casts', nav: true, chapter: 'eu', chapterName: 'Europe',
-    enter: () => countTo($('#eu-changes'), 28, 0, { prefix: '#' }),
-    globe: at => ({ ...EU_GLOBE, ...at(150, 620, 640), opacity: 0.12, pins: [] }),
-    notes: 'Both hands. In casts. (He is fine. In real life his hands still work, mostly on CI configs.) No more kubectl by hand.',
+    notes: "Initially we built, pushed and checked each release by hand. Repeating that process made automation the next priority.",
   },
   {
     id: 'eu-pavlos', scene: 'eu', beat: 5, title: 'Pavlos brings CI/CD', nav: true, chapter: 'eu', chapterName: 'Europe',
     enter: () => countTo($('#eu-changes'), 28, 0, { prefix: '#' }),
     globe: at => ({ ...EU_GLOBE, ...at(150, 620, 640), opacity: 0.12, pins: [] }),
-    notes: 'Luckily Pavlos showed up in an ambulance with the cure: CI/CD. Let a pipeline do it.',
+    notes: "The cure for all that manual work: CI/CD. The injured hands are just our running joke.",
   },
   // ---------- Chapter 4 · Africa ----------
   {
     id: 'af-pipeline', scene: 'af', beat: 0, title: 'The pipeline', nav: true, chapter: 'af', chapterName: 'Africa',
+    sources: [{"label": "CI and deployment gate", "url": "https://github.com/SaketSaumya/AC215_SAYJJ/blob/c2dc963a52906b1e9daa283f2531e71ab7dd6271/.github/workflows/ci.yml"}],
     globe: AF_FACE,
     enter: () => { counters.set($('#af-tests'), 0); $('#af-tests').textContent = '0'; },
-    notes: 'In Africa we built the road every change now travels. A push or pull request starts it: lint and type checks, backend tests against real databases with a coverage gate, frontend and browser tests, four container builds and a smoke test with real k6 load. If CI passes and someone approves, it merges, deploys to GKE, checks the exact image digests, and updates the public site.',
+    notes: "Pushes and pull requests trigger lint, types, backend and frontend tests, container builds and real k6 smoke execution. Backend and API line coverage each have a 70 percent gate. We review changes before merging. A passing main push can deploy when CD is enabled. Deployments verify image digests and readiness, with recovery checks if rollout fails. The browser suite uses controlled agent and Harness stubs, while the separate HTTP smoke test runs real k6.",
   },
   {
     id: 'af-numbers', scene: 'af', beat: 1, title: 'The Dec 14 release', nav: true, chapter: 'af', chapterName: 'Africa',
+    sources: [{"label": "Recorded workflow", "url": "evidence/workflow.json"}, {"label": "Line coverage gates", "url": "evidence/line-coverage-gates.json"}, {"label": "Combined coverage", "url": "https://github.com/SaketSaumya/AC215_SAYJJ/blob/c2dc963a52906b1e9daa283f2531e71ab7dd6271/docs/ms5/evidence/main-release-20261214/coverage-gaps.md"}],
     globe: AF_FACE,
     enter: ({ instant }) => countTo($('#af-tests'), 10, instant ? 0 : 1200, { curve: 'lin' }),
-    notes: 'The release we shipped for MS5, on December 14: all ten jobs passed, backend, frontend, browser, containers with a real k6 smoke test, and the new model tests, and main deployed itself to GKE with exact image digests. Backend line coverage is 93.77 percent and the API is at 95.85; MS5 asks for 70.',
+    notes: "The recorded release finished successfully on December 14, on attempt two of a run created December 12. All ten jobs passed. Backend line coverage was 93.77 percent, API line coverage 95.85 percent, and combined backend line-plus-branch coverage 91.42 percent. Model tests here mean CPU contract tests, not a live training run.",
   },
   {
     id: 'af-merge', scene: 'af', beat: 2, title: 'Merge with your nose', nav: true, chapter: 'af', chapterName: 'Africa',
+    sources: [{"label": "CI and deployment gate", "url": "https://github.com/SaketSaumya/AC215_SAYJJ/blob/c2dc963a52906b1e9daa283f2531e71ab7dd6271/.github/workflows/ci.yml"}],
     globe: AF_FACE,
-    notes: 'And Akul? He can merge with his nose. One boop, and the pipeline takes it all the way to production. Merging to main is the deployment. No hands needed.',
-  },
-  {
-    id: 'af-kick', scene: 'af', beat: 3, title: 'Pavlos kicks us to Australia', nav: true, chapter: 'af', chapterName: 'Africa',
-    globe: AF_GLOBE,
-    notes: 'Pavlos was pleased, for about a second. "Good. Now go make it better!" And with one kick, we were on our way to Australia.',
+    notes: "A merge triggers main CI. Once its checks pass and CD is enabled, the pipeline deploys and verifies GKE and then the public frontend. A merge alone does not guarantee a successful release.",
   },
   // ---------- Chapter 5 · Australia ----------
   {
-    id: 'au-land', scene: 'au', beat: 0, title: 'Crash-landing in Australia', nav: true, chapter: 'au', chapterName: 'Australia',
-    globe: at => ({ ...AU_GLOBE, ...at(300, 500, 600), opacity: 0.95 }),
-    notes: 'We landed in Australia, more or less. And on the beach: a treasure chest labelled feature requests.',
-  },
-  {
     id: 'au-open', scene: 'au', beat: 1, title: 'What was in the chest', nav: true, chapter: 'au', chapterName: 'Australia',
+    sources: [{"label": "Original flow report", "url": "evidence/user-flow-report.json"}, {"label": "Original screenshot", "url": "assets/flow-results.png"}],
     globe: at => ({ ...AU_GLOBE, ...at(150, 640, 640), opacity: 0.12 }),
-    notes: 'Inside: what MS4 added. User-flow testing, so ATLAS tests whole journeys instead of one endpoint: ordered steps, response checks, values saved between steps, secret inputs and a result per step. And you can test from anywhere: a registry image, an uploaded image archive, a public Git repo we build for you, or an approved running endpoint. Plus Gemini can draft a flow from your API doc, Google sign-in, and the notebook look.',
+    notes: "MS4 added ordered user journeys and several target sources. This enlarged report is one real QuickPizza journey from December 3: login, recommendation, rating and retrieval. Each step passed. It demonstrates functionality, with no claim about performance at scale.",
   },
   {
     id: 'au-ship', scene: 'au', beat: 2, title: 'CI/CD ships it', nav: true, chapter: 'au', chapterName: 'Australia',
     globe: at => ({ ...AU_GLOBE, ...at(150, 640, 640), opacity: 0.12 }),
-    notes: 'And because the pipeline was in place, shipping all of it was just merging. CI/CD did the rest; nobody touched kubectl.',
-  },
-  {
-    id: 'au-quake', scene: 'au', beat: 3, title: 'The earthquake', nav: true, chapter: 'au', chapterName: 'Australia',
-    globe: at => ({ ...AU_GLOBE, ...at(150, 640, 640), opacity: 0.12 }),
-    notes: 'Then the ground shook. The beach cracked open, and something was glowing down there. (Let it rumble, then scroll.)',
+    notes: "Approved application changes now follow the same tested release process.",
   },
   {
     id: 'au-tablet', scene: 'au', beat: 4, title: 'Milestone 5 rises', nav: true, chapter: 'au', chapterName: 'Australia',
     globe: at => ({ ...AU_GLOBE, ...at(150, 640, 640), opacity: 0.12 }),
-    notes: 'Out of the crack rose a stone tablet: Milestone 5, our last set of instructions. Run everything on Kubernetes, scale it up and down by hand, test every pull request and deploy main, keep backend coverage above 70 percent, and finish with a video, a blog and the showcase. First stop: the Amazon.',
+    notes: "MS5 asks us to demonstrate Kubernetes deployment and manual scaling, maintain the coverage gate, and deliver our presentation, blog and video.",
   },
   // ---------- Chapter 6 · South America ----------
   {
     id: 'sa-amazon', scene: 'sa', beat: 0, title: 'Welcome to the Amazon', nav: true, chapter: 'sa', chapterName: 'S. America',
     globe: at => ({ ...SA_GLOBE, ...at(1300, 500, 600), opacity: 0.95 }),
-    notes: 'South America, by canoe, to the Amazon. Famous for having a service for everything: two hundred and something of them. Perfect for a team that tests services.',
+    notes: "Next stop: the Amazon. We might have picked the wrong cloud.",
   },
   {
     id: 'sa-wrong', scene: 'sa', beat: 1, title: 'Wrong Amazon', nav: true, chapter: 'sa', chapterName: 'S. America',
     globe: at => ({ ...SA_GLOBE, ...at(1460, 640, 640), opacity: 0.12 }),
-    notes: 'Tell the joke first, then scroll: "Then we remembered we are a Google Cloud team." Wrong Amazon. But the jungle really was full of services, open-source ones we did not write: an online shop, Grafana, Qdrant, Chroma, Gotify, Podinfo, an echo server, WireMock, Flipt and JSON Server.',
+    notes: "We are a Google Cloud team. Our evaluation instead uses three public projects: QuickPizza, go-httpbin and whoami.",
   },
   {
     id: 'sa-tested', scene: 'sa', beat: 2, title: 'We tested them', nav: true, chapter: 'sa', chapterName: 'S. America',
+    sources: [{"label": "Final campaign results", "url": "evidence/feasibility-results.json"}, {"label": "Method and complete attempt history", "url": "https://github.com/SaketSaumya/AC215_SAYJJ/blob/c2dc963a52906b1e9daa283f2531e71ab7dd6271/docs/ms5/feasibility.md"}],
     globe: at => ({ ...SA_GLOBE, ...at(1460, 640, 640), opacity: 0.12 }),
-    enter: ({ instant }) => countTo($('#sa-passed'), 10, instant ? 0 : 3300, { curve: 'lin' }),
-    notes: 'So we pointed ATLAS at them, on our laptops and on the live site, as user flows and as capacity searches. These ten passed every journey: checkout 15 of 15 on the shop, Qdrant search at 28 milliseconds, Podinfo and the echo server at a thousand requests a second, WireMock and Flipt at 95 and 32 milliseconds. Each report named the slowest step. (And Yuanke, who led the evaluations, is very excited about the logs.)',
+    enter: ({ instant }) => countTo($('#sa-passed'), 3, instant ? 0 : 3300, { curve: 'lin' }),
+    notes: "The final local sample completed all three campaigns using real services, databases and k6, with deterministic agents and no model calls. Each measured 200 requests at ten RPS. Reports persisted and targets were cleaned up. Across both attempts, five of six passed verification: the initial whoami attempt exposed a target-normalization mismatch in our evaluation guard. We retained that failure and reran the full sample after fixing the guard.",
   },
   {
-    id: 'sa-alyssa', scene: 'sa', beat: 3, title: 'Alyssa asks: done?', nav: true, chapter: 'sa', chapterName: 'S. America',
+    id: 'sa-result', scene: 'sa', beat: 3, title: 'A tested lower bound', nav: true, chapter: 'sa', chapterName: 'S. America',
+    sources: [{"label": "Saved QuickPizza report", "url": "evidence/quickpizza-report.json"}],
     globe: at => ({ ...SA_GLOBE, ...at(1460, 640, 640), opacity: 0.12 }),
-    notes: '(Let Alyssa\'s line land.) Almost. One more continent.',
+    notes: 'Here is the saved QuickPizza report. At ten RPS it passed the configured latency and error SLOs. That establishes a tested passing load of ten RPS in this environment. The experiment never tried a higher load, so it found no failing bound and cannot identify the breaking point. A capacity search must increase load and narrow an interval between passing and failing experiments.',
+  },
+  {
+    id: 'sa-alyssa', scene: 'sa', beat: 4, title: 'Alyssa asks: done?', nav: true, chapter: 'sa', chapterName: 'S. America',
+    globe: at => ({ ...SA_GLOBE, ...at(1460, 640, 640), opacity: 0.12 }),
+    notes: "Are we done? One final infrastructure demonstration.",
   },
   // ---------- Chapter 7 · Antarctica ----------
   {
-    id: 'an-ice', scene: 'an', beat: 0, title: 'Antarctica', nav: true, chapter: 'an', chapterName: 'Antarctica',
-    globe: at => ({ ...AN_GLOBE, ...at(1240, 470, 470), opacity: 0.95 }),
-    notes: 'Which brings us to Antarctica, where the penguins live, and where ATLAS learns to handle a crowd. (And yes, Akul\'s hands have healed.)',
-  },
-  {
     id: 'an-up', scene: 'an', beat: 1, title: 'Scale up', nav: true, chapter: 'an', chapterName: 'Antarctica',
+    sources: [{"label": "Exact commands and readiness", "url": "evidence/scaling.jsonl"}],
     globe: at => ({ ...AN_GLOBE, ...at(1460, 660, 640), opacity: 0.12 }),
-    notes: 'On December 14 we scaled ATLAS by hand on our GKE cluster. One kubectl command asks for two copies of the frontend, and Kubernetes starts a second one and waits until it is ready.',
+    notes: "On December 14, we asked GKE for two frontend replicas and waited until both were ready. The command uses the atlas namespace and the intended cluster context.",
   },
   {
     id: 'an-down', scene: 'an', beat: 2, title: 'Scale down', nav: true, chapter: 'an', chapterName: 'Antarctica',
+    sources: [{"label": "Exact commands and readiness", "url": "evidence/scaling.jsonl"}, {"label": "Scaling scope", "url": "https://github.com/SaketSaumya/AC215_SAYJJ/blob/c2dc963a52906b1e9daa283f2531e71ab7dd6271/docs/ms5/scaling.md"}],
     globe: at => ({ ...AN_GLOBE, ...at(1460, 660, 640), opacity: 0.12 }),
-    notes: 'Then back to one. One, two, one ready copies, in 14 seconds, and every command and readiness check is recorded in the repo. We only scale the frontend: the Harness keeps a registry of running tests, so it stays at one.',
+    notes: "Then we restored one ready replica. The full recorded exercise took about fourteen seconds. This proves manual replica scaling. We did not measure a throughput gain or autoscaling. Harness remains at one replica because it owns the execution registry.",
   },
   {
     id: 'an-check', scene: 'an', beat: 3, title: 'Milestone 5, checked', nav: true, chapter: 'an', chapterName: 'Antarctica',
+    sources: [{"label": "Recorded workflow", "url": "evidence/workflow.json"}, {"label": "Line coverage gates", "url": "evidence/line-coverage-gates.json"}],
     globe: at => ({ ...AN_GLOBE, ...at(1460, 660, 640), opacity: 0.12 }),
-    notes: 'So, the tablet. Kubernetes: four services ready on GKE. Scaled by hand. CI/CD tests every pull request and deploys main. Coverage at 93.77 backend and 95.85 API. And the showcase happened on December 14; the blog and the video are due tonight.',
+    notes: "The deployment, scaling and coverage claims have recorded evidence. The showcase was December 14. Keep the final video and published blog links with the submission checklist.",
   },
   {
-    id: 'an-secret', scene: 'an', beat: 4, title: 'The crate', nav: true, chapter: 'an', chapterName: 'Antarctica',
+    id: 'an-secret', scene: 'an', beat: 4, title: 'Limits and next steps', nav: true, chapter: 'an', chapterName: 'Antarctica',
+    sources: [{"label": "Harness scaling limitation", "url": "https://github.com/SaketSaumya/AC215_SAYJJ/blob/c2dc963a52906b1e9daa283f2531e71ab7dd6271/docs/ms5/scaling.md"}],
     globe: at => ({ ...AN_GLOBE, ...at(1460, 660, 640), opacity: 0.12 }),
-    notes: 'And what comes after AC215? Still classified.',
+    notes: "Two next steps follow from these limits: repeat load levels to measure the capacity boundary, and externalize execution ownership before adding Harness workers.",
   },
 
   // ---------- Finale ----------
   {
     id: 'thanks', scene: 'finale', beat: 0, title: 'Thank you! Questions?',
     globe: at => ({ lon: 20, lat: 18, ...at(797, 138, 104), opacity: 0, dur: 1300, deco: true }),
-    notes: 'Thank you, Alyssa! Happy to take any questions.',
+    notes: "Thank you! Happy to walk through a campaign report or the release evidence during questions.",
   },
 ];

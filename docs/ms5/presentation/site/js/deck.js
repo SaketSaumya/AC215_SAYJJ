@@ -136,13 +136,25 @@ window.Deck = (() => {
   // ---------- speaker notes: N toggles them on the page, P opens them in their own window ----------
   const notesEl = document.getElementById('notes');
   let presenter = null, t0 = 0;
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function sourceLinks(step) {
+    if (!step.sources?.length) return '';
+    return '<div class="note-sources"><b>Sources</b><ul>' + step.sources.map(source => {
+      const href = new URL(source.url, location.href).href;
+      return `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(source.label)}</a></li>`;
+    }).join('') + '</ul></div>';
+  }
+  const clockText = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const pacing = step => step.durationSeconds ? `Target ${clockText(step.startSeconds)}–${clockText(step.endSeconds)} · ${step.durationSeconds}s on this slide` : '';
   function notes() {
     const s = STEPS[cur], n = STEPS[cur + 1];
-    notesEl.innerHTML = `<b>${cur + 1}. ${s.title}</b><p>${s.notes || ''}</p>${n ? `<small>Next: ${n.title}</small>` : ''}`;
+    notesEl.innerHTML = `<b>${cur + 1}. ${s.title}</b><p>${s.notes || ''}</p><small>${pacing(s)}</small><br>${n ? `<small>Next: ${n.title}</small>` : ''}${sourceLinks(s)}`;
     if (presenter && !presenter.closed) {
       const d = presenter.document;
       d.getElementById('now').textContent = `${cur + 1} / ${STEPS.length} · ${s.title}`;
       d.getElementById('say').textContent = s.notes || '';
+      d.getElementById('pace').textContent = pacing(s);
+      d.getElementById('sources').innerHTML = sourceLinks(s);
       d.getElementById('next').textContent = n ? `Next: ${n.title}` : 'Last step';
     }
   }
@@ -153,9 +165,9 @@ window.Deck = (() => {
     d.open();
     d.write(`<!DOCTYPE html><title>ATLAS · speaker notes</title>
       <style>body{font:20px/1.45 Nunito,system-ui,sans-serif;background:#FBF9F1;color:#23262D;margin:0;padding:24px 28px}
-      #now{font:700 18px system-ui;color:#5E6370} #say{font-size:26px;margin:14px 0 18px} #next{color:#5E6370}
-      #clock{position:fixed;top:18px;right:24px;font:700 28px ui-monospace,monospace} button{font:16px system-ui;padding:8px 16px;margin-right:8px}</style>
-      <div id="clock">0:00</div><div id="now"></div><div id="say"></div><div id="next"></div>
+      #now{font:700 18px system-ui;color:#5E6370;padding-right:130px} #pace{font:700 17px system-ui;color:#2B63C9;margin-top:10px} #say{font-size:26px;margin:14px 0 18px} #next{color:#5E6370}
+      .note-sources{font:16px/1.4 system-ui}.note-sources a{color:#2B63C9}.note-sources li{margin:6px 0} #clock{position:fixed;top:18px;right:24px;font:700 28px ui-monospace,monospace} button{font:16px system-ui;padding:8px 16px;margin-right:8px}</style>
+      <div id="clock">0:00</div><div id="now"></div><div id="pace"></div><div id="say"></div><div id="next"></div><div id="sources"></div>
       <p><button id="b-prev">◀ back</button><button id="b-next">next ▶</button></p>`);
     d.close();
     d.getElementById('b-next').onclick = () => next();
@@ -165,7 +177,9 @@ window.Deck = (() => {
     const tick = () => {
       if (!presenter || presenter.closed) return;
       const sec = Math.floor((Date.now() - t0) / 1000);
-      d.getElementById('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      const clock = d.getElementById('clock');
+      clock.textContent = clockText(sec) + (window.TALK_LIMIT_SECONDS ? ' / 5:30' : '');
+      clock.style.color = window.TALK_LIMIT_SECONDS && sec >= window.TALK_LIMIT_SECONDS ? '#D2372C' : window.TALK_TARGET_SECONDS && sec >= window.TALK_TARGET_SECONDS ? '#B86E00' : '#23262D';
       setTimeout(tick, 1000);
     };
     tick();
@@ -175,7 +189,7 @@ window.Deck = (() => {
   // ---------- start ----------
   const startId = decodeURIComponent(location.hash.slice(1));
   const start = Math.max(0, STEPS.findIndex(s => s.id === startId));
-  apply(start, { instant: start > 0 });
+  apply(start, { instant: start > 0 || window.TALK_MODE === 'short' });
 
   return { next, prev, goto, at, scale, get step() { return STEPS[cur]; } };
 })();

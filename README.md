@@ -23,6 +23,8 @@ Requirements: [AC215 Milestone 5](https://harvard-iacs.github.io/2026-AC215/mile
 
 The public homepage, `/api/healthz` and `/readyz` passed [fresh checks](docs/ms5/evidence/public-health-20261214.json). Billing had blocked a December 12 deployment; access was restored before these checks. See [the submission index](MS5README.md) for current release verification and remaining work.
 
+[Final submission audit](docs/ms5/submission-audit.md) records the current-main checks, remaining deliverables and repository cleanup.
+
 ## Run locally
 
 Prerequisites: Git, Docker Engine/Desktop with Compose **2.24.4 or newer**, and enough memory for the application, two databases, a target and k6 (8 GB allocated to Docker is a practical starting point). Python **3.12** is used by CI and the scripts; Node **22** is needed for frontend development. The default ports are 3000, 9000, 9100, 9200, 15432 and 27017.
@@ -130,11 +132,11 @@ Other boundaries: the sample evaluation is small and uses deterministic agents; 
 | Path | Purpose |
 |---|---|
 | `src/` | Four services, their Dockerfiles, tests and component documentation |
-| `shared/` | Contracts, persistence and artifact storage |
+| `shared/` | Installed contracts and persistence libraries; artifact I/O lives in the Harness |
 | `infra/` | Compose, GKE, Cloud Run, monitoring and Pulumi |
 | `ml/request-extraction/` | Dataset, training, evaluation, serving and model release |
 | `scripts/` | Local startup, smoke tests, release checks and reproducible evidence tools |
 | `docs/ms5/` | Final deliverables and dated evidence |
 | `docs/ms3/`, `docs/ms4/` | Historical measured results and operational guides |
 
-The submission tree excludes obsolete planning decisions, internal PR reviews, proposal sources and duplicate generated coverage bundles. Runtime agent prompts, RAG corpus, tests and operational documentation remain part of the application. Earlier milestone reports may link to immutable historical files for provenance. [MS3 report](MS3README.md) · [MS4 report](MS4README.md).
+The submission tree excludes obsolete planning decisions, internal PR reviews, proposal sources, unused storage/contract scaffolds and duplicate generated coverage bundles. Runtime agent prompts, RAG corpus, tests and operational documentation remain part of the application. Earlier milestone reports may link to immutable historical files for provenance. [MS3 report](MS3README.md) · [MS4 report](MS4README.md).

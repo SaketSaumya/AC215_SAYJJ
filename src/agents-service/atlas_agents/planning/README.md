@@ -2,9 +2,9 @@
 
 **Owner:** Lareina (Jiayu).
 
-Add `agent.py` for the ADK agent, component logic, and deterministic checks here. Keep prompts under `prompts/`. Import input/output models from `atlas_contracts`; do not duplicate schemas. The internal API invokes this component, and the coordinator persists its returned result.
+`agent.py` implements the Gemini backend; `service.py` bounds generation, critique and revision. Deterministic checks validate proposals against the shared `atlas_contracts` models. The internal API invokes this component, and the Coordinator persists its returned result.
 
-Contract details remain in `docs/design/contracts.md` and unresolved decisions in `docs/design/open-issues.md`. The provisioning branch cannot depend on the current planning result.
+Current request/result contracts live in `shared/contracts/atlas_contracts/planning.py`. Planning and provisioning run as parallel branches, so provisioning does not depend on the current planning result. The capacity route uses the rules planner; Gemini mode serves the general planning route.
 
 The current implementation uses the Gemini SDK backend in `agent.py` and the
 bounded workflow in `service.py`. For HTTP 429/503, each role call retries at

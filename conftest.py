@@ -1,4 +1,4 @@
-"""Local source-layout imports until per-service packaging is established."""
+"""Source-layout imports and shared fixtures for repository-wide tests."""
 from pathlib import Path
 import pytest
 import sys

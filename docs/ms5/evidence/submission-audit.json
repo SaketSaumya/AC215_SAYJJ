@@ -1,0 +1,67 @@
+{
+  "checked_at_et": "2026-12-15T18:52:22.527634-05:00",
+  "audited_main_commit": "016d30b446e504d1ec64d41c813ef714d689bb0b",
+  "requirements": "https://harvard-iacs.github.io/2026-AC215/milestone5/",
+  "main_ci": {
+    "run_id": 49643202113,
+    "url": "https://github.com/SaketSaumya/AC215_SAYJJ/actions/runs/49643202113",
+    "tests": "all test/build/coverage jobs passed",
+    "deployment": "failed_before_mutation",
+    "reason": "Active campaigns exist; retry deployment after they finish"
+  },
+  "line_coverage_percent": {
+    "backend": 93.77057482907065,
+    "API": 95.8502024291498
+  },
+  "release_flags": {
+    "CD_ENABLED": "true",
+    "ML_RELEASE_ENABLED": "not set in repository or production-environment variables"
+  },
+  "latest_ml_workflow": {
+    "run_id": 49022173079,
+    "conclusion": "skipped"
+  },
+  "public_health": {
+    "checked_at": "2026-12-15T23:49:36.287838+00:00",
+    "url": "https://atlas-frontend-137413154615.europe-west1.run.app",
+    "checks": {
+      "/": {
+        "status": 200
+      },
+      "/api/healthz": {
+        "status": 200,
+        "body": {
+          "status": "ok"
+        }
+      },
+      "/readyz": {
+        "status": 200,
+        "body": {
+          "status": "ready",
+          "stubbed_services": [],
+          "workflow": true,
+          "auth_mode": "google"
+        }
+      }
+    }
+  },
+  "blog_words_excluding_mermaid": 690,
+  "video_files_on_main": [],
+  "pending_evidence_prs": [
+    46,
+    47
+  ],
+  "cleanup_baseline": {
+    "tracked_files": 658,
+    "tracked_bytes": 9306003,
+    "frontend_graph": "All 63 runtime TS/TSX/CSS modules are reachable from src/main.tsx; vite-env.d.ts is a compiler declaration."
+  },
+  "local_cleanup_validation": {
+    "passed_tests": 967,
+    "passed_subtests": 6,
+    "deselected_database_or_docker_tests": 98,
+    "sandboxed_initial_passes": 952,
+    "socket_and_process_permission_rerun_passes": 15,
+    "scope": "non-database, non-Docker backend suite"
+  }
+}

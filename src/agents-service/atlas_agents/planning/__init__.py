@@ -1,1 +1,1 @@
-"""Planning agent. Implementation pending."""
+"""Bounded experiment planning with generation, critique and deterministic validation."""

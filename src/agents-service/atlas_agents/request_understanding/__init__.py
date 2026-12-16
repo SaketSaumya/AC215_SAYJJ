@@ -1,1 +1,1 @@
-"""Request Understanding agent. Implementation pending."""
+"""Request understanding with validated extraction results and explicit rules/Gemini backends."""

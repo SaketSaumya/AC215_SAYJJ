@@ -84,7 +84,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         config = await platformApi.authConfig();
       } catch {
-        // Coordinator unreachable: keep development sign-in, which also works offline (lib/mocks.ts).
+        // Coordinator unreachable: retain development sign-in; API-backed screens still report connection failures.
         if (live) {
           setSession(load());
           setMode('dev');

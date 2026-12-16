@@ -2,7 +2,7 @@
 
 This is the submission index for **main**. It distinguishes implementation from live evidence and remaining team deliverables. It is not a claim that the submission is complete.
 
-Requirements: https://harvard-iacs.github.io/2026-AC215/milestone5/ (checked December 14, 2026).
+Requirements: https://harvard-iacs.github.io/2026-AC215/milestone5/ (rechecked 2026-12-15 ET). See the [final submission audit](docs/ms5/submission-audit.md) for the latest main-run status and cleanup findings.
 
 | Requirement | Implementation / evidence | Remaining action |
 |---|---|---|
@@ -11,7 +11,7 @@ Requirements: https://harvard-iacs.github.io/2026-AC215/milestone5/ (checked Dec
 | Unit tests across application containers | Backend, frontend, Docker and model-server suites in [CI](.github/workflows/ci.yml) | Inspect PR CI; ML tests added here use mocked generation, not GPU weights |
 | Exposed API integration checks on every PR | Required real HTTP campaign plus frontend/coordinator integration | Already implemented |
 | Deploy to Kubernetes after main CI | Existing main-only CD with schema/auth/campaign guards and verified recovery | [Main CI/CD succeeded, attempt 2](https://github.com/SaketSaumya/AC215_SAYJJ/actions/runs/49022205190/attempts/2) |
-| At least 70% backend/API line coverage and gaps | Explicit separate aggregate backend/API line gates; [baseline](docs/ms5/evidence/baseline.json); `backend-reports/coverage-gaps.md` lists functions/modules | Verify new PR artifacts; existing per-package 50% and overall combined 70% checks retained |
+| At least 70% backend/API line coverage and gaps | Explicit separate aggregate backend/API line gates; [baseline](docs/ms5/evidence/baseline.json); `backend-reports/coverage-gaps.md` lists functions/modules | Latest main: 93.77% backend / 95.85% API lines; uncovered functions/modules are in that run’s backend-reports artifact |
 | Data preparation, training, evaluation | Vertex pipeline now validates/snapshots supplied splits or generates disjoint data; hashes the dataset | New GPU-backed run pending |
 | Retraining on code/new data and validated deployment | [ML release workflow](.github/workflows/ml-retrain.yml); [setup and thresholds](docs/ms5/ml-release.md) | Configure separate ML identity/endpoint, enable workflow, collect a successful live release |
 | Setup, deployment, usage, limitations | Root README and linked runbooks | Check links and demo environment before submission |
@@ -21,6 +21,9 @@ Requirements: https://harvard-iacs.github.io/2026-AC215/milestone5/ (checked Dec
 | Showcase public URL and QR | [QR](docs/ms5/app-qr.svg), [public app](https://atlas-frontend-137413154615.europe-west1.run.app) | Public health and automated signed-in deployment checks passed; record the presentation demo |
 
 ## Current evidence and remaining work
+
+Latest checked main commit: `016d30b`. [Run 49643202113](https://github.com/SaketSaumya/AC215_SAYJJ/actions/runs/49643202113) passed all test/build/coverage jobs (93.77% backend and 95.85% API lines); deployment stopped before mutation because campaigns were active. The older successful release below remains historical evidence. Current public health was good; a successful deployment of `016d30b` is not claimed. The expanded evaluations and corrections in PRs #46/#47 are still awaiting merge.
+
 
 Application billing was restored by the December 14 UTC checks. All four GKE application Deployments were ready. The frontend scaled from one to two ready replicas and back to one, and main CI/CD run **49022205190 attempt 2** succeeded for commit `7ef3dfc680791f09939329a1173a75af7738ef33`. [Workflow metadata and deployment records](docs/ms5/evidence/main-release-20261214/), [public health](docs/ms5/evidence/public-health-20261214.json). The December 12 billing-disabled record remains as historical evidence.
 
